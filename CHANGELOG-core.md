@@ -10,6 +10,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 > masalah, aturan yang berlaku, dan detail implementasi ada di
 > [docs/](docs/) — bukan di berkas ini.
 
+## [Unreleased]
+
+### Fixed
+
+- **Pencarian kata kunci kini kompatibel dengan MySQL 8:** alias `rank` yang merupakan kata kunci reserved diberi tanda kutip, sehingga pencarian video, musik, dan buku tidak lagi menghasilkan galat SQL pada instalasi MySQL 8.
+
 ## [2.5.1] - 2026-11-29
 
 ### Added

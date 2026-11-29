@@ -61,12 +61,12 @@ class BookRepository
             $like = SearchQuery::like($q);
             $prefix = substr($like, 1);
             $stmt = $this->conn->prepare(
-                "SELECT *, MATCH(title, author) AGAINST (? IN BOOLEAN MODE) AS rank,
+                "SELECT *, MATCH(title, author) AGAINST (? IN BOOLEAN MODE) AS `rank`,
                  ((title = ?) * 8 + (title LIKE ?) * 4 + (title LIKE ?) * 2
-                  + (COALESCE(author, '') = ?) * 3 + (COALESCE(author, '') LIKE ?)) AS relevance
+                  + (COALESCE(author, '') = ?) * 3 + (COALESCE(author, '') LIKE ?)) AS `relevance`
                  FROM books
                  WHERE (MATCH(title, author) AGAINST (? IN BOOLEAN MODE) OR title LIKE ? OR COALESCE(author, '') LIKE ?){$type_where}
-                 ORDER BY relevance DESC, rank DESC, upload_date DESC, id DESC
+                 ORDER BY `relevance` DESC, `rank` DESC, upload_date DESC, id DESC
                  LIMIT ? OFFSET ?"
             );
             $params = [$boolean, $q, $prefix, $like, $q, $like, $boolean, $like, $like];
