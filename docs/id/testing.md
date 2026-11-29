@@ -106,6 +106,12 @@ logs/tests/
 | `MeelCoinIntegrationTest.php` | 18 | Spend/refund/refill, batas role, countdown yang tidak pernah mundur, jendela refill yang dimulai saat spend |
 | `SystemTest.php` | 2 | Class existence & utilitas System |
 
+**Prasyarat integration test (embedding / endpoint via PHP built-in server):**
+
+- `auth/settings.php` **wajib** ada — endpoint yang dilayani lewat PHP built-in server dan subprocess `database/migrate.php` memuat berkas ini. Berkas tersebut di-gitignore; bila belum ada, salin dari `auth/settings.example.php`: `cp auth/settings.example.php auth/settings.php`. CI dan `tests/bootstrap.php` kini melakukan ini otomatis, tetapi developer yang menjalankan integration test dari checkout bersih tetap perlu memastikannya tersedia.
+- Ekstensi PHP yang dibutuhkan: `mysqli`, `curl`, `mbstring` (job CI `phpunit-integration-tests` juga mengaktifkan `fileinfo`). Tanpa `curl`, test embedding gagal memanggil stub embedding.
+- Kredensial DB test dibaca dari `MEEL_TEST_DB_HOST`, `MEEL_TEST_DB_USER`, dan `MEEL_TEST_DB_PASS` (default ada di `phpunit.xml`). Test meneruskannya ke subprocess sebagai `MEEL_DB_HOST` / `MEEL_DB_USER` / `MEEL_DB_PASS`, yang dibaca oleh `auth/config.php`.
+
 ### Test Helpers
 
 | File | Fungsi |

@@ -154,6 +154,10 @@ class WatchSearchSemanticIntegrationTest extends TestCase
     '/MEeL/music/search' => $root . '/music/search_music.php',
 ];
 \$__path = parse_url(\$_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+if (\$__path === '/__preflight') {
+    echo 'ok';
+    return true;
+}
 if (!isset(\$__map[\$__path])) {
     http_response_code(404);
     echo 'not_found';
@@ -272,6 +276,31 @@ PHP;
                 ? (string) file_get_contents($this->tmpRoot . '/web.err') : '';
             $this->stopWebServer();
             $this->fail('Server endpoint tidak siap di port ' . self::SERVER_PORT . ': ' . $stderr);
+        }
+
+        // Socket terbuka belum cukup: config.php bisa exit(1) tanpa isi response.
+        $probeUrl = 'http://127.0.0.1:' . self::SERVER_PORT . '/__preflight';
+        $curl = curl_init($probeUrl);
+        if ($curl === false) {
+            $this->stopWebServer();
+            $this->fail('Preflight endpoint watch: curl tidak tersedia.');
+        }
+        curl_setopt_array($curl, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT_MS => 15000,
+            CURLOPT_CONNECTTIMEOUT_MS => 1000,
+            CURLOPT_PROXY => '',
+            CURLOPT_NOSIGNAL => true,
+        ]);
+        $body = (string) curl_exec($curl);
+        $code = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        curl_close($curl);
+        if ($code !== 200 || trim($body) === '') {
+            $stderr = is_file($this->tmpRoot . '/web.err')
+                ? (string) file_get_contents($this->tmpRoot . '/web.err') : '';
+            $this->stopWebServer();
+            $this->fail('Preflight endpoint watch gagal: http=' . $code
+                . ' body=' . substr($body, 0, 160) . ' stderr=' . $stderr);
         }
     }
 
