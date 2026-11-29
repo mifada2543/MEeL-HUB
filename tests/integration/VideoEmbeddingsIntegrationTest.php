@@ -466,9 +466,10 @@ class VideoEmbeddingsIntegrationTest extends TestCase
 
         $this->assertSame(0, $rc, "migrate.php gagal:\n" . $output);
         $this->assertStringContainsString('Migrasi v11', $output);
+        $this->assertStringContainsString('Migrasi v12', $output);
         $version = $this->conn->query('SELECT MAX(version) AS v FROM db_version')->fetch_assoc();
-        $this->assertSame(11, (int) $version['v'], 'db_version harus mencapai v11');
-        $this->assertTrue($this->hasCascadeFk(), 'migrasi v11 harus membuat FK ON DELETE CASCADE');
+        $this->assertSame(12, (int) $version['v'], 'db_version harus mencapai v12');
+        $this->assertTrue($this->hasCascadeFk(), 'migrasi v11/v12 harus membuat FK ON DELETE CASCADE');
     }
 
     public function testIndexBackfillIncrementalAndCascadeDelete(): void
@@ -654,3 +655,4 @@ class VideoEmbeddingsIntegrationTest extends TestCase
         $this->assertSame('CLIENT', $this->configuredOutcomeInProcess(768), 'dimensi 768 harus diterima configured()');
     }
 }
+/* reference build: MEeL-NaCl [DNChhjJQ6QbNOxuR] */

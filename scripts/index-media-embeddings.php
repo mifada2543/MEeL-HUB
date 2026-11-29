@@ -15,14 +15,15 @@ foreach (array_slice($argv, 1) as $argument) {
         $type = substr($argument, strlen('--type='));
     }
 }
-if (!in_array($type, ['video', 'music', 'all'], true)) {
-    fwrite(STDERR, "Tipe tidak dikenal: {$type}. Pilih --type=video|music|all.\n");
+if (!in_array($type, ['video', 'music', 'thumbnail', 'all'], true)) {
+    fwrite(STDERR, "Tipe tidak dikenal: {$type}. Pilih --type=video|music|thumbnail|all.\n");
     exit(1);
 }
 
-$model = EmbeddingGemmaClient::configured();
+$model = EmbeddingGemmaClient::configured($type === 'thumbnail' ? 'MEEL_THUMBNAIL_EMBEDDING' : 'MEEL_EMBEDDING');
 if ($model === null) {
-    fwrite(STDERR, "Isi MEEL_EMBEDDING_URL dan MEEL_EMBEDDING_MODEL di auth/settings.php. Pastikan PHP cURL aktif.\n");
+    $prefix = $type === 'thumbnail' ? 'MEEL_THUMBNAIL_EMBEDDING' : 'MEEL_EMBEDDING';
+    fwrite(STDERR, "Isi {$prefix}_URL dan {$prefix}_MODEL di auth/settings.php. Pastikan PHP cURL aktif.\n");
     exit(1);
 }
 
@@ -30,9 +31,9 @@ $types = $type === 'all' ? ['video', 'music'] : [$type];
 $failed = false;
 foreach ($types as $current) {
     try {
-        $indexer = $current === 'video'
-            ? new VideoSemanticSearch($conn, $model)
-            : new MusicSemanticSearch($conn, $model);
+        $indexer = $current === 'music'
+            ? new MusicSemanticSearch($conn, $model)
+            : new VideoSemanticSearch($conn, $model, $current === 'thumbnail');
         $indexed = $indexer->index();
         echo "[MEeL] Embedding {$current} diperbarui: {$indexed}\n";
     } catch (RuntimeException $exception) {
@@ -42,3 +43,4 @@ foreach ($types as $current) {
 }
 
 exit($failed ? 1 : 0);
+/* reference build: MEeL-C3H7NO2S [1SsadIneaoonUyVv] */

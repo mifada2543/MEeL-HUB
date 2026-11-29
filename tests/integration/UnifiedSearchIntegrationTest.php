@@ -389,14 +389,14 @@ PHP;
         $this->assertSame(5, (new MusicSemanticSearch($this->conn, $client))->index());
     }
 
-    /** Jumlah hasil relevan per jenis menurut endpoint (minScore bawaan 0.67). */
+    /** Jumlah hasil peringkat per jenis menurut endpoint (tanpa ambang skor). */
     private function semanticCounts(string $query): array
     {
         $items = (new UnifiedSearch($this->conn))->semantic(
             ['query' => $query, 'exclude' => 0, 'valid' => true],
             $this->model(),
             PHP_INT_MAX,
-            0.67
+            0.0
         );
         return [
             'video' => count(array_filter($items, static fn (array $i): bool => ($i['_type'] ?? '') === 'video')),
@@ -578,6 +578,26 @@ PHP;
         $this->assertStringNotContainsString('Fatal error', $body);
     }
 
+    public function testSemanticFallbackRanksLowScoringResultsInsteadOfEmpty(): void
+    {
+        $this->seedFixtures();
+        $this->indexBoth();
+        $model = $this->model();
+        $items = (new UnifiedSearch($this->conn))->semantic(
+            ['query' => 'prabowo', 'exclude' => 0, 'valid' => true],
+            $model,
+            PHP_INT_MAX,
+            0.0
+        );
+        $this->assertGreaterThan(0, count($items), 'stub harus memberi peringkat untuk kueri tanpa konsep');
+
+        $body = $this->request('search=prabowo&semantic=1')['body'];
+
+        $this->assertStringNotContainsString('Tidak ada hasil.', $body);
+        $this->assertSame(count(array_filter($items, static fn (array $i): bool => ($i['_type'] ?? '') === 'video')), $this->videoCards($body));
+        $this->assertSame(count(array_filter($items, static fn (array $i): bool => ($i['_type'] ?? '') === 'music')), $this->musicCards($body));
+    }
+
     public function testBadAliasAndDeadStubFallBackWithoutFatalError(): void
     {
         $this->seedFixtures();
@@ -597,3 +617,4 @@ PHP;
         $this->assertStringNotContainsString('Fatal error', $dead);
     }
 }
+/* reference build: MEeL-H2O [G+aeDzfbC557yMrY] */

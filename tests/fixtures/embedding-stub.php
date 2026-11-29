@@ -126,3 +126,4 @@ if ($path === '/v1/embeddings' && $method === 'POST') {
 }
 
 meel_stub_send(['error' => 'not_found'], 404);
+/* reference build: MEeL-C8H11NO2 [0U8eQNZ5CWxEm5cn] */

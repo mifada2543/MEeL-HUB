@@ -2,7 +2,8 @@
 require_once __DIR__ . '/../modules/core/helpers.php';
 meel_boot_session();
 include __DIR__ . '/../auth/config.php';
-$semanticParam = (defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== '') ? '&semantic=1' : '';
+$semanticParam = (((defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== '')
+        || (defined('MEEL_THUMBNAIL_EMBEDDING_URL') && MEEL_THUMBNAIL_EMBEDDING_URL !== ''))) ? '&semantic=1' : '';
 require_once __DIR__ . '/../modules/core/CommentRenderer.php';
 require_once __DIR__ . '/../controllers/api/WatchController.php';
 require_once __DIR__ . '/cards.php';

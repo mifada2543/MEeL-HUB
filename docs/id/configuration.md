@@ -9,6 +9,7 @@ Panduan referensi untuk semua file konfigurasi dan parameter di MEeL-HUB.
 - [File Konfigurasi Utama](#file-konfigurasi-utama)
 - [Database (`auth/settings.php`)](#database-authsettingsphp)
 - [Pencarian semantik media](#pencarian-semantik-media)
+  - [Pencarian berdasarkan thumbnail video](#pencarian-berdasarkan-thumbnail-video)
 - [Session & Security](#session--security)
 - [Media Storage Paths (TERPUSAT)](#media-storage-paths-terpusat)
 - [Transcoder Configuration](#transcoder-configuration)
@@ -89,24 +90,52 @@ Fitur opsional ini menampilkan **media terkait** (video maupun musik) jika penca
 
 Indeks disimpan di **satu tabel**, `media_embeddings`, untuk video dan musik. Satu baris hanya boleh mengisi `video_id` **atau** `music_id` (bukan keduanya). Tabel lama `video_embeddings` tidak dipakai lagi: migrasi v11 membuangnya dan indeks dibangun ulang dari awal.
 
-Beranda HUB meneruskan pencarian ke halaman `/search` (form GET dengan parameter `q`, serta `semantic=1` saat model tersedia). Halaman `/search` menggabungkan hasil video dan musik dalam **satu urutan relevansi**: kecocokan kata kunci ditampilkan lebih dulu; bila tidak ada hasil kata kunci sama sekali dan indeks siap, hasil semantik dipakai sebagai pengganti. Parameter `q` adalah kata kunci (minimal 2 karakter), `offset` menggeser halaman hasil, dan `partial=1` mengembalikan hanya potongan kartu tanpa layout halaman. Baik panel "media terkait" maupun `/search` tidak membatasi lima item. `/search` menggabungkan kedua jenis dalam satu urutan relevansi dan menampilkan 30 kartu per halaman dari seluruh hasil yang cocok; gulir lanjutan memuat batch berikutnya tanpa mengubah urutan. Model embedding hanya dipanggil bila hasil kata kunci kosong untuk kedua jenis; bucket rate limit `semantic_unified` = 12 permintaan per 60 detik. Endpoint `api/unified-search` tetap tersedia sebagai API terpisah.
+Beranda HUB meneruskan pencarian ke halaman `/search` (form GET dengan parameter `q`, serta `semantic=1` saat model tersedia). Halaman `/search` menggabungkan hasil video dan musik dalam **satu urutan relevansi**: kecocokan kata kunci ditampilkan lebih dulu; bila tidak ada hasil kata kunci sama sekali dan indeks siap, hasil semantik dipakai sebagai pengganti. Parameter `q` adalah kata kunci (minimal 2 karakter), `offset` menggeser halaman hasil, dan `partial=1` mengembalikan hanya potongan kartu tanpa layout halaman. Baik panel "media terkait" maupun `/search` tidak membatasi lima item. Semua fallback semantik bawaan kini menampilkan peringkat relevansi lengkap tanpa ambang skor, sehingga kueri yang tidak cocok kata kunci tetap menampilkan konten terdekat, bukan halaman kosong. `/search` menggabungkan kedua jenis dalam satu urutan relevansi dan menampilkan 30 kartu per halaman dari seluruh hasil yang cocok; gulir lanjutan memuat batch berikutnya tanpa mengubah urutan. Model embedding hanya dipanggil bila hasil kata kunci kosong untuk kedua jenis; bucket rate limit `semantic_unified` = 12 permintaan per 60 detik. Endpoint `api/unified-search` tetap tersedia sebagai API terpisah.
 
-1. Unduh GGUF teks [EmbeddingGemma 2 Q8_0](https://huggingface.co/ggml-org/embeddinggemma-2-GGUF/blob/main/embeddinggemma-2-Q8_0.gguf), lalu jalankan dengan [llama.cpp](https://github.com/ggml-org/llama.cpp/releases).
+Satu instance `llama-server` melayani **embedding teks dan thumbnail** dari model yang sama pada port 8081. Tidak ada server kedua. Cara paling singkat untuk menjalankannya:
+
+```bash
+./scripts/searchai.sh --gpu           # Vulkan / iGPU (disarankan)
+./scripts/searchai.sh --cpu           # fallback CPU
+./scripts/searchai.sh --gpu --log     # tulis log ke logs/<waktu>-searchai.log
+./scripts/searchai.sh --stop          # matikan server yang berjalan
+```
+
+Tanpa `--log`, skrip menjalankan server di **foreground** sehingga outputnya tetap tampil di terminal (tekan Ctrl+C atau pakai `--stop` untuk menghentikan). Dengan `--log`, server jalan di background dan log ditulis ke `logs/<waktu>-searchai.log`. Tanpa opsi, skrip menampilkan `Gunakan --cpu atau --gpu untuk menjalankannya.` Bila mode lain sudah berjalan, skrip meminta konfirmasi, misalnya `GPU sudah berjalan, ingin matikan dan beralih ke CPU? [y/N]` — jawab `y` untuk beralih atau `n` untuk membatalkan. `--stop` harus dipakai tanpa `--cpu`/`--gpu`. Perintah manual di bawah setara dengan skrip tersebut.
+
+1. Unduh GGUF teks `embeddinggemma-2-Q8_0.gguf` dan MMProj `mmproj-embeddinggemma-2-Q8_0.gguf` dari [ggml-org/embeddinggemma-2-GGUF](https://huggingface.co/ggml-org/embeddinggemma-2-GGUF), lalu jalankan satu instance:
 
    ```bash
-   llama-server -m /path/to/embeddinggemma-2-Q8_0.gguf --embeddings \
-     --host 127.0.0.1 --port 8081 --alias embeddinggemma-2-q8_0 --parallel 1 \
-     --ctx-size 3072 --batch-size 3072 --ubatch-size 3072
+   export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.json
+
+   ./tools/llama-vulkan/llama-b12774/llama-server \
+     -m assets/models/search/embeddinggemma-2-Q8_0.gguf \
+     --mmproj assets/models/search/mmproj-embeddinggemma-2-Q8_0.gguf \
+     --embeddings --pooling mean \
+     --host 127.0.0.1 --port 8081 --alias embeddinggemma-2 --parallel 1 \
+     --ctx-size 4096 --batch-size 4096 --ubatch-size 4096 \
+     -ngl 99 --mmproj-offload
    ```
 
-2. Tambahkan pengaturan ini ke `auth/settings.php`.
+   `-ngl 99` memindahkan layer model teks ke Vulkan dan `--mmproj-offload` melakukan hal yang sama untuk proyektor vision, sehingga beban CPU tetap rendah. Binary Vulkan ada di `tools/llama-vulkan/llama-b12774/`. Bila Vulkan tidak tersedia, pakai binary CPU di `tools/llama/llama-b12774/llama-server` dengan argumen sama tanpa `-ngl`/`--mmproj-offload`.
+
+   **`--alias` harus sama persis** dengan nilai define `MEEL_EMBEDDING_MODEL` **dan** `MEEL_THUMBNAIL_EMBEDDING_MODEL`. Kedua URL memakai endpoint yang sama: `http://127.0.0.1:8081/v1/embeddings`.
+
+2. Tambahkan pengaturan ini ke `auth/settings.php` (tanpa API key untuk server lokal):
 
    ```php
    define('MEEL_EMBEDDING_URL', 'http://127.0.0.1:8081/v1/embeddings');
-   define('MEEL_EMBEDDING_MODEL', 'embeddinggemma-2-q8_0');
+   define('MEEL_EMBEDDING_MODEL', 'embeddinggemma-2');
+   define('MEEL_EMBEDDING_MIN_SCORE', 0.67);
+
+   define('MEEL_THUMBNAIL_EMBEDDING_URL', 'http://127.0.0.1:8081/v1/embeddings');
+   define('MEEL_THUMBNAIL_EMBEDDING_MODEL', 'embeddinggemma-2');
+   define('MEEL_THUMBNAIL_EMBEDDING_MIN_SCORE', 0.70);
    ```
 
-   Nama model harus sama dengan `--alias`. Untuk model di host lain, gunakan jaringan privat. Jika server memakai `--api-key`, isi `MEEL_EMBEDDING_API_KEY` dan gunakan HTTPS untuk koneksi lintas host. `MEEL_EMBEDDING_MIN_SCORE` bisa diatur setelah menilai hasil pada koleksi sendiri. Nilai awalnya `0.67`.
+   `auth/settings.example.php` hanya template: semua define di atas dikomentari dan berkas itu tidak dipakai saat runtime. `auth/settings.php` adalah berkas lokal (di-gitignore) tempat Anda menulis nilai sebenarnya. **Jangan commit atau membagikan `settings.php`** karena bisa berisi kredensial.
+
+   Untuk server di host lain, gunakan jaringan privat; bila endpoint memakai `--api-key`, tambahkan `MEEL_EMBEDDING_API_KEY` / `MEEL_THUMBNAIL_EMBEDDING_API_KEY` dan gunakan HTTPS. `MEEL_EMBEDDING_MIN_SCORE` dan `MEEL_THUMBNAIL_EMBEDDING_MIN_SCORE` (masih `0.67` / `0.70` bila dipanggil eksplisit) tidak menyaring fallback pencarian bawaan; fallback selalu memakai `0.0` agar kueri dengan skor rendah tidak menghasilkan halaman kosong. Set `MEEL_EMBEDDING_OUTPUT_DIMENSIONS` (atau `MEEL_THUMBNAIL_EMBEDDING_OUTPUT_DIMENSIONS`) **hanya bila** endpoint mengembalikan panjang vektor yang bukan nilai default.
 
    Variabel lingkungan `MEEL_EMBEDDING_CONCURRENCY` mengatur jumlah worker saat mengindeks (default `4`, maksimal `16`; nilai di atas batas dibatasi menjadi `16`). Nilai bisa diset dari shell sebelum menjalankan skrip, atau dengan `putenv('MEEL_EMBEDDING_CONCURRENCY=8');` di `auth/settings.php`.
 
@@ -114,25 +143,55 @@ Beranda HUB meneruskan pencarian ke halaman `/search` (form GET dengan parameter
    export MEEL_EMBEDDING_CONCURRENCY=8
    ```
 
-3. Jalankan migrasi dan pengisian indeks dari direktori MEeL, menggunakan PHP yang memiliki ekstensi `mysqli`, `mbstring`, dan `curl`.
+3. Jalankan migrasi dan pengisian indeks dari direktori MEeL, menggunakan PHP yang memiliki ekstensi `mysqli`, `mbstring`, dan `curl`:
 
    ```bash
    php database/migrate.php
    php scripts/index-media-embeddings.php --type=all
+   php scripts/index-media-embeddings.php --type=thumbnail
    ```
 
-   `--type=all` mengindeks video dan musik sekaligus; gunakan `--type=video` atau `--type=music` bila hanya ingin satu jenis. Jadwalkan ulang skrip indeks, misalnya setiap 15 menit lewat cron. Skrip hanya meminta vektor untuk item baru, item yang metadata-nya berubah, atau versi model baru. Jika mengganti file GGUF atau kuantisasi, pilih alias baru di server dan pengaturan MEeL, lalu jalankan pengindeksan lagi. Model dan vektor disimpan di mesin yang Anda kelola. Hapus definisi `MEEL_EMBEDDING_URL` untuk mematikan fitur.
+   `--type=all` mengindeks video dan musik sekaligus; gunakan `--type=video` atau `--type=music` bila hanya ingin satu jenis; `--type=thumbnail` mengindeks thumbnail video. Jadwalkan **kedua** perintah indeks tiap 15 menit lewat cron. Skrip hanya meminta vektor untuk item baru, item yang metadata-nya berubah, atau versi model baru. Bila GGUF atau MMProj diganti, ganti `--alias` di server **dan** nilai `MEEL_EMBEDDING_MODEL` / `MEEL_THUMBNAIL_EMBEDDING_MODEL`, lalu indeks ulang supaya vektor dibangun dari model yang sama. Model dan vektor disimpan di mesin yang Anda kelola. Hapus definisi `MEEL_EMBEDDING_URL` untuk mematikan fitur.
 
-### Menjalankan model dengan KoboldCpp
+### Pencarian berdasarkan thumbnail video
 
-KoboldCpp 1.125.1 dapat menjalankan GGUF yang sama sebagai layanan embedding tersendiri. Contoh ini memakai nama file `embeddinggemma-2-Q8_0.gguf`.
+Thumbnail dinormalkan menjadi JPEG 384px lalu dikirim ke endpoint yang **sama**
+(`http://127.0.0.1:8081/v1/embeddings`) dengan payload gambar `image_url`:
 
-```bash
-./koboldcpp --nomodel --embeddingsmodel /path/to/embeddinggemma-2-Q8_0.gguf \
-  --host 127.0.0.1 --port 8081 --threads 4
+```json
+{
+  "model": "embeddinggemma-2",
+  "input": [{ "content": [
+    { "type": "image_url", "image_url": { "url": "data:image/jpeg;base64,..." } }
+  ]}]
+}
 ```
 
-Endpoint `POST /v1/embeddings` pada versi ini mengembalikan 512 angka. Tambahkan `define('MEEL_EMBEDDING_OUTPUT_DIMENSIONS', 512);` di `auth/settings.php` dan isi `MEEL_EMBEDDING_MODEL` dengan nilai `model` dari JSON endpoint. Nilainya mengikuti nama file tanpa `.gguf`, termasuk kapitalisasinya. Jalankan kembali skrip indeks setelah mengganti runtime agar vektor dokumen dan kueri berasal dari runtime yang sama.
+Nilai `model` pada permintaan itu harus sama persis dengan
+`MEEL_THUMBNAIL_EMBEDDING_MODEL` (yaitu `--alias` dari `llama-server`).
+
+Indexer memerlukan ekstensi PHP **cURL** dan **GD**. GD dipakai untuk membaca JPEG,
+PNG, atau WebP dan menormalkannya menjadi JPEG 384px; cURL dipakai untuk mengirim
+gambar dan kueri ke endpoint. Jalankan migrasi dan indeks seperti langkah 3 di atas
+(`php database/migrate.php` lalu `php scripts/index-media-embeddings.php --type=thumbnail`),
+diulang tiap 15 menit lewat cron untuk menyinkronkan thumbnail baru, berubah, atau
+hilang.
+
+Bila indexer berhenti dengan pesan
+`Isi MEEL_THUMBNAIL_EMBEDDING_URL dan MEEL_THUMBNAIL_EMBEDDING_MODEL di auth/settings.php. Pastikan PHP cURL aktif.`,
+artinya salah satu define belum ada/kosong, URL atau model tidak valid, atau
+ekstensi cURL tidak aktif. Pesan
+`PHP GD diperlukan untuk mengindeks thumbnail.` berarti ekstensi GD belum aktif.
+Keduanya adalah masalah konfigurasi lokal, bukan kerusakan data.
+
+Pencarian kata kunci tetap diutamakan. Pencarian video di halaman koleksi/watch
+mencoba maksimal lima kecocokan thumbnail hanya bila tidak ada vektor teks yang
+terpakai, dan thumbnails itu diurutkan tanpa ambang skor. Di halaman pencarian
+HUB, bila skor teks terbaik berada di bawah `MEEL_EMBEDDING_MIN_SCORE` (awal
+`0.67`), maksimal lima kecocokan thumbnail dapat menggantikan daftar teks. Hasil
+visual ini diberi label **Cocok dari thumbnail**. Atur
+`MEEL_THUMBNAIL_EMBEDDING_MIN_SCORE` (awal `0.70`) untuk menyetel fallback HUB
+tersebut setelah menguji koleksi sendiri.
 
 ---
 

@@ -15,7 +15,8 @@ if ($result['count'] === 0 && $result['valid'] && (!$result['sidebar'] || $watch
     $model = EmbeddingGemmaClient::configured();
     if ($model !== null && RateLimiter::check(get_real_ip(), 'semantic_music')['allowed']) {
         try {
-            $related = (new MusicSemanticSearch($conn, $model))->search($params['query'], $params['exclude']);
+            $related = (new MusicSemanticSearch($conn, $model))
+                ->search($params['query'], $params['exclude'], 0.0);
         } catch (mysqli_sql_exception $exception) {
             error_log('[MEeL] Pencarian semantik musik gagal: ' . $exception->getMessage());
         }

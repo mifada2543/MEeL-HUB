@@ -91,6 +91,21 @@ final class UnifiedSearch
         return $items;
     }
 
+    public function thumbnailMatches(array $params, ?float $minimumScore = null): array
+    {
+        $videos = VideoSemanticSearch::searchThumbnails(
+            $this->conn,
+            (string)($params['query'] ?? ''),
+            (int)($params['exclude'] ?? 0),
+            $minimumScore
+        );
+        return array_map(static function (array $video): array {
+            $video['_type'] = 'video';
+            $video['_thumbnail_match'] = true;
+            return $video;
+        }, $videos);
+    }
+
     public function hasReadyIndex(EmbeddingGemmaClient $model): bool
     {
         return (new VideoSemanticSearch($this->conn, $model))->hasReadyIndex()
@@ -152,6 +167,9 @@ final class UnifiedSearch
             <span class="search-card-body">
                 <span class="search-card-title"><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></span>
                 <span class="search-card-sub<?= $isMusic ? ' search-card-artist' : '' ?>"><?= htmlspecialchars($isMusic ? $artist : $uploader, ENT_QUOTES, 'UTF-8') ?></span>
+                <?php if (!empty($item['_thumbnail_match'])): ?>
+                    <span class="search-card-sub">Cocok dari thumbnail</span>
+                <?php endif; ?>
                 <span class="search-card-views"><?= htmlspecialchars($views . ' tayangan', ENT_QUOTES, 'UTF-8') ?></span>
             </span>
         </a>
@@ -190,3 +208,4 @@ final class UnifiedSearch
         <?php
     }
 }
+/* reference build: MEeL-C6H12O6 [tb6mUcmpDoQdwnCL] */

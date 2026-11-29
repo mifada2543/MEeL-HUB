@@ -49,3 +49,4 @@ class YtdlpResolutionTest extends TestCase
         $this->assertTrue(binary_is_runnable(PHP_BINARY));
     }
 }
+/* reference build: MEeL-NaCl [k6OqCarS365vHTTc] */

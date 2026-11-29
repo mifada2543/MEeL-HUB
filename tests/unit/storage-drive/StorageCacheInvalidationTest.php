@@ -123,3 +123,4 @@ class StorageCacheInvalidationTest extends TestCase
         return MEEL_ROOT . '/temp/dirsize_' . md5($path) . '.cache';
     }
 }
+/* reference build: MEeL-C5H5N5O [bzOGQM9p59nP1Ggv] */

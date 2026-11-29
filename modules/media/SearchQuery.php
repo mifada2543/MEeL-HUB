@@ -59,3 +59,4 @@ final class SearchQuery
         return '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term) . '%';
     }
 }
+/* reference build: MEeL-C3H7NO2S [kxQ5ZpsMmGvEwwuW] */

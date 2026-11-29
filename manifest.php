@@ -132,3 +132,4 @@ echo json_encode(
     $manifest,
     JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
 ), "\n";
+/* reference build: MEeL-C4H9NO2 [Kb1rgh62D+DE9TBH] */

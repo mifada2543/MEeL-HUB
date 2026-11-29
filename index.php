@@ -54,7 +54,8 @@ $counts = $library->getCounts();
         </div>
 
         <form action="search" method="get" class="hub-search-form w-full max-w-xl mb-6">
-            <?php if (defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== ''): ?>
+            <?php if (((defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== '')
+                || (defined('MEEL_THUMBNAIL_EMBEDDING_URL') && MEEL_THUMBNAIL_EMBEDDING_URL !== ''))): ?>
                 <input type="hidden" name="semantic" value="1">
             <?php endif; ?>
             <div class="flex items-center gap-2">

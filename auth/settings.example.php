@@ -54,13 +54,21 @@ define('MEEL_FFMPEG_ALLOW_SYSTEM', false);
 define('MEEL_NODE_PATH', '');
 define('MEEL_YTDLP_PATH', '');
 
-// ─── Optional Video Semantic Search (EmbeddingGemma 2) ───
-// Set the server URL and the exact llama-server --alias to enable it.
+// ─── Optional Video Semantic Search (EmbeddingGemma 2 / llama-server) ───
+// One llama-server instance loaded with the GGUF plus a matching MMProj serves
+// both text and thumbnail embeddings. The model name must match the JSON response.
 // define('MEEL_EMBEDDING_URL', 'http://127.0.0.1:8081/v1/embeddings');
-// define('MEEL_EMBEDDING_MODEL', 'embeddinggemma-2-q8_0');
-// define('MEEL_EMBEDDING_OUTPUT_DIMENSIONS', 512); // KoboldCpp 1.125.1; default is 768
+// define('MEEL_EMBEDDING_MODEL', 'embeddinggemma-2');
 // define('MEEL_EMBEDDING_API_KEY', '');
+// Optional only for explicit callers; built-in fallbacks always use 0.0.
 // define('MEEL_EMBEDDING_MIN_SCORE', 0.67);
+
+// Thumbnail search uses the same server and model.
+// define('MEEL_THUMBNAIL_EMBEDDING_URL', 'http://127.0.0.1:8081/v1/embeddings');
+// define('MEEL_THUMBNAIL_EMBEDDING_MODEL', 'embeddinggemma-2');
+// define('MEEL_THUMBNAIL_EMBEDDING_API_KEY', '');
+// Optional only for explicit callers; built-in fallbacks always use 0.0.
+// define('MEEL_THUMBNAIL_EMBEDDING_MIN_SCORE', 0.70);
 
 // ─── X-Sendfile (Apache acceleration) ───
 define('MEEL_USE_XSENDFILE', false);  // Set true if mod_xsendfile is installed & configured

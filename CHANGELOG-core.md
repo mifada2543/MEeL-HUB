@@ -12,8 +12,15 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 
 ## [Unreleased]
 
+### Changed
+
+- **llama-server menjadi satu-satunya runtime embedding:** pencarian semantik teks dan pencarian berdasarkan thumbnail kini memakai satu instance llama-server dengan GGUF EmbeddingGemma 2 dan MMProj yang cocok pada port 8081. Konfigurasi serta dokumentasi KoboldCpp dihapus.
+- **Dukungan offload Vulkan:** build Vulkan llama.cpp dapat memakai GPU melalui `-ngl 99 --mmproj-offload`, menurunkan beban CPU saat indexing dan pencarian gambar; build CPU tetap tersedia sebagai fallback.
+- **Skrip `scripts/searchai.sh`:** menjalankan server embedding dengan `--gpu` (Vulkan) atau `--cpu` di foreground agar output tetap tampil di terminal; `--log` menjalankannya di background dengan log bertimestamp di `logs/`, dan `--stop` mematikan server. Tanpa opsi, skrip mengingatkan pengguna untuk memilih mode; bila mode lain sudah berjalan, skrip menawarkan konfirmasi sebelum beralih.
+
 ### Fixed
 
+- **Fallback pencarian semantik tidak lagi menghasilkan halaman kosong untuk kueri tanpa kecocokan kata kunci:** pencarian video, musik, dan unified search kini menampilkan seluruh hasil terindeks diurutkan dari skor tertinggi ke terendah tanpa ambang skor minimum.
 - **Pencarian kata kunci kini kompatibel dengan MySQL 8:** alias `rank` yang merupakan kata kunci reserved diberi tanda kutip, sehingga pencarian video, musik, dan buku tidak lagi menghasilkan galat SQL pada instalasi MySQL 8.
 
 ## [2.5.1] - 2026-11-29

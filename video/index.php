@@ -50,7 +50,8 @@ $totalPages = $meta['total_pages'];
                     hx-target="#video-container"
                     hx-indicator="#search-indicator"
                     class="flex-1 max-w-sm flex items-center gap-1.5 sm:gap-2">
-                <?php if (defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== ''): ?>
+                <?php if (((defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== '')
+                    || (defined('MEEL_THUMBNAIL_EMBEDDING_URL') && MEEL_THUMBNAIL_EMBEDDING_URL !== ''))): ?>
                     <input type="hidden" name="semantic" value="1">
                 <?php endif; ?>
                 <div class="relative flex-1 group" title="Cari">

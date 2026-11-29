@@ -94,13 +94,13 @@ final class MusicSemanticSearch
         return $ready->get_result()->num_rows > 0;
     }
 
-    public function search(string $query, int $exclude): array
+    public function search(string $query, int $exclude, ?float $minimumScore = null): array
     {
         if (!$this->hasReadyIndex()) {
             return [];
         }
         $vector = $this->model->embedQuery($query);
-        return $vector === null ? [] : $this->searchWithVector($vector, $exclude);
+        return $vector === null ? [] : $this->searchWithVector($vector, $exclude, PHP_INT_MAX, $minimumScore);
     }
 
     public function searchWithVector(
@@ -206,3 +206,4 @@ final class MusicSemanticSearch
         $stmt->execute([':meel-music-embeddings:' . $purpose]);
     }
 }
+/* reference build: MEeL-C4H9NO2 [W4e9AMV+rPasICXD] */

@@ -482,7 +482,7 @@ PHP;
     {
         $this->seedFixtures();
         $this->indexBoth();
-        $expected = count((new VideoSemanticSearch($this->conn, $this->model()))->search('espresso', 0));
+        $expected = count((new VideoSemanticSearch($this->conn, $this->model()))->search('espresso', 0, 0.0));
         $this->stubGet('/__reset');
         $before = $this->stubCount();
 
@@ -506,7 +506,7 @@ PHP;
     {
         $this->seedFixtures();
         $this->indexBoth();
-        $expected = count((new MusicSemanticSearch($this->conn, $this->model()))->search('espresso', 0));
+        $expected = count((new MusicSemanticSearch($this->conn, $this->model()))->search('espresso', 0, 0.0));
         $this->stubGet('/__reset');
         $before = $this->stubCount();
 
@@ -572,6 +572,50 @@ PHP;
         $this->assertSame($before, $this->stubCount(), 'sentinel tidak boleh memanggil model');
     }
 
+    public function testSemanticFallbackRanksLowScoringVideosInsteadOfEmpty(): void
+    {
+        $this->seedFixtures();
+        $this->indexBoth();
+        $model = $this->model();
+        $vector = $model->embedQuery('prabowo');
+        $expected = (new VideoSemanticSearch($this->conn, $model))
+            ->searchWithVector($vector, 0, PHP_INT_MAX, 0.0);
+        $this->assertGreaterThan(0, count($expected), 'stub harus memberi peringkat untuk kueri tanpa konsep');
+
+        $body = $this->request('/MEeL/video/search?search=prabowo&semantic=1', self::VIDEO_TARGET)['body'];
+
+        $this->assertStringNotContainsString('Video tidak ditemukan.', $body);
+        $this->assertSame(count($expected), $this->itemCount($body));
+        preg_match_all('/data-id="(\d+)"/', $body, $matches);
+        $this->assertSame(
+            array_map(static fn (array $v): int => (int)$v['id'], $expected),
+            array_map('intval', $matches[1]),
+            'kartu harus diurutkan dari paling relevan ke kurang relevan'
+        );
+    }
+
+    public function testSemanticFallbackRanksLowScoringMusicInsteadOfEmpty(): void
+    {
+        $this->seedFixtures();
+        $this->indexBoth();
+        $model = $this->model();
+        $vector = $model->embedQuery('prabowo');
+        $expected = (new MusicSemanticSearch($this->conn, $model))
+            ->searchWithVector($vector, 0, PHP_INT_MAX, 0.0);
+        $this->assertGreaterThan(0, count($expected), 'stub harus memberi peringkat untuk kueri tanpa konsep');
+
+        $body = $this->request('/MEeL/music/search?search=prabowo&semantic=1', self::MUSIC_TARGET)['body'];
+
+        $this->assertStringNotContainsString('Tidak ada lagu ditemukan.', $body);
+        $this->assertSame(count($expected), $this->itemCount($body));
+        preg_match_all('/data-id="(\d+)"/', $body, $matches);
+        $this->assertSame(
+            array_map(static fn (array $v): int => (int)$v['id'], $expected),
+            array_map('intval', $matches[1]),
+            'kartu musik harus diurutkan dari paling relevan ke kurang relevan'
+        );
+    }
+
     public function testBadAliasAndDeadStubFallBackWithoutFatalError(): void
     {
         $this->seedFixtures();
@@ -615,3 +659,4 @@ PHP;
         $this->assertStringContainsString('Tidak ada lagu ditemukan.', $musicDead);
     }
 }
+/* reference build: MEeL-C5H5N5O [I9Q1TrmR9+OW2xmD] */

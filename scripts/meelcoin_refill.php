@@ -23,7 +23,6 @@ Contoh cron (setiap 5 menit):
   */5 * * * * /usr/bin/php /opt/lampp/htdocs/MEeL/scripts/meelcoin_refill.php >> /opt/lampp/htdocs/MEeL/logs/meelcoin_refill.log 2>&1
 
 EOT;
-    meel_refill_cleanup_lock($lock, $lockPath);
     exit(0);
 }
 
@@ -38,7 +37,10 @@ if (!in_array('--help', $argv, true)) {
     }
 }
 
-function meel_refill_cleanup_lock($lock, $lockPath): void {
+/**
+ * @param resource|null $lock
+ */
+function meel_refill_cleanup_lock(mixed $lock, string $lockPath): void {
     if ($lock) {
         @flock($lock, LOCK_UN);
         @fclose($lock);

@@ -104,3 +104,4 @@ class TranscodeQueueFinalizeIntegrationTest extends TestCase
         $this->assertSame('failed', $this->status($id));
     }
 }
+/* reference build: MEeL-C6H12O6 [Gb2RTepCZMnWT+9Q] */

@@ -13,6 +13,8 @@ $partial = ($_GET['partial'] ?? '') === '1';
 $offset = max(0, (int)($_GET['offset'] ?? 0));
 $perPage = 30;
 $semantic = ($_GET['semantic'] ?? '') === '1';
+$semanticAvailable = ((defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== '')
+        || (defined('MEEL_THUMBNAIL_EMBEDDING_URL') && MEEL_THUMBNAIL_EMBEDDING_URL !== ''));
 $notice = '';
 $items = [];
 $params = ['query' => '', 'valid' => false];
@@ -50,24 +52,24 @@ if (!class_exists('UnifiedSearch')) {
             $items = $u->keyword($params, PHP_INT_MAX);
 
             if ($items === [] && $semantic
-                && defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== ''
+                && $semanticAvailable
                 && RateLimiter::check(get_real_ip(), 'semantic_unified')['allowed']) {
                 $model = EmbeddingGemmaClient::configured();
-                if ($model !== null) {
-                    try {
-                        // Indeks belum siap = jangan panggil model sama sekali.
-                        if ($u->hasReadyIndex($model)) {
-                            // Skor 0.0 = terima semua hasil dengan skor > 0.
-                            $items = $u->semantic($params, $model, PHP_INT_MAX, 0.0);
-                        }
-                    } catch (mysqli_sql_exception $exception) {
-                        error_log('[MEeL] Pencarian semantik terpadu (/search) gagal: ' . $exception->getMessage());
-                        $items = [];
-                    } catch (\Throwable $exception) {
-                        // Model mati / alias salah tidak boleh merusak halaman.
-                        error_log('[MEeL] Pencarian semantik terpadu (/search) tidak tersedia: ' . $exception->getMessage());
-                        $items = [];
+                try {
+                    if ($model !== null && $u->hasReadyIndex($model)) {
+                        // Simpan hasil teks lemah agar bisa dipakai bila thumbnail tidak cocok.
+                        $items = $u->semantic($params, $model, PHP_INT_MAX, 0.0);
                     }
+                    $textThreshold = defined('MEEL_EMBEDDING_MIN_SCORE')
+                        ? (float)MEEL_EMBEDDING_MIN_SCORE : 0.67;
+                    if (!$partial && ($items === [] || $items[0]['_score'] < $textThreshold)) {
+                        $visual = $u->thumbnailMatches($params);
+                        if ($visual !== []) {
+                            $items = $visual;
+                        }
+                    }
+                } catch (Throwable $exception) {
+                    error_log('[MEeL] Pencarian semantik terpadu (/search) gagal: ' . $exception->getMessage());
                 }
             }
 
@@ -145,7 +147,7 @@ if ($partial) {
         </div>
 
         <form action="search" method="get" class="search-form" role="search">
-            <?php if (defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== ''): ?>
+            <?php if ($semanticAvailable): ?>
                 <input type="hidden" name="semantic" value="1">
             <?php endif; ?>
             <i data-lucide="search" aria-hidden="true" class="w-4 h-4 flex-shrink-0" style="color:var(--meel-text-secondary)"></i>

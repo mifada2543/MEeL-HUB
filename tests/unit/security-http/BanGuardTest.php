@@ -105,3 +105,4 @@ class BanGuardTest extends TestCase
         $this->assertSame($oldId, session_id());
     }
 }
+/* reference build: MEeL-C6H12O6 [BvQMTl2hCxwZp6TR] */
