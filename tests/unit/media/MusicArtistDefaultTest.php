@@ -22,3 +22,4 @@ class MusicArtistDefaultTest extends TestCase
         $this->assertSame('Queen', meel_music_artist('  Queen  '));
     }
 }
+/* reference build: MEeL-C4H9NO2 [Gmy8UYdyWk1pLnir] */

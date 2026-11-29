@@ -18,17 +18,12 @@ include __DIR__ . '/../auth/auth.php';
 include_once __DIR__ . '/../modules/core/helpers.php';
 include_once __DIR__ . '/../modules/core/activity_logger.php';
 include_once __DIR__ . '/../modules/core/GarbageCollector.php';
-
 require_admin($conn);
-
 define('MEEL_ADMIN_CONTEXT', true);
-
 include __DIR__ . '/../controllers/admin/admin_actions.php';
 include __DIR__ . '/../controllers/admin/admin_data.php';
-
 require_once __DIR__ . '/../modules/core/System.php';
 $sys = new System($conn);
-
 $msg = $_GET['msg'] ?? null;
 ?>
 <!DOCTYPE html>
@@ -50,7 +45,6 @@ $msg = $_GET['msg'] ?? null;
     include __DIR__ . '/header-admin.php';
     ?>
     <div class="max-w-5xl mx-auto px-4 md:px-8 py-8">
-
         <div class="flex items-center gap-4 mb-8">
             <div class="w-12 h-12 rounded-2xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center shrink-0">
                 <i data-lucide="users" class="w-5 h-5 text-blue-500"></i>
@@ -60,7 +54,6 @@ $msg = $_GET['msg'] ?? null;
                 <p class="text-[10px] font-bold uppercase tracking-widest text-gray-400 mt-1">Kelola akun, verifikasi, pemantauan, dan keamanan</p>
             </div>
         </div>
-
         <?php if ($msg): ?>
             <?php
             $msg_text = str_replace('_', ' ', $msg);
@@ -74,7 +67,6 @@ $msg = $_GET['msg'] ?? null;
                 <?= htmlspecialchars($msg_text) ?>
             </div>
         <?php endif; ?>
-
         <?php if ($pending_users->num_rows > 0): ?>
             <div class="glass rounded-3xl overflow-hidden mb-8 border border-yellow-500/20">
                 <div class="p-4 bg-yellow-500/5 border-b border-white/5">
@@ -103,7 +95,6 @@ $msg = $_GET['msg'] ?? null;
                 </table>
             </div>
         <?php endif; ?>
-
         <div class="glass rounded-3xl overflow-hidden mb-8 border border-white/5">
             <div class="p-6 border-b border-white/5 bg-white/[0.02] flex justify-between items-center">
                 <div class="flex items-center gap-2">
@@ -112,7 +103,6 @@ $msg = $_GET['msg'] ?? null;
                 </div>
                 <span class="text-[9px] text-gray-600 font-mono">Total: <?= ($all_users) ? $all_users->num_rows : 0 ?> Accounts</span>
             </div>
-
             <div class="scrollable-table-wrap" style="max-height:400px;">
                 <table class="w-full text-left text-xs">
                     <thead class="text-gray-400 uppercase text-[9px] font-black tracking-widest">
@@ -169,7 +159,6 @@ $msg = $_GET['msg'] ?? null;
                 </table>
             </div>
         </div>
-
         <div class="glass rounded-3xl overflow-hidden shadow-2xl mb-8" id="monitor">
             <div class="p-6 border-b border-white/5 justify-between flex items-center">
                 <div class="flex items-center gap-2">
@@ -187,7 +176,6 @@ $msg = $_GET['msg'] ?? null;
                     </button>
                 </form>
             </div>
-
             <div class="scrollable-table-wrap" style="max-height:520px;">
                 <table class="w-full text-left text-xs">
                     <thead class="text-gray-400 uppercase text-[9px] font-black tracking-widest">
@@ -218,12 +206,10 @@ $msg = $_GET['msg'] ?? null;
                                         <span class="text-xs font-bold text-white">
                                             <?= htmlspecialchars($row['user_agent']) ?>
                                         </span>
-
                                         <div class="flex items-center gap-1 mt-1 flex-wrap">
                                             <?php
                                             $ip_display = $row['ip_address'] ?? 'Tidak diketahui';
                                             $is_local = ($ip_display === 'LOCAL' || strpos($ip_display, 'Local') !== false);
-
                                             $ip_type = 'Unknown';
                                             $ip_color_class = 'bg-gray-800 text-gray-400 border-gray-700';
                                             if ($is_local) {
@@ -236,13 +222,11 @@ $msg = $_GET['msg'] ?? null;
                                                 $ip_color_class = 'bg-cyan-800 text-cyan-300 border-cyan-700';
                                                 $ip_type = 'IPv4';
                                             }
-
                                             $ip_badge_text = $is_local ? 'LOCAL' : $ip_display;
                                             ?>
                                             <code class="text-[10px] <?= $ip_color_class ?> px-2 py-0.5 rounded border font-mono select-all">
                                                 <?= htmlspecialchars($ip_badge_text) ?>
                                             </code>
-
                                             <?php if ($is_local): ?>
                                                 <span class="text-[7px] bg-amber-500/10 text-amber-500 px-1.5 rounded border border-amber-500/30 uppercase font-black tracking-wider">Lokal</span>
                                             <?php elseif ($ip_type === 'IPv6'): ?>
@@ -251,7 +235,6 @@ $msg = $_GET['msg'] ?? null;
                                                 <span class="text-[7px] bg-green-500/10 text-green-500 px-1.5 rounded border border-green-500/30 uppercase font-black tracking-wider">IPv4</span>
                                             <?php endif; ?>
                                         </div>
-
                                         <span class="text-[9px] text-gray-400 font-semibold mt-1">
                                             <?= htmlspecialchars($row['access_via']) ?>
                                         </span>
@@ -269,10 +252,8 @@ $msg = $_GET['msg'] ?? null;
                                 <td class="py-4 px-6 text-right">
                                     <div class="flex items-center justify-end gap-3">
                                         <span class="text-xs text-gray-400 font-mono" data-activity-ts="<?= strtotime($row['last_activity']) ?>"><?= date('H:i:s', strtotime($row['last_activity'])) ?></span>
-
                                         <?php
                                         $is_online = (time() - strtotime($row['last_activity'])) < MEEL_GUEST_OFFLINE_SECONDS;
-
                                         if ($is_online && $row['username'] !== $_SESSION['username'] && $row['role'] !== 'guest'):
                                         ?>
                                             <form method="POST" class="inline" onsubmit="return meelConfirmForm(event, { title: 'Kick User', text: 'Tendang <?= htmlspecialchars($row['username'], ENT_QUOTES) ?>? User akan langsung offline.', confirmButtonText: 'TENDANG' })">
@@ -295,7 +276,6 @@ $msg = $_GET['msg'] ?? null;
                 </table>
             </div>
         </div>
-
         <div class="glass rounded-3xl overflow-hidden shadow-2xl mb-8 border border-red-500/20" id="unban">
             <div class="p-6 border-b border-white/5 bg-red-500/5 flex justify-between items-center">
                 <div class="flex items-center gap-2">
@@ -304,7 +284,6 @@ $msg = $_GET['msg'] ?? null;
                 </div>
                 <span class="text-[10px] text-gray-400 uppercase">Dilindungi MEeL Security</span>
             </div>
-
             <div class="p-6">
                 <form method="POST" class="flex flex-col gap-2 mb-6">
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
@@ -315,13 +294,11 @@ $msg = $_GET['msg'] ?? null;
                         <input type="text" name="ban_reason" placeholder="Alasan pemblokiran (Contoh: Percobaan Brute Force)..."
                             class="bg-gray-800 text-white text-xs px-4 py-2 rounded-xl border border-gray-700 focus:border-red-500 outline-none w-2/3">
                     </div>
-
                     <button type="submit" name="ban_ip"
                         class="w-full bg-red-600 hover:bg-red-700 text-white text-[10px] font-black py-2 rounded-xl transition-all uppercase tracking-widest">
                         EKSEKUSI BAN IP
                     </button>
                 </form>
-
                 <?php if ($banned_ips->num_rows > 0): ?>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
@@ -419,7 +396,6 @@ $msg = $_GET['msg'] ?? null;
                 if (ts && online) ts.textContent = fmtTime(parseInt(ts.getAttribute('data-activity-ts'), 10) + sec);
             });
         }, MONITOR_TICK_MS);
-
         var tbody = document.getElementById('monitor-tbody');
         if (!tbody) return;
         function pollMonitor() {
@@ -449,5 +425,4 @@ $msg = $_GET['msg'] ?? null;
     </script>
 </body>
 </html>
-
 <!-- reference build: MEeL-C5H9NO2 [6f639b8cc129f55c] -->

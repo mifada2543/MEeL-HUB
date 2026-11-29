@@ -1,4 +1,5 @@
 <?php
+/* reference build: MEeL-C5H9NO2 [355612b2e1204125] */
 require_once __DIR__ . '/../modules/core/base_url.php';
 require_once __DIR__ . '/../modules/core/helpers/url.php';
 $meel_base = meel_base_url_path();
@@ -179,7 +180,6 @@ $reason = (isset($_GET['reason']) && is_string($_GET['reason']))
     <link rel="stylesheet" href="<?= $meel_base ?>/assets/css/err/err.css?v=<?= @filemtime(__DIR__ . '/../assets/css/err/err.css') ?>">
     <link rel="stylesheet" href="<?= $meel_base ?>/assets/css/shared/light-theme.css?v=<?= @filemtime(__DIR__ . '/../assets/css/shared/light-theme.css') ?>">
     <style>
-        /* reference build: MEeL-C5H9NO2 [355612b2e1204125] */
         :root {
             --acc: <?= $accent ?>;
             --acc2: <?= $accent2 ?>;

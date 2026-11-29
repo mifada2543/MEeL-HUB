@@ -752,8 +752,10 @@ All media bytes are served through PHP endpoints that delegate to one shared fun
 | Endpoint | Serves | Auth / Gate |
 |---|---|---|
 | `video/stream.php` | HLS playlists (`.m3u8`), segments (`.ts`), subtitles (`.vtt`), thumbnails | Public + HLS referer gate (`hls_gate => true`) |
+| `video/stream.php?preview=<id>` | HLS playlist URL for card previews (JSON `{"url": ...}`) | Card session token (`video_previews`, 12 hours) + `authorize_stream()` |
 | `music/file.php` | Audio files, thumbnails (raw `upload/...` paths) | Public |
 | `music/stream.php` | Audio by media ID (`?id=`) with referer gate + `is_stream_authorized()` | Public (referer-gated) |
+| `music/stream.php?id=<id>&sample=1` | MP3 sample from `storage/music-previews/` | Public (referer-gated) + `is_stream_authorized()` |
 | `books/file.php` | Manga images, PDFs | **Login required** (`auth/auth.php`) |
 
 ### Common Behavior (`meel_serve_media_file()`)
@@ -781,9 +783,17 @@ One-off backfill for pre-existing media:
 
 `video/stream.php?f=...` passes `hls_gate => true`. Requests for paths under `video/` must carry a same-host `Referer` from a video page (`/video`, `/video/watch`, `/video/index`, `/video/beranda`); otherwise the request is redirected to `err/?code=denied`. This prevents third-party sites from hotlinking HLS segments.
 
+### Video Preview by ID
+
+`video/stream.php?preview=<id>` is called by video cards (`video/cards.php`) through the `data-video-preview` attribute. It requires the session token `$_SESSION['video_previews'][$id]`, created when the card is rendered and expiring after 43200 seconds (12 hours); without it the request returns `403`. Only videos whose filename matches the HLS pattern `^video/[^/]+/[^/]+\.m3u8$` are accepted (otherwise `404`). After `authorize_stream($id)` and `meel_register_stream_path()`, the response is JSON `{ "url": "<HLS path>" }` with `Content-Type: application/json` and `Cache-Control: private, no-store` — not the media file itself.
+
 ### Music Stream by ID
 
 `music/stream.php?id=<music_id>` — referer must be same-host and from `/music`, `/admin`, or `/profile`; then `is_stream_authorized($id)` runs before the file is resolved via `MediaViewer` and served as `file/<filename>`. Both `video/stream.php` and `music/stream.php` call `session_write_close()` before streaming so parallel segment/audio requests don't block each other on the PHP session file lock.
+
+### Music Sample by ID
+
+`music/stream.php?id=<id>&sample=1` is called by music rows (`music/cards.php`) through the `data-sample` attribute. It still passes through the referer gate and `is_stream_authorized($id)` just like the full stream, then serves the MP3 sample from `modules/media/music_preview.php` (`storage/music-previews/<id>-<revision>.mp3`); a missing sample returns `404`. The response uses `Content-Type: audio/mpeg` and `Cache-Control: private, no-store`.
 
 ### Error Responses
 

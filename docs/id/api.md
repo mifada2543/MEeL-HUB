@@ -751,8 +751,10 @@ Semua byte media disajikan melalui endpoint PHP yang mendelegasikan ke satu fung
 | Endpoint | Menyajikan | Auth / Gate |
 |---|---|---|
 | `video/stream.php` | Playlist HLS (`.m3u8`), segment (`.ts`), subtitle (`.vtt`), thumbnail | Publik + referer gate HLS (`hls_gate => true`) |
+| `video/stream.php?preview=<id>` | URL playlist HLS untuk pratinjau kartu (respons JSON `{"url": ...}`) | Token sesi kartu (`video_previews`, 12 jam) + `authorize_stream()` |
 | `music/file.php` | File audio, thumbnail (path mentah `upload/...`) | Publik |
 | `music/stream.php` | Audio berdasarkan ID media (`?id=`) dengan referer gate + `is_stream_authorized()` | Publik (referer-gated) |
+| `music/stream.php?id=<id>&sample=1` | Cuplikan MP3 dari `storage/music-previews/` | Publik (referer-gated) + `is_stream_authorized()` |
 | `books/file.php` | Gambar manga, PDF | **Wajib login** (`auth/auth.php`) |
 
 ### Perilaku Bersama (`meel_serve_media_file()`)
@@ -780,9 +782,17 @@ Backfill sekali jalan untuk media lama:
 
 `video/stream.php?f=...` melewatkan `hls_gate => true`. Request untuk path di bawah `video/` harus membawa `Referer` same-host dari halaman video (`/video`, `/video/watch`, `/video/index`, `/video/beranda`); jika tidak, request di-redirect ke `err/?code=denied`. Ini mencegah situs pihak ketiga meng-hotlink segment HLS.
 
+### Video Preview by ID
+
+`video/stream.php?preview=<id>` dipanggil oleh kartu video (`video/cards.php`) lewat atribut `data-video-preview`. Endpoint ini memerlukan token sesi `$_SESSION['video_previews'][$id]` yang dibuat saat kartu dirender dan kedaluwarsa setelah 43200 detik (12 jam); tanpa token → `403`. Hanya video dengan filename HLS `^video/[^/]+/[^/]+\.m3u8$` yang diterima (selain itu → `404`). Setelah `authorize_stream($id)` dan `meel_register_stream_path()`, responsnya berupa JSON `{ "url": "<path HLS>" }` dengan `Content-Type: application/json` dan `Cache-Control: private, no-store` — bukan file media langsung.
+
 ### Music Stream by ID
 
 `music/stream.php?id=<music_id>` — referer harus same-host dan dari `/music`, `/admin`, atau `/profile`; lalu `is_stream_authorized($id)` dijalankan sebelum file di-resolve via `MediaViewer` dan disajikan sebagai `file/<filename>`. `video/stream.php` dan `music/stream.php` juga memanggil `session_write_close()` sebelum streaming agar request segment/audio paralel tidak saling memblokir karena lock file session PHP.
+
+### Music Sample by ID
+
+`music/stream.php?id=<id>&sample=1` dipanggil oleh baris musik (`music/cards.php`) lewat atribut `data-sample`. Endpoint ini tetap melewati referer gate dan `is_stream_authorized($id)` seperti stream penuh, lalu menyajikan cuplikan MP3 dari `modules/media/music_preview.php` (`storage/music-previews/<id>-<revision>.mp3`); bila cuplikan tidak ada → `404`. Respons memakai `Content-Type: audio/mpeg` dan `Cache-Control: private, no-store`.
 
 ### Response Error
 

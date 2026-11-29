@@ -6,15 +6,24 @@ $engine = new SearchEngine($conn);
 $params = $engine->parseParams();
 $result = $engine->searchVideo($params);
 $related = [];
+$matchedThumbnail = false;
 if ($result['count'] === 0 && $result['valid'] && $result['offset'] === 0
     && $result['query'] !== '' && ($_GET['semantic'] ?? '') === '1'
     && (!$result['sidebar'] || ($_SERVER['HTTP_HX_TARGET'] ?? '') === 'recommendation-column')
-    && defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== '') {
+    && ((defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== '')
+        || (defined('MEEL_THUMBNAIL_EMBEDDING_URL') && MEEL_THUMBNAIL_EMBEDDING_URL !== ''))) {
     require_once __DIR__ . '/../modules/media/VideoSemanticSearch.php';
     $model = EmbeddingGemmaClient::configured();
-    if ($model !== null && RateLimiter::check(get_real_ip(), 'semantic_video')['allowed']) {
+    if (RateLimiter::check(get_real_ip(), 'semantic_video')['allowed']) {
         try {
-            $related = (new VideoSemanticSearch($conn, $model))->search($params['query'], $params['exclude']);
+            if ($model !== null) {
+                $related = (new VideoSemanticSearch($conn, $model))
+                    ->search($params['query'], $params['exclude'], 0.0);
+            }
+            if ($related === []) {
+                $related = VideoSemanticSearch::searchThumbnails($conn, $params['query'], $params['exclude'], 0.0);
+                $matchedThumbnail = $related !== [];
+            }
         } catch (mysqli_sql_exception $exception) {
             error_log('[MEeL] Pencarian semantik video gagal: ' . $exception->getMessage());
         }
@@ -61,7 +70,8 @@ if ($result['count'] > 0) {
         }
     }
 } elseif ($related !== []) {
-    echo '<h2 class="col-span-full text-sm font-bold">Video terkait</h2>';
+    $heading = $matchedThumbnail ? 'Cocok dari thumbnail' : 'Video terkait';
+    echo '<h2 class="col-span-full text-sm font-bold">' . $heading . '</h2>';
     foreach ($related as $video) {
         if ($result['sidebar']) {
             meel_render_video_rec_card($video, true);

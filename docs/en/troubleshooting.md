@@ -15,6 +15,10 @@ Solutions for common issues encountered while using MEeL-HUB.
 - [Upload Issues](#upload-issues)
 - [Performance Issues](#performance-issues)
 - [Icon Issues](#icon-issues)
+- [Search & Media Preview Issues](#search--media-preview-issues)
+  - [Semantic search missing / embeddings inactive](#semantic-search-missing--embeddings-inactive)
+  - [HLS video preview missing / controls not showing](#hls-video-preview-missing--controls-not-showing)
+  - [Music preview does not play](#music-preview-does-not-play)
 - [Error Codes](#error-codes)
 - [FAQ](#faq)
 - [Advanced Upload & Queue](#advanced-upload--queue)
@@ -598,6 +602,58 @@ icons unrendered.
 - `assets/js/shared/htmx-lucide.js` is loaded on the page
 - the page does not bundle its own copy of the file
 - in the console: `typeof lucide` is `"object"` and `lucide.createIcons` exists
+
+---
+
+## Search & Media Preview Issues
+
+### ❌ "Semantic search missing / embeddings inactive"
+
+**Symptoms:** the "related media" panel shows no results, or `/search?semantic=1` does not use semantic results.
+
+**Causes & checks:**
+- The embedding server is not running. Start it with `./scripts/searchai.sh --gpu` (Vulkan/iGPU, recommended) or `./scripts/searchai.sh --cpu`. With no argument, the script asks you to choose `--cpu`/`--gpu`.
+- The endpoint must be `http://127.0.0.1:8081/v1/embeddings` with model/alias `embeddinggemma-2`. The server alias must match the configured model for both text and thumbnail embeddings.
+- `--log` runs the server in the background and writes `logs/<time>-searchai.log`; without `--log`, output stays in the terminal. `--stop` stops a running server (use it without `--cpu`/`--gpu`).
+- The index has not been built: run the indexer once the server and configuration are ready.
+- "No results" does not automatically mean the score was too low: search fallbacks still show the full ranking with no score threshold. If it stays empty, check the server, the index, and the query (minimum 2 characters) instead of only adjusting the score threshold.
+
+**Solution:**
+```bash
+# Start one mode (with no argument the script asks you to choose)
+./scripts/searchai.sh --gpu
+./scripts/searchai.sh --cpu
+
+# Options: log to logs/<time>-searchai.log, or stop the server
+./scripts/searchai.sh --gpu --log
+./scripts/searchai.sh --stop
+
+# Build/refresh the index
+php scripts/index-media-embeddings.php --type=all
+php scripts/index-media-embeddings.php --type=thumbnail
+```
+
+### ❌ "HLS video preview missing / controls not showing"
+
+**Causes & expected behavior:**
+- Only video cards sourced from a `.m3u8` file have a preview. Make sure the Video Collection page loads `assets/js/shared/media-preview.js` (check the browser Network/console if the file fails to load).
+- Desktop: the preview starts after about 400 ms on precise hover (`hover:hover`, `pointer:fine`) and without `prefers-reduced-motion`. Devices without precise hover, or with reduced motion, use the **Preview** button.
+- Touch: tap the **Preview** button on the card; tap the preview area while controls are hidden to show them again.
+- Controls fade after 1800 ms and stay visible while the seek bar or volume slider is being dragged.
+- The preview stops when the card scrolls out of view, the pointer leaves the card, the Watch link is opened, `Esc` is pressed, the tab becomes hidden, or the stream errors. This is expected behavior. For stream errors, check access to the `.m3u8` playlist (see HLS Streaming Issues above).
+
+### ❌ "Music preview does not play"
+
+**Causes & checks:**
+- Previews only run on the music index. On desktop they start after about 3 seconds of precise hover (`hover:hover`, `pointer:fine`, no `prefers-reduced-motion`) over a music row; touch does not trigger a preview (a tap still opens the Watch page).
+- Previews are inactive when the mini-player/audio is already active, a health alert is displayed, or the tab is hidden. Close the mini-player, dismiss the alert, or return to the tab before trying again.
+- MP3 samples must be available: build them with the script below and verify that `music/stream.php?sample=1` (the `data-sample` URL on the row) serves `audio/mpeg`.
+- The preview auto-closes 15 seconds after playback starts — this is expected.
+
+**Solution:**
+```bash
+php scripts/build-music-previews.php
+```
 
 ---
 

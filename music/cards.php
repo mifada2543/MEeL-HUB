@@ -14,7 +14,8 @@ if (!function_exists('meel_render_music_row')) {
             data-artist="<?= htmlspecialchars(meel_music_artist($v['artist'] ?? null)) ?>"
             data-thumbnail="<?= htmlspecialchars($v['thumbnail']) ?>"
             data-thumbnail-url="<?= htmlspecialchars(music_thumbnail_url($v['thumbnail'])) ?>"
-            data-filename="<?= htmlspecialchars($v['filename']) ?>">
+            data-filename="<?= htmlspecialchars($v['filename']) ?>"
+            data-sample="<?= htmlspecialchars(base_url('/music/stream?id=' . (int)$v['id'] . '&sample=1'), ENT_QUOTES) ?>">
             <a href="<?= base_url('/music/watch?v=' . (int)$v['id']) ?>"
                 class="music-item-link relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0"
                 style="background:var(--meel-surface-hover)"
@@ -61,22 +62,9 @@ if (!function_exists('meel_render_music_row')) {
                     </span>
                 </div>
             </div>
-            <a href="<?= base_url('/music/watch?v=' . (int)$v['id']) ?>"
-                class="music-item-link play-btn hidden md:flex opacity-0 -translate-x-2 transition-all duration-200
-                      text-[9px] font-bold uppercase tracking-widest
-                      text-white px-4 py-2 rounded-lg flex-shrink-0"
-                style="background:var(--meel-orange)"
-                onmouseover="this.style.background='color-mix(in srgb, var(--meel-orange), black 15%)'"
-                onmouseout="this.style.background='var(--meel-orange)'"
-                data-music-id="<?= $v['id'] ?>"
-                data-title="<?= htmlspecialchars($v['title']) ?>"
-                data-artist="<?= htmlspecialchars(meel_music_artist($v['artist'] ?? null)) ?>"
-                data-thumbnail="<?= htmlspecialchars($v['thumbnail']) ?>"
-                data-thumbnail-url="<?= htmlspecialchars(music_thumbnail_url($v['thumbnail'])) ?>"
-                data-filename="<?= htmlspecialchars($v['filename']) ?>"
-                title="Putar <?= htmlspecialchars($v['title']) ?>">
-                Play
-            </a>
+            <span class="no-player play-btn meel-preview-hint hidden md:flex opacity-0 -translate-x-2 transition-all duration-200
+                         text-[9px] font-bold uppercase tracking-widest text-white px-4 py-2 rounded-lg flex-shrink-0"
+                  style="background:var(--meel-orange)" title="Arahkan kursor selama 3 detik">Preview</span>
         </div>
     <?php
     }

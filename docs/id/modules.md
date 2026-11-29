@@ -1506,6 +1506,47 @@ sedangkan `MediaLibrary::searchVideo()` menyelect
 `u.username AS uploader_name`. Dua-duanya `users.username`, jadi di sini
 keduanya dibaca.
 
+##### Pratinjau Video HLS
+
+Kartu grid pada halaman Koleksi Video yang bersumber dari berkas HLS (`.m3u8`)
+memiliki pratinjau langsung. Pratinjau mengambil stream lewat
+`video/stream.php?preview=<id>` dan diputar oleh
+`assets/js/shared/media-preview.js`, dengan dukungan HLS bawaan bila tersedia
+atau `hls.js` jika tidak. Tombol **Pratinjau** dipakai pada perangkat sentuh;
+pada desktop dengan hover presisi tombol ini disembunyikan.
+
+**Desktop (mouse).** Arahkan kursor ke kartu video; pratinjau mulai setelah
+sekitar 400 ms. Gerakkan kursor di area thumbnail untuk menampilkan kontrol.
+Kontrol memudar sekitar 1,8 detik setelah gerakan terakhir. Saat bar seek atau
+slider volume sedang digeser, kontrol tetap tampil sampai penyeretan selesai.
+Slider volume hanya muncul ketika area speaker di-hover atau menerima fokus
+keyboard.
+
+**Perangkat sentuh.** Tap tombol **Pratinjau** di thumbnail untuk memulai.
+Ketika kontrol sedang tersembunyi, tap area video yang sedang dipreview untuk
+menampilkannya kembali.
+
+**Kontrol.** Tombol Play/Jeda menjeda atau melanjutkan pratinjau. Tombol speaker
+mengaktifkan atau mematikan suara, sedangkan slider volume mengatur level 0–1.
+Bar seek menampilkan waktu berjalan dan total durasi dalam format `menit:detik`
+(atau `jam:menit:detik` untuk video lebih dari satu jam). Saat bar digeser,
+waktu target ditampilkan lebih dulu; video baru melompat ke posisi itu ketika
+penyeretan dilepas.
+
+**Playback dan penghentian.** Pratinjau selalu dimulai dalam keadaan mute dan
+dapat diputar sampai habis selama pratinjau tetap aktif. Pratinjau berhenti
+ketika kursor meninggalkan kartu, kartu keluar dari area layar, tautan kartu
+dibuka ke halaman Watch, tombol **Pratinjau** ditekan lagi, atau `Esc` ditekan.
+Pratinjau juga berhenti saat tab tidak terlihat, halaman ditutup, kartu dihapus
+dari halaman, atau stream mengalami galat. Perangkat tanpa hover presisi atau
+dengan `prefers-reduced-motion` memakai tombol **Pratinjau**, bukan hover.
+
+**Posisi terakhir.** Keluar dari kartu lalu kembali ke video yang sama
+melanjutkan dari posisi terakhir selama halaman masih terbuka. Memuat ulang
+halaman atau memutar pratinjau sampai selesai menghapus posisi tersebut,
+sehingga pratinjau berikutnya dimulai dari awal. Posisi pratinjau disimpan di
+memori halaman dan terpisah dari Resume Modal di halaman Watch.
+
 ### Audio Pipeline
 
 ```
@@ -1516,6 +1557,35 @@ Upload/Download → FFmpeg Encode → Opus (.ogg)
                                       ↓
                                DB Insert
 ```
+
+##### Pratinjau Musik
+
+Baris musik pada halaman indeks Music yang memiliki cuplikan (`[data-sample]`)
+dapat dipratinjau tanpa membuka halaman Watch. Pratinjau hanya berjalan di
+halaman indeks (`window.__meelCurrentView === "index"`), ketika tidak ada
+mini-player aktif, tidak ada audio aktif, tidak ada health alert, dan tab tidak
+tersembunyi. Cuplikan diambil dari `music/stream.php?id=<id>&sample=1` dari
+berkas di `modules/media/music_preview.php` yang dibangun oleh
+`scripts/build-music-previews.php`. Di Kartu, petunjuknya berbunyi "Arahkan
+kursor selama 3 detik".
+
+**Desktop (mouse).** Pada perangkat dengan `(hover:hover) and (pointer:fine)`
+serta `prefers-reduced-motion:no-preference`, arahkan kursor ke baris musik
+selama 3000 ms, lalu pratinjau mulai. Tidak ada pratinjau lewat sentuh: mengetuk
+baris musik tetap membuka halaman Watch.
+
+**Mini-player.** Pratinjau tampil di mini-player indeks dengan label
+`Preview · <artist>`, tombol play/jeda, progress, dan volume. Tombol loop,
+sebelumnya, dan berikutnya disembunyikan dalam mode pratinjau
+(CSS `#mini-player-index[data-preview]`).
+
+**Penutupan otomatis.** Pratinjau ditutup setelah 20 detik selagi menunggu audio
+siap; tenggat itu di-reset menjadi 15 detik setelah audio mulai diputar. Audio
+yang selesai atau mengalami galat juga menutup pratinjau. Meninggalkan baris atau
+mini-player dengan audio aktif menutup pratinjau setelah 450 ms (tanpa audio,
+pratinjau langsung ditutup). Pratinjau juga berhenti saat baris diklik, `Esc`
+ditekan, tab disembunyikan, halaman ditutup (`pagehide`), mode hover berubah,
+atau elemen baris/mini-player dihapus dari DOM.
 
 ### Download URL Pipeline
 
@@ -1656,12 +1726,15 @@ assets/
 │   │   ├── pdf.css      # PDF reader
 │   │   ├── reader.css   # Book reader base
 │   │   └── utility.css  # Utility classes
-│   └── shared/          # Shared CSS (7 file)
+│   └── shared/          # Shared CSS (10 file)
 │       ├── comment.css  # Comment section
 │       ├── design-tokens.css # Design tokens
+│       ├── htmx-anim.css # Animasi transisi htmx
 │       ├── light-theme.css  # Light mode overrides
+│       ├── media-preview.css # Gaya pratinjau video & musik
 │       ├── nav.css      # Navigation bar
 │       ├── notification.css # Notification styles
+│       ├── share-modal.css # Modal berbagi
 │       ├── theme-tokens.css # Theme CSS variables
 │       └── upload-form.css  # Upload form styles
 ├── js/
@@ -1677,19 +1750,34 @@ assets/
 │   │   ├── seek-indicator.js # Seek visual feedback
 │   │   ├── vtt-sprites.js # VTT sprite thumbnails
 │   │   └── misc.js      # Miscellaneous utilities
-│   ├── shared/          # Shared JS (21 files)
-│   │   ├── nav.js       # Navigation behavior
-│   │   ├── theme.js     # Theme toggle
-│   │   ├── keyboard.js  # Keyboard shortcuts
+│   ├── shared/          # Shared JS (27 file)
+│   │   ├── audio-engine.js # Audio engine bersama
 │   │   ├── comment.js   # Comment section
+│   │   ├── download-backup-codes.js # Unduh kode cadangan
+│   │   ├── format-helpers.js # Helper format bersama
+│   │   ├── format-time.js # Format waktu mm:ss
+│   │   ├── head-meta.js # Pembaruan tag head/meta
+│   │   ├── health-reminder.js # Pengingat kesehatan
+│   │   ├── htmx-lucide.js # Render ikon Lucide setelah swap htmx
+│   │   ├── index-hub.js # Homepage hub
+│   │   ├── keyboard.js  # Guard shortcut keyboard
+│   │   ├── lang-dropdown.js # Dropdown bahasa
+│   │   ├── media-preview.js # Pratinjau video & musik
+│   │   ├── media-session.js # Media Session API: artwork/metadata kontrol media OS
+│   │   ├── mini-player-popstate.js # Keluar mini-player lewat popstate
+│   │   ├── nav.js       # Navigation behavior
 │   │   ├── notification.js # Notification system
 │   │   ├── plyr-config.js # Plyr configuration
-│   │   ├── format-time.js # Time formatting
-│   │   ├── resume-modal.js # Resume playback modal
 │   │   ├── recovery-manager.js # Recovery factory: stuck detector, waiting timeout, reconnect overlay
-│   │   ├── media-session.js # Media Session API: OS media controls artwork/metadata
-│   │   ├── index-hub.js # Homepage hub
-│   │   └── ...          # Other shared utilities
+│   │   ├── resume-modal.js # Resume playback modal
+│   │   ├── sentinel-retry.js # Retry sentinel htmx
+│   │   ├── share-modal.js # Modal berbagi
+│   │   ├── state-keys.js # Kunci state bersama
+│   │   ├── temp-index.js # Loader temp index untuk mini-player
+│   │   ├── theme.js     # Theme toggle
+│   │   ├── upload-heartbeat.js # Heartbeat upload
+│   │   ├── upload-progress.js # Progres upload
+│   │   └── view-router.js # Router navigasi SPA
 │   ├── profile/         # Profile JS (5 files)
 │   │   ├── manage.js    # Profile management
 │   │   ├── avatar-crop.js # Avatar cropping

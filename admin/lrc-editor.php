@@ -131,7 +131,6 @@ $search_url = "https://www.google.com/search?q={$search_query}+lirik";
                     <span class="admin-badge"><i data-lucide="shield" style="width:10px;height:10px;"></i> Admin</span>
                 <?php endif; ?>
             </nav>
-
         <main style="height:calc(100vh - 56px);display:flex;flex-direction:column;overflow:hidden;">
             <?php if ($save_status): ?>
                 <div id="save-status-alert" class="editor-alert-success" style="padding:10px 16px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;text-align:center;flex-shrink:0;transition:opacity 0.5s, max-height 0.5s;max-height:60px;overflow:hidden;">
@@ -143,7 +142,6 @@ $search_url = "https://www.google.com/search?q={$search_query}+lirik";
                     <?= htmlspecialchars($error_msg) ?>
                 </div>
             <?php endif; ?>
-
             <div class="editor-top-bar">
                 <div class="editor-top-left">
                     <a href="<?= base_url('/' . ($_LRC_CONTEXT === 'admin' ? 'admin' : 'profile') . '/edit-music?id=' . (int)$edit_id) ?>" class="editor-back-btn" title="Kembali">
@@ -330,5 +328,4 @@ $search_url = "https://www.google.com/search?q={$search_query}+lirik";
     </script>
 </body>
 </html>
-
 <!-- reference build: MEeL-C8H11NO2 [4426c93e9aeb052f] -->

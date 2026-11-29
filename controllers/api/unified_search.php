@@ -1,4 +1,5 @@
 <?php
+/* reference build: MEeL-NaCl [vs664eCyxAh++95d] */
 include __DIR__ . '/../../auth/config.php';
 require_once __DIR__ . '/../../modules/media/UnifiedSearch.php';
 
@@ -20,25 +21,21 @@ if ($items === []
     && ($params['valid'] ?? false)
     && ($params['offset'] ?? 0) === 0
     && ($_GET['semantic'] ?? '') === '1'
-    && defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== ''
+    && ((defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== '')
+        || (defined('MEEL_THUMBNAIL_EMBEDDING_URL') && MEEL_THUMBNAIL_EMBEDDING_URL !== ''))
     && RateLimiter::check(get_real_ip(), 'semantic_unified')['allowed']) {
     $model = EmbeddingGemmaClient::configured();
-    if ($model !== null) {
-        try {
-            // Indeks belum siap = jangan panggil model sama sekali.
-            if ($unified->hasReadyIndex($model)) {
-                $minimumScore = defined('MEEL_EMBEDDING_MIN_SCORE')
-                    ? (float)MEEL_EMBEDDING_MIN_SCORE : 0.67;
-                $items = $unified->semantic($params, $model, PHP_INT_MAX, $minimumScore);
-            }
-        } catch (mysqli_sql_exception $exception) {
-            error_log('[MEeL] Pencarian semantik terpadu gagal: ' . $exception->getMessage());
-            $items = [];
-        } catch (Throwable $exception) {
-            // Model mati / alias salah tidak boleh merusak respons endpoint.
-            error_log('[MEeL] Pencarian semantik terpadu tidak tersedia: ' . $exception->getMessage());
-            $items = [];
+    try {
+        if ($model !== null && $unified->hasReadyIndex($model)) {
+            // Fallback selalu mengembalikan peringkat lengkap, bukan hasil yang
+            // dibatasi ambang skor: yang relevan tampil lebih dulu.
+            $items = $unified->semantic($params, $model, PHP_INT_MAX, 0.0);
         }
+        if ($items === []) {
+            $items = $unified->thumbnailMatches($params, 0.0);
+        }
+    } catch (Throwable $exception) {
+        error_log('[MEeL] Pencarian semantik terpadu tidak tersedia: ' . $exception->getMessage());
     }
 }
 

@@ -326,6 +326,23 @@ class MusicEmbeddingsIntegrationTest extends TestCase
         return $c === 1;
     }
 
+    public function testAutoIndexAfterUploadEmbedsOnlyTheNewMusic(): void
+    {
+        $this->assertTrue(class_exists('MediaAutoIndex'), 'MediaAutoIndex harus tersedia untuk auto-index upload.');
+        $this->seedMusic();
+        $model = $this->model();
+        MediaAutoIndex::music($this->conn, 1, $model);
+
+        $indexed = (int) $this->conn->query(
+            'SELECT COUNT(*) AS c FROM media_embeddings WHERE music_id = 1'
+        )->fetch_assoc()['c'];
+        $other = (int) $this->conn->query(
+            'SELECT COUNT(*) AS c FROM media_embeddings WHERE music_id = 2'
+        )->fetch_assoc()['c'];
+        $this->assertSame(1, $indexed, 'embedding musik baru harus tersimpan');
+        $this->assertSame(0, $other, 'musik lain tidak boleh ikut diindeks');
+    }
+
     public function testFreshSchemaHasSharedEmbeddingsTableWithConstraints(): void
     {
         $row = $this->conn->query(
@@ -598,3 +615,4 @@ class MusicEmbeddingsIntegrationTest extends TestCase
         }
     }
 }
+/* reference build: MEeL-C4H9NO2 [F9biwOKsfX2Y3scM] */

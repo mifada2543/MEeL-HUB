@@ -142,3 +142,4 @@ class BindParamTypeTest extends TestCase
         $this->assertBinding('UPDATE', $pairs);
     }
 }
+/* reference build: MEeL-C6H12O6 [zCSMNB2ENPH+RVNY] */

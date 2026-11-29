@@ -13,7 +13,6 @@ function meel_export_cols_upload_queue(): array
         ['key' => 'created_at', 'label' => 'Waktu'],
     ];
 }
-
 /**
  * @return array<int, array{key: string, label: string, default?: string, type?: string}>
  */

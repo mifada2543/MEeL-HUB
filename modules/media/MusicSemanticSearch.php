@@ -16,27 +16,30 @@ final class MusicSemanticSearch
         return hash('sha256', 'music-metadata-v1:' . $this->model->indexVersion());
     }
 
-    public function index(): int
+    public function index(?int $onlyId = null): int
     {
         if (!$this->takeLock('index')) {
             return 0;
         }
         try {
-            return $this->indexPendingMusic();
+            return $this->indexPendingMusic($onlyId);
         } finally {
             $this->releaseLock('index');
         }
     }
 
-    private function indexPendingMusic(): int
+    private function indexPendingMusic(?int $onlyId = null): int
     {
         $hash = self::CONTENT_HASH;
         $version = $this->indexVersion();
+        $where = $onlyId !== null
+            ? "m.id = ? AND (e.music_id IS NULL OR e.index_version <> ? OR e.content_hash <> $hash)"
+            : "m.id > ? AND (e.music_id IS NULL OR e.index_version <> ? OR e.content_hash <> $hash)";
         $pending = $this->conn->prepare(
             "SELECT m.id, m.title, m.artist, m.album, m.description, $hash AS content_hash
              FROM music m JOIN users u ON u.id = m.user_id
              LEFT JOIN media_embeddings e ON e.music_id = m.id
-             WHERE m.id > ? AND (e.music_id IS NULL OR e.index_version <> ? OR e.content_hash <> $hash)
+             WHERE $where
              ORDER BY m.id LIMIT " . self::BATCH_SIZE
         );
         // Save only if the music metadata is still the same after inference.
@@ -49,7 +52,7 @@ final class MusicSemanticSearch
         $cursor = 0;
         $indexed = 0;
         while (true) {
-            $pending->execute([$cursor, $version]);
+            $pending->execute($onlyId !== null ? [$onlyId, $version] : [$cursor, $version]);
             $tracks = $pending->get_result()->fetch_all(MYSQLI_ASSOC);
             if ($tracks === []) {
                 return $indexed;
@@ -81,6 +84,9 @@ final class MusicSemanticSearch
                 $save->execute([$version, $contentHash, pack('g*', ...$vectors[$id]), $id, $contentHash]);
                 $indexed += (int)($save->affected_rows > 0);
             }
+            if ($onlyId !== null) {
+                return $indexed;
+            }
         }
     }
 
@@ -94,13 +100,13 @@ final class MusicSemanticSearch
         return $ready->get_result()->num_rows > 0;
     }
 
-    public function search(string $query, int $exclude): array
+    public function search(string $query, int $exclude, ?float $minimumScore = null): array
     {
         if (!$this->hasReadyIndex()) {
             return [];
         }
         $vector = $this->model->embedQuery($query);
-        return $vector === null ? [] : $this->searchWithVector($vector, $exclude);
+        return $vector === null ? [] : $this->searchWithVector($vector, $exclude, PHP_INT_MAX, $minimumScore);
     }
 
     public function searchWithVector(
@@ -206,3 +212,4 @@ final class MusicSemanticSearch
         $stmt->execute([':meel-music-embeddings:' . $purpose]);
     }
 }
+/* reference build: MEeL-C4H9NO2 [W4e9AMV+rPasICXD] */

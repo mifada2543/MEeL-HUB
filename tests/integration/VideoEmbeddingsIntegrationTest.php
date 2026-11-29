@@ -359,6 +359,43 @@ class VideoEmbeddingsIntegrationTest extends TestCase
         return (int) ($row['c'] ?? 0) === 1;
     }
 
+    public function testAutoIndexAfterUploadEmbedsOnlyTheNewVideo(): void
+    {
+        $this->assertTrue(class_exists('MediaAutoIndex'), 'MediaAutoIndex harus tersedia untuk auto-index upload.');
+        $this->seedVideos();
+        $thumb = 'auto_index_test.png';
+        $thumbDir = meel_media_base_path('video') . '/thumbnail';
+        if (!is_dir($thumbDir)) {
+            @mkdir($thumbDir, 0777, true);
+        }
+        $thumbPath = $thumbDir . '/' . $thumb;
+        $image = imagecreatetruecolor(64, 64);
+        imagefill($image, 0, 0, imagecolorallocate($image, 200, 30, 30));
+        imagepng($image, $thumbPath);
+        imagedestroy($image);
+        $this->conn->query("UPDATE video SET thumbnail = '{$thumb}' WHERE id = 1");
+
+        try {
+            $model = $this->model();
+            MediaAutoIndex::video($this->conn, 1, $model, $model);
+
+            $text = (int) $this->conn->query(
+                'SELECT COUNT(*) AS c FROM media_embeddings WHERE video_id = 1'
+            )->fetch_assoc()['c'];
+            $visual = (int) $this->conn->query(
+                'SELECT COUNT(*) AS c FROM video_thumbnail_embeddings WHERE video_id = 1'
+            )->fetch_assoc()['c'];
+            $other = (int) $this->conn->query(
+                'SELECT COUNT(*) AS c FROM media_embeddings WHERE video_id = 2'
+            )->fetch_assoc()['c'];
+            $this->assertSame(1, $text, 'embedding teks video baru harus tersimpan');
+            $this->assertSame(1, $visual, 'embedding thumbnail video baru harus tersimpan');
+            $this->assertSame(0, $other, 'video lain tidak boleh ikut diindeks');
+        } finally {
+            @unlink($thumbPath);
+        }
+    }
+
     public function testFreshSchemaHasEmbeddingsTableWithCascadeFk(): void
     {
         $row = $this->conn->query(
@@ -466,9 +503,10 @@ class VideoEmbeddingsIntegrationTest extends TestCase
 
         $this->assertSame(0, $rc, "migrate.php gagal:\n" . $output);
         $this->assertStringContainsString('Migrasi v11', $output);
+        $this->assertStringContainsString('Migrasi v12', $output);
         $version = $this->conn->query('SELECT MAX(version) AS v FROM db_version')->fetch_assoc();
-        $this->assertSame(11, (int) $version['v'], 'db_version harus mencapai v11');
-        $this->assertTrue($this->hasCascadeFk(), 'migrasi v11 harus membuat FK ON DELETE CASCADE');
+        $this->assertSame(12, (int) $version['v'], 'db_version harus mencapai v12');
+        $this->assertTrue($this->hasCascadeFk(), 'migrasi v11/v12 harus membuat FK ON DELETE CASCADE');
     }
 
     public function testIndexBackfillIncrementalAndCascadeDelete(): void
@@ -654,3 +692,4 @@ class VideoEmbeddingsIntegrationTest extends TestCase
         $this->assertSame('CLIENT', $this->configuredOutcomeInProcess(768), 'dimensi 768 harus diterima configured()');
     }
 }
+/* reference build: MEeL-NaCl [DNChhjJQ6QbNOxuR] */

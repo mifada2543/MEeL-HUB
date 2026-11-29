@@ -14,6 +14,7 @@ spl_autoload_register(function (string $class) {
         'BookUploader' => __DIR__ . '/media/BookUploader.php',
         'MediaViewer' => __DIR__ . '/media/MediaViewer.php',
         'MediaInteraction' => __DIR__ . '/media/MediaInteraction.php',
+        'MediaAutoIndex' => __DIR__ . '/media/MediaAutoIndex.php',
         'GarbageCollector' => __DIR__ . '/core/GarbageCollector.php',
         'RateLimiter' => __DIR__ . '/auth/RateLimiter.php',
         'Notification' => __DIR__ . '/core/Notification.php',

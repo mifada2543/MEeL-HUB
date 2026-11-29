@@ -10,10 +10,28 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 > masalah, aturan yang berlaku, dan detail implementasi ada di
 > [docs/](docs/) — bukan di berkas ini.
 
-## [Unreleased]
+## [2.5.3] - 2026-11-30
+
+### Added
+
+- **Pratinjau Video HLS di kartu koleksi:** kartu video bersumber HLS kini dapat dipratinjau langsung tanpa membuka halaman Watch. Di desktop pratinjau mulai setelah hover singkat; pada perangkat sentuh lewat tombol **Pratinjau**. Kontrolnya mencakup Play/Jeda, mute/unmute, slider volume, bar seek, dan indikator waktu. Pratinjau dimulai dalam keadaan mute dan posisinya tersimpan selama halaman masih terbuka. Dokumentasi pengguna tersedia di `docs/{id,en}/modules.md`.
+- **Pratinjau cuplikan musik dari daftar musik:** baris musik kini dapat dipratinjau tanpa membuka halaman Watch. Di desktop pratinjau mulai setelah hover 3 detik pada baris musik; tidak ada pratinjau sentuh karena tap tetap membuka Watch. Cuplikan MP3 diputar lewat `music/stream.php?sample=1` dan tampil di mini-player dengan tombol Play/Jeda, bar progress, dan kontrol volume. Pratinjau ditutup otomatis 15 detik setelah playback dimulai.
+
+## [2.5.2] - 2026-11-29
+
+### Added
+
+- **Auto-index saat upload:** media baru dari upload biasa maupun `upload_advanced.php` langsung diindeks setelah tersimpan (embedding teks dan, untuk video, embedding thumbnail). Cron tetap berfungsi sebagai cadangan bila server embedding tidak aktif.
+
+### Changed
+
+- **llama-server menjadi satu-satunya runtime embedding:** pencarian semantik teks dan pencarian berdasarkan thumbnail kini memakai satu instance llama-server dengan GGUF EmbeddingGemma 2 dan MMProj yang cocok pada port 8081. Konfigurasi serta dokumentasi KoboldCpp dihapus.
+- **Dukungan offload Vulkan:** build Vulkan llama.cpp dapat memakai GPU melalui `-ngl 99 --mmproj-offload`, menurunkan beban CPU saat indexing dan pencarian gambar; build CPU tetap tersedia sebagai fallback.
+- **Skrip `scripts/searchai.sh`:** menjalankan server embedding dengan `--gpu` (Vulkan) atau `--cpu` di foreground agar output tetap tampil di terminal; `--log` menjalankannya di background dengan log bertimestamp di `logs/`, dan `--stop` mematikan server. Tanpa opsi, skrip mengingatkan pengguna untuk memilih mode; bila mode lain sudah berjalan, skrip menawarkan konfirmasi sebelum beralih.
 
 ### Fixed
 
+- **Fallback pencarian semantik tidak lagi menghasilkan halaman kosong untuk kueri tanpa kecocokan kata kunci:** pencarian video, musik, dan unified search kini menampilkan seluruh hasil terindeks diurutkan dari skor tertinggi ke terendah tanpa ambang skor minimum.
 - **Pencarian kata kunci kini kompatibel dengan MySQL 8:** alias `rank` yang merupakan kata kunci reserved diberi tanda kutip, sehingga pencarian video, musik, dan buku tidak lagi menghasilkan galat SQL pada instalasi MySQL 8.
 
 ## [2.5.1] - 2026-11-29

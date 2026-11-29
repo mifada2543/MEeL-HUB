@@ -1364,6 +1364,9 @@ class DownloadService extends TranscoderBase
             if (function_exists('meel_invalidate_media_stats_cache')) {
                 meel_invalidate_media_stats_cache('video');
             }
+            if ($videoId > 0) {
+                MediaAutoIndex::video($this->conn, $videoId);
+            }
             return true;
         } catch (\Throwable $e) {
             $this->conn->rollback();

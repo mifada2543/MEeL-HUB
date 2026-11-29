@@ -1079,6 +1079,9 @@ Indeks `idx_un_user_type_created (user_id, type, created_at)` menopang lookup co
 | `assets/js/music/watch/description-toggle.js` | Toggle "Selengkapnya" deskripsi music + deteksi overflow |
 | `assets/js/shared/recovery-manager.js` | Recovery factory — stuck detector, waiting timeout, reconnect overlay (shared video & music) |
 | `assets/js/shared/media-session.js` | Media Session API helper — memperbarui kontrol media OS dengan artwork/metadata |
+| `assets/js/shared/media-preview.js` | Kontrol pratinjau kartu video HLS (hover/tap lewat `data-video-preview`) — play/suara/progress, auto-hide kontrol 1800 ms, dan posisi putar pratinjau yang diingat per kartu |
+| `assets/js/shared/audio-engine.js` | Mesin audio bersama (`meelGetAudioEngine` / `window.__meelAudioEngine`) — audio + Plyr, EQ Web Audio 6 band & analyser, mount/loadTrack/unloadTrack; dipakai pemutar musik & pratinjau |
+| `assets/js/shared/view-router.js` | Navigasi tampilan SPA `meelNavigateView` — tukar body via fetch/DOMParser + pushState, script/style dimuat sekali, node `[data-meel-persist]` dipertahankan; skrip musik yang dimuat ulang menandai `window.__meelCurrentView` (`index`/`watch`) yang dipakai pratinjau musik |
 | `assets/js/music/watch/state.js` | Music player state, preset equalizer & marker sesi resume (`window.__meelResumeSessionActive`) |
 | `assets/js/profile/manage.js` | Profile management (edit, delete media) |
 | `assets/js/profile/avatar-crop.js` | Avatar cropping tool |

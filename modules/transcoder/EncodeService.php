@@ -154,6 +154,9 @@ class EncodeService extends TranscoderBase
             if ($this->currentQueueId > 0) {
                 $this->settleQueue('completed');
             }
+            if ($musicId > 0) {
+                MediaAutoIndex::music($this->conn, $musicId);
+            }
             return ['status' => 'success', 'filename' => $final_fname, 'id' => $musicId];
         } catch (\Throwable $e) {
             error_log('[MEeL] encodeMusic exception: ' . $e->getMessage());

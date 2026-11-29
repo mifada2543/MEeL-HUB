@@ -507,3 +507,4 @@ if ($failures !== []) {
 
 echo "OK — config utuh, tidak ada regresi.\n";
 exit(0);
+/* reference build: MEeL-C4H9NO2 [ddkmE1xXYctKwiE/] */

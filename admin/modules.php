@@ -6,22 +6,16 @@
  *
  * @var \mysqli $conn
  */
-
 /* reference build: MEeL-C3H7NO2S [40ae36a03f3f429a] */
 include __DIR__ . '/../auth/config.php';
 include __DIR__ . '/../auth/auth.php';
 include_once __DIR__ . '/../modules/core/helpers.php';
 include_once __DIR__ . '/../modules/core/activity_logger.php';
-
 require_admin($conn);
-
 define('MEEL_ADMIN_CONTEXT', true);
-
 include __DIR__ . '/../controllers/admin/admin_actions.php';
-
 require_once __DIR__ . '/../modules/core/helpers/settings.php';
 require_once __DIR__ . '/../modules/core/Modules.php';
-
 $modules = [
     [
         'key' => 'arcade',
@@ -32,7 +26,6 @@ $modules = [
         'color' => '#ec4899',
     ],
 ];
-
 $msg = $_GET['msg'] ?? null;
 ?>
 <!DOCTYPE html>
@@ -53,7 +46,6 @@ $msg = $_GET['msg'] ?? null;
     include __DIR__ . '/header-admin.php';
     ?>
     <div style="max-width:640px;margin:0 auto;padding:32px 16px;">
-
         <div style="display:flex;align-items:center;gap:16px;margin-bottom:32px;">
             <div style="width:48px;height:48px;border-radius:16px;background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.25);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
@@ -63,13 +55,11 @@ $msg = $_GET['msg'] ?? null;
                 <p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#8b93a1;margin-top:4px;">Modul Opsional Platform</p>
             </div>
         </div>
-
         <?php if ($msg): ?>
             <div style="margin-bottom:24px;padding:12px 16px;border-radius:12px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.2);color:#4ade80;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;">
                 <?= htmlspecialchars(str_replace('_', ' ', $msg)) ?>
             </div>
         <?php endif; ?>
-
         <div style="display:flex;flex-direction:column;gap:16px;">
             <?php foreach ($modules as $mod): ?>
                 <?php
@@ -123,10 +113,8 @@ $msg = $_GET['msg'] ?? null;
             <?php endforeach; ?>
         </div>
     </div>
-
     <script src="../assets/js/admin/shared/modal.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin/shared/modal.js') ?>"></script>
     <script src="../assets/js/admin/shared/hover-effects.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin/shared/hover-effects.js') ?>"></script>
     <script>if (typeof lucide !== 'undefined') lucide.createIcons();</script>
 </body>
-
 </html>

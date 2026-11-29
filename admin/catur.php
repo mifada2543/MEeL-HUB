@@ -6,11 +6,9 @@
  *
  * @var \mysqli $conn
  */
-
 include __DIR__ . '/../auth/config.php';
 include __DIR__ . '/../auth/auth.php';
 require_admin($conn);
-
 $message = null;
 $message_type = 'success';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
@@ -27,11 +25,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 $d1->bind_param("s", $code);
                 $d1->execute();
                 $moved = $d1->affected_rows;
-
                 $d2 = $conn->prepare("DELETE FROM rooms WHERE room_code = ?");
                 $d2->bind_param("s", $code);
                 $d2->execute();
-
                 $conn->commit();
                 $message = "Room <strong>" . htmlspecialchars($code, ENT_QUOTES, 'UTF-8') . "</strong> berhasil dihapus ($moved moves dihapus).";
             } catch (RuntimeException $e) {
@@ -57,19 +53,16 @@ if (isset($_GET['auto_cleanup'])) {
     echo json_encode(['success' => true, 'rooms' => $result['rooms'], 'moves' => $result['moves'], 'time' => date('H:i:s')]);
     exit;
 }
-
 function purgeInactiveRooms(mysqli $conn): array
 {
     require_once __DIR__ . '/../modules/core/ChessRoomPurge.php';
     return purge_inactive_chess_rooms($conn, 10);
 }
-
 function logCleanup(mysqli $conn, array $result): void
 {
     $logLine = date('[Y-m-d H:i:s]') . " AUTO-CLEANUP chess: {$result['rooms']} rooms, {$result['moves']} moves deleted\n";
     @file_put_contents(__DIR__ . '/../logs/chess_cleanup.log', $logLine, FILE_APPEND | LOCK_EX);
 }
-
 $rooms_result = $conn->query("
     SELECT
         r.room_code,
@@ -90,14 +83,12 @@ $stats = [
     'waiting' => count(array_filter($rooms, fn($r) => $r['black_joined'] == 0)),
     'total_moves' => array_sum(array_column($rooms, 'total_moves')),
 ];
-
 $log_file = __DIR__ . '/../logs/chess_cleanup.log';
 $log_lines = [];
 if (file_exists($log_file)) {
     $all = file($log_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     $log_lines = array_slice(array_reverse($all), 0, 20);
 }
-
 $page_title = 'Pengelola Ruang Catur';
 $media_type = 'analytics';
 $back_url = 'index.php';
@@ -203,7 +194,6 @@ $back_url = 'index.php';
                                 $created = new DateTime($room['created_at']);
                                 $last_act = $room['last_activity'] ? new DateTime($room['last_activity']) : null;
                                 $idle_minutes = $last_act ? (int)(($now->getTimestamp() - $last_act->getTimestamp()) / 60) : null;
-
                                 if ($room['black_joined'] == 0) {
                                     $status = 'waiting';
                                     $status_label = 'Menunggu Lawan';
@@ -252,7 +242,6 @@ $back_url = 'index.php';
                 </div>
             <?php endif; ?>
         </div>
-
         <div class="card overflow-hidden">
             <div class="px-5 py-4 border-b border-white/5 flex items-center justify-between">
                 <h2 class="text-sm font-semibold text-white flex items-center gap-2">
@@ -271,9 +260,7 @@ $back_url = 'index.php';
             </div>
             <div id="live-log" class="px-5 pb-4 space-y-1"></div>
         </div>
-
     </main>
-
     <script>
         window.MEEL_ADMIN_CSRF = <?= json_encode($_SESSION['csrf_token'] ?? '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
     </script>
@@ -281,5 +268,4 @@ $back_url = 'index.php';
 </body>
 
 </html>
-
 <!-- reference build: MEeL-C9H11NO2 [ae78eb4c44e0af97] -->

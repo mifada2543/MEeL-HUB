@@ -6,21 +6,15 @@
  *
  * @var \mysqli $conn
  */
-
 include __DIR__ . '/../auth/config.php';
 include __DIR__ . '/../auth/auth.php';
 include_once __DIR__ . '/../modules/core/helpers.php';
 include_once __DIR__ . '/../modules/core/activity_logger.php';
-
 require_admin($conn);
-
 define('MEEL_ADMIN_CONTEXT', true);
-
 include __DIR__ . '/../controllers/admin/admin_actions.php';
-
 require_once __DIR__ . '/../modules/core/helpers/settings.php';
 require_once __DIR__ . '/../modules/core/MeelCoin.php';
-
 $meelcoin_settings = [
     'meelcoin_enabled' => get_site_setting($conn, 'meelcoin_enabled', '1'),
     'meelcoin_upload_cost' => get_site_setting($conn, 'meelcoin_upload_cost', '5'),
@@ -33,9 +27,7 @@ $meelcoin_settings = [
     'meelcoin_member_refill' => get_site_setting($conn, 'meelcoin_member_refill', '25'),
     'meelcoin_refill_hours' => get_site_setting($conn, 'meelcoin_refill_hours', '5'),
 ];
-
 $msg = $_GET['msg'] ?? null;
-
 $all_users = $conn->query("SELECT id, username, role, meelcoin, meelcoin_held FROM users WHERE role NOT IN ('guest', 'admin') ORDER BY role ASC, username ASC");
 $user_list = [];
 if ($all_users) {
@@ -43,7 +35,6 @@ if ($all_users) {
         $user_list[] = $u;
     }
 }
-
 $user_list_json = json_encode($user_list);
 ?>
 <!DOCTYPE html>
@@ -74,13 +65,11 @@ $user_list_json = json_encode($user_list);
                 <p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#8b93a1;margin-top:4px;">Sistem Mata Uang Unggah</p>
             </div>
         </div>
-
         <?php if ($msg): ?>
             <div style="margin-bottom:24px;padding:12px 16px;border-radius:12px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.2);color:#4ade80;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;">
                 <?= htmlspecialchars(str_replace('_', ' ', $msg)) ?>
             </div>
         <?php endif; ?>
-
         <div class="glass" style="border-radius:24px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,0.4);border:1px solid rgba(234,179,8,0.2);">
             <div style="padding:24px;border-bottom:1px solid rgba(234,179,8,0.1);background:rgba(234,179,8,0.05);">
                 <div style="display:flex;align-items:center;gap:8px;">
@@ -88,11 +77,9 @@ $user_list_json = json_encode($user_list);
                     <h3 style="font-size:12px;font-weight:700;color:#eab308;text-transform:uppercase;">Konfigurasi MEeLCoin</h3>
                 </div>
             </div>
-
             <div style="padding:24px;">
                 <form method="POST" style="display:flex;flex-direction:column;gap:24px;">
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-
                     <div style="display:flex;align-items:center;justify-content:space-between;padding:16px;border-radius:16px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);">
                         <div>
                             <div style="font-size:12px;font-weight:700;color:var(--admin-text);">Aktifkan MEeLCoin</div>
@@ -104,7 +91,6 @@ $user_list_json = json_encode($user_list);
                             <div class="admin-toggle-track"></div>
                         </label>
                     </div>
-
                     <div id="meelcoin-config" style="<?= $meelcoin_settings['meelcoin_enabled'] !== '1' ? 'display:none;opacity:0.3;pointer-events:none;' : '' ?>">
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
                             <div style="padding:16px;border-radius:16px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);">
@@ -120,7 +106,6 @@ $user_list_json = json_encode($user_list);
                                     </div>
                                 </div>
                             </div>
-
                             <div style="padding:16px;border-radius:16px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);">
                                 <div class="admin-label" style="margin-bottom:12px;">Biaya Transcode</div>
                                 <div style="display:flex;flex-direction:column;gap:12px;">
@@ -135,7 +120,6 @@ $user_list_json = json_encode($user_list);
                                 </div>
                             </div>
                         </div>
-
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;">
                             <div style="padding:16px;border-radius:16px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);">
                                 <div class="admin-label" style="margin-bottom:12px;">Pengaturan Isi Ulang</div>
@@ -147,7 +131,6 @@ $user_list_json = json_encode($user_list);
                                 </div>
                             </div>
                         </div>
-
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;">
                             <div style="padding:16px;border-radius:16px;background:rgba(59,130,246,0.05);border:1px solid rgba(59,130,246,0.2);">
                                 <div style="font-size:10px;font-weight:700;color:#60a5fa;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:12px;">Peran Pengguna</div>
@@ -162,7 +145,6 @@ $user_list_json = json_encode($user_list);
                                     </div>
                                 </div>
                             </div>
-
                             <div style="padding:16px;border-radius:16px;background:rgba(168,85,247,0.05);border:1px solid rgba(168,85,247,0.2);">
                                 <div style="font-size:10px;font-weight:700;color:#c084fc;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:12px;">Peran Anggota</div>
                                 <div style="display:flex;flex-direction:column;gap:12px;">
@@ -177,14 +159,11 @@ $user_list_json = json_encode($user_list);
                                 </div>
                             </div>
                         </div>
-
                     </div>
-
                     <button type="submit" name="save_meelcoin_settings" class="admin-btn admin-btn-primary admin-btn-block">
                         Simpan Pengaturan MEeLCoin
                     </button>
                 </form>
-
                 <div id="manual-coin" style="margin-top:24px;padding:16px;border-radius:16px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);<?= $meelcoin_settings['meelcoin_enabled'] !== '1' ? 'display:none;opacity:0.3;pointer-events:none;' : '' ?>">
                     <div class="admin-label" style="margin-bottom:12px;">Penyesuaian Koin Manual</div>
                     <form method="POST" style="display:flex;flex-direction:column;gap:8px;">
@@ -214,19 +193,16 @@ $user_list_json = json_encode($user_list);
             </div>
         </div>
     </div>
-
     <script src="../assets/js/admin/shared/modal.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin/shared/modal.js') ?>"></script>
     <script src="../assets/js/admin/shared/hover-effects.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin/shared/hover-effects.js') ?>"></script>
     <script>if (typeof lucide !== 'undefined') lucide.createIcons();</script>
     <script>
     var __userList = <?= $user_list_json ?>;
-
     function escapeHtml(text) {
         var div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
     }
-
     function toggleMeelCoinConfig(enabled) {
         var cfg = document.getElementById('meelcoin-config');
         var manual = document.getElementById('manual-coin');
@@ -247,7 +223,6 @@ $user_list_json = json_encode($user_list);
             manual.style.pointerEvents = 'none';
         }
     }
-
     document.getElementById('coin-user-select').addEventListener('change', function() {
         var info = document.getElementById('target-user-info');
         var val = parseInt(this.value);
@@ -260,5 +235,4 @@ $user_list_json = json_encode($user_list);
     </script>
 </body>
 </html>
-
 <!-- reference build: MEeL-C2H5NO2 [2c43376e90241a0d] -->

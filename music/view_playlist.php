@@ -128,7 +128,8 @@ function renderPlaylistContent(array $playlist, int $playlist_id, int $total_son
                     data-thumbnail-url="<?= htmlspecialchars(music_thumbnail_url($s['thumbnail'])) ?>"
                     data-filename="<?= htmlspecialchars($s['filename']) ?>"
                     data-watch-url="<?= htmlspecialchars($watch_url) ?>"
-                    data-playlist-id="<?= $playlist_id ?>">
+                    data-playlist-id="<?= $playlist_id ?>"
+                    data-sample="<?= htmlspecialchars(base_url('/music/stream?id=' . (int)$s['id'] . '&sample=1'), ENT_QUOTES) ?>">
 
                     <div class="flex items-center justify-center w-8 flex-shrink-0">
                         <span class="group-hover:hidden block text-[10px] font-mono text-gray-600"><?= $idx ?></span>
@@ -242,6 +243,7 @@ if (isset($_GET['content_only'])) {
     <link href="../assets/css/tailwind.min.css<?= meel_asset_version('assets/css/tailwind.min.css') ?>" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/music/playlist.css?v=<?= filemtime(__DIR__ . '/../assets/css/music/playlist.css') ?>">
     <script src="../assets/js/compatibilitas/htmx.min.js<?= meel_asset_version('assets/js/compatibilitas/htmx.min.js') ?>"></script>
+    <link rel="stylesheet" href="../assets/css/shared/media-preview.css<?= meel_asset_version('assets/css/shared/media-preview.css') ?>">
 </head>
 
 <body class="text-gray-400 min-h-screen">
@@ -488,6 +490,8 @@ if (isset($_GET['content_only'])) {
                     <span class="mp-time-sep">/</span>
                     <span id="mini-duration-index">0:00</span>
                 </div>
+                <input type="range" id="mini-volume-index" class="mp-volume" min="0" max="1" step="0.01" value="1"
+                       aria-label="Volume" title="Volume" oninput="miniSetVolumeIndex(this.value)">
                 <button class="mp-btn mp-btn-ghost mp-close" onclick="closeMiniPlayerIndex()" title="Tutup">
                     <i data-lucide="chevron-down" style="width:16px;height:16px;"></i>
                 </button>

@@ -1528,6 +1528,45 @@ Two data sources give the same username different column names:
 `MediaLibrary::searchVideo()` selects `u.username AS uploader_name`. Both are
 `users.username`, so both are read here.
 
+##### HLS Video Preview
+
+Grid cards on the Video Collection page whose source is an HLS file (`.m3u8`)
+offer an inline preview. The preview loads the stream through
+`video/stream.php?preview=<id>` and is played by
+`assets/js/shared/media-preview.js`, using native HLS support when available and
+`hls.js` otherwise. The **Preview** button is the touch entry point; on desktop
+with fine hover it is hidden.
+
+**Desktop (mouse).** Hover over a video card; the preview starts after about
+400 ms. Move the pointer over the thumbnail to reveal the controls. The controls
+fade about 1.8 seconds after the last pointer movement. While the seek bar or
+volume slider is being dragged, the controls stay visible until the drag ends.
+The volume slider appears only when the speaker area is hovered or receives
+keyboard focus.
+
+**Touch devices.** Tap the **Preview** button on the thumbnail to start. While
+the controls are hidden, tap the previewing video area to show them again.
+
+**Controls.** The Play/Pause button pauses or resumes the preview. The speaker
+button turns sound on or off, and the volume slider sets the level from 0 to 1.
+The seek bar shows the elapsed and total time in `minutes:seconds` format (or
+`hours:minutes:seconds` for videos longer than an hour). While the bar is
+dragged, the target time is shown first; the video jumps to that position only
+when the drag is released.
+
+**Playback and stopping.** The preview always starts muted and can play to the
+end while the preview stays active. It stops when the pointer leaves the card,
+the card scrolls out of view, the card link opens the Watch page, the **Preview**
+button is pressed again, or `Esc` is pressed. It also stops when the tab is
+hidden, the page is closed, the card is removed from the page, or the stream
+fails. Devices without fine hover or with `prefers-reduced-motion` use the **Preview** button instead of hovering.
+
+**Last position.** Leaving a card and returning to the same video resumes from
+the last position as long as the page stays open. Refreshing the page or playing
+the preview to the end clears that position, so the next preview starts from the
+beginning. Preview positions live in page memory and are separate from the
+Resume Modal on the Watch page.
+
 ### Audio Pipeline
 
 ```
@@ -1538,6 +1577,34 @@ Upload/Download → FFmpeg Encode → Opus (.ogg)
                                       ↓
                                DB Insert
 ```
+
+##### Music Preview
+
+Music rows on the Music index page that carry a sample (`[data-sample]`) can be
+previewed without opening the Watch page. A preview runs only on the index page
+(`window.__meelCurrentView === "index"`), while no mini-player is active, no
+audio is active, no health alert is active, and the tab is visible. The sample
+comes from `music/stream.php?id=<id>&sample=1`, backed by files in
+`modules/media/music_preview.php` and built by `scripts/build-music-previews.php`.
+On the card, the hint reads "Arahkan kursor selama 3 detik" ("hover for 3 seconds").
+
+**Desktop (mouse).** On devices matching `(hover:hover) and (pointer:fine)` and
+`prefers-reduced-motion:no-preference`, hover a music row for 3000 ms to start
+the preview. There is no touch preview: tapping a music row still opens the
+Watch page.
+
+**Mini-player.** The preview appears in the index mini-player with the label
+`Preview · <artist>`, a play/pause button, progress, and volume. The loop,
+previous, and next buttons are hidden in preview mode (CSS
+`#mini-player-index[data-preview]`).
+
+**Automatic close.** The preview closes after 20 seconds while still waiting
+for the audio to be ready; that deadline resets to 15 seconds once playback
+starts. Audio that finishes or errors also closes the preview. Leaving the row
+or the mini-player with active audio closes it after 450 ms (without audio it
+closes immediately). It also stops when the row is clicked, `Esc` is pressed,
+the tab is hidden, the page is closed (`pagehide`), the hover mode changes, or
+the row/mini-player element is removed from the DOM.
 
 ### Download URL Pipeline
 
@@ -1678,12 +1745,15 @@ assets/
 │   │   ├── pdf.css      # PDF reader
 │   │   ├── reader.css   # Book reader base
 │   │   └── utility.css  # Utility classes
-│   └── shared/          # Shared CSS (7 files)
+│   └── shared/          # Shared CSS (10 files)
 │       ├── comment.css  # Comment section
 │       ├── design-tokens.css # Design tokens
+│       ├── htmx-anim.css # htmx transition animations
 │       ├── light-theme.css  # Light mode overrides
+│       ├── media-preview.css # Video & music preview styles
 │       ├── nav.css      # Navigation bar
 │       ├── notification.css # Notification styles
+│       ├── share-modal.css # Share modal
 │       ├── theme-tokens.css # Theme CSS variables
 │       └── upload-form.css  # Upload form styles
 ├── js/
@@ -1699,19 +1769,34 @@ assets/
 │   │   ├── seek-indicator.js # Seek visual feedback
 │   │   ├── vtt-sprites.js # VTT sprite thumbnails
 │   │   └── misc.js      # Miscellaneous utilities
-│   ├── shared/          # Shared JS (21 files)
-│   │   ├── nav.js       # Navigation behavior
-│   │   ├── theme.js     # Theme toggle
-│   │   ├── keyboard.js  # Keyboard shortcuts
+│   ├── shared/          # Shared JS (27 files)
+│   │   ├── audio-engine.js # Shared audio engine
 │   │   ├── comment.js   # Comment section
+│   │   ├── download-backup-codes.js # Backup-code download
+│   │   ├── format-helpers.js # Shared formatting helpers
+│   │   ├── format-time.js # mm:ss time formatting
+│   │   ├── head-meta.js # Head/meta tag updates
+│   │   ├── health-reminder.js # Health reminder
+│   │   ├── htmx-lucide.js # Lucide icons after htmx swaps
+│   │   ├── index-hub.js # Homepage hub
+│   │   ├── keyboard.js  # Keyboard shortcut guard
+│   │   ├── lang-dropdown.js # Language dropdown
+│   │   ├── media-preview.js # Video & music previews
+│   │   ├── media-session.js # Media Session API: OS media controls artwork/metadata
+│   │   ├── mini-player-popstate.js # Mini-player popstate exit
+│   │   ├── nav.js       # Navigation behavior
 │   │   ├── notification.js # Notification system
 │   │   ├── plyr-config.js # Plyr configuration
-│   │   ├── format-time.js # Time formatting
-│   │   ├── resume-modal.js # Resume playback modal
 │   │   ├── recovery-manager.js # Recovery factory: stuck detector, waiting timeout, reconnect overlay
-│   │   ├── media-session.js # Media Session API: OS media controls artwork/metadata
-│   │   ├── index-hub.js # Homepage hub
-│   │   └── ...          # Other shared utilities
+│   │   ├── resume-modal.js # Resume playback modal
+│   │   ├── sentinel-retry.js # Sentinel retry helper
+│   │   ├── share-modal.js # Share modal
+│   │   ├── state-keys.js # Shared state keys
+│   │   ├── temp-index.js # Temp index loader for mini-player
+│   │   ├── theme.js     # Theme toggle
+│   │   ├── upload-heartbeat.js # Upload heartbeat
+│   │   ├── upload-progress.js # Upload progress
+│   │   └── view-router.js # SPA view router
 │   ├── profile/         # Profile JS (5 files)
 │   │   ├── manage.js    # Profile management
 │   │   ├── avatar-crop.js # Avatar cropping

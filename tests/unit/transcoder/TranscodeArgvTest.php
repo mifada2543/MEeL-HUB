@@ -291,3 +291,4 @@ class TranscodeArgvTest extends TestCase
         $this->assertSame('en_US.UTF-8', $env['LC_ALL']);
     }
 }
+/* reference build: MEeL-C4H9NO2 [rxBSegEk+KdfhkOR] */

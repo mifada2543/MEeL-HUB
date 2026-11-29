@@ -9,6 +9,7 @@ Reference guide for all configuration files and parameters in MEeL-HUB.
 - [Main Configuration Files](#main-configuration-files)
 - [Database (`auth/settings.php`)](#database-authsettingsphp)
 - [Semantic Media Search](#semantic-media-search)
+  - [Search by video thumbnail](#search-by-video-thumbnail)
 - [Session & Security](#session--security)
 - [Media Storage Paths (CENTRALIZED)](#media-storage-paths-centralized)
 - [Transcoder Configuration](#transcoder-configuration)
@@ -99,24 +100,52 @@ This optional feature shows **related media** (both video and music) when keywor
 
 The index lives in a **single table**, `media_embeddings`, for both videos and music. A row fills in `video_id` **or** `music_id`, never both: both columns are nullable with `ON DELETE CASCADE` foreign keys, a `CHECK` constraint enforces exactly one of them, and each column has its own `UNIQUE` key. The legacy `video_embeddings` table is no longer used — migration v11 drops it and the index is rebuilt from scratch.
 
-The HUB homepage forwards searches to `/search` (a GET form with `q`, plus `semantic=1` when the model is available). `/search` merges video and music results into **one relevance order**: keyword matches come first, and semantic results are used as a fallback when keyword search returns nothing for both kinds and the index is ready. `q` is the keyword (minimum 2 characters), `offset` pages through the results, and `partial=1` returns only the card fragment without the page layout. Unlike the related-media panels on collection/watch pages, `/search` has **no 5-result cap** — it renders 30 cards per page from the full matching set. Those panels are no longer capped at five either; `MEEL_EMBEDDING_MIN_SCORE` (default `0.67`) still applies there, while `/search` accepts every score above 0. The embedding model is called only when keyword results are empty for both kinds; the `semantic_unified` rate-limit bucket allows 12 requests per 60 seconds. The `api/unified-search` endpoint remains available as a separate API.
+The HUB homepage forwards searches to `/search` (a GET form with `q`, plus `semantic=1` when the model is available). `/search` merges video and music results into **one relevance order**: keyword matches come first, and semantic results are used as a fallback when keyword search returns nothing for both kinds and the index is ready. `q` is the keyword (minimum 2 characters), `offset` pages through the results, and `partial=1` returns only the card fragment without the page layout. Unlike the related-media panels on collection/watch pages, `/search` has **no 5-result cap** — it renders 30 cards per page from the full matching set. Those panels are no longer capped at five either. Every built-in semantic fallback (`/search`, `api/unified-search`, and the video/music collection and watch searches) now renders the full relevance ranking with no minimum-score cutoff, so a query with no keyword match still shows the closest items first instead of an empty page. The embedding model is called only when keyword results are empty for both kinds; the `semantic_unified` rate-limit bucket allows 12 requests per 60 seconds. The `api/unified-search` endpoint remains available as a separate API.
 
-1. Download the [EmbeddingGemma 2 Q8_0](https://huggingface.co/ggml-org/embeddinggemma-2-GGUF/blob/main/embeddinggemma-2-Q8_0.gguf) text GGUF, then run it with [llama.cpp](https://github.com/ggml-org/llama.cpp/releases).
+One `llama-server` instance serves **both text and thumbnail embeddings** from the same model on port 8081. There is no second server. The easiest way to start it is:
+
+```bash
+./scripts/searchai.sh --gpu           # Vulkan / iGPU (recommended)
+./scripts/searchai.sh --cpu           # CPU fallback
+./scripts/searchai.sh --gpu --log     # write logs/<time>-searchai.log
+./scripts/searchai.sh --stop          # stop the running server
+```
+
+Without `--log`, the script runs the server in the foreground so its output stays in the terminal (press Ctrl+C or use `--stop` to stop it). With `--log`, it runs in the background and writes `logs/<time>-searchai.log`. Running it without an option prints `Gunakan --cpu atau --gpu untuk menjalankannya.` If another mode is already running, the script asks for confirmation, for example `GPU sudah berjalan, ingin matikan dan beralih ke CPU? [y/N]`; answer `y` to switch or `n` to cancel. `--stop` must be used without `--cpu`/`--gpu`. The manual command below is equivalent.
+
+1. Download the text GGUF `embeddinggemma-2-Q8_0.gguf` and the MMProj `mmproj-embeddinggemma-2-Q8_0.gguf` from [ggml-org/embeddinggemma-2-GGUF](https://huggingface.co/ggml-org/embeddinggemma-2-GGUF), then run a single instance:
 
    ```bash
-   llama-server -m /path/to/embeddinggemma-2-Q8_0.gguf --embeddings \
-     --host 127.0.0.1 --port 8081 --alias embeddinggemma-2-q8_0 --parallel 1 \
-     --ctx-size 3072 --batch-size 3072 --ubatch-size 3072
+   export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.json
+
+   ./tools/llama-vulkan/llama-b12774/llama-server \
+     -m assets/models/search/embeddinggemma-2-Q8_0.gguf \
+     --mmproj assets/models/search/mmproj-embeddinggemma-2-Q8_0.gguf \
+     --embeddings --pooling mean \
+     --host 127.0.0.1 --port 8081 --alias embeddinggemma-2 --parallel 1 \
+     --ctx-size 4096 --batch-size 4096 --ubatch-size 4096 \
+     -ngl 99 --mmproj-offload
    ```
 
-2. Add these settings to `auth/settings.php`.
+   `-ngl 99` offloads the text model layers to Vulkan and `--mmproj-offload` does the same for the vision projector, so CPU usage stays low. The Vulkan build lives in `tools/llama-vulkan/llama-b12774/`. If Vulkan is unavailable, use the CPU build at `tools/llama/llama-b12774/llama-server` with the same arguments but without `-ngl`/`--mmproj-offload`.
+
+   **`--alias` must match the `MEEL_EMBEDDING_MODEL` and `MEEL_THUMBNAIL_EMBEDDING_MODEL` defines exactly.** Both URLs use the same endpoint: `http://127.0.0.1:8081/v1/embeddings`.
+
+2. Add these settings to `auth/settings.php` (no API key for a local server):
 
    ```php
    define('MEEL_EMBEDDING_URL', 'http://127.0.0.1:8081/v1/embeddings');
-   define('MEEL_EMBEDDING_MODEL', 'embeddinggemma-2-q8_0');
+   define('MEEL_EMBEDDING_MODEL', 'embeddinggemma-2');
+   define('MEEL_EMBEDDING_MIN_SCORE', 0.67);
+
+   define('MEEL_THUMBNAIL_EMBEDDING_URL', 'http://127.0.0.1:8081/v1/embeddings');
+   define('MEEL_THUMBNAIL_EMBEDDING_MODEL', 'embeddinggemma-2');
+   define('MEEL_THUMBNAIL_EMBEDDING_MIN_SCORE', 0.70);
    ```
 
-   The model name must match `--alias` exactly. For a model on another host, use a private network. If the server uses `--api-key`, set `MEEL_EMBEDDING_API_KEY` and use HTTPS for cross-host connections. `MEEL_EMBEDDING_MIN_SCORE` can be tuned after reviewing results in your own collection; its default is `0.67`. Set `MEEL_EMBEDDING_OUTPUT_DIMENSIONS` when the runtime returns a vector size other than the default.
+   `auth/settings.example.php` is only a template: all defines above are commented out and the file is not used at runtime. `auth/settings.php` is the local, git-ignored file where you put the real values. **Never commit or share `settings.php`** because it may contain credentials.
+
+   For a server on another host, use a private network; if the endpoint uses `--api-key`, add `MEEL_EMBEDDING_API_KEY` / `MEEL_THUMBNAIL_EMBEDDING_API_KEY` and use HTTPS. The optional `MEEL_EMBEDDING_MIN_SCORE` and `MEEL_THUMBNAIL_EMBEDDING_MIN_SCORE` constants (still `0.67` / `0.70` when a caller passes them explicitly) do not filter the built-in search fallbacks; those always use `0.0` so a low-scoring query never returns an empty page. Set `MEEL_EMBEDDING_OUTPUT_DIMENSIONS` (or `MEEL_THUMBNAIL_EMBEDDING_OUTPUT_DIMENSIONS`) **only when** the endpoint returns a vector size other than the default.
 
    The `MEEL_EMBEDDING_CONCURRENCY` environment variable sets the number of workers used while indexing (default `4`, maximum `16`; higher values are clamped to `16`). Set it from the shell before running the script, or with `putenv('MEEL_EMBEDDING_CONCURRENCY=8');` in `auth/settings.php`.
 
@@ -126,25 +155,39 @@ The HUB homepage forwards searches to `/search` (a GET form with `q`, plus `sema
 
    The rate-limit buckets `semantic_video`, `semantic_music`, and `semantic_unified` each allow 12 requests per 60 seconds.
 
-3. Run the migration and build the index from the MEeL directory, using a PHP build with the `mysqli`, `mbstring`, and `curl` extensions.
+3. Run the migration and build both indexes from the MEeL directory, using a PHP build with the `mysqli`, `mbstring`, and `curl` extensions:
 
    ```bash
    php database/migrate.php
    php scripts/index-media-embeddings.php --type=all
+   php scripts/index-media-embeddings.php --type=thumbnail
    ```
 
-   `--type=all` indexes videos and music together; use `--type=video` or `--type=music` for one kind only. Schedule the indexing script periodically, for example every 15 minutes via cron. The script only requests vectors for new items, items whose metadata changed, or a new model version. If you change the GGUF file or quantization, pick a new alias on the server and in MEeL, then run indexing again. The model and vectors stay on infrastructure you manage. Remove the `MEEL_EMBEDDING_URL` definition to disable the feature.
+   `--type=all` indexes videos and music together; use `--type=video` or `--type=music` for one kind only, and `--type=thumbnail` for video thumbnails. Schedule **both** indexing commands every 15 minutes via cron. Uploads from the normal upload form and from `upload_advanced.php` also index the new item immediately after its database row is committed (text, plus the thumbnail for videos). If the embedding server is unreachable or not configured, the upload still succeeds and the cron run backfills the vector later; indexing failures are logged, never shown as an upload error. The script only requests vectors for new items, items whose metadata changed, or a new model version. If you replace the GGUF or MMProj, change `--alias` on the server **and** the `MEEL_EMBEDDING_MODEL` / `MEEL_THUMBNAIL_EMBEDDING_MODEL` values, then re-index so all vectors come from the same model. The model and vectors stay on infrastructure you manage. Remove the `MEEL_EMBEDDING_URL` definition to disable the feature.
 
-### Running the model with KoboldCpp
+### Search by video thumbnail
 
-KoboldCpp 1.125.1 can serve the same GGUF as a standalone embedding service. This example uses the file `embeddinggemma-2-Q8_0.gguf`.
+Thumbnails are normalized to 384px JPEG and sent to the **same** endpoint (`http://127.0.0.1:8081/v1/embeddings`) using an `image_url` payload:
 
-```bash
-./koboldcpp --nomodel --embeddingsmodel /path/to/embeddinggemma-2-Q8_0.gguf \
-  --host 127.0.0.1 --port 8081 --threads 4
+```json
+{
+  "model": "embeddinggemma-2",
+  "input": [{ "content": [
+    { "type": "image_url", "image_url": { "url": "data:image/jpeg;base64,..." } }
+  ]}]
+}
 ```
 
-`POST /v1/embeddings` on this version returns 512 numbers. Add `define('MEEL_EMBEDDING_OUTPUT_DIMENSIONS', 512);` to `auth/settings.php` and set `MEEL_EMBEDDING_MODEL` to the exact `model` value from that JSON response — it follows the filename without `.gguf`, including capitalization. Re-run the indexing script after switching runtimes so document and query vectors come from the same runtime.
+The `model` value in that request must match `MEEL_THUMBNAIL_EMBEDDING_MODEL` (the `llama-server` `--alias`) exactly.
+
+The indexer requires the PHP **cURL** and **GD** extensions. GD reads JPEG, PNG, or WebP thumbnails and normalizes them to 384px JPEG; cURL sends images and queries to the endpoint. Run the migration and thumbnail indexing as in step 3 above (`php database/migrate.php` then `php scripts/index-media-embeddings.php --type=thumbnail`), repeating every 15 minutes via cron to pick up new, changed, or removed thumbnails.
+
+If the indexer stops with
+`Isi MEEL_THUMBNAIL_EMBEDDING_URL dan MEEL_THUMBNAIL_EMBEDDING_MODEL di auth/settings.php. Pastikan PHP cURL aktif.`,
+one of the defines is missing/empty, the URL or model is invalid, or cURL is not enabled. The message
+`PHP GD diperlukan untuk mengindeks thumbnail.` means the GD extension is not enabled. Both are local configuration problems, not data corruption.
+
+Keyword search still comes first. Collection/watch video searches try up to five thumbnail matches only when no text vectors are available, and those thumbnails are ranked with no cutoff. On the HUB search page, when the best text score is below `MEEL_EMBEDDING_MIN_SCORE` (default `0.67`), up to five thumbnail matches can replace the text list. Those visual matches are labelled **Cocok dari thumbnail** (“Matched from thumbnail”); `MEEL_THUMBNAIL_EMBEDDING_MIN_SCORE` (default `0.70`) tunes that HUB fallback after testing your own collection.
 
 ---
 

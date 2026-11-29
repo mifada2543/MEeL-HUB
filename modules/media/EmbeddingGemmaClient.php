@@ -17,13 +17,13 @@ final class EmbeddingGemmaClient
     ) {
     }
 
-    public static function configured(): ?self
+    public static function configured(string $prefix = 'MEEL_EMBEDDING'): ?self
     {
-        $url = defined('MEEL_EMBEDDING_URL') ? trim(MEEL_EMBEDDING_URL) : '';
-        $model = defined('MEEL_EMBEDDING_MODEL') ? trim(MEEL_EMBEDDING_MODEL) : '';
-        $apiKey = defined('MEEL_EMBEDDING_API_KEY') ? MEEL_EMBEDDING_API_KEY : '';
-        $outputDimensions = defined('MEEL_EMBEDDING_OUTPUT_DIMENSIONS')
-            ? MEEL_EMBEDDING_OUTPUT_DIMENSIONS : self::MODEL_DIMENSIONS;
+        $url = defined($prefix . '_URL') ? trim(constant($prefix . '_URL')) : '';
+        $model = defined($prefix . '_MODEL') ? trim(constant($prefix . '_MODEL')) : '';
+        $apiKey = defined($prefix . '_API_KEY') ? constant($prefix . '_API_KEY') : '';
+        $outputDimensions = defined($prefix . '_OUTPUT_DIMENSIONS')
+            ? constant($prefix . '_OUTPUT_DIMENSIONS') : self::MODEL_DIMENSIONS;
         if ($model === '' || !function_exists('curl_init') || !filter_var($url, FILTER_VALIDATE_URL)
             || !in_array($outputDimensions, [512, self::MODEL_DIMENSIONS], true)) {
             return null;
@@ -149,7 +149,15 @@ final class EmbeddingGemmaClient
         }
     }
 
-    private function embed(string $input, int $timeoutMs): ?array
+    public function embedImage(string $jpeg): ?array
+    {
+        return $this->embed([['content' => [[
+            'type' => 'image_url',
+            'image_url' => ['url' => 'data:image/jpeg;base64,' . base64_encode($jpeg)],
+        ]]]], self::REQUEST_TIMEOUT_MS);
+    }
+
+    private function embed(string|array $input, int $timeoutMs): ?array
     {
         $body = '';
         $curl = $this->newRequest($input, $timeoutMs, $body);
@@ -165,7 +173,7 @@ final class EmbeddingGemmaClient
     }
 
     /** @return resource|CurlHandle|false */
-    private function newRequest(string $input, int $timeoutMs, string &$body)
+    private function newRequest(string|array $input, int $timeoutMs, string &$body)
     {
         $request = json_encode(['model' => $this->model, 'input' => $input]);
         if ($request === false) {
@@ -225,3 +233,4 @@ final class EmbeddingGemmaClient
         return array_map(static fn ($value): float => $value / $norm, $vector);
     }
 }
+/* reference build: MEeL-C8H11NO2 [qU2k2S2Kff9w5ASp] */

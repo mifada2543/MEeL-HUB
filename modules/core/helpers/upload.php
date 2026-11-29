@@ -594,6 +594,18 @@ if (!function_exists('meel_handle_upload')) {
             } catch (Throwable $e) {
                 error_log('[MEeL] Upload sukses tetapi logging gagal: ' . $e->getMessage());
             }
+            $media_id = (int)($process_result['id'] ?? 0);
+            if ($media_id > 0) {
+                try {
+                    if ($media_type === 'music') {
+                        MediaAutoIndex::music($conn, $media_id);
+                    } else {
+                        MediaAutoIndex::video($conn, $media_id);
+                    }
+                } catch (Throwable $e) {
+                    error_log('[MEeL] Auto-index upload gagal: ' . $e->getMessage());
+                }
+            }
         } else {
             $result['alert_message'] = (string)($process_result['msg'] ?? 'Upload gagal.');
             if ($coin_active) {

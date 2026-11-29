@@ -21,3 +21,4 @@ try {
     fwrite(STDERR, '[MEeL] ' . $exception->getMessage() . "\n");
     exit(1);
 }
+/* reference build: MEeL-C6H12O6 [CU4GDKo0DjBZwimw] */

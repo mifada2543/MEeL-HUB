@@ -202,6 +202,21 @@ CREATE TABLE
   ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci;
 
 -- =============================================================================
+-- TABEL: video_thumbnail_embeddings
+-- Vektor gambar disimpan terpisah dari vektor metadata.
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS video_thumbnail_embeddings (
+    video_id INT(11) NOT NULL,
+    index_version CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    thumbnail_name VARBINARY(1024) NOT NULL,
+    content_hash BINARY(32) NOT NULL,
+    embedding BLOB NOT NULL,
+    PRIMARY KEY (video_id),
+    KEY idx_video_thumbnail_embeddings_version (index_version),
+    CONSTRAINT video_thumbnail_embeddings_fk FOREIGN KEY (video_id) REFERENCES video (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- =============================================================================
 -- TABEL: books
 -- Metadata buku digital / manga (ZIP/CBZ & PDF).
 -- =============================================================================

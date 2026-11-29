@@ -93,6 +93,7 @@ if (isset($_GET['content_only'])) {
     <?php meel_css_links('music', '../assets/css/music'); ?>
     <link rel="stylesheet" href="../assets/css/music/index/main.css<?= meel_asset_version('assets/css/music/index/main.css') ?>">
     <script src="../assets/js/compatibilitas/htmx.min.js<?= meel_asset_version('assets/js/compatibilitas/htmx.min.js') ?>" defer></script>
+    <link rel="stylesheet" href="../assets/css/shared/media-preview.css<?= meel_asset_version('assets/css/shared/media-preview.css') ?>">
 </head>
 
 <body class="text-gray-400 min-h-screen">
@@ -403,6 +404,8 @@ if (isset($_GET['content_only'])) {
                     <span class="mp-time-sep">/</span>
                     <span id="mini-duration-index">0:00</span>
                 </div>
+                <input type="range" id="mini-volume-index" class="mp-volume" min="0" max="1" step="0.01" value="1"
+                       aria-label="Volume" title="Volume" oninput="miniSetVolumeIndex(this.value)">
                 <button class="mp-btn mp-btn-ghost mp-close" onclick="closeMiniPlayerIndex()" title="Tutup mini player" aria-label="Tutup mini player">
                     <i data-lucide="x" style="width:16px;height:16px;"></i>
                 </button>
