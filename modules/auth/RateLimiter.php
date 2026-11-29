@@ -9,6 +9,8 @@ class RateLimiter
         'upload' => ['requests' => 3, 'window' => 3600],
         'transcode' => ['requests' => 5, 'window' => 3600],
         'auto_metadata' => ['requests' => 5, 'window' => 3600],
+        'semantic_video' => ['requests' => 12, 'window' => 60],
+        'semantic_music' => ['requests' => 12, 'window' => 60],
         'api' => ['requests' => 60, 'window' => 60],
         'register' => ['requests' => 5, 'window' => 3600],
         'mfa' => ['requests' => 10, 'window' => 300],

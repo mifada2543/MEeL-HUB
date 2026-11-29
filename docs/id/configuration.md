@@ -8,6 +8,7 @@ Panduan referensi untuk semua file konfigurasi dan parameter di MEeL-HUB.
 
 - [File Konfigurasi Utama](#file-konfigurasi-utama)
 - [Database (`auth/settings.php`)](#database-authsettingsphp)
+- [Pencarian semantik media](#pencarian-semantik-media)
 - [Session & Security](#session--security)
 - [Media Storage Paths (TERPUSAT)](#media-storage-paths-terpusat)
 - [Transcoder Configuration](#transcoder-configuration)
@@ -79,6 +80,57 @@ Jika kredensial database kosong, sistem akan menampilkan pesan error edukatif:
 Wah, tampaknya kamu terlalu terburu-buru!
 Kamu belum mengisi konfigurasi database di file 'auth/config.php'.
 ```
+
+---
+
+## Pencarian semantik media
+
+Fitur opsional ini menampilkan hingga lima **media terkait** (video maupun musik) jika pencarian kata kunci di halaman koleksi tidak menemukan hasil. Model memproses judul dan deskripsi item serta kueri pencarian. Pencarian kata kunci tetap bisa dipakai saat model sedang offline.
+
+Indeks disimpan di **satu tabel**, `media_embeddings`, untuk video dan musik. Satu baris hanya boleh mengisi `video_id` **atau** `music_id` (bukan keduanya). Tabel lama `video_embeddings` tidak dipakai lagi: migrasi v11 membuangnya dan indeks dibangun ulang dari awal.
+
+1. Unduh GGUF teks [EmbeddingGemma 2 Q8_0](https://huggingface.co/ggml-org/embeddinggemma-2-GGUF/blob/main/embeddinggemma-2-Q8_0.gguf), lalu jalankan dengan [llama.cpp](https://github.com/ggml-org/llama.cpp/releases).
+
+   ```bash
+   llama-server -m /path/to/embeddinggemma-2-Q8_0.gguf --embeddings \
+     --host 127.0.0.1 --port 8081 --alias embeddinggemma-2-q8_0 --parallel 1 \
+     --ctx-size 3072 --batch-size 3072 --ubatch-size 3072
+   ```
+
+2. Tambahkan pengaturan ini ke `auth/settings.php`.
+
+   ```php
+   define('MEEL_EMBEDDING_URL', 'http://127.0.0.1:8081/v1/embeddings');
+   define('MEEL_EMBEDDING_MODEL', 'embeddinggemma-2-q8_0');
+   ```
+
+   Nama model harus sama dengan `--alias`. Untuk model di host lain, gunakan jaringan privat. Jika server memakai `--api-key`, isi `MEEL_EMBEDDING_API_KEY` dan gunakan HTTPS untuk koneksi lintas host. `MEEL_EMBEDDING_MIN_SCORE` bisa diatur setelah menilai hasil pada koleksi sendiri. Nilai awalnya `0.67`.
+
+   Variabel lingkungan `MEEL_EMBEDDING_CONCURRENCY` mengatur jumlah worker saat mengindeks (default `4`, maksimal `16`; nilai di atas batas dibatasi menjadi `16`). Nilai bisa diset dari shell sebelum menjalankan skrip, atau dengan `putenv('MEEL_EMBEDDING_CONCURRENCY=8');` di `auth/settings.php`.
+
+   ```bash
+   export MEEL_EMBEDDING_CONCURRENCY=8
+   ```
+
+3. Jalankan migrasi dan pengisian indeks dari direktori MEeL, menggunakan PHP yang memiliki ekstensi `mysqli`, `mbstring`, dan `curl`.
+
+   ```bash
+   php database/migrate.php
+   php scripts/index-media-embeddings.php --type=all
+   ```
+
+   `--type=all` mengindeks video dan musik sekaligus; gunakan `--type=video` atau `--type=music` bila hanya ingin satu jenis. Jadwalkan ulang skrip indeks, misalnya setiap 15 menit lewat cron. Skrip hanya meminta vektor untuk item baru, item yang metadata-nya berubah, atau versi model baru. Jika mengganti file GGUF atau kuantisasi, pilih alias baru di server dan pengaturan MEeL, lalu jalankan pengindeksan lagi. Model dan vektor disimpan di mesin yang Anda kelola. Hapus definisi `MEEL_EMBEDDING_URL` untuk mematikan fitur.
+
+### Menjalankan model dengan KoboldCpp
+
+KoboldCpp 1.125.1 dapat menjalankan GGUF yang sama sebagai layanan embedding tersendiri. Contoh ini memakai nama file `embeddinggemma-2-Q8_0.gguf`.
+
+```bash
+./koboldcpp --nomodel --embeddingsmodel /path/to/embeddinggemma-2-Q8_0.gguf \
+  --host 127.0.0.1 --port 8081 --threads 4
+```
+
+Endpoint `POST /v1/embeddings` pada versi ini mengembalikan 512 angka. Tambahkan `define('MEEL_EMBEDDING_OUTPUT_DIMENSIONS', 512);` di `auth/settings.php` dan isi `MEEL_EMBEDDING_MODEL` dengan nilai `model` dari JSON endpoint. Nilainya mengikuti nama file tanpa `.gguf`, termasuk kapitalisasinya. Jalankan kembali skrip indeks setelah mengganti runtime agar vektor dokumen dan kueri berasal dari runtime yang sama.
 
 ---
 

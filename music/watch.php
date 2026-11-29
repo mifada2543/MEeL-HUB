@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../modules/core/helpers.php';
 meel_boot_session();
 include __DIR__ . '/../auth/config.php';
+$semanticParam = (defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== '') ? '&semantic=1' : '';
 require_once __DIR__ . '/../modules/core/CommentRenderer.php';
 require_once __DIR__ . '/../modules/media/MediaLibrary.php';
 require_once __DIR__ . '/cards.php';
@@ -79,7 +80,7 @@ session_write_close();
                     </div>
                 </div>
                 <button id="m-search-btn"
-                    hx-get="search?exclude=<?= $id ?>"
+                    hx-get="search?exclude=<?= $id ?><?= $semanticParam ?>"
                     hx-include="#m-search-watch"
                     hx-target="#music-recommendation-column"
                     hx-indicator="#music-search-indicator"

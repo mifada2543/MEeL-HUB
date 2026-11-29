@@ -112,6 +112,7 @@ $admin->select_db($upgradeDb);
 $legacy = preg_replace('/^\s*`coin_(cost|refunded)`[^\n]*\n/m', '', $schema);
 $legacy = preg_replace('/^\s*KEY `idx_(uq|tq)_status_created`[^\n]*\n/m', '', $legacy);
 import($admin, $legacy, 'skema legacy');
+$admin->query('DROP TABLE IF EXISTS media_embeddings');
 foreach (['upload_queue', 'transcode_queue'] as $t) {
     $r = $admin->query("SHOW COLUMNS FROM `{$t}` LIKE 'coin_cost'");
     if (!$r || $r->num_rows > 0) {
@@ -169,7 +170,7 @@ if ($rc !== 0) {
     exit(1);
 }
 echo "\n═══ 4/4 Bandingkan kedua jalur ═══\n";
-$tables = ['upload_queue', 'transcode_queue', 'comments', 'interactions', 'user_notifications'];
+$tables = ['upload_queue', 'transcode_queue', 'comments', 'interactions', 'user_notifications', 'media_embeddings'];
 $columns = function (mysqli $admin, string $db, string $table): array {
     $admin->select_db($db);
     $r = $admin->query("SHOW COLUMNS FROM `{$table}`");
@@ -188,6 +189,11 @@ foreach ($tables as $t) {
     $upgraded = $columns($admin, $upgradeDb, $t);
     $fresh = $columns($admin, $freshDb, $t);
     if ($upgraded === [] || $fresh === []) {
+        if ($t === 'media_embeddings') {
+            echo "  ❌ {$t}: tabel tidak terbaca di salah satu jalur\n";
+            $bad = 1;
+            continue;
+        }
         echo "  ⚠️  {$t}: tabel tidak terbaca di salah satu jalur — dilewati\n";
         continue;
     }

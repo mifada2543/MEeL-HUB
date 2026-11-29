@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../modules/core/helpers.php';
 meel_boot_session();
 include __DIR__ . '/../auth/config.php';
+$semanticParam = (defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== '') ? '&semantic=1' : '';
 require_once __DIR__ . '/../modules/core/CommentRenderer.php';
 require_once __DIR__ . '/../controllers/api/WatchController.php';
 require_once __DIR__ . '/cards.php';
@@ -84,7 +85,7 @@ session_write_close();
                     </div>
                 </div>
                 <button id="v-search-btn"
-                    hx-get="search?exclude=<?= $id ?>"
+                    hx-get="search?exclude=<?= $id ?><?= $semanticParam ?>"
                     title="Cari"
                     hx-include="#v-search-watch"
                     hx-target="#recommendation-column"
@@ -116,7 +117,7 @@ session_write_close();
                 name="search"
                 placeholder="Cari video..."
                 class="w-full bg-white/[.06] border border-white/[.08] rounded-xl py-2.5 pl-9 pr-4 text-sm focus:outline-none focus:border-red-500/40 text-gray-300"
-                hx-get="search?exclude=<?= $id ?>"
+                hx-get="search?exclude=<?= $id ?><?= $semanticParam ?>"
                 hx-trigger="keyup[key=='Enter']"
                 hx-target="#recommendation-column"
                 autocomplete="off"

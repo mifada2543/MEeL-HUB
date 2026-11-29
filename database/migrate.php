@@ -703,6 +703,47 @@ $migrations = [
             },
         ],
     ],
+    10 => [
+        'description' => 'Indeks opsional untuk pencarian semantik video',
+        'sql' => [
+            function ($conn) {
+                $conn->query("CREATE TABLE IF NOT EXISTS video_embeddings (
+                    video_id INT(11) NOT NULL,
+                    index_version CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+                    content_hash BINARY(32) NOT NULL,
+                    embedding BLOB NOT NULL,
+                    PRIMARY KEY (video_id),
+                    KEY idx_video_embeddings_version (index_version),
+                    CONSTRAINT video_embeddings_ibfk_1 FOREIGN KEY (video_id) REFERENCES video (id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+            },
+        ],
+    ],
+    11 => [
+        'description' => 'Satu tabel embedding untuk video dan musik; tabel lama dibuang dan diindeks ulang',
+        'sql' => [
+            function ($conn) {
+                $conn->query("CREATE TABLE IF NOT EXISTS media_embeddings (
+                    id INT(11) NOT NULL AUTO_INCREMENT,
+                    index_version CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+                    content_hash BINARY(32) NOT NULL,
+                    embedding BLOB NOT NULL,
+                    video_id INT(11) DEFAULT NULL,
+                    music_id INT(11) DEFAULT NULL,
+                    PRIMARY KEY (id),
+                    UNIQUE KEY uq_media_embeddings_video (video_id),
+                    UNIQUE KEY uq_media_embeddings_music (music_id),
+                    KEY idx_media_embeddings_version (index_version),
+                    CONSTRAINT media_embeddings_video_fk FOREIGN KEY (video_id) REFERENCES video (id) ON DELETE CASCADE,
+                    CONSTRAINT media_embeddings_music_fk FOREIGN KEY (music_id) REFERENCES music (id) ON DELETE CASCADE,
+                    CONSTRAINT chk_media_embeddings_target CHECK ((video_id IS NOT NULL) <> (music_id IS NOT NULL))
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+            },
+            function ($conn) {
+                $conn->query("DROP TABLE IF EXISTS video_embeddings");
+            },
+        ],
+    ],
 ];
 $conn->query("CREATE TABLE IF NOT EXISTS db_version (
     id INT AUTO_INCREMENT PRIMARY KEY,

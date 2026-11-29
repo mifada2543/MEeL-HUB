@@ -54,6 +54,14 @@ define('MEEL_FFMPEG_ALLOW_SYSTEM', false);
 define('MEEL_NODE_PATH', '');
 define('MEEL_YTDLP_PATH', '');
 
+// ─── Optional Video Semantic Search (EmbeddingGemma 2) ───
+// Set the server URL and the exact llama-server --alias to enable it.
+// define('MEEL_EMBEDDING_URL', 'http://127.0.0.1:8081/v1/embeddings');
+// define('MEEL_EMBEDDING_MODEL', 'embeddinggemma-2-q8_0');
+// define('MEEL_EMBEDDING_OUTPUT_DIMENSIONS', 512); // KoboldCpp 1.125.1; default is 768
+// define('MEEL_EMBEDDING_API_KEY', '');
+// define('MEEL_EMBEDDING_MIN_SCORE', 0.67);
+
 // ─── X-Sendfile (Apache acceleration) ───
 define('MEEL_USE_XSENDFILE', false);  // Set true if mod_xsendfile is installed & configured
 
