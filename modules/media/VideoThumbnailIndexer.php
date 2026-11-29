@@ -12,7 +12,7 @@ final class VideoThumbnailIndexer
     {
     }
 
-    public function index(string $version): int
+    public function index(string $version, ?int $onlyId = null): int
     {
         if (!function_exists('imagecreatefromstring')) {
             throw new RuntimeException('PHP GD diperlukan untuk mengindeks thumbnail.');
@@ -22,11 +22,12 @@ final class VideoThumbnailIndexer
             throw new RuntimeException('Direktori thumbnail video tidak tersedia.');
         }
 
+        $where = $onlyId !== null ? 'v.id = ?' : 'v.id > ?';
         $page = $this->conn->prepare(
-            'SELECT v.id, v.thumbnail, e.index_version, e.thumbnail_name, e.content_hash
+            "SELECT v.id, v.thumbnail, e.index_version, e.thumbnail_name, e.content_hash
              FROM video v JOIN users u ON u.id = v.user_id
              LEFT JOIN video_thumbnail_embeddings e ON e.video_id = v.id
-             WHERE v.id > ? ORDER BY v.id LIMIT 100'
+             WHERE $where ORDER BY v.id LIMIT 100"
         );
         $remove = $this->conn->prepare('DELETE FROM video_thumbnail_embeddings WHERE video_id = ?');
         $save = $this->conn->prepare(
@@ -38,7 +39,7 @@ final class VideoThumbnailIndexer
         $cursor = 0;
         $indexed = 0;
         while (true) {
-            $page->execute([$cursor]);
+            $page->execute([$onlyId ?? $cursor]);
             $rows = $page->get_result()->fetch_all(MYSQLI_ASSOC);
             if ($rows === []) {
                 return $indexed;
@@ -76,6 +77,9 @@ final class VideoThumbnailIndexer
                 }
                 $save->execute([$version, $name, $hash, pack('g*', ...$vector), $cursor, $name]);
                 $indexed += (int)($save->affected_rows > 0);
+            }
+            if ($onlyId !== null) {
+                return $indexed;
             }
         }
     }

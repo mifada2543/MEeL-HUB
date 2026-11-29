@@ -12,6 +12,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 
 ## [Unreleased]
 
+### Added
+
+- **Auto-index saat upload:** media baru dari upload biasa maupun `upload_advanced.php` langsung diindeks setelah tersimpan (embedding teks dan, untuk video, embedding thumbnail). Cron tetap berfungsi sebagai cadangan bila server embedding tidak aktif.
+
 ### Changed
 
 - **llama-server menjadi satu-satunya runtime embedding:** pencarian semantik teks dan pencarian berdasarkan thumbnail kini memakai satu instance llama-server dengan GGUF EmbeddingGemma 2 dan MMProj yang cocok pada port 8081. Konfigurasi serta dokumentasi KoboldCpp dihapus.

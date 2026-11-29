@@ -30,7 +30,7 @@ final class VideoSemanticSearch
         return $this->thumbnailIndex ? 'e.thumbnail_name = BINARY v.thumbnail' : 'e.content_hash = ' . self::CONTENT_HASH;
     }
 
-    public function index(): int
+    public function index(?int $onlyId = null): int
     {
         if (!$this->takeLock('index')) {
             return 0;
@@ -38,23 +38,26 @@ final class VideoSemanticSearch
         try {
             if ($this->thumbnailIndex) {
                 require_once __DIR__ . '/VideoThumbnailIndexer.php';
-                return (new VideoThumbnailIndexer($this->conn, $this->model))->index($this->indexVersion());
+                return (new VideoThumbnailIndexer($this->conn, $this->model))->index($this->indexVersion(), $onlyId);
             }
-            return $this->indexPendingVideos();
+            return $this->indexPendingVideos($onlyId);
         } finally {
             $this->releaseLock('index');
         }
     }
 
-    private function indexPendingVideos(): int
+    private function indexPendingVideos(?int $onlyId = null): int
     {
         $hash = self::CONTENT_HASH;
         $version = $this->model->indexVersion();
+        $where = $onlyId !== null
+            ? "v.id = ? AND (e.video_id IS NULL OR e.index_version <> ? OR e.content_hash <> $hash)"
+            : "v.id > ? AND (e.video_id IS NULL OR e.index_version <> ? OR e.content_hash <> $hash)";
         $pending = $this->conn->prepare(
             "SELECT v.id, v.title, v.description, $hash AS content_hash
              FROM video v JOIN users u ON u.id = v.user_id
              LEFT JOIN media_embeddings e ON e.video_id = v.id
-             WHERE v.id > ? AND (e.video_id IS NULL OR e.index_version <> ? OR e.content_hash <> $hash)
+             WHERE $where
              ORDER BY v.id LIMIT " . self::BATCH_SIZE
         );
         // Save only if the video still has the same content after inference.
@@ -67,7 +70,7 @@ final class VideoSemanticSearch
         $cursor = 0;
         $indexed = 0;
         while (true) {
-            $pending->execute([$cursor, $version]);
+            $pending->execute($onlyId !== null ? [$onlyId, $version] : [$cursor, $version]);
             $videos = $pending->get_result()->fetch_all(MYSQLI_ASSOC);
             if ($videos === []) {
                 return $indexed;
@@ -93,6 +96,9 @@ final class VideoSemanticSearch
                 $contentHash = $video['content_hash'];
                 $save->execute([$version, $contentHash, pack('g*', ...$vectors[$id]), $id, $contentHash]);
                 $indexed += (int)($save->affected_rows > 0);
+            }
+            if ($onlyId !== null) {
+                return $indexed;
             }
         }
     }
