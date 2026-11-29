@@ -1006,6 +1006,9 @@ The index `idx_un_user_type_created (user_id, type, created_at)` supports the `l
 | `assets/js/music/watch/description-toggle.js` | Music description "Selengkapnya" toggle + overflow detection |
 | `assets/js/shared/recovery-manager.js` | Recovery factory — stuck detector, waiting timeout, reconnect overlay (shared video & music) |
 | `assets/js/shared/media-session.js` | Media Session API helper — updates OS media controls with artwork/metadata |
+| `assets/js/shared/media-preview.js` | HLS video card preview controller (hover/tap via `data-video-preview`) — play/sound/progress controls, 1800 ms control auto-hide, and preview playback position remembered per card |
+| `assets/js/shared/audio-engine.js` | Shared audio engine (`meelGetAudioEngine` / `window.__meelAudioEngine`) — audio + Plyr, 6-band Web Audio EQ & analyser, mount/loadTrack/unloadTrack; used by the music player & preview |
+| `assets/js/shared/view-router.js` | SPA view navigation `meelNavigateView` — body swap via fetch/DOMParser + pushState, scripts/styles loaded once, `[data-meel-persist]` nodes preserved; reloaded music scripts set `window.__meelCurrentView` (`index`/`watch`) used by music preview |
 | `assets/js/music/watch/state.js` | Music player state, equalizer presets & resume-session marker (`window.__meelResumeSessionActive`) |
 | `assets/js/profile/manage.js` | Profile management (edit, delete media) |
 | `assets/js/profile/avatar-crop.js` | Avatar cropping tool |

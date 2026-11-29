@@ -119,11 +119,11 @@ Semua halaman di bawah ini dapat dibuka **tanpa login** (mode tamu). Gambar diam
   <tr>
     <td width="50%">
       <h3>🎬 Video</h3>
-      <p>Pemain video berbasis HLS adaptive streaming. Mendukung subtitle, pemilihan resolusi, picture-in-picture, resume otomatis, pratinjau thumbnail, countdown auto-next, ambient glow, dan pemulihan koneksi.</p>
+      <p>Pemain video berbasis HLS adaptive streaming. Mendukung subtitle, pemilihan resolusi, picture-in-picture, resume otomatis, pratinjau thumbnail, pratinjau video HLS dari kartu koleksi, countdown auto-next, ambient glow, dan pemulihan koneksi.</p>
     </td>
     <td width="50%">
       <h3>🎵 Musik</h3>
-      <p>Pemutar audio untuk MP3, FLAC, OGG, M4A dengan visualizer WebAudio. Lirik karaoke real-time dengan sinkronisasi timestamp (LRC). Pembuatan playlist, antrean cerdas, dan mini-player persisten di bagian bawah layar.</p>
+      <p>Pemutar audio untuk MP3, FLAC, OGG, M4A dengan visualizer WebAudio. Lirik karaoke real-time dengan sinkronisasi timestamp (LRC). Pembuatan playlist, antrean cerdas, mini-player persisten di bagian bawah layar, dan pratinjau cuplikan audio dari daftar musik.</p>
     </td>
   </tr>
   <tr>

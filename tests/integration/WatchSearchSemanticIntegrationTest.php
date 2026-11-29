@@ -12,7 +12,7 @@ require_once MEEL_ROOT . '/modules/media/MusicSemanticSearch.php';
  *   /MEeL/video/search -> video/search_video.php
  *   /MEeL/music/search -> music/search_music.php
  * Model embedding diganti stub lokal (port 8093), database memakai DB uji
- * sendiri, sehingga DB MEeL utama dan KoboldCpp (8081) tidak tersentuh.
+ * sendiri, sehingga DB MEeL utama dan llama-server (8081) tidak tersentuh.
  */
 class WatchSearchSemanticIntegrationTest extends TestCase
 {

@@ -10,7 +10,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 > masalah, aturan yang berlaku, dan detail implementasi ada di
 > [docs/](docs/) — bukan di berkas ini.
 
-## [Unreleased]
+## [2.5.3] - 2026-11-30
+
+### Added
+
+- **Pratinjau Video HLS di kartu koleksi:** kartu video bersumber HLS kini dapat dipratinjau langsung tanpa membuka halaman Watch. Di desktop pratinjau mulai setelah hover singkat; pada perangkat sentuh lewat tombol **Pratinjau**. Kontrolnya mencakup Play/Jeda, mute/unmute, slider volume, bar seek, dan indikator waktu. Pratinjau dimulai dalam keadaan mute dan posisinya tersimpan selama halaman masih terbuka. Dokumentasi pengguna tersedia di `docs/{id,en}/modules.md`.
+- **Pratinjau cuplikan musik dari daftar musik:** baris musik kini dapat dipratinjau tanpa membuka halaman Watch. Di desktop pratinjau mulai setelah hover 3 detik pada baris musik; tidak ada pratinjau sentuh karena tap tetap membuka Watch. Cuplikan MP3 diputar lewat `music/stream.php?sample=1` dan tampil di mini-player dengan tombol Play/Jeda, bar progress, dan kontrol volume. Pratinjau ditutup otomatis 15 detik setelah playback dimulai.
+
+## [2.5.2] - 2026-11-29
 
 ### Added
 
