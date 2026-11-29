@@ -1,5 +1,4 @@
 <?php
-
 /**
  * @var \mysqli $conn
  */
@@ -320,7 +319,6 @@ $thumb_src = !empty($music['thumbnail'])
                 }
             });
         });
-
         <?php if ($status === "success"): ?>
             Swal.fire({
                 title: 'Berhasil!',

@@ -1,9 +1,7 @@
 <?php
-
 /**
  * @see docs/{id,en}/modules.md
  */
-
 if (!function_exists('meel_editor_media_config')) {
     /**
      * @return array{
@@ -63,7 +61,6 @@ if (!function_exists('meel_editor_upload_thumbnail')) {
         if (!isset($files['thumbnail'])) {
             return ['url' => $current, 'error' => $error];
         }
-
         $thumb_error = (int) ($files['thumbnail']['error'] ?? UPLOAD_ERR_NO_FILE);
         if ($thumb_error !== UPLOAD_ERR_OK) {
             if ($thumb_error === UPLOAD_ERR_NO_FILE) {
@@ -72,20 +69,16 @@ if (!function_exists('meel_editor_upload_thumbnail')) {
             $upload_error = meel_upload_error_message($thumb_error, 'File ' . $cfg['label']);
             return ['url' => $current, 'error' => $error !== '' ? $error : $upload_error];
         }
-
         if (empty($files['thumbnail']['tmp_name']) || !is_file($files['thumbnail']['tmp_name'])) {
             return ['url' => $current, 'error' => 'File ' . $cfg['label'] . ' tidak ditemukan setelah upload.'];
         }
-
         $max_size = 5 * 1024 * 1024;
         if ((int) ($files['thumbnail']['size'] ?? 0) > $max_size) {
             return ['url' => $current, 'error' => 'Ukuran file ' . $cfg['label'] . ' maksimal 5MB.'];
         }
-
         if ($error !== '') {
             return ['url' => $current, 'error' => $error];
         }
-
         $upload_mime = meel_image_mime_of($files['thumbnail']['tmp_name']);
         if (!in_array($upload_mime, meel_image_mime_allowlist(), true)) {
             return ['url' => $current, 'error' => 'File ' . $cfg['label'] . ' harus berupa gambar (' . meel_image_format_label() . ').'];
@@ -93,7 +86,6 @@ if (!function_exists('meel_editor_upload_thumbnail')) {
         if (!meel_image_source_ok($files['thumbnail']['tmp_name'])) {
             return ['url' => $current, 'error' => 'File ' . $cfg['label'] . ' tidak terbaca sebagai gambar yang valid.'];
         }
-
         $target_dir = meel_media_base_path($cfg['type']) . '/thumbnail/';
         if (!is_dir($target_dir)) {
             @mkdir($target_dir, 0755, true);
@@ -101,24 +93,18 @@ if (!function_exists('meel_editor_upload_thumbnail')) {
         if (!is_writable($target_dir)) {
             return ['url' => $current, 'error' => 'Direktori thumbnail tidak dapat ditulis.'];
         }
-
         $clean_title = getRomajiName($title);
         if (empty($clean_title)) {
             $clean_title = $cfg['default_clean'];
         }
-
         $new_name = meel_reserve_unique_filename($target_dir, $clean_title . $cfg['suffix'], 'webp', 200, '_');
         if ($new_name === null) {
             return ['url' => $current, 'error' => 'Gagal menyiapkan nama file unik.'];
         }
         $upload_path = $target_dir . $new_name;
-
-        // Konversi ke WebP (ffmpeg-lite -> system ffmpeg -> ImageMagick).
-        // Tidak ada fallback yang menyalin byte asli ke nama .webp.
         if (meel_convert_image_to_webp($files['thumbnail']['tmp_name'], $upload_path, 500, 500, true)) {
             return ['url' => $new_name, 'error' => ''];
         }
-
         if (is_file($upload_path)) {
             @unlink($upload_path);
         }

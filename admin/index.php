@@ -224,7 +224,6 @@ GarbageCollector::cleanChessRooms($conn);
                     if ($bytes >= 1024) return round($bytes / 1024, 2) . ' KB';
                     return $bytes . ' B';
                 };
-
                 $stat_cards = [
                     [
                         'id' => 'cpu',
@@ -308,7 +307,6 @@ GarbageCollector::cleanChessRooms($conn);
                     </div>
                 <?php endforeach; ?>
             </div>
-
             <div class="flex flex-wrap gap-4 text-[10px]">
                 <span class="text-gray-400"><span class="text-gray-400 font-bold">OS:</span> <?= htmlspecialchars($server_stats['info']['os']) ?></span>
                 <span class="text-gray-600">•</span>
@@ -321,7 +319,6 @@ GarbageCollector::cleanChessRooms($conn);
                 <span class="text-gray-400"><span class="text-gray-400 font-bold">Processes:</span> <span id="stat-procs"><?= $server_stats['info']['processes'] ?></span></span>
             </div>
         </div>
-
         <div class="glass p-6 rounded-3xl mb-8">
             <div class="flex items-center gap-2 mb-4">
                 <i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i>
@@ -331,7 +328,6 @@ GarbageCollector::cleanChessRooms($conn);
                 <canvas id="activityChart"></canvas>
             </div>
         </div>
-
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
             <?php
             $cards = [
@@ -347,7 +343,6 @@ GarbageCollector::cleanChessRooms($conn);
                 </div>
             <?php endforeach; ?>
         </div>
-
         <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
             <a href="user-management" class="admin-shortcut-card border-blue-500/20 hover:border-blue-500/40" title="Kelola akun, verifikasi, pemantauan, dan keamanan IP">
                 <div class="admin-shortcut-icon" style="background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.25);">
@@ -524,7 +519,6 @@ GarbageCollector::cleanChessRooms($conn);
                     </button>
                 </form>
             </div>
-
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
                     <thead class="bg-white/[0.02] text-gray-400 uppercase text-[9px] font-black tracking-widest">
@@ -580,9 +574,7 @@ GarbageCollector::cleanChessRooms($conn);
                 </table>
             </div>
         </div>
-
     </div>
-
     <script>
         var activityData = <?= json_encode($chart_activity) ?>;
         var serverStatsUrl = <?= json_encode(base_url('/api/server-stats')) ?>;

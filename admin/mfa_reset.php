@@ -6,14 +6,11 @@
  *
  * @var \mysqli $conn
  */
-
 include __DIR__ . '/../auth/config.php';
 include __DIR__ . '/../auth/auth.php';
 include_once __DIR__ . '/../modules/core/helpers.php';
 include_once __DIR__ . '/../modules/core/activity_logger.php';
-
 require_admin($conn);
-
 define('MEEL_ADMIN_CONTEXT', true);
 include __DIR__ . '/../controllers/admin/admin_actions.php';
 $msg = $_GET['msg'] ?? '';
@@ -91,7 +88,6 @@ include __DIR__ . '/../partials/scripts.php';
             </div>
         <?php endif; ?>
 <!-- reference build: MEeL-C10H15N [222b7b4a59b5a4f1] -->
-
         <div class="glass p-5 rounded-2xl mb-6 border border-purple-500/10 space-y-2">
             <div class="flex items-start gap-3">
                 <i data-lucide="info" class="w-4 h-4 text-purple-400 mt-0.5"></i>
@@ -102,7 +98,6 @@ include __DIR__ . '/../partials/scripts.php';
                 </div>
             </div>
         </div>
-
         <div class="glass rounded-2xl overflow-hidden">
             <div class="p-5 border-b border-white/5 bg-white/[0.02] flex items-center gap-2">
                 <i data-lucide="users" class="w-4 h-4 text-purple-400"></i>
@@ -177,5 +172,4 @@ include __DIR__ . '/../partials/scripts.php';
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
     <script src="../assets/js/admin/mfa_reset.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin/mfa_reset.js') ?>"></script>
 </body>
-
 </html>

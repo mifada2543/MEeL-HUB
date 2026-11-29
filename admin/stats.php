@@ -1,5 +1,4 @@
 <?php
-
 /** @var \mysqli $conn */
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
@@ -219,7 +218,6 @@ while ($rc = $r->fetch_assoc()) {
         });
     </script>
 </head>
-
 <body class="text-gray-300 min-h-screen">
     <!-- reference build: MEeL-C2H5NO2 [1332c720962ac63b] -->
     <?php

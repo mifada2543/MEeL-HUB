@@ -2,7 +2,6 @@
 /**
  * @var \mysqli $conn
  */
-
 /* reference build: MEeL-C5H5N5O [c2c3223a89e5e36a] */
 include __DIR__ . '/../auth/config.php';
 include __DIR__ . '/../auth/auth.php';
@@ -10,16 +9,13 @@ include_once __DIR__ . '/../modules/core/helpers.php';
 require_admin($conn);
 require_once __DIR__ . '/includes/export_columns.php';
 require_once __DIR__ . '/../modules/core/helpers/export.php';
-
 $uq_export_cols = meel_export_cols_upload_queue();
 $log_export_cols = meel_export_cols_activity_log();
 require_once __DIR__ . '/../modules/media/AdminActivityRepository.php';
-
 $logRepo = new AdminActivityRepository($conn);
 $valid_tabs = ['log', 'views', 'uploads'];
 $active_tab = in_array($_GET['tab'] ?? '', $valid_tabs) ? $_GET['tab'] : 'log';
 $preview_limit = 15;
-
 $sync_msg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sync_views_now'])) {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
@@ -32,7 +28,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sync_views_now'])) {
         $sync_msg = 'Views counter berhasil disinkronkan dari view_logs.';
     }
 }
-
 $uq_status = '';
 $uq_search = '';
 $uq_days = 30;
@@ -51,15 +46,12 @@ if ($active_tab === 'uploads') {
     require_once __DIR__ . '/../modules/media/AdminUploadQueueRepository.php';
     $uqRepo = new AdminUploadQueueRepository($conn);
     $uqRepo->buildFilter($uq_status, $uq_search, $uq_days);
-
     $uq_total_rows = $uqRepo->countFiltered();
     $uq_total_pages = max(1, (int)ceil($uq_total_rows / $uq_per_page));
     $uq_page = min($uq_page, $uq_total_pages);
     $uq_offset = ($uq_page - 1) * $uq_per_page;
-
     $uq_rows = $uqRepo->fetchPage($uq_per_page, $uq_offset);
     $uq_stats = $uqRepo->getStats();
-
     $uq_clear_msg = '';
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['clear_uq_older_than'])) {
         if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
@@ -70,41 +62,33 @@ if ($active_tab === 'uploads') {
             $uq_clear_msg = "Berhasil menghapus {$uq_deleted} record upload queue lebih dari {$uq_clear_days} hari.";
         }
     }
-
     $uq_export_format = $_GET['export'] ?? '';
     if (in_array($uq_export_format, ['csv', 'json', 'xls'], true)) {
         $timestamp = date('Y-m-d_H-i-s');
         $filename_base = "upload-queue-export-{$timestamp}";
         $all_uq_rows = $uqRepo->fetchAll();
         $uq_labels = meel_export_labels($uq_export_cols);
-
         switch ($uq_export_format) {
             case 'csv':
                 header('Content-Type: text/csv; charset=utf-8');
                 header("Content-Disposition: attachment; filename=\"{$filename_base}.csv\"");
-
                 $output = fopen('php://output', 'w');
                 fprintf($output, chr(0xEF) . chr(0xBB) . chr(0xBF));
                 fputcsv($output, $uq_labels);
-
                 foreach ($all_uq_rows as $row) {
                     fputcsv($output, meel_export_values($row, $uq_export_cols));
                 }
                 fclose($output);
                 break;
-
             case 'json':
                 header('Content-Type: application/json; charset=utf-8');
                 header("Content-Disposition: attachment; filename=\"{$filename_base}.json\"");
-
                 $json_data = array_map(
                     static fn(array $r): array => meel_export_map($r, $uq_export_cols),
                     $all_uq_rows
                 );
-
                 echo json_encode($json_data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                 break;
-
             case 'xls':
                 header('Content-Type: application/vnd.ms-excel; charset=utf-8');
                 header("Content-Disposition: attachment; filename=\"{$filename_base}.xls\"");
@@ -119,13 +103,11 @@ if ($active_tab === 'uploads') {
         }
         exit;
     }
-
     if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['format'] ?? '', ['csv', 'json', 'xls'], true)) {
         $preview_format = $_GET['format'];
         $preview_total = $uqRepo->countFiltered();
         $preview_rows = $uqRepo->fetchPage($preview_limit, 0);
         $preview_rows = is_array($preview_rows) ? $preview_rows : [];
-
         $content = '';
         switch ($preview_format) {
             case 'csv':
@@ -139,7 +121,6 @@ if ($active_tab === 'uploads') {
                     $content .= "\n... dan " . ($preview_total - $preview_limit) . " baris lainnya\n";
                 }
                 break;
-
             case 'json':
                 $json_out = array_map(
                     static fn(array $r): array => meel_export_map($r, $uq_export_cols),
@@ -150,7 +131,6 @@ if ($active_tab === 'uploads') {
                     $content .= "\n\n/* ... dan {$preview_total} total baris (ditampilkan {$preview_limit}) */";
                 }
                 break;
-
             case 'xls':
                 $content = implode("\t", meel_export_labels($uq_export_cols)) . "\n";
                 foreach ($preview_rows as $r) {
@@ -161,7 +141,6 @@ if ($active_tab === 'uploads') {
                 }
                 break;
         }
-
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode([
             'format' => $preview_format,
@@ -172,13 +151,11 @@ if ($active_tab === 'uploads') {
         exit;
     }
 }
-
 $action_filter = $_GET['action'] ?? '';
 $search_q = trim($_GET['q'] ?? '');
 $days = max(1, min(365, (int)($_GET['days'] ?? 7)));
 $page = max(1, (int)($_GET['page'] ?? 1));
 $per_page = 50;
-
 $clear_msg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['clear_older_than'])) {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
@@ -195,7 +172,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['clear_older_than'])) 
         $clear_msg = "Berhasil menghapus {$deleted} log lebih dari {$clear_days} hari. Auto-increment di-reset ke {$next_id}.";
     }
 }
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['clear_all_logs'])) {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
         $clear_msg = 'CSRF Token tidak valid.';
@@ -207,41 +183,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['clear_all_logs'])) {
         }
     }
 }
-
 $logRepo->buildFilter($action_filter, $search_q, $days);
-
 $total_rows = $logRepo->countFiltered();
 $total_pages = max(1, (int)ceil($total_rows / $per_page));
 $page = min($page, $total_pages);
 $offset = ($page - 1) * $per_page;
-
 $rows = $logRepo->fetchPage($per_page, $offset);
 $all_actions = $logRepo->getDistinctActions();
 $stats = $logRepo->getWeeklyStats();
-
 $export_format = $_GET['export'] ?? '';
-
 if (in_array($export_format, ['csv', 'json', 'xls'], true)) {
     $timestamp = date('Y-m-d_H-i-s');
     $filename_base = "activity-log-export-{$timestamp}";
     $rows = $logRepo->fetchAll();
     $log_labels = meel_export_labels($log_export_cols);
-
     switch ($export_format) {
         case 'csv':
             header('Content-Type: text/csv; charset=utf-8');
             header("Content-Disposition: attachment; filename=\"{$filename_base}.csv\"");
-
             $output = fopen('php://output', 'w');
             fprintf($output, chr(0xEF) . chr(0xBB) . chr(0xBF));
             fputcsv($output, $log_labels);
-
             foreach ($rows as $row) {
                 fputcsv($output, meel_export_values($row, $log_export_cols));
             }
             fclose($output);
             break;
-
         case 'json':
             header('Content-Type: application/json; charset=utf-8');
             header("Content-Disposition: attachment; filename=\"{$filename_base}.json\"");
@@ -250,14 +217,11 @@ if (in_array($export_format, ['csv', 'json', 'xls'], true)) {
                 static fn(array $r): array => meel_export_map($r, $log_export_cols),
                 $rows
             );
-
             echo json_encode($json_data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             break;
-
         case 'xls':
             header('Content-Type: application/vnd.ms-excel; charset=utf-8');
             header("Content-Disposition: attachment; filename=\"{$filename_base}.xls\"");
-
             meel_xls_begin('Log Aktivitas');
             meel_xls_header($log_labels);
             foreach ($rows as $row) {
@@ -268,13 +232,11 @@ if (in_array($export_format, ['csv', 'json', 'xls'], true)) {
     }
     exit;
 }
-
 if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['format'] ?? '', ['csv', 'json', 'xls'], true)) {
     $preview_format = $_GET['format'];
     $preview_total = $logRepo->countFiltered();
     $preview_rows = $logRepo->fetchPage($preview_limit, 0);
     $preview_rows = is_array($preview_rows) ? $preview_rows : [];
-
     $content = '';
     switch ($preview_format) {
         case 'csv':
@@ -287,7 +249,6 @@ if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['forma
                 $content .= "\n... dan " . ($preview_total - $preview_limit) . " baris lainnya\n";
             }
             break;
-
         case 'json':
             $json_out = array_map(
                 static fn(array $r): array => meel_export_map($r, $log_export_cols),
@@ -298,7 +259,6 @@ if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['forma
                 $content .= "\n\n/* ... dan {$preview_total} total baris (ditampilkan {$preview_limit}) */";
             }
             break;
-
         case 'xls':
             $content = implode("\t", meel_export_labels($log_export_cols)) . "\n";
             foreach ($preview_rows as $r) {
@@ -309,7 +269,6 @@ if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['forma
             }
             break;
     }
-
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode([
         'format' => $preview_format,
@@ -319,7 +278,6 @@ if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['forma
     ]);
     exit;
 }
-
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -335,9 +293,7 @@ if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['forma
     <?php meel_css_links('admin', '../assets/css/admin'); ?>
     <link rel="stylesheet" href="../assets/css/admin/activity_log.css?v=<?= filemtime(__DIR__ . '/../assets/css/admin/activity_log.css') ?>">
 </head>
-
 <body class="text-gray-300 min-h-screen">
-
     <?php
     $page_title = 'Log Aktivitas';
     $media_type = 'analytics';
@@ -360,7 +316,6 @@ if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['forma
             </a>
         </div>
     </div>
-
     <?php if ($active_tab === 'log'): ?>
         <?php include __DIR__ . '/partials/activity_log_log.php'; ?>
     <?php endif; ?>
@@ -371,7 +326,6 @@ if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['forma
     <?php if ($active_tab === 'uploads'): ?>
         <?php include __DIR__ . '/partials/activity_log_uploads.php'; ?>
     <?php endif; ?>
-
     <script>
         if (typeof lucide !== 'undefined') lucide.createIcons();
         <?php if ($clear_msg): ?>
