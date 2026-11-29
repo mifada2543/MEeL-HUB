@@ -211,6 +211,6 @@ tools/*
 !tools/yt-dlp
 !tools/check_deploy.php
 *.gguf
-koboldcpp
+*.patch
 # ---GENERATED BUNDLE CSS---
 assets/css/*/bundle.css

@@ -37,7 +37,13 @@
     try {
       player =
         typeof Plyr !== "undefined"
-          ? new Plyr(audio, window.MEEL_PLYR_COMMON || {})
+          ? new Plyr(audio, {
+              ...window.MEEL_PLYR_COMMON,
+              controls: ["play-large", "rewind", "play", "fast-forward", "progress", "current-time",
+                "mute", "volume", "captions", "settings", "pip", "airplay", "fullscreen"],
+              seekTime: 10,
+              i18n: { rewind: "Mundur 10 detik", forward: "Maju 10 detik" },
+            })
           : null;
     } catch (e) {
       console.error("❌ audio-engine: Plyr init error:", e);
@@ -175,6 +181,7 @@
     var handlers = {};
 
     var freshLoadPending = false;
+    var pendingTrackReady = null;
 
     function fire(name) {
       if (handlers[name]) {
@@ -281,6 +288,7 @@
         }
         currentTrackId = id;
         freshLoadPending = true;
+        if (pendingTrackReady) audio.removeEventListener("loadedmetadata", pendingTrackReady);
         audio.pause();
         audio.src = meta.streamUrl || "stream?id=" + id;
         audio.loop = !!meta.isLooping;
@@ -289,12 +297,26 @@
         audio.load();
         var startTime = opts.startTime || 0;
         function onReady() {
+          pendingTrackReady = null;
           if (startTime > 0) audio.currentTime = startTime;
           if (opts.autoplay) audio.play().catch(function () {});
         }
         if (audio.readyState >= 1) onReady();
-        else audio.addEventListener("loadedmetadata", onReady, { once: true });
+        else {
+          pendingTrackReady = onReady;
+          audio.addEventListener("loadedmetadata", onReady, { once: true });
+        }
         return true;
+      },
+
+      unloadTrack: function () {
+        if (pendingTrackReady) audio.removeEventListener("loadedmetadata", pendingTrackReady);
+        pendingTrackReady = null;
+        currentTrackId = null;
+        freshLoadPending = false;
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
       },
 
       destroy: function () {

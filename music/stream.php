@@ -49,6 +49,21 @@ if (!$v || empty($v['filename'])) {
 
 session_write_close();
 
+if (($_GET['sample'] ?? '') === '1') {
+    require_once __DIR__ . '/../modules/media/music_preview.php';
+    meel_storage_guard('binary');
+    $sample = meel_music_sample_path($id, $v['filename']);
+    if (!$sample || !is_readable($sample)) {
+        http_response_code(404);
+        exit;
+    }
+    header('Content-Type: audio/mpeg');
+    header('Cache-Control: private, no-store');
+    header('Content-Length: ' . filesize($sample));
+    readfile($sample);
+    exit;
+}
+
 meel_serve_media_file('music', 'file/' . basename($v['filename']));
 
 /* reference build: MEeL-C5H5N5O [4793cbd93fe21682] */

@@ -19,15 +19,25 @@ if (!function_exists('meel_render_video_card')) {
      */
     function meel_render_video_card(array $v): void
     {
+        $id = (int)$v['id'];
+        $has_storyboard = preg_match('~^video/[^/]+/[^/]+\.m3u8$~iD', (string)($v['filename'] ?? '')) === 1;
+        if ($has_storyboard) {
+            unset($_SESSION['storyboards'][$id]);
+            $_SESSION['storyboards'][$id] = time();
+            if (count($_SESSION['storyboards']) > 500) {
+                unset($_SESSION['storyboards'][array_key_first($_SESSION['storyboards'])]);
+            }
+        }
         $thumb_src = video_thumbnail_url($v['thumbnail'] ?? '');
         if ($thumb_src === '') {
             $thumb_src = '../assets/img/placeholder-video.svg';
         }
         ?>
         <div class="video-card htmx-added meel-card rounded-2xl overflow-hidden group"
-             title="<?= htmlspecialchars($v['title']) ?>">
+             title="<?= htmlspecialchars($v['title']) ?>"
+             <?php if ($has_storyboard): ?>data-storyboard="<?= htmlspecialchars(base_url('/video/stream?preview=' . $id), ENT_QUOTES) ?>"<?php endif; ?>>
 
-            <div class="aspect-video relative overflow-hidden" style="background:#000">
+            <div class="aspect-video relative overflow-hidden" style="background:#000"<?php if ($has_storyboard): ?> data-storyboard-frame<?php endif; ?>>
                 <img src="<?= htmlspecialchars($thumb_src, ENT_QUOTES, 'UTF-8') ?>"
                      class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                      loading="lazy"
@@ -37,7 +47,7 @@ if (!function_exists('meel_render_video_card')) {
                      height="236">
 
                 <a href="<?= base_url('/video/watch?v=' . (int)$v['id']) ?>"
-                   class="absolute inset-0 flex items-center justify-center
+                   class="meel-video-watch-link absolute inset-0 flex items-center justify-center
                           opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                    style="background:rgba(0,0,0,0.5)"
                    aria-label="Tonton video <?= htmlspecialchars($v['title']) ?>"
@@ -49,7 +59,12 @@ if (!function_exists('meel_render_video_card')) {
                     </div>
                 </a>
 
-                <div class="absolute bottom-2 right-2 backdrop-blur-sm px-2 py-0.5 rounded text-[9px] font-bold"
+                <?php if ($has_storyboard): ?>
+                    <button type="button" class="meel-story-button" aria-label="Pratinjau video" title="Pratinjau video">
+                        <i data-lucide="scan-eye" class="w-4 h-4" aria-hidden="true"></i>
+                    </button>
+                <?php endif; ?>
+                <div class="absolute bottom-2 <?= $has_storyboard ? 'left-2' : 'right-2' ?> backdrop-blur-sm px-2 py-0.5 rounded text-[9px] font-bold"
                      style="background:rgba(0,0,0,0.6); color:var(--meel-text-secondary)">
                     <?= number_format($v['views'] ?? 0) ?> tayangan
                 </div>
