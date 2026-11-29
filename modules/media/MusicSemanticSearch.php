@@ -4,7 +4,6 @@ require_once __DIR__ . '/EmbeddingGemmaClient.php';
 
 final class MusicSemanticSearch
 {
-    private const RESULT_LIMIT = 5;
     private const BATCH_SIZE = 100;
     private const CONTENT_HASH = "UNHEX(SHA2(CONCAT(HEX(m.title), ':', HEX(COALESCE(m.artist, '')), ':', HEX(COALESCE(m.album, '')), ':', HEX(COALESCE(m.description, ''))), 256))";
 
@@ -85,8 +84,31 @@ final class MusicSemanticSearch
         }
     }
 
+    public function hasReadyIndex(): bool
+    {
+        $version = $this->indexVersion();
+        $ready = $this->conn->prepare(
+            'SELECT 1 FROM media_embeddings WHERE index_version = ? AND music_id IS NOT NULL LIMIT 1'
+        );
+        $ready->execute([$version]);
+        return $ready->get_result()->num_rows > 0;
+    }
+
     public function search(string $query, int $exclude): array
     {
+        if (!$this->hasReadyIndex()) {
+            return [];
+        }
+        $vector = $this->model->embedQuery($query);
+        return $vector === null ? [] : $this->searchWithVector($vector, $exclude);
+    }
+
+    public function searchWithVector(
+        array $vector,
+        int $exclude,
+        int $limit = PHP_INT_MAX,
+        ?float $minimumScore = null
+    ): array {
         if (!$this->takeLock('search')) {
             return [];
         }
@@ -99,20 +121,24 @@ final class MusicSemanticSearch
             if ($ready->get_result()->num_rows === 0) {
                 return [];
             }
-            $vector = $this->model->embedQuery($query);
-            if ($vector === null) {
-                return [];
-            }
-            $ids = $this->rankMusic($vector, $version, $exclude);
-            return $ids === [] ? [] : $this->getCards($ids, $version, $exclude);
+            $minimumScore ??= defined('MEEL_EMBEDDING_MIN_SCORE')
+                ? (float)MEEL_EMBEDDING_MIN_SCORE : 0.67;
+            $scores = $this->rankMusic($vector, $version, $exclude, $limit, $minimumScore);
+            return $scores === [] ? [] : $this->getCards($scores, $version, $exclude);
         } finally {
             $this->releaseLock('search');
         }
     }
 
-    private function rankMusic(array $query, string $version, int $exclude): array
-    {
-        $minimumScore = defined('MEEL_EMBEDDING_MIN_SCORE') ? (float)MEEL_EMBEDDING_MIN_SCORE : 0.67;
+    /** @return array<int, float> id => skor, diurutkan skor menurun */
+    private function rankMusic(
+        array $query,
+        string $version,
+        int $exclude,
+        int $limit,
+        float $minimumScore
+    ): array {
+        $limit = max(0, $limit);
         $hash = self::CONTENT_HASH;
         $stmt = $this->conn->prepare(
             "SELECT m.id, e.embedding FROM media_embeddings e
@@ -135,17 +161,21 @@ final class MusicSemanticSearch
                 continue;
             }
             $top[(int)$id] = $score;
-            arsort($top, SORT_NUMERIC);
-            if (count($top) > self::RESULT_LIMIT) {
-                array_pop($top);
+            // Potong hanya jika batasnya finite; PHP_INT_MAX berarti semua hasil.
+            if ($limit !== PHP_INT_MAX && count($top) > $limit) {
+                arsort($top, SORT_NUMERIC);
+                $top = array_slice($top, 0, $limit, true);
             }
         }
         $stmt->close();
-        return array_keys($top);
+        arsort($top, SORT_NUMERIC);
+        return $top;
     }
 
-    private function getCards(array $ids, string $version, int $exclude): array
+    /** @param array<int, float> $scores id => skor */
+    private function getCards(array $scores, string $version, int $exclude): array
     {
+        $ids = array_keys($scores);
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $hash = self::CONTENT_HASH;
         $stmt = $this->conn->prepare(
@@ -155,7 +185,12 @@ final class MusicSemanticSearch
              ORDER BY FIELD(m.id, $placeholders)"
         );
         $stmt->execute([$version, $exclude, ...$ids, ...$ids]);
-        return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $cards = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        foreach ($cards as &$card) {
+            $card['score'] = (float)($scores[(int)$card['id']] ?? 0);
+        }
+        unset($card);
+        return $cards;
     }
 
     private function takeLock(string $purpose): bool

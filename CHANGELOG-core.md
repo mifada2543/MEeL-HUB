@@ -10,6 +10,29 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 > masalah, aturan yang berlaku, dan detail implementasi ada di
 > [docs/](docs/) — bukan di berkas ini.
 
+## [Unreleased]
+
+### Added
+
+- **Pencarian semantik opsional untuk video dan musik:** saat pencarian kata kunci tidak menemukan hasil, MEeL kini dapat menampilkan media yang mirip secara makna dengan judul dan deskripsi. Fitur ini mati secara default dan memakai model lokal EmbeddingGemma 2, baik lewat llama-server maupun KoboldCpp.
+- **Dukungan KoboldCpp 1.125.1:** layanan embedding dapat dijalankan dengan `--nomodel --embeddingsmodel` dan konfigurasi output 512 dimensi; nama model disamakan persis dengan nilai `model` pada respons JSON.
+- **Halaman pencarian bersama di `/search`:** kolom pencarian di beranda kini membuka satu halaman yang menggabungkan hasil video dan musik dalam satu urutan relevansi. Tiap kartu memakai format seragam dengan label VIDEO/MUSIK, baris artist untuk musik atau uploader untuk video, dan jumlah tayangan. Halaman menampilkan 30 hasil per halaman dan memuat lebih banyak otomatis saat digulir.
+- **Indexer media terpadu:** `php scripts/index-media-embeddings.php --type=all` mengisi indeks video dan musik sekaligus; tersedia juga pemeriksaan regresi otomatis lewat `scripts/ci/embedding-regression-check.sh`.
+
+### Changed
+
+- **Satu tabel indeks untuk kedua jenis media:** `media_embeddings` menggantikan `video_embeddings`. Migrasi v11 membuang tabel lama dan indeks dibangun ulang dari awal.
+- **Tidak ada lagi batas lima hasil terkait:** panel "Video terkait"/"Lagu terkait" pada koleksi dan halaman tonton, serta halaman `/search`, kini menampilkan seluruh hasil yang relevan sampai habis.
+- **Kata kunci tetap diprioritaskan:** model embedding hanya dipanggil bila pencarian kata kunci kosong untuk video dan musik. Kueri kosong, halaman lanjutan, dan rekomendasi sidebar otomatis tidak memanggil model.
+- **Konfigurasi embedding terpusat:** `MEEL_EMBEDDING_URL`, `MEEL_EMBEDDING_MODEL`, `MEEL_EMBEDDING_OUTPUT_DIMENSIONS`, `MEEL_EMBEDDING_API_KEY`, dan `MEEL_EMBEDDING_MIN_SCORE` ditambahkan ke `auth/settings.example.php`. Jumlah worker indeks dapat diatur lewat `MEEL_EMBEDDING_CONCURRENCY` (default 4, maksimal 16).
+- **Pencarian model memiliki batas permintaan sendiri:** bucket `semantic_video`, `semantic_music`, dan `semantic_unified` masing-masing 12 permintaan per 60 detik.
+
+### Fixed
+
+- **Thumbnail di halaman pencarian bersama kini dimuat dengan benar:** URL thumbnail memakai path absolut sehingga tidak lagi menunjuk ke direktori yang salah saat halaman dibuka dari beranda.
+- **Kartu hasil pencarian kini seragam:** judul dibatasi satu baris, diikuti satu baris artist/uploader dan satu baris jumlah tayangan, dengan ukuran yang sama untuk video dan musik.
+- **Instalasi baru dan upgrade menghasilkan skema yang sama:** pemeriksaan paritas kini mencakup tabel `media_embeddings`.
+
 ## [2.5.0] - 2026-11-27
 
 ### Added

@@ -453,6 +453,7 @@ PHP;
     {
         $this->seedFixtures();
         $this->indexBoth();
+        $expected = count((new VideoSemanticSearch($this->conn, $this->model()))->search('espresso', 0));
         $this->stubGet('/__reset');
         $before = $this->stubCount();
 
@@ -466,7 +467,7 @@ PHP;
         $this->assertStringContainsString('Video terkait', $body);
         $items = $this->itemCount($body);
         $this->assertGreaterThan(0, $items, 'kartu rekomendasi video harus dirender');
-        $this->assertLessThanOrEqual(5, $items, 'semantic search dibatasi 5 hasil');
+        $this->assertSame($expected, $items, 'semantic search tidak dibatasi 5 hasil; semua hasil relevan dirender');
         $this->assertStringContainsString('htmx-added', $body, 'kartu sidebar harus memakai renderer htmx');
         $this->assertGreaterThan($before, $this->stubCount(), 'stub embedding harus dipanggil');
         $this->assertStringNotContainsString('Fatal error', $body);
@@ -476,6 +477,7 @@ PHP;
     {
         $this->seedFixtures();
         $this->indexBoth();
+        $expected = count((new MusicSemanticSearch($this->conn, $this->model()))->search('espresso', 0));
         $this->stubGet('/__reset');
         $before = $this->stubCount();
 
@@ -488,7 +490,7 @@ PHP;
         $this->assertStringContainsString('Lagu terkait', $body);
         $items = $this->itemCount($body);
         $this->assertGreaterThan(0, $items, 'kartu rekomendasi musik harus dirender');
-        $this->assertLessThanOrEqual(5, $items, 'semantic search musik dibatasi 5 hasil');
+        $this->assertSame($expected, $items, 'semantic search musik tidak dibatasi 5 hasil; semua hasil relevan dirender');
         $this->assertStringContainsString('htmx-added', $body, 'kartu sidebar harus memakai renderer htmx');
         $this->assertGreaterThan($before, $this->stubCount(), 'stub embedding harus dipanggil');
         $this->assertStringNotContainsString('Fatal error', $body);

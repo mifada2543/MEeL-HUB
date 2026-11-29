@@ -975,6 +975,29 @@ Search results embed their own sentinel `#load-more-music-search` (separate id, 
 
 Watch sidebar recommendations use the same auto-load pattern: a `.rec-sentinel` with `hx-trigger="revealed"` appends to `#music-recommendation-column` (`search?exclude=<id>`, swap `beforeend`).
 
+### Unified Search
+
+**Trigger:** HUB homepage search form
+**Request:** `search?q=keyword&semantic=1` (handler: `search.php`)
+**Target:** `#search-results`; the sentinel swaps itself with `outerHTML`
+
+Video and music share **one relevance order** with no 5-result cap — 30 cards per page. Cards are uniform: a `VIDEO`/`MUSIK` badge, the artist for music and the uploader for video. Keyword matches come first; the model runs only when keyword search is empty for both kinds and `semantic=1` is present.
+
+| Request | Response |
+|---|---|
+| `search?q=keyword&semantic=1` | Full `/search` page. Cards render into `#search-results`, and the last batch embeds the `#search-more` sentinel. |
+| `search?q=…&offset=30&partial=1` | Card fragment only, no page layout. The `#search-more` sentinel uses `hx-trigger="revealed"`, targets itself, and swaps `outerHTML`. Results are cached in the session, so paging never re-calls the model. |
+| `api/unified-search?q=…&semantic=1` | Handler `controllers/api/unified_search.php` — parser-friendly HTML for API/QA consumers, returning the combined results with no 5-result cap. |
+
+**Parameters:**
+
+| Parameter | Required | Description |
+|---|---|---|
+| `q` | Yes | Keyword (minimum 2 characters) |
+| `semantic` | No | `1` enables the embedding fallback when keyword results are empty |
+| `offset` | No | Pagination offset (starts at 30, +30 per batch) |
+| `partial` | No | `1` returns only the card fragment |
+
 ### Books Search
 
 **Trigger:** Search input

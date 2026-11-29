@@ -979,6 +979,21 @@ Hasil search menyematkan sentinel sendiri `#load-more-music-search` (id terpisah
 
 Rekomendasi sidebar watch memakai pola auto-load yang sama: `.rec-sentinel` dengan `hx-trigger="revealed"` menambahkan konten ke `#music-recommendation-column` (`search?exclude=<id>`, swap `beforeend`).
 
+### Unified Search (Beranda HUB)
+
+**Trigger:** submit atau ketik pada kolom pencarian beranda → form GET `search?q=keyword&semantic=1` (handler: `search.php`)
+**Halaman:** `/search`, hasil dirender di `#search-results`
+**Respons:** 30 kartu video/musik dalam satu urutan relevansi, badge `VIDEO`/`MUSIK`, baris artist (musik) atau uploader (video), dan jumlah tayangan. Kartu memakai satu format tetap.
+
+Gulir lanjutan memakai sentinel `#search-more` dengan `hx-trigger="revealed"`:
+**Request:** `search?q=keyword&semantic=1&offset=30&partial=1`
+**Target:** sentinel itu sendiri
+**Swap:** `outerHTML`
+
+`partial=1` hanya mengembalikan potongan kartu tanpa layout halaman. Hasil di-cache di session, sehingga halaman lanjutan tidak memanggil model embedding lagi dan urutan relevansinya tetap sama.
+
+**API terpisah:** `api/unified-search?q=keyword&semantic=1` (handler: `controllers/api/unified_search.php`) mengembalikan HTML hasil gabungan tanpa batas lima item. Parameter: `q` (wajib, minimal 2 karakter), `semantic` (opsional), `offset`, dan `partial`.
+
 ### Books Search
 
 **Trigger:** Input pencarian

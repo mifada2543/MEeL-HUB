@@ -10,6 +10,8 @@ PHPUNIT="$ROOT/vendor/bin/phpunit"
 VIDEO_TEST=tests/integration/VideoEmbeddingsIntegrationTest.php
 MUSIC_TEST=tests/integration/MusicEmbeddingsIntegrationTest.php
 WATCH_TEST=tests/integration/WatchSearchSemanticIntegrationTest.php
+UNIFIED_TEST=tests/integration/UnifiedSearchIntegrationTest.php
+SEARCH_TEST=tests/integration/SearchPageIntegrationTest.php
 
 failed=0
 tmp=''
@@ -108,6 +110,32 @@ else
     fi
   else
     printf '❌ File test tidak ditemukan: %s\n' "$WATCH_TEST" >&2
+    failed=1
+  fi
+  # PHPUnit 9.x hanya memakai argumen path pertama; jalankan test unified
+  # search terpisah supaya regresi endpoint hub ikut tergaransi.
+  if [[ -f "$ROOT/$UNIFIED_TEST" ]]; then
+    if (cd "$ROOT" && "$PHP" "$PHPUNIT" --no-coverage "$UNIFIED_TEST"); then
+      printf '  ✅ phpunit (unified search, dijalankan terpisah) OK\n'
+    else
+      printf '❌ phpunit (unified search) gagal\n' >&2
+      failed=1
+    fi
+  else
+    printf '❌ File test tidak ditemukan: %s\n' "$UNIFIED_TEST" >&2
+    failed=1
+  fi
+  # PHPUnit 9.x hanya memakai argumen path pertama; jalankan test halaman
+  # search terpisah supaya regresi paging/urutan hasil ikut tergaransi.
+  if [[ -f "$ROOT/$SEARCH_TEST" ]]; then
+    if (cd "$ROOT" && "$PHP" "$PHPUNIT" --no-coverage "$SEARCH_TEST"); then
+      printf '  ✅ phpunit (search page, dijalankan terpisah) OK\n'
+    else
+      printf '❌ phpunit (search page) gagal\n' >&2
+      failed=1
+    fi
+  else
+    printf '❌ File test tidak ditemukan: %s\n' "$SEARCH_TEST" >&2
     failed=1
   fi
 fi

@@ -335,4 +335,32 @@ nav {
   }
 }
 
+/* Pencarian bersama di beranda HUB */
+.hub-search-form :focus-visible {
+  outline: 2px solid rgba(248, 113, 113, 0.6);
+  outline-offset: 2px;
+}
+.hub-result-card {
+  color: inherit;
+}
+.hub-result-img {
+  transition: transform 0.25s ease;
+}
+.hub-result-card:hover .hub-result-img,
+.hub-result-card:focus-visible .hub-result-img {
+  transform: scale(1.04);
+}
+.hub-result-title {
+  text-wrap: pretty;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-result-img {
+    transition: none;
+  }
+  .hub-result-card:hover .hub-result-img,
+  .hub-result-card:focus-visible .hub-result-img {
+    transform: none;
+  }
+}
+
 /* reference build: MEeL-C8H11NO2 [17da68918f2ad82d] */

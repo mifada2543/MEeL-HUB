@@ -114,36 +114,45 @@ class SearchEngine
             'total_pages' => $totalPages,
         ];
     }
-    private static function getCacheKey(string $type, array $params): string
+    private static function getCacheKey(string $type, array $params, int $limit): string
     {
         $key = $type . ':' . md5(json_encode([
             'query' => $params['query'],
             'exclude' => $params['exclude'],
             'sidebar' => $params['sidebar'],
             'offset' => $params['offset'],
+            'limit' => $limit,
         ]));
         return $key;
     }
-    private static function getFromCache(string $type, array $params): ?array
+    private static function getFromCache(string $type, array $params, int $limit): ?array
     {
-        $key = self::getCacheKey($type, $params);
+        $key = self::getCacheKey($type, $params, $limit);
         return self::$cache[$key] ?? null;
     }
-    private static function setCache(string $type, array $params, array $result): void
+    private static function setCache(string $type, array $params, array $result, int $limit): void
     {
         if (count(self::$cache) >= self::$cacheSize) {
             array_shift(self::$cache);
         }
-        $key = self::getCacheKey($type, $params);
+        $key = self::getCacheKey($type, $params, $limit);
         self::$cache[$key] = $result;
     }
-    public function searchVideo(array $params): array
+    /**
+     * Batas ekstra untuk mengambil satu baris lebih (penentu hasMore).
+     * PHP_INT_MAX + 1 overflow menjadi float, jadi dikunci di PHP_INT_MAX.
+     */
+    private static function fetchLimit(int $limit): int
     {
-        $cached = self::getFromCache('video', $params);
+        return $limit >= PHP_INT_MAX - 1 ? PHP_INT_MAX : $limit + 1;
+    }
+    public function searchVideo(array $params, ?int $limit = null): array
+    {
+        $limit = $limit ?? ($params['sidebar'] ? self::SIDEBAR_LIMIT : self::VIDEO_LIMIT);
+        $cached = self::getFromCache('video', $params, $limit);
         if ($cached !== null) {
             return $cached;
         }
-        $limit = $params['sidebar'] ? self::SIDEBAR_LIMIT : self::VIDEO_LIMIT;
         if (!$params['valid'] && !empty($params['query'])) {
             return $this->buildResult(null, $params, $limit);
         }
@@ -157,20 +166,20 @@ class SearchEngine
             $params['exclude'],
             $params['sidebar'],
             $params['offset'],
-            $limit + 1,
+            self::fetchLimit($limit),
             $likeOnly
         );
         $result = $this->buildResult($data, $params, $limit, $total);
-        self::setCache('video', $params, $result);
+        self::setCache('video', $params, $result, $limit);
         return $result;
     }
-    public function searchMusic(array $params): array
+    public function searchMusic(array $params, ?int $limit = null): array
     {
-        $cached = self::getFromCache('music', $params);
+        $limit = $limit ?? ($params['sidebar'] ? self::SIDEBAR_LIMIT : self::MUSIC_LIMIT);
+        $cached = self::getFromCache('music', $params, $limit);
         if ($cached !== null) {
             return $cached;
         }
-        $limit = $params['sidebar'] ? self::SIDEBAR_LIMIT : self::MUSIC_LIMIT;
         if (!$params['valid'] && !empty($params['query'])) {
             return $this->buildResult(null, $params, $limit);
         }
@@ -184,11 +193,11 @@ class SearchEngine
             $params['exclude'],
             $params['sidebar'],
             $params['offset'],
-            $limit + 1,
+            self::fetchLimit($limit),
             $likeOnly
         );
         $result = $this->buildResult($data, $params, $limit, $total);
-        self::setCache('music', $params, $result);
+        self::setCache('music', $params, $result, $limit);
         return $result;
     }
 }

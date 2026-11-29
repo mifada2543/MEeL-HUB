@@ -133,6 +133,8 @@ AddType image/avif .avif
     RewriteRule ^ %1/api/delete-comment [R=301,L,QSA]
     RewriteCond %{REQUEST_URI} ^(.*)/controllers/api/auto_metadata\.php$ [NC]
     RewriteRule ^ %1/api/auto-metadata [R=301,L,QSA]
+    RewriteCond %{REQUEST_URI} ^(.*)/controllers/api/unified_search\.php$ [NC]
+    RewriteRule ^ %1/api/unified-search [R=301,L,QSA]
     RewriteCond %{REQUEST_URI} ^(.*)/controllers/api/download_transcode\.php$ [NC]
     RewriteRule ^ %1/api/download-transcode [R=301,L,QSA]
     RewriteCond %{REQUEST_URI} ^(.*)/controllers/api/post_encode\.php$ [NC]

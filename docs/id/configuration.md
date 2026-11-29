@@ -85,9 +85,11 @@ Kamu belum mengisi konfigurasi database di file 'auth/config.php'.
 
 ## Pencarian semantik media
 
-Fitur opsional ini menampilkan hingga lima **media terkait** (video maupun musik) jika pencarian kata kunci di halaman koleksi tidak menemukan hasil. Model memproses judul dan deskripsi item serta kueri pencarian. Pencarian kata kunci tetap bisa dipakai saat model sedang offline.
+Fitur opsional ini menampilkan **media terkait** (video maupun musik) jika pencarian kata kunci tidak menemukan hasil. Hasil diurutkan dari yang paling mirip sampai habis, tanpa batas lima item. Model memproses judul dan deskripsi item serta kueri pencarian. Pencarian kata kunci tetap bisa dipakai saat model sedang offline.
 
 Indeks disimpan di **satu tabel**, `media_embeddings`, untuk video dan musik. Satu baris hanya boleh mengisi `video_id` **atau** `music_id` (bukan keduanya). Tabel lama `video_embeddings` tidak dipakai lagi: migrasi v11 membuangnya dan indeks dibangun ulang dari awal.
+
+Beranda HUB meneruskan pencarian ke halaman `/search` (form GET dengan parameter `q`, serta `semantic=1` saat model tersedia). Halaman `/search` menggabungkan hasil video dan musik dalam **satu urutan relevansi**: kecocokan kata kunci ditampilkan lebih dulu; bila tidak ada hasil kata kunci sama sekali dan indeks siap, hasil semantik dipakai sebagai pengganti. Parameter `q` adalah kata kunci (minimal 2 karakter), `offset` menggeser halaman hasil, dan `partial=1` mengembalikan hanya potongan kartu tanpa layout halaman. Baik panel "media terkait" maupun `/search` tidak membatasi lima item. `/search` menggabungkan kedua jenis dalam satu urutan relevansi dan menampilkan 30 kartu per halaman dari seluruh hasil yang cocok; gulir lanjutan memuat batch berikutnya tanpa mengubah urutan. Model embedding hanya dipanggil bila hasil kata kunci kosong untuk kedua jenis; bucket rate limit `semantic_unified` = 12 permintaan per 60 detik. Endpoint `api/unified-search` tetap tersedia sebagai API terpisah.
 
 1. Unduh GGUF teks [EmbeddingGemma 2 Q8_0](https://huggingface.co/ggml-org/embeddinggemma-2-GGUF/blob/main/embeddinggemma-2-Q8_0.gguf), lalu jalankan dengan [llama.cpp](https://github.com/ggml-org/llama.cpp/releases).
 
