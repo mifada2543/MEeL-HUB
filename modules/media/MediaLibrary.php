@@ -114,7 +114,7 @@ class MediaLibrary
                 $relevanceParams[] = $like;
             }
             $relevance .= ')';
-            $orderSql = "relevance DESC, rank DESC, COALESCE({$a}.views, 0) DESC, COALESCE({$a}.likes, 0) DESC, {$orderBy}";
+            $orderSql = "`relevance` DESC, `rank` DESC, COALESCE({$a}.views, 0) DESC, COALESCE({$a}.likes, 0) DESC, {$orderBy}";
             if ($likeOnly) {
                 $haystack = $artistCol !== null
                     ? "CONCAT_WS(' ', {$a}.title, {$a}.{$artistCol}, {$a}.search_metadata)"
@@ -126,7 +126,7 @@ class MediaLibrary
                     $likeParams[] = SearchQuery::like($term);
                 }
                 $likeSql = $likeParts ? implode(' AND ', $likeParts) : '1 = 0';
-                $sql = "SELECT {$selectCols}, 0 AS rank, {$relevance} AS relevance
+                $sql = "SELECT {$selectCols}, 0 AS `rank`, {$relevance} AS `relevance`
                         FROM {$table} {$a}
                         JOIN users u ON {$a}.user_id = u.id
                         WHERE {$a}.id != ? AND ({$likeSql})
@@ -136,8 +136,8 @@ class MediaLibrary
                 $types = str_repeat('s', count($relevanceParams)) . 'i' . str_repeat('s', count($likeParams)) . 'ii';
             } else {
                 $sql = "SELECT {$selectCols},
-                        MATCH({$matchStr}) AGAINST (? IN BOOLEAN MODE) AS rank,
-                        {$relevance} AS relevance
+                        MATCH({$matchStr}) AGAINST (? IN BOOLEAN MODE) AS `rank`,
+                        {$relevance} AS `relevance`
                         FROM {$table} {$a}
                         JOIN users u ON {$a}.user_id = u.id
                         WHERE MATCH({$matchStr}) AGAINST (? IN BOOLEAN MODE) AND {$a}.id != ?

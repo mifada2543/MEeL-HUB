@@ -115,6 +115,9 @@ if (isset($_GET['content_only'])) {
                     hx-target="#music-list"
                     hx-indicator="#search-indicator"
                     class="flex-1 max-w-sm flex items-center gap-1.5 sm:gap-2">
+                <?php if (defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== ''): ?>
+                    <input type="hidden" name="semantic" value="1">
+                <?php endif; ?>
                 <div class="relative flex-1 group">
                     <i data-lucide="search" class="absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 transition-colors" style="color:var(--meel-text-muted)"></i>
                     <input type="text"

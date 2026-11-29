@@ -6,6 +6,21 @@ require_once __DIR__ . '/cards.php';
 $engine = new SearchEngine($conn);
 $params = $engine->parseParams();
 $result = $engine->searchMusic($params);
+$related = [];
+$watchSearch = $result['sidebar'] && ($_SERVER['HTTP_HX_TARGET'] ?? '') === 'music-recommendation-column';
+if ($result['count'] === 0 && $result['valid'] && (!$result['sidebar'] || $watchSearch) && $result['offset'] === 0
+    && $result['query'] !== '' && ($_GET['semantic'] ?? '') === '1'
+    && defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== '') {
+    require_once __DIR__ . '/../modules/media/MusicSemanticSearch.php';
+    $model = EmbeddingGemmaClient::configured();
+    if ($model !== null && RateLimiter::check(get_real_ip(), 'semantic_music')['allowed']) {
+        try {
+            $related = (new MusicSemanticSearch($conn, $model))->search($params['query'], $params['exclude']);
+        } catch (mysqli_sql_exception $exception) {
+            error_log('[MEeL] Pencarian semantik musik gagal: ' . $exception->getMessage());
+        }
+    }
+}
 if ($result['count'] > 0) {
     foreach ($result['results'] as $v) {
         if ($result['sidebar']) {
@@ -44,6 +59,15 @@ if ($result['count'] > 0) {
                 <span class="text-[9px] text-gray-800 uppercase tracking-widest">Konten Habis · Semua konten sudah ditampilkan</span>
             </div>
             <?php
+        }
+    }
+} elseif ($related !== []) {
+    echo '<h2 class="col-span-full text-sm font-bold mb-1">Lagu terkait</h2>';
+    foreach ($related as $v) {
+        if ($result['sidebar']) {
+            meel_render_music_rec_card($v, true);
+        } else {
+            meel_render_music_row($v);
         }
     }
 } elseif (!$result['valid']) {

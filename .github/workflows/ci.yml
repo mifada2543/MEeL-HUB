@@ -222,7 +222,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           coverage: none
-          extensions: mysqli
+          extensions: mysqli, curl, mbstring, fileinfo
           tools: composer
 
       - name: Install Composer Dependencies
@@ -231,6 +231,13 @@ jobs:
             composer install --no-progress --no-interaction --prefer-dist
           else
             echo "⚠️  composer.json not found, skipping."
+          fi
+
+      - name: Prepare auth/settings.php for integration tests
+        run: |
+          if [ ! -f auth/settings.php ]; then
+            cp auth/settings.example.php auth/settings.php
+            echo "auth/settings.php dibuat dari contoh untuk keperluan integration test."
           fi
 
       - name: Run PHPUnit Integration Tests

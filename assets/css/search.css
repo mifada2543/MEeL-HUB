@@ -1,0 +1,318 @@
+/* Halaman pencarian terpadu video + musik (/search) */
+
+.search-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+  border-radius: .75rem;
+  transition: opacity .2s ease;
+}
+
+.search-logo:focus-visible {
+  outline: 2px solid var(--meel-orange);
+  outline-offset: 3px;
+}
+
+.search-form {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto 1.25rem;
+  padding: .375rem;
+  border: 1px solid var(--meel-border);
+  border-radius: .875rem;
+  background: var(--meel-surface);
+}
+
+.search-form input[type="search"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: .625rem .75rem;
+  border: 1px solid transparent;
+  border-radius: .625rem;
+  background: var(--meel-input-bg);
+  color: var(--meel-text-heading);
+  font-size: .8125rem;
+  outline: none;
+  transition: border-color .2s ease, background-color .2s ease;
+}
+
+.search-form input[type="search"]::placeholder {
+  color: var(--meel-text-secondary);
+}
+
+.search-form input[type="search"]:focus-visible {
+  border-color: var(--meel-red);
+  outline: 2px solid rgba(220, 38, 38, .45);
+  outline-offset: 1px;
+}
+
+.search-form button {
+  flex: 0 0 auto;
+  padding: .625rem 1.25rem;
+  border: 1px solid var(--meel-border);
+  border-radius: .625rem;
+  background: var(--meel-surface-hover);
+  color: var(--meel-text-secondary);
+  font-size: .625rem;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+
+.search-form button:hover,
+.search-form button:focus-visible {
+  color: var(--meel-orange);
+  border-color: rgba(249, 115, 22, .35);
+  background: var(--meel-surface-active);
+}
+
+.search-form button:focus-visible {
+  outline: 2px solid var(--meel-orange);
+  outline-offset: 2px;
+}
+
+#search-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .875rem;
+  width: 100%;
+  align-items: stretch;
+}
+
+@media (min-width: 640px) {
+  #search-results {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  #search-results {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.search-count {
+  grid-column: 1 / -1;
+  margin: 0 0 .25rem;
+  color: var(--meel-text-secondary);
+  font-size: .6875rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.search-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 45% minmax(0, 1fr);
+  align-items: stretch;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--meel-border);
+  border-radius: .875rem;
+  background: var(--meel-surface);
+  color: var(--meel-text);
+  text-decoration: none;
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease, background-color .2s ease;
+}
+
+.search-card:hover,
+.search-card:focus-visible {
+  border-color: var(--meel-border-strong);
+  background: var(--meel-surface-hover);
+  box-shadow: var(--meel-shadow-md);
+  transform: translateY(-2px);
+  color: inherit;
+  text-decoration: none;
+}
+
+.search-card:focus-visible {
+  outline: 2px solid var(--meel-red);
+  outline-offset: 2px;
+}
+
+.search-card-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--meel-surface-elevated);
+}
+
+.search-card-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .3s ease;
+}
+
+.search-card:hover .search-card-img,
+.search-card:focus-visible .search-card-img {
+  transform: scale(1.04);
+}
+
+.search-card-badge {
+  position: absolute;
+  top: .4rem;
+  left: .4rem;
+  z-index: 1;
+  padding: .15rem .4rem;
+  border: 1px solid var(--meel-border);
+  border-radius: .375rem;
+  background: var(--meel-surface);
+  color: var(--meel-red);
+  font-size: .5rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.search-card[data-kind="music"] .search-card-badge,
+.search-card.is-music .search-card-badge {
+  color: var(--meel-orange);
+}
+
+.search-card-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .18rem;
+  min-width: 0;
+  padding: .5rem .65rem;
+}
+
+.search-card-title,
+.search-card-sub,
+.search-card-views {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-card-title {
+  color: var(--meel-text-heading);
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+.search-card-sub {
+  color: var(--meel-text-secondary);
+  font-size: .6875rem;
+  font-weight: 600;
+}
+
+.search-card[data-kind="music"] .search-card-sub,
+.search-card-artist {
+  color: var(--meel-orange);
+}
+
+.search-card-views {
+  color: var(--meel-text-muted);
+  font-size: .625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.search-sentinel {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  width: 100%;
+  padding: 1rem;
+  color: var(--meel-text-secondary);
+  font-size: .6875rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.search-sentinel-label {
+  font-variant-numeric: tabular-nums;
+}
+
+.search-spinner {
+  display: inline-block;
+  width: .875rem;
+  height: .875rem;
+  border: 2px solid var(--meel-border-strong);
+  border-top-color: var(--meel-orange);
+  border-radius: 9999px;
+  animation: search-spin .7s linear infinite;
+}
+
+.htmx-indicator.search-spinner {
+  display: none;
+}
+
+.htmx-request .htmx-indicator.search-spinner,
+.htmx-request.htmx-indicator.search-spinner {
+  display: inline-block;
+}
+
+@keyframes search-spin {
+  to { transform: rotate(360deg); }
+}
+
+.search-empty {
+  grid-column: 1 / -1;
+  padding: 3rem 1rem;
+  border: 1px dashed var(--meel-border);
+  border-radius: .875rem;
+  background: var(--meel-surface);
+  color: var(--meel-text-secondary);
+  font-size: .75rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.search-empty strong {
+  display: block;
+  margin-bottom: .25rem;
+  color: var(--meel-text-heading);
+}
+
+@media (max-width: 640px) {
+  .search-form {
+    flex-wrap: wrap;
+  }
+
+  .search-form button {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-card,
+  .search-card-img,
+  .search-form input[type="search"],
+  .search-form button,
+  .search-sentinel {
+    transition: none;
+  }
+
+  .search-spinner {
+    animation: none;
+  }
+
+  .search-card:hover,
+  .search-card:focus-visible,
+  .search-card:hover .search-card-img,
+  .search-card:focus-visible .search-card-img {
+    transform: none;
+  }
+}
+
+/* reference build: MEeL-C4H9NO2 [search-page-ui] */

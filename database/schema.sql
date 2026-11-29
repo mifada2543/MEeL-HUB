@@ -180,6 +180,28 @@ CREATE TABLE
   ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci;
 
 -- =============================================================================
+-- TABEL: media_embeddings
+-- Indeks semantik tunggal untuk video DAN musik. Persis satu dari video_id /
+-- music_id harus terisi; baris lama tidak disalin, indeks dibangun ulang.
+-- =============================================================================
+CREATE TABLE
+  IF NOT EXISTS `media_embeddings` (
+    `id` int (11) NOT NULL AUTO_INCREMENT,
+    `index_version` char (64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `content_hash` binary (32) NOT NULL,
+    `embedding` blob NOT NULL,
+    `video_id` int (11) DEFAULT NULL,
+    `music_id` int (11) DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_media_embeddings_video` (`video_id`),
+    UNIQUE KEY `uq_media_embeddings_music` (`music_id`),
+    KEY `idx_media_embeddings_version` (`index_version`),
+    CONSTRAINT `media_embeddings_video_fk` FOREIGN KEY (`video_id`) REFERENCES `video` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `media_embeddings_music_fk` FOREIGN KEY (`music_id`) REFERENCES `music` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `chk_media_embeddings_target` CHECK ((`video_id` IS NOT NULL) <> (`music_id` IS NOT NULL))
+  ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci;
+
+-- =============================================================================
 -- TABEL: books
 -- Metadata buku digital / manga (ZIP/CBZ & PDF).
 -- =============================================================================

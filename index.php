@@ -53,6 +53,31 @@ $counts = $library->getCounts();
             <p onclick="window.location.href='index.html'" class="text-xs text-gray-400 mt-4 tracking-[.25em] uppercase">Platform Streaming &amp; Arsip</p>
         </div>
 
+        <form action="search" method="get" class="hub-search-form w-full max-w-xl mb-6">
+            <?php if (defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== ''): ?>
+                <input type="hidden" name="semantic" value="1">
+            <?php endif; ?>
+            <div class="flex items-center gap-2">
+                <div class="relative flex-1">
+                    <i data-lucide="search" aria-hidden="true" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style="color:var(--meel-text-secondary)"></i>
+                    <input type="search"
+                           name="q"
+                           placeholder="Cari video dan musik…"
+                           aria-label="Cari video dan musik"
+                           class="meel-input w-full rounded-xl py-2.5 pl-9 pr-3 text-xs transition-all"
+                           autocomplete="off"
+                           enterkeyhint="search">
+                </div>
+                <button type="submit"
+                        class="meel-input px-4 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all flex-shrink-0"
+                        style="color:var(--meel-text-secondary)"
+                        title="Cari"
+                        aria-label="Cari">
+                    Cari
+                </button>
+            </div>
+        </form>
+
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5 w-full mb-20">
 
             <div class="media-card card-music flex flex-col gap-4 md:h-64"

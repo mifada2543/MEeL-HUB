@@ -8,6 +8,7 @@ Reference guide for all configuration files and parameters in MEeL-HUB.
 
 - [Main Configuration Files](#main-configuration-files)
 - [Database (`auth/settings.php`)](#database-authsettingsphp)
+- [Semantic Media Search](#semantic-media-search)
 - [Session & Security](#session--security)
 - [Media Storage Paths (CENTRALIZED)](#media-storage-paths-centralized)
 - [Transcoder Configuration](#transcoder-configuration)
@@ -89,6 +90,61 @@ register_shutdown_function(function () {
 ```
 
 If database credentials are empty, the system displays an educational error message.
+
+---
+
+## Semantic Media Search
+
+This optional feature shows **related media** (both video and music) when keyword search on a collection page finds nothing. The model processes each item's title and description together with the search query. Keyword search still works while the model is offline.
+
+The index lives in a **single table**, `media_embeddings`, for both videos and music. A row fills in `video_id` **or** `music_id`, never both: both columns are nullable with `ON DELETE CASCADE` foreign keys, a `CHECK` constraint enforces exactly one of them, and each column has its own `UNIQUE` key. The legacy `video_embeddings` table is no longer used — migration v11 drops it and the index is rebuilt from scratch.
+
+The HUB homepage forwards searches to `/search` (a GET form with `q`, plus `semantic=1` when the model is available). `/search` merges video and music results into **one relevance order**: keyword matches come first, and semantic results are used as a fallback when keyword search returns nothing for both kinds and the index is ready. `q` is the keyword (minimum 2 characters), `offset` pages through the results, and `partial=1` returns only the card fragment without the page layout. Unlike the related-media panels on collection/watch pages, `/search` has **no 5-result cap** — it renders 30 cards per page from the full matching set. Those panels are no longer capped at five either; `MEEL_EMBEDDING_MIN_SCORE` (default `0.67`) still applies there, while `/search` accepts every score above 0. The embedding model is called only when keyword results are empty for both kinds; the `semantic_unified` rate-limit bucket allows 12 requests per 60 seconds. The `api/unified-search` endpoint remains available as a separate API.
+
+1. Download the [EmbeddingGemma 2 Q8_0](https://huggingface.co/ggml-org/embeddinggemma-2-GGUF/blob/main/embeddinggemma-2-Q8_0.gguf) text GGUF, then run it with [llama.cpp](https://github.com/ggml-org/llama.cpp/releases).
+
+   ```bash
+   llama-server -m /path/to/embeddinggemma-2-Q8_0.gguf --embeddings \
+     --host 127.0.0.1 --port 8081 --alias embeddinggemma-2-q8_0 --parallel 1 \
+     --ctx-size 3072 --batch-size 3072 --ubatch-size 3072
+   ```
+
+2. Add these settings to `auth/settings.php`.
+
+   ```php
+   define('MEEL_EMBEDDING_URL', 'http://127.0.0.1:8081/v1/embeddings');
+   define('MEEL_EMBEDDING_MODEL', 'embeddinggemma-2-q8_0');
+   ```
+
+   The model name must match `--alias` exactly. For a model on another host, use a private network. If the server uses `--api-key`, set `MEEL_EMBEDDING_API_KEY` and use HTTPS for cross-host connections. `MEEL_EMBEDDING_MIN_SCORE` can be tuned after reviewing results in your own collection; its default is `0.67`. Set `MEEL_EMBEDDING_OUTPUT_DIMENSIONS` when the runtime returns a vector size other than the default.
+
+   The `MEEL_EMBEDDING_CONCURRENCY` environment variable sets the number of workers used while indexing (default `4`, maximum `16`; higher values are clamped to `16`). Set it from the shell before running the script, or with `putenv('MEEL_EMBEDDING_CONCURRENCY=8');` in `auth/settings.php`.
+
+   ```bash
+   export MEEL_EMBEDDING_CONCURRENCY=8
+   ```
+
+   The rate-limit buckets `semantic_video`, `semantic_music`, and `semantic_unified` each allow 12 requests per 60 seconds.
+
+3. Run the migration and build the index from the MEeL directory, using a PHP build with the `mysqli`, `mbstring`, and `curl` extensions.
+
+   ```bash
+   php database/migrate.php
+   php scripts/index-media-embeddings.php --type=all
+   ```
+
+   `--type=all` indexes videos and music together; use `--type=video` or `--type=music` for one kind only. Schedule the indexing script periodically, for example every 15 minutes via cron. The script only requests vectors for new items, items whose metadata changed, or a new model version. If you change the GGUF file or quantization, pick a new alias on the server and in MEeL, then run indexing again. The model and vectors stay on infrastructure you manage. Remove the `MEEL_EMBEDDING_URL` definition to disable the feature.
+
+### Running the model with KoboldCpp
+
+KoboldCpp 1.125.1 can serve the same GGUF as a standalone embedding service. This example uses the file `embeddinggemma-2-Q8_0.gguf`.
+
+```bash
+./koboldcpp --nomodel --embeddingsmodel /path/to/embeddinggemma-2-Q8_0.gguf \
+  --host 127.0.0.1 --port 8081 --threads 4
+```
+
+`POST /v1/embeddings` on this version returns 512 numbers. Add `define('MEEL_EMBEDDING_OUTPUT_DIMENSIONS', 512);` to `auth/settings.php` and set `MEEL_EMBEDDING_MODEL` to the exact `model` value from that JSON response — it follows the filename without `.gguf`, including capitalization. Re-run the indexing script after switching runtimes so document and query vectors come from the same runtime.
 
 ---
 

@@ -210,5 +210,7 @@ tools/*
 !tools/ffmpeg-lite
 !tools/yt-dlp
 !tools/check_deploy.php
+*.gguf
+koboldcpp
 # ---GENERATED BUNDLE CSS---
 assets/css/*/bundle.css

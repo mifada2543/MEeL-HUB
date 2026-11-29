@@ -106,6 +106,12 @@ logs/tests/
 | `MeelCoinIntegrationTest.php` | 18 | Spend/refund/refill, role caps, countdown that never goes backwards, refill window that starts at the spend |
 | `SystemTest.php` | 2 | System class existence & utilities |
 
+**Integration test prerequisites (embedding / endpoints served by the PHP built-in server):**
+
+- `auth/settings.php` is **required** — endpoints served through the PHP built-in server and the `database/migrate.php` subprocess both load it. The file is gitignored; if it is missing, copy it from `auth/settings.example.php`: `cp auth/settings.example.php auth/settings.php`. CI and `tests/bootstrap.php` now do this automatically, but developers running integration tests from a clean checkout should still make sure it is present.
+- Required PHP extensions: `mysqli`, `curl`, `mbstring` (the `phpunit-integration-tests` CI job also enables `fileinfo`). Without `curl`, the embedding tests cannot reach the embedding stub.
+- Test DB credentials come from `MEEL_TEST_DB_HOST`, `MEEL_TEST_DB_USER`, and `MEEL_TEST_DB_PASS` (defaults are in `phpunit.xml`). Tests pass them to subprocesses as `MEEL_DB_HOST` / `MEEL_DB_USER` / `MEEL_DB_PASS`, which are read by `auth/config.php`.
+
 ### Test Helpers
 
 | File | Purpose |

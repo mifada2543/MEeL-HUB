@@ -5,6 +5,21 @@ require_once __DIR__ . '/cards.php';
 $engine = new SearchEngine($conn);
 $params = $engine->parseParams();
 $result = $engine->searchVideo($params);
+$related = [];
+if ($result['count'] === 0 && $result['valid'] && $result['offset'] === 0
+    && $result['query'] !== '' && ($_GET['semantic'] ?? '') === '1'
+    && (!$result['sidebar'] || ($_SERVER['HTTP_HX_TARGET'] ?? '') === 'recommendation-column')
+    && defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== '') {
+    require_once __DIR__ . '/../modules/media/VideoSemanticSearch.php';
+    $model = EmbeddingGemmaClient::configured();
+    if ($model !== null && RateLimiter::check(get_real_ip(), 'semantic_video')['allowed']) {
+        try {
+            $related = (new VideoSemanticSearch($conn, $model))->search($params['query'], $params['exclude']);
+        } catch (mysqli_sql_exception $exception) {
+            error_log('[MEeL] Pencarian semantik video gagal: ' . $exception->getMessage());
+        }
+    }
+}
 if ($result['count'] > 0) {
     foreach ($result['results'] as $v) {
         if ($result['sidebar']) {
@@ -43,6 +58,15 @@ if ($result['count'] > 0) {
                 <span class="text-[9px] text-gray-800 uppercase tracking-widest">Konten Habis · Semua konten sudah ditampilkan</span>
             </div>
 <?php
+        }
+    }
+} elseif ($related !== []) {
+    echo '<h2 class="col-span-full text-sm font-bold">Video terkait</h2>';
+    foreach ($related as $video) {
+        if ($result['sidebar']) {
+            meel_render_video_rec_card($video, true);
+        } else {
+            meel_render_video_card($video);
         }
     }
 } elseif (!$result['valid']) {

@@ -4,6 +4,7 @@ final class MeelRouter
     private const ROUTES = [
         '' => ['handler' => 'index.php', 'script' => '/index.php'],
         'beranda' => ['handler' => 'index.php', 'script' => '/index.php'],
+        'search' => ['handler' => 'search.php', 'script' => '/search.php'],
         'introduction' => ['handler' => 'introduction.php', 'script' => '/introduction.php'],
         'update' => ['handler' => 'update.php', 'script' => '/update.php'],
         'upload' => ['handler' => 'upload_advanced.php', 'script' => '/upload_advanced.php'],
@@ -78,6 +79,7 @@ final class MeelRouter
         'api/comment' => ['handler' => 'controllers/api/comment.php', 'script' => '/controllers/api/comment.php'],
         'api/delete-comment' => ['handler' => 'controllers/api/delete_comment.php', 'script' => '/controllers/api/delete_comment.php'],
         'api/auto-metadata' => ['handler' => 'controllers/api/auto_metadata.php', 'script' => '/controllers/api/auto_metadata.php'],
+        'api/unified-search' => ['handler' => 'controllers/api/unified_search.php', 'script' => '/controllers/api/unified_search.php'],
         'api/pdf' => ['handler' => 'controllers/api/pdf.php', 'script' => '/controllers/api/pdf.php'],
         'api/download-transcode' => ['handler' => 'controllers/api/download_transcode.php','script' => '/controllers/api/download_transcode.php'],
         'api/post-encode' => ['handler' => 'controllers/api/post_encode.php', 'script' => '/controllers/api/post_encode.php'],

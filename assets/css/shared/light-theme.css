@@ -160,6 +160,29 @@ html[data-theme="light"]{--bg-base:#fafafa!important;--bg-card:#fff!important;--
 .media-card:hover .card-arrow{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
 .video-card{box-shadow:var(--meel-shadow-sm)!important}
 .video-card:hover{box-shadow:var(--meel-shadow-lg)!important}
+.search-form{background:var(--meel-surface)!important;border-color:var(--meel-border)!important;box-shadow:var(--meel-shadow-sm)!important}
+.search-form input[type=search]{background:rgba(0,0,0,.02)!important;border-color:var(--meel-border)!important;color:var(--meel-text-heading)!important}
+.search-form input::placeholder{color:#a1a1aa!important}
+.search-form button{background:var(--meel-surface)!important;border-color:var(--meel-border)!important;color:var(--meel-text-heading)!important}
+.search-form button:hover,.search-form button:focus-visible{background:#fff7ed!important;border-color:rgba(234,88,12,.2)!important;color:var(--meel-orange)!important}
+#search-results{background:transparent!important}
+.search-count{color:var(--meel-text-secondary)!important}
+.search-card{background:var(--meel-surface)!important;border-color:var(--meel-border)!important;box-shadow:var(--meel-shadow-sm)!important;color:var(--meel-text)!important}
+.search-card:hover,.search-card:focus-visible{background:var(--meel-surface-hover)!important;border-color:var(--meel-border-strong)!important;box-shadow:var(--meel-shadow-md)!important}
+.search-card-thumb{background:#f4f4f5!important}
+.search-card-img{background:#f4f4f5!important;opacity:1!important}
+.search-card-title{color:var(--meel-text-heading)!important}
+.search-card-sub{color:var(--meel-text-secondary)!important}
+.search-card[data-kind="music"] .search-card-sub,.search-card.is-music .search-card-sub,.search-card-artist{color:var(--meel-orange)!important}
+.search-card-views{color:var(--meel-text-muted)!important}
+.search-card-badge{background:rgba(255,255,255,.92)!important;border-color:var(--meel-border)!important;color:var(--meel-red)!important}
+.search-card[data-kind="music"] .search-card-badge,.search-card.is-music .search-card-badge{color:var(--meel-orange)!important}
+.search-sentinel{background:transparent!important;border-color:transparent!important;color:var(--meel-text-secondary)!important;box-shadow:none!important}
+.search-spinner{border-color:rgba(0,0,0,.10)!important;border-top-color:var(--meel-orange)!important}
+.search-logo{opacity:.9!important}
+.search-logo:hover,.search-logo:focus-visible{opacity:1!important}
+.search-empty{background:var(--meel-surface)!important;border-color:var(--meel-border)!important;color:var(--meel-text-secondary)!important}
+.search-empty strong{color:var(--meel-text-heading)!important}
 .sidebar-panel{background:#f5f5f5!important;border-right-color:var(--meel-border)!important}
 .form-panel{background:var(--meel-surface)!important}
 .form-card{background:var(--meel-surface)!important;border-color:var(--meel-border)!important}
