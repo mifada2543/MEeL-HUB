@@ -1,4 +1,5 @@
 <?php
+/* reference build: MEeL-C6H9N3O3 [7ec10d3dd177bb41] */
 require_once __DIR__ . '/modules/core/SwPrecache.php';
 $sw_precache_urls = SwPrecache::all();
 $sw_version = SwPrecache::version();
@@ -231,4 +232,3 @@ async function trimCache(cacheName, maxEntries) {
     await cache.delete(keys[0]);
   }
 }
-/* reference build: MEeL-C6H9N3O3 [7ec10d3dd177bb41] */

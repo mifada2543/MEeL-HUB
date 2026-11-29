@@ -8,9 +8,8 @@ require_once __DIR__ . '/../modules/core/helpers.php';
 if (isset($_GET['preview'])) {
     require_once __DIR__ . '/../auth/config.php';
     $id = (int)$_GET['preview'];
-    $allowed = ($_SESSION['storyboards'][$id] ?? 0) >= time() - 43200;
-    session_write_close();
-    if (!$allowed) {
+    if ($id <= 0 || ($_SESSION['video_previews'][$id] ?? 0) < time() - 43200) {
+        session_write_close();
         http_response_code(403);
         exit;
     }
@@ -20,15 +19,18 @@ if (isset($_GET['preview'])) {
     $row = $stmt->get_result()->fetch_assoc();
     $file = $row['filename'] ?? '';
     if (!preg_match('~^video/[^/]+/[^/]+\.m3u8$~iD', $file)) {
+        session_write_close();
         http_response_code(404);
         exit;
     }
-    $asset = ($_GET['image'] ?? '') === '1' ? 'thumb_sprite.webp' : 'thumbnails.vtt';
-    meel_storage_guard('binary');
-    $target = meel_resolve_media_path('video', dirname($file) . '/' . $asset);
-    header('Content-Type: ' . ($asset === 'thumbnails.vtt' ? 'text/vtt' : 'image/webp'));
-    header('Cache-Control: private, max-age=300');
-    readfile($target['realFull']);
+    authorize_stream($id);
+    meel_register_stream_path($file, $id);
+    session_write_close();
+
+    $path = implode('/', array_map('rawurlencode', explode('/', $file)));
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: private, no-store');
+    echo json_encode(['url' => base_url('/video/upload/' . $path)]);
     exit;
 }
 
