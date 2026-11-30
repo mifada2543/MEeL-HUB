@@ -560,7 +560,7 @@ function testCommandInjection(): void
     record(count($discovered) . ' file menjalankan shell (discovery-based, bukan allowlist)', true);
     foreach ($discovered as $file => $content) {
         $full = PROJECT_ROOT . '/' . $file;
-        $escCount = countInFile($full, '/escapeshellarg\s*\(/');
+        $escCount = countInFile($full, '/(?:escapeshellarg\s*\(|[\'"]escapeshellarg[\'"])/');
         preg_match_all('/(?:^|[^a-z_>])(shell_exec|exec|popen|proc_open|passthru)\s*\(/', $content, $all);
         $execCount = count($all[0]);
         $argvArray = preg_match('/proc_open\s*\(\s*\$[a-zA-Z_][\w]*\s*,/', $content) === 1;
@@ -595,7 +595,13 @@ function testCommandInjection(): void
             if (!$allSafe) $unprotected++;
         }
         $isExpected = isset($expected[$file]);
-        $isAllowed = isset($allowed[$file]) || str_starts_with($file, $allowed['scripts/'] ?? "\0");
+        $isAllowed = isset($allowed[$file]);
+        foreach (array_keys($allowed) as $prefix) {
+            if (str_ends_with($prefix, '/') && str_starts_with($file, $prefix)) {
+                $isAllowed = true;
+                break;
+            }
+        }
         if ($unprotected === 0) {
             record("{$file} \u{2014} {$execCount} shell exec, {$escCount} escapeshellarg (sisanya int-cast)", true);
         } elseif ($isExpected || $isAllowed) {
