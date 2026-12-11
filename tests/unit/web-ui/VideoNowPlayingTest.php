@@ -37,10 +37,19 @@ class VideoNowPlayingTest extends TestCase
     {
         $index = $this->readSource('video/index.php');
         $this->assertStringContainsString('assets/js/shared/video-mini-state.js', $index);
-        $this->assertStringContainsString('assets/js/video/index/mini-player.js', $index);
+        $this->assertStringContainsString('assets/js/shared/media-preview.js', $index);
+        $this->assertStringNotContainsString('assets/js/video/index/mini-player.js', $index);
 
         $watch = $this->readSource('video/watch.php');
         $this->assertStringContainsString('assets/js/shared/video-mini-state.js', $watch);
+    }
+
+    public function testBerandaClearsStaleNowPlayingWithoutMiniPlayer(): void
+    {
+        $src = $this->readSource('assets/js/shared/video-mini-state.js');
+        $this->assertStringContainsString('document.getElementById("mini-player-shell")', $src);
+        $this->assertMatchesRegularExpression('/function boot\(\)[\s\S]{0,500}clear\(\);/', $src);
+        $this->assertFileDoesNotExist(MEEL_ROOT . '/assets/js/video/index/mini-player.js');
     }
 
     public function testPreviewYieldsToActiveMiniPlayer(): void

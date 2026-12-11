@@ -346,8 +346,8 @@ function getMiniShell() {
   return e;
 }
 function closeMiniPlayer() {
-  if (!isMiniPlayerActive) return;
   window.meelVideoMiniState && window.meelVideoMiniState.clear();
+  if (!isMiniPlayerActive) return;
   isMiniPlayerActive = false;
   /* reference build: MEeL-C4H9NO2 [edca1e6fcbd54a93] */
   try {
@@ -673,6 +673,7 @@ function attachMiniPlayerVideoCardListeners(e) {
         err,
       );
       isMiniPlayerActive = !1;
+      window.meelVideoMiniState && window.meelVideoMiniState.clear();
       setNavbarSearchTarget("#recommendation-column");
       if (videoWrapper) {
         videoWrapper.classList.remove("mini-player-mode");

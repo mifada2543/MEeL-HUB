@@ -7,9 +7,12 @@
   let hlsReady;
 
   function miniPlayerActive() {
+    const shell = document.getElementById("mini-player-shell");
+    const shellVisible = !!shell && shell.style.display !== "none";
     return !!(
-      window.__meelVideoMiniActive ||
-      (document.body && document.body.dataset.videoMiniActive === "true")
+      (window.__meelVideoMiniActive ||
+        (document.body && document.body.dataset.videoMiniActive === "true")) &&
+      shellVisible
     );
   }
 

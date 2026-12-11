@@ -1581,10 +1581,10 @@ clicking the card that is already playing expands back to the full player
 (`video/watch.php?v=<id>`), the same result as pressing `i`. Closing the mini
 player clears the state and restores hover previews.
 
-The mini-player exists both inside `video/watch.php` (`#mini-player-shell`, which
-loads the Collection grid into `#temp-index-content`) and on a directly opened
-`video/index.php`, where `assets/js/video/index/mini-player.js` rebuilds a light
-shell from the saved state so playback and card switching keep working.
+The mini-player lives inside `video/watch.php` (`#mini-player-shell`, which
+loads the Collection grid into `#temp-index-content`). A hard-load of
+`video/index.php` without an active mini-player shell clears stale saved state,
+so refreshing the Collection page renders with the mini-player closed.
 
 ### Audio Pipeline
 

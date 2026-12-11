@@ -135,8 +135,6 @@ $totalPages = $meta['total_pages'];
     <script src="../assets/js/compatibilitas/htmx.min.js<?= meel_asset_version('assets/js/compatibilitas/htmx.min.js') ?>"></script>
     <script src="../assets/js/shared/htmx-lucide.js<?= meel_asset_version('assets/js/shared/htmx-lucide.js') ?>"></script>
     <script src="../assets/js/shared/sentinel-retry.js<?= meel_asset_version('assets/js/shared/sentinel-retry.js') ?>"></script>
-    <script defer src="../assets/js/video/index/mini-player.js<?= meel_asset_version('assets/js/video/index/mini-player.js') ?>"
-        data-hls-src="../assets/js/compatibilitas/hls.js<?= meel_asset_version('assets/js/compatibilitas/hls.js') ?>"></script>
 </body>
 
 </html>

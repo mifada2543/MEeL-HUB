@@ -1560,10 +1560,10 @@ Klik kartu lain mengganti video di mini-player; klik kartu yang sedang diputar
 memulihkan player penuh (`video/watch.php?v=<id>`), sama seperti menekan `i`.
 Menutup mini-player menghapus state dan mengaktifkan kembali pratinjau hover.
 
-Mini-player ada baik di dalam `video/watch.php` (`#mini-player-shell`, yang
-memuat grid Koleksi ke `#temp-index-content`) maupun di `video/index.php` yang
-dibuka langsung: `assets/js/video/index/mini-player.js` membangun shell ringan
-dari state tersimpan agar putar dan ganti kartu tetap bekerja.
+Mini-player berada di dalam `video/watch.php` (`#mini-player-shell`, yang
+memuat grid Koleksi ke `#temp-index-content`). Hard-load `video/index.php` tanpa
+shell mini-player aktif akan membersihkan state tersimpan; refresh halaman
+Koleksi dimuat dengan mini-player tertutup.
 
 ### Audio Pipeline
 

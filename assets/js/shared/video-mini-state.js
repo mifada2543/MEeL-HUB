@@ -37,9 +37,10 @@
   function syncCards(root) {
     var scope = root || document;
     var current = read();
+    var mark = active && current;
     if (!scope || !scope.querySelectorAll) return;
     scope.querySelectorAll("[data-video-id]").forEach(function (card) {
-      if (current && String(card.dataset.videoId) === String(current.id)) {
+      if (mark && String(card.dataset.videoId) === String(current.id)) {
         card.setAttribute("data-now-playing", "");
       } else {
         card.removeAttribute("data-now-playing");
@@ -92,6 +93,7 @@
 
   function setActive(value) {
     active = !!value;
+    syncCards();
     emit();
   }
 
@@ -108,15 +110,22 @@
     setActive: setActive,
   };
 
-  read();
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () {
+  function boot() {
+    read();
+    // Halaman yang bukan konteks mini-player aktif tidak menyimpan
+    // kondisi "sedang diputar"; hard-load beranda membersihkan state stale.
+    if (document.getElementById("mini-player-shell")) {
       syncCards();
       emit();
-    });
+      return;
+    }
+    clear();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
   } else {
-    syncCards();
-    emit();
+    boot();
   }
 })();
 /* reference build: MEeL-C5H9NO2 [video-mini-state] */
