@@ -761,6 +761,95 @@ $migrations = [
             },
         ],
     ],
+
+    13 => [
+        'description' => 'Status encode video & antrean perbaikan manual',
+        'sql' => [
+            function ($conn) {
+                if (!meel_mig_has_column($conn, 'video', 'encode_status')) {
+                    $result = $conn->query("ALTER TABLE video
+                        ADD COLUMN encode_status ENUM('ok','needs_repair','repairing','failed') NOT NULL DEFAULT 'ok'");
+                    if (!$result) {
+                        $err = $conn->error;
+                        if (!str_contains($err, 'Duplicate') && !str_contains($err, 'already exists')) {
+                            echo "[MEeL] ⚠ Warning (video.encode_status): {$err}\n";
+                        }
+                    }
+                }
+            },
+            function ($conn) {
+                if (!meel_mig_has_column($conn, 'video', 'repair_note')) {
+                    $result = $conn->query("ALTER TABLE video ADD COLUMN repair_note TEXT NULL AFTER encode_status");
+                    if (!$result) {
+                        $err = $conn->error;
+                        if (!str_contains($err, 'Duplicate') && !str_contains($err, 'already exists')) {
+                            echo "[MEeL] ⚠ Warning (video.repair_note): {$err}\n";
+                        }
+                    }
+                }
+            },
+            function ($conn) {
+                meel_mig_add_index($conn, 'video', 'idx_video_encode_status', 'encode_status');
+            },
+            function ($conn) {
+                $conn->query("CREATE TABLE IF NOT EXISTS video_encode_jobs (
+                    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                    video_id INT NOT NULL,
+                    engine_requested VARCHAR(32) NOT NULL DEFAULT 'gpu',
+                    engine_used VARCHAR(32) NULL,
+                    status ENUM('pending','processing','completed','failed') NOT NULL DEFAULT 'pending',
+                    progress INT NOT NULL DEFAULT 0,
+                    log_path VARCHAR(512) NULL,
+                    created_by INT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    INDEX idx_repair_jobs_video (video_id),
+                    INDEX idx_repair_jobs_status (status)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+            },
+        ],
+    ],
+
+    14 => [
+        'description' => 'Permintaan perbaikan video dari uploader + riwayat verifikasi admin',
+        'sql' => [
+            function ($conn) {
+                if (!meel_mig_has_column($conn, 'video', 'repair_request_status')) {
+                    $result = $conn->query("ALTER TABLE video
+                        ADD COLUMN repair_request_status ENUM('idle','pending','processing','completed','cancelled') NOT NULL DEFAULT 'idle'
+                        AFTER repair_note");
+                    if (!$result) { throw new RuntimeException($conn->error); }
+                }
+            },
+            function ($conn) {
+                if (!meel_mig_has_column($conn, 'video', 'repair_requested_by')) {
+                    $result = $conn->query("ALTER TABLE video ADD COLUMN repair_requested_by INT NULL AFTER repair_request_status");
+                    if (!$result) { throw new RuntimeException($conn->error); }
+                }
+            },
+            function ($conn) {
+                if (!meel_mig_has_column($conn, 'video', 'repair_requested_at')) {
+                    $result = $conn->query("ALTER TABLE video ADD COLUMN repair_requested_at TIMESTAMP NULL AFTER repair_requested_by");
+                    if (!$result) { throw new RuntimeException($conn->error); }
+                }
+            },
+            function ($conn) {
+                if (!meel_mig_has_column($conn, 'video', 'repair_admin_comment')) {
+                    $result = $conn->query("ALTER TABLE video ADD COLUMN repair_admin_comment TEXT NULL AFTER repair_requested_at");
+                    if (!$result) { throw new RuntimeException($conn->error); }
+                }
+            },
+            function ($conn) {
+                if (!meel_mig_has_column($conn, 'video', 'repair_completed_at')) {
+                    $result = $conn->query("ALTER TABLE video ADD COLUMN repair_completed_at TIMESTAMP NULL AFTER repair_admin_comment");
+                    if (!$result) { throw new RuntimeException($conn->error); }
+                }
+            },
+            function ($conn) {
+                meel_mig_add_index($conn, 'video', 'idx_video_repair_request_status', 'repair_request_status');
+            },
+        ],
+    ],
 ];
 $conn->query("CREATE TABLE IF NOT EXISTS db_version (
     id INT AUTO_INCREMENT PRIMARY KEY,

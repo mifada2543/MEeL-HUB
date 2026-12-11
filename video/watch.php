@@ -11,6 +11,30 @@ $id = isset($_GET['v']) ? (int)$_GET['v'] : 0;
 $startAt = isset($_GET['t']) ? max(0, (int)$_GET['t']) : 0;
 $user_id = $_SESSION['user_id'] ?? null;
 $ctrl = new VideoWatchController($conn, $user_id, $id);
+if ($id > 0) {
+    $status_stmt = $conn->prepare('SELECT encode_status, repair_request_status, user_id FROM video WHERE id = ?');
+    if ($status_stmt) {
+        $status_stmt->bind_param('i', $id);
+        $status_stmt->execute();
+        $status_row = $status_stmt->get_result()->fetch_assoc();
+        $status_stmt->close();
+        $is_admin = is_admin($conn);
+        $is_owner = (int)($status_row['user_id'] ?? 0) === (int)$user_id;
+        $repair_request_status = (string)($status_row['repair_request_status'] ?? 'idle');
+        $repair_hidden = in_array($repair_request_status, ['pending', 'processing'], true);
+        if (($status_row['encode_status'] ?? 'ok') !== 'ok') {
+            $target = $is_admin
+                ? base_url('/admin/verify-video?id=' . $id)
+                : base_url('/err?code=denied');
+            header('Location: ' . $target, true, 302);
+            exit;
+        }
+        if ($repair_hidden && !$is_owner && !$is_admin) {
+            header('Location: ' . base_url('/err?code=denied'), true, 302);
+            exit;
+        }
+    }
+}
 $ctrl->handleRequest();
 extract($ctrl->getViewData(), EXTR_SKIP);
 if ($id > 0 && !empty($v['filename']) && function_exists('meel_register_stream_path')) {

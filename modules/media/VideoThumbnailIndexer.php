@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../core/helpers/storage_paths.php';
+require_once __DIR__ . '/MediaLibrary.php';
 
 final class VideoThumbnailIndexer
 {
@@ -23,18 +24,19 @@ final class VideoThumbnailIndexer
         }
 
         $where = $onlyId !== null ? 'v.id = ?' : 'v.id > ?';
+        $publicCondition = MediaLibrary::publicVideoCondition('v');
         $page = $this->conn->prepare(
             "SELECT v.id, v.thumbnail, e.index_version, e.thumbnail_name, e.content_hash
              FROM video v JOIN users u ON u.id = v.user_id
              LEFT JOIN video_thumbnail_embeddings e ON e.video_id = v.id
-             WHERE $where ORDER BY v.id LIMIT 100"
+             WHERE $where AND $publicCondition ORDER BY v.id LIMIT 100"
         );
         $remove = $this->conn->prepare('DELETE FROM video_thumbnail_embeddings WHERE video_id = ?');
         $save = $this->conn->prepare(
-            'INSERT INTO video_thumbnail_embeddings (video_id, index_version, thumbnail_name, content_hash, embedding)
-             SELECT v.id, ?, ?, ?, ? FROM video v WHERE v.id = ? AND BINARY v.thumbnail = ?
+            "INSERT INTO video_thumbnail_embeddings (video_id, index_version, thumbnail_name, content_hash, embedding)
+             SELECT v.id, ?, ?, ?, ? FROM video v WHERE v.id = ? AND BINARY v.thumbnail = ? AND $publicCondition
              ON DUPLICATE KEY UPDATE index_version = VALUES(index_version), thumbnail_name = VALUES(thumbnail_name),
-                 content_hash = VALUES(content_hash), embedding = VALUES(embedding)'
+                 content_hash = VALUES(content_hash), embedding = VALUES(embedding)"
         );
         $cursor = 0;
         $indexed = 0;

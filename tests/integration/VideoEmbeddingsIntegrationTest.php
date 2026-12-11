@@ -505,7 +505,7 @@ class VideoEmbeddingsIntegrationTest extends TestCase
         $this->assertStringContainsString('Migrasi v11', $output);
         $this->assertStringContainsString('Migrasi v12', $output);
         $version = $this->conn->query('SELECT MAX(version) AS v FROM db_version')->fetch_assoc();
-        $this->assertSame(12, (int) $version['v'], 'db_version harus mencapai v12');
+        $this->assertGreaterThanOrEqual(12, (int) $version['v'], 'db_version harus mencapai v12 atau lebih baru');
         $this->assertTrue($this->hasCascadeFk(), 'migrasi v11/v12 harus membuat FK ON DELETE CASCADE');
     }
 

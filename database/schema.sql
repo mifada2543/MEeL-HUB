@@ -145,11 +145,37 @@ CREATE TABLE
     `search_metadata` text DEFAULT NULL,
     `user_id` int (11) DEFAULT NULL,
     `upload_date` timestamp NOT NULL DEFAULT current_timestamp(),
+    `encode_status` enum ('ok', 'needs_repair', 'repairing', 'failed') NOT NULL DEFAULT 'ok',
+    `repair_note` text DEFAULT NULL,
+    `repair_request_status` enum ('idle', 'pending', 'processing', 'completed', 'cancelled') NOT NULL DEFAULT 'idle',
+    `repair_requested_by` int (11) DEFAULT NULL,
+    `repair_requested_at` timestamp NULL DEFAULT NULL,
+    `repair_admin_comment` text DEFAULT NULL,
+    `repair_completed_at` timestamp NULL DEFAULT NULL,
     PRIMARY KEY (`id`),
     KEY `user_id` (`user_id`),
     KEY `idx_video_upload_date` (`upload_date`),
+    KEY `idx_video_encode_status` (`encode_status`),
+    KEY `idx_video_repair_request_status` (`repair_request_status`),
     FULLTEXT KEY `ft_video_search` (`title`, `search_metadata`),
     CONSTRAINT `video_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+  ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci;
+
+CREATE TABLE
+  IF NOT EXISTS `video_encode_jobs` (
+    `id` bigint (20) NOT NULL AUTO_INCREMENT,
+    `video_id` int (11) NOT NULL,
+    `engine_requested` varchar (32) NOT NULL DEFAULT 'gpu',
+    `engine_used` varchar (32) DEFAULT NULL,
+    `status` enum ('pending', 'processing', 'completed', 'failed') NOT NULL DEFAULT 'pending',
+    `progress` int (11) NOT NULL DEFAULT 0,
+    `log_path` varchar (512) DEFAULT NULL,
+    `created_by` int (11) NOT NULL,
+    `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+    `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+    PRIMARY KEY (`id`),
+    KEY `idx_repair_jobs_video` (`video_id`),
+    KEY `idx_repair_jobs_status` (`status`)
   ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci;
 
 -- =============================================================================

@@ -32,6 +32,21 @@ $stats = [
     'pending' => (int)($stats_row['pending'] ?? 0),
 ];
 
+$needs_repair_videos = [];
+$needs_repair_count = 0;
+if (function_exists('meel_admin_video_column_exists') && meel_admin_video_column_exists($conn, 'encode_status')) {
+    $repair_columns = 'id, title, filename, encode_status'
+        . (meel_admin_video_column_exists($conn, 'repair_note') ? ', repair_note' : '')
+        . (meel_admin_video_column_exists($conn, 'repair_request_status') ? ', repair_request_status' : '');
+    $repair_result = $conn->query("SELECT {$repair_columns} FROM video WHERE encode_status IN ('needs_repair','repairing','failed') ORDER BY id DESC");
+    if ($repair_result) {
+        while ($repair_row = $repair_result->fetch_assoc()) {
+            $needs_repair_videos[] = $repair_row;
+        }
+        $needs_repair_count = count($needs_repair_videos);
+    }
+}
+
 $top_media = $conn->query("
     (SELECT id, title, views, 'video' AS type FROM video ORDER BY views DESC LIMIT 1)
     UNION ALL
@@ -102,6 +117,8 @@ $db_data = [
     'books_thumbs' => [],
 ];
 
+// Semua baris video — termasuk yang encode_status = 'needs_repair' — tetap masuk
+// daftar ini agar file medianya tidak dilaporkan sebagai orphan.
 $res = $conn->query("SELECT filename, thumbnail FROM video");
 while ($row = $res->fetch_assoc()) {
     $fn = $row['filename'];

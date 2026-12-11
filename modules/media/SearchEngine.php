@@ -122,8 +122,13 @@ class SearchEngine
             'sidebar' => $params['sidebar'],
             'offset' => $params['offset'],
             'limit' => $limit,
+            'viewer_user_id' => (int)($_SESSION['user_id'] ?? 0),
         ]));
         return $key;
+    }
+    public static function clearCache(): void
+    {
+        self::$cache = [];
     }
     private static function getFromCache(string $type, array $params, int $limit): ?array
     {

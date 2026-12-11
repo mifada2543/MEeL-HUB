@@ -115,9 +115,9 @@ if (!function_exists('meel_apply_hls_gate')) {
             $hostNorm = strtolower(parse_url('http://' . $host, PHP_URL_HOST) ?: $host);
             if ($parts && isset($parts['host']) && strtolower($parts['host']) === $hostNorm) {
                 $refPath = $parts['path'] ?? '';
-                if (preg_match('#/video(?:/(?:watch(?:\.php)?|index(?:\.php)?|beranda))?(?:[?\#]|/?$)#i', $refPath)) {
-                    $refOk = true;
-                }
+                // Daftar putih sempit: pemutar publik dan panel verifikasi admin saja.
+                $refOk = preg_match('#/video(?:/(?:watch(?:\.php)?|index(?:\.php)?|beranda))?(?:[?\#]|/?$)#i', $refPath) === 1
+                    || preg_match('#/admin/verify-video(?:\.php)?(?:[?\#]|/?$)#i', $refPath) === 1;
             }
         }
         if ($refOk) {

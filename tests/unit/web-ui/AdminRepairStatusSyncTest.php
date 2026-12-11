@@ -1,0 +1,56 @@
+<?php
+
+use PHPUnit\Framework\TestCase;
+
+final class AdminRepairStatusSyncTest extends TestCase
+{
+    private function read(string $relative): string
+    {
+        return (string)file_get_contents(MEEL_ROOT . '/' . $relative);
+    }
+
+    public function testInvalidEncodingAndUploaderRequestAreSeparateButBothVisible(): void
+    {
+        $edit = $this->read('admin/edit-video.php');
+        foreach ([
+            '$encodeStatus',
+            '$videoNeedsRepair',
+            'encode_status',
+            'Status video',
+            'Status permintaan uploader',
+            'Video perlu perbaikan',
+        ] as $needle) {
+            $this->assertStringContainsString($needle, $edit, 'Edit video harus menampilkan ' . $needle . '.');
+        }
+
+        $index = $this->read('admin/index.php');
+        $this->assertStringContainsString('repair_request_status', $index);
+
+        $data = $this->read('controllers/admin/admin_data.php');
+        $this->assertStringContainsString('repair_request_status', $data);
+    }
+
+    public function testAdminStatsNeedsRepairIncludesInvalidHlsEvenWithoutUploaderRequest(): void
+    {
+        $stats = $this->read('admin/stats.php');
+        $this->assertMatchesRegularExpression(
+            '/needs_repair.*?\s*=>|needs_repair.*?Needs Repair/s',
+            $stats
+        );
+        $this->assertStringContainsString("\$row['encode_status'] ?? 'ok'", $stats);
+        $this->assertStringContainsString("encode_status IN ('needs_repair', 'repairing', 'failed')", $stats);
+        $this->assertStringContainsString("repair_request_status IN ('pending', 'processing', 'completed')", $stats);
+    }
+
+    public function testNeedRepairAliasesAndExistingAdminPanelsRemainAvailable(): void
+    {
+        $stats = $this->read('admin/stats.php');
+        foreach (['need-repair', 'need-repairs', 'need_repair', 'needs-repair', 'needs_repair'] as $alias) {
+            $this->assertStringContainsString($alias, $stats, 'Alias filter dibutuhkan: ' . $alias);
+        }
+
+        $index = $this->read('admin/index.php');
+        $this->assertStringContainsString('id="video_repair"', $index);
+        $this->assertStringContainsString('Video Perlu Perbaikan', $index);
+    }
+}

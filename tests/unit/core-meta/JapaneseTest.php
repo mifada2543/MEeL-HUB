@@ -366,6 +366,19 @@ class JapaneseTest extends TestCase
         $this->assertStringContainsString('silver wolf', analyzeJapaneseText('初音ミク×銀狼LV.999')['english']);
         $this->assertStringNotContainsString('again', analyzeJapaneseText('又三郎')['english']);
     }
+
+    public function testAnalyzeJapaneseTextOdoryanseAlias(): void
+    {
+        $english = mb_strtolower(analyzeJapaneseText('おどりゃんせ')['english'], 'UTF-8');
+        $this->assertStringContainsString('odoryanse', $english);
+        $this->assertStringContainsString("let's dance", $english);
+    }
+
+    public function testAnalyzeJapaneseTextYurryCanonAlias(): void
+    {
+        $english = mb_strtolower(analyzeJapaneseText('ユリイ・カノン')['english'], 'UTF-8');
+        $this->assertStringContainsString('yurrycanon', $english);
+    }
 }
 
 /* reference build: MEeL-C5H5N5O [53d7e14930b8e361] */

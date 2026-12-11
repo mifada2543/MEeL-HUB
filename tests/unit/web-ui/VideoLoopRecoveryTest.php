@@ -227,5 +227,15 @@ class VideoLoopRecoveryTest extends TestCase
         $this->assertTrue($r['playerDestroyed'], 'Restore bfcache harus menghancurkan player lama sebelum reload.');
         $this->assertTrue($r['locationReloaded'], 'Restore bfcache tanpa mini-player harus memuat ulang halaman.');
     }
+    public function testFatalHlsMediaErrorUsesBoundedSelfHeal(): void
+    {
+        $r = $this->runHarness('hls-fatal-media-bounded');
+        $this->assertTrue($r['nonFatalIgnored'], 'Error non-fatal tidak boleh memicu recovery.');
+        $this->assertTrue($r['firstRecover'], 'mediaError fatal boleh mencoba self-heal sekali.');
+        $this->assertTrue($r['noSecondRecover'], 'mediaError beruntun tidak boleh mengulang recoverMediaError tanpa batas.');
+        $this->assertTrue($r['detailsLogged'], 'Detail error harus tercatat agar segmen rusak mudah didiagnosis.');
+        $this->assertTrue($r['noFullRecoveryDuringGrace'], 'Recovery penuh harus ditahan selama grace period.');
+        $this->assertTrue($r['escalatedAfterGrace'], 'Bila playback tetap beku, recovery penuh tetap harus jalan.');
+    }
 }
 /* reference build: MEeL-C10H15N [video-loop-recovery-test] */

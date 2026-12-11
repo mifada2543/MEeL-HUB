@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/MediaLibrary.php';
+
 class ProfileRepository
 {
     private \mysqli $conn;
@@ -50,8 +52,9 @@ class ProfileRepository
 
     public function getFeedPaginated(int $user_id, int $limit, int $offset): array
     {
+        $videoPublicCondition = MediaLibrary::publicVideoCondition('video');
         $sql = "SELECT 'video' AS `type`, id, title, NULL AS artist, thumbnail, views, likes, dislikes, upload_date
-                FROM video WHERE user_id = ?
+                FROM video WHERE user_id = ? AND {$videoPublicCondition}
                 UNION ALL
                 SELECT 'music' AS `type`, id, title, artist, thumbnail, views, likes, dislikes, upload_date
                 FROM music WHERE user_id = ?
@@ -67,7 +70,10 @@ class ProfileRepository
 
     private function countMedia(string $table, int $user_id): int
     {
-        $stmt = $this->conn->prepare("SELECT COUNT(*) FROM {$table} WHERE user_id = ?");
+        $where = $table === 'video'
+            ? 'user_id = ? AND ' . MediaLibrary::publicVideoCondition($table)
+            : 'user_id = ?';
+        $stmt = $this->conn->prepare("SELECT COUNT(*) FROM {$table} WHERE {$where}");
         $stmt->bind_param('i', $user_id);
         $stmt->execute();
         $count = (int) $stmt->get_result()->fetch_row()[0];
@@ -81,8 +87,11 @@ class ProfileRepository
             ? 'id, title, artist, thumbnail, views, likes, dislikes, upload_date'
             : 'id, title, thumbnail, views, likes, dislikes, upload_date';
 
+        $where = $table === 'video'
+            ? 'user_id = ? AND ' . MediaLibrary::publicVideoCondition($table)
+            : 'user_id = ?';
         $stmt = $this->conn->prepare(
-            "SELECT {$cols} FROM {$table} WHERE user_id = ? ORDER BY upload_date DESC LIMIT ? OFFSET ?"
+            "SELECT {$cols} FROM {$table} WHERE {$where} ORDER BY upload_date DESC LIMIT ? OFFSET ?"
         );
         $stmt->bind_param('iii', $user_id, $limit, $offset);
         $stmt->execute();

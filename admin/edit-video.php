@@ -26,6 +26,7 @@ $back_url = meel_back_url(
     $_EDIT_CONTEXT === 'admin' ? base_url('/admin/stats') : base_url('/profile/manage')
 );
 require_once __DIR__ . '/../modules/media/MediaAdminRepository.php';
+require_once __DIR__ . '/../modules/transcoder/VideoRepairService.php';
 $adminMedia = new MediaAdminRepository($conn);
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $video = $adminMedia->getMedia('video', $id);
@@ -44,7 +45,51 @@ if (meel_post_upload_too_large()) {
     $error_message = 'Ukuran upload melebihi batas server (post_max_size = ' . ini_get('post_max_size') . ').';
 }
 $cfg = meel_editor_media_config('video');
-if (isset($_POST['update'])) {
+$repairEditUrl = meel_base_url_path()
+    . ($_EDIT_CONTEXT === 'admin' ? '/admin/edit-video' : '/profile/edit-video')
+    . '?id=' . $id;
+if (isset($_POST['request_video_repair'])) {
+    if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+        $error_message = "CSRF Token tidak valid.";
+    } elseif (!($is_owner || $is_admin)) {
+        $error_message = "Hanya uploader atau admin yang dapat meminta perbaikan video ini.";
+    } else {
+        try {
+            $repairService = new VideoRepairService($conn);
+            $requested = $repairService->requestRepair($id, (int)$user_id, $is_admin);
+            if (!$requested['ok']) {
+                $error_message = "Permintaan perbaikan tidak dapat dibuat. Status saat ini: " . (string)$requested['status'] . ".";
+            } else {
+                log_activity($conn, (int)$user_id, 'request_video_repair', 'video', $id);
+                header('Location: ' . $repairEditUrl);
+                exit();
+            }
+        } catch (Throwable $e) {
+            error_log('[MEeL] Request video repair failed: ' . $e->getMessage());
+            $error_message = "Gagal mengirim permintaan perbaikan video.";
+        }
+    }
+} elseif (isset($_POST['cancel_video_repair'])) {
+    if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+        $error_message = "CSRF Token tidak valid.";
+    } elseif (!($is_owner || $is_admin)) {
+        $error_message = "Hanya uploader atau admin yang dapat membatalkan permintaan ini.";
+    } else {
+        try {
+            $repairService = new VideoRepairService($conn);
+            if (!$repairService->cancelRepairRequest($id, (int)$user_id, $is_admin)) {
+                $error_message = "Permintaan tidak bisa dibatalkan. Hanya status menunggu antrean yang bisa dibatalkan.";
+            } else {
+                log_activity($conn, (int)$user_id, 'cancel_video_repair', 'video', $id);
+                header('Location: ' . $repairEditUrl);
+                exit();
+            }
+        } catch (Throwable $e) {
+            error_log('[MEeL] Cancel video repair failed: ' . $e->getMessage());
+            $error_message = "Gagal membatalkan permintaan perbaikan video.";
+        }
+    }
+} elseif (isset($_POST['update'])) {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
         $error_message = "CSRF Token tidak valid.";
     } else {
@@ -91,7 +136,7 @@ if (isset($_POST['update'])) {
         if ($title === '') {
             $error_message = "Judul video tidak boleh kosong.";
         } elseif ($error_message === '') {
-            $meta = generate_search_metadata($title);
+            $meta = merge_search_metadata((string)($video['search_metadata'] ?? ''), $title);
             if ($adminMedia->updateVideo($id, $title, $description, $thumbnail_url, $meta)) {
                 $status = "success";
                 $video['title'] = $title;
@@ -258,6 +303,76 @@ if ($thumb_src === '') {
                         <?= htmlspecialchars($error_message) ?>
                     </div>
                 <?php endif; ?>
+                <?php
+                $encodeStatus = (string)($video['encode_status'] ?? 'ok');
+                $encodeStatusLabels = [
+                    'ok' => 'OK / Publik',
+                    'needs_repair' => 'Perlu perbaikan',
+                    'repairing' => 'Sedang diperbaiki',
+                    'failed' => 'Gagal',
+                ];
+                $encodeStatusLabel = $encodeStatusLabels[$encodeStatus] ?? $encodeStatus;
+                $videoNeedsRepair = in_array($encodeStatus, ['needs_repair', 'repairing', 'failed'], true);
+                $repairRequestStatus = (string)($video['repair_request_status'] ?? 'idle');
+                $repairRequestLabels = [
+                    'idle' => 'Belum ada permintaan',
+                    'pending' => 'Menunggu antrean',
+                    'processing' => 'Sedang diproses',
+                    'completed' => 'Selesai',
+                    'cancelled' => 'Dibatalkan',
+                ];
+                $repairRequestLabel = $repairRequestLabels[$repairRequestStatus] ?? 'Belum ada permintaan';
+                ?>
+                <?php if ($is_owner || $is_admin): ?>
+                    <section class="field-group" id="video-repair-request" style="margin-bottom:20px;padding:14px;border:1px solid var(--admin-border,rgba(255,255,255,.1));border-radius:12px;">
+                        <label class="field-label">Permintaan perbaikan video</label>
+                        <div style="font-size:12px;margin:6px 0 12px;color:var(--admin-muted);display:flex;flex-direction:column;gap:5px;">
+                            <p class="m-0">
+                                <strong>Status video:</strong>
+                                <span class="<?= $videoNeedsRepair ? 'text-yellow-400' : 'text-green-400' ?>">
+                                    <?= htmlspecialchars($encodeStatusLabel, ENT_QUOTES, 'UTF-8') ?>
+                                </span>
+                                <span style="font-size:10px;"><?= htmlspecialchars($encodeStatus, ENT_QUOTES, 'UTF-8') ?></span>
+                            </p>
+                            <?php if ($videoNeedsRepair): ?>
+                                <p class="m-0" style="color:#facc15;">Video perlu perbaikan; siap meminta verifikasi admin.</p>
+                            <?php endif; ?>
+                            <p class="m-0">
+                                <strong>Status permintaan uploader:</strong>
+                                <?= htmlspecialchars($repairRequestLabel, ENT_QUOTES, 'UTF-8') ?>
+                            </p>
+                            <?php if (!empty($video['repair_note'])): ?>
+                                <p class="m-0" style="font-size:10px;">Catatan perbaikan: <?= htmlspecialchars((string)$video['repair_note'], ENT_QUOTES, 'UTF-8') ?></p>
+                            <?php endif; ?>
+                        </div>
+                        <?php if ($repairRequestStatus === 'completed' && !empty($video['repair_admin_comment'])): ?>
+                            <p style="font-size:11px;margin:0 0 12px;color:var(--admin-muted);">
+                                Verify video: <?= htmlspecialchars((string)$video['repair_admin_comment'], ENT_QUOTES, 'UTF-8') ?>
+                            </p>
+                        <?php endif; ?>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                            <?php if (!in_array($repairRequestStatus, ['pending', 'processing'], true)): ?>
+                                <form method="POST" class="m-0">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
+                                    <button type="submit" name="request_video_repair" value="1" class="btn-secondary" id="repair-request-trigger">
+                                        <i data-lucide="wrench" style="width:15px;height:15px;"></i> Minta Perbaikan
+                                    </button>
+                                </form>
+                            <?php endif; ?>
+                            <?php if ($repairRequestStatus === 'pending'): ?>
+                                <form method="POST" class="m-0">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
+                                    <button type="submit" name="cancel_video_repair" value="1" class="btn-secondary">
+                                        Batalkan Permintaan
+                                    </button>
+                                </form>
+                            <?php endif; ?>
+                            <?php if ($repairRequestStatus === 'processing'): ?>
+                                <span style="font-size:11px;color:var(--admin-muted);">Permintaan sedang diproses admin; tidak bisa dibatalkan.</span>
+                            <?php endif; ?>
+                        </div>
+                    </section>
+                <?php endif; ?>
                 <form id="edit-form" method="POST" enctype="multipart/form-data" onsubmit="handleSubmit()" style="display:flex;flex-direction:column;gap:20px;flex:1;">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="MAX_FILE_SIZE" value="5242880">
@@ -346,6 +461,7 @@ if ($thumb_src === '') {
     <?php include __DIR__ . '/../partials/footer.php'; ?>
     <?php $scripts_root = '../';
     include __DIR__ . '/../partials/scripts.php'; ?>
+    <script src="../assets/js/admin/edit/video-repair-request.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin/edit/video-repair-request.js') ?>"></script>
     <script src="../assets/js/admin/edit/shared/form.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin/edit/shared/form.js') ?>"></script>
     <script src="../assets/js/admin/edit/shared/thumbnail.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin/edit/shared/thumbnail.js') ?>"></script>
     <script src="../assets/js/admin/edit/shared/dragdrop.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin/edit/shared/dragdrop.js') ?>"></script>
