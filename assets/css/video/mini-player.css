@@ -305,3 +305,12 @@
     height: 22px;
   }
 }
+
+/* Shell ringan untuk mode mini-player di video/index.php */
+#mini-player-shell #meel-mini-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #000;
+}

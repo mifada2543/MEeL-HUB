@@ -754,7 +754,6 @@ Semua byte media disajikan melalui endpoint PHP yang mendelegasikan ke satu fung
 | `video/stream.php?preview=<id>` | URL playlist HLS untuk pratinjau kartu (respons JSON `{"url": ...}`) | Token sesi kartu (`video_previews`, 12 jam) + `authorize_stream()` |
 | `music/file.php` | File audio, thumbnail (path mentah `upload/...`) | Publik |
 | `music/stream.php` | Audio berdasarkan ID media (`?id=`) dengan referer gate + `is_stream_authorized()` | Publik (referer-gated) |
-| `music/stream.php?id=<id>&sample=1` | Cuplikan MP3 dari `storage/music-previews/` | Publik (referer-gated) + `is_stream_authorized()` |
 | `books/file.php` | Gambar manga, PDF | **Wajib login** (`auth/auth.php`) |
 
 ### Perilaku Bersama (`meel_serve_media_file()`)
@@ -789,10 +788,6 @@ Backfill sekali jalan untuk media lama:
 ### Music Stream by ID
 
 `music/stream.php?id=<music_id>` — referer harus same-host dan dari `/music`, `/admin`, atau `/profile`; lalu `is_stream_authorized($id)` dijalankan sebelum file di-resolve via `MediaViewer` dan disajikan sebagai `file/<filename>`. `video/stream.php` dan `music/stream.php` juga memanggil `session_write_close()` sebelum streaming agar request segment/audio paralel tidak saling memblokir karena lock file session PHP.
-
-### Music Sample by ID
-
-`music/stream.php?id=<id>&sample=1` dipanggil oleh baris musik (`music/cards.php`) lewat atribut `data-sample`. Endpoint ini tetap melewati referer gate dan `is_stream_authorized($id)` seperti stream penuh, lalu menyajikan cuplikan MP3 dari `modules/media/music_preview.php` (`storage/music-previews/<id>-<revision>.mp3`); bila cuplikan tidak ada → `404`. Respons memakai `Content-Type: audio/mpeg` dan `Cache-Control: private, no-store`.
 
 ### Response Error
 

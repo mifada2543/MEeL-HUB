@@ -7,6 +7,35 @@
   transform: translateY(-4px);
   border-color: rgba(220, 38, 38, 0.3) !important;
 }
+.video-card[data-now-playing] {
+  border-color: var(--meel-red, #dc2626) !important;
+  box-shadow:
+    0 0 0 2px var(--meel-red, #dc2626),
+    0 10px 30px rgba(220, 38, 38, 0.18);
+}
+.meel-now-playing-badge {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 3;
+  display: none;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.45rem;
+  border-radius: 0.4rem;
+  font-size: 0.625rem;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: var(--meel-red, #dc2626);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.video-card[data-now-playing] .meel-now-playing-badge {
+  display: inline-flex;
+}
 
 .comment-row,
 .rekomendasi-item {

@@ -244,7 +244,6 @@
   }
   window.meelNavigateView = async function (url, viewType, options) {
     options = options || {};
-    window.meelStopMusicPreview?.();
     try {
       var res = await fetch(url, { credentials: "same-origin" });
       if (!res.ok) throw new Error("HTTP " + res.status);

@@ -283,6 +283,18 @@ function setupMeelPlayerEvents() {
         }),
         updateMiniPlayerInfo(videoTitle, videoUploader),
         (function () {
+          if (!isMiniPlayerActive || !window.meelVideoMiniState) return;
+          const prev = window.meelVideoMiniState.read() || {};
+          const nextId = Number(videoId);
+          window.meelVideoMiniState.write({
+            id: videoId,
+            title: videoTitle || "",
+            position:
+              Number(prev.id) === nextId ? prev.position || 0 : 0,
+          });
+          window.meelVideoMiniState.syncCards(document);
+        })(),
+        (function () {
           var fsT = document.querySelector(".meel-fs-title-text");
           if (fsT) {
             fsT.textContent = videoTitle || "";

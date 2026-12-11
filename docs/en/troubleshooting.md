@@ -642,19 +642,6 @@ php scripts/index-media-embeddings.php --type=thumbnail
 - Controls fade after 1800 ms and stay visible while the seek bar or volume slider is being dragged.
 - The preview stops when the card scrolls out of view, the pointer leaves the card, the Watch link is opened, `Esc` is pressed, the tab becomes hidden, or the stream errors. This is expected behavior. For stream errors, check access to the `.m3u8` playlist (see HLS Streaming Issues above).
 
-### ❌ "Music preview does not play"
-
-**Causes & checks:**
-- Previews only run on the music index. On desktop they start after about 3 seconds of precise hover (`hover:hover`, `pointer:fine`, no `prefers-reduced-motion`) over a music row; touch does not trigger a preview (a tap still opens the Watch page).
-- Previews are inactive when the mini-player/audio is already active, a health alert is displayed, or the tab is hidden. Close the mini-player, dismiss the alert, or return to the tab before trying again.
-- MP3 samples must be available: build them with the script below and verify that `music/stream.php?sample=1` (the `data-sample` URL on the row) serves `audio/mpeg`.
-- The preview auto-closes 15 seconds after playback starts — this is expected.
-
-**Solution:**
-```bash
-php scripts/build-music-previews.php
-```
-
 ---
 
 ## Error Codes

@@ -6,6 +6,13 @@
   let current;
   let hlsReady;
 
+  function miniPlayerActive() {
+    return !!(
+      window.__meelVideoMiniActive ||
+      (document.body && document.body.dataset.videoMiniActive === "true")
+    );
+  }
+
   function loadHls() {
     if (window.Hls) return Promise.resolve(window.Hls);
     if (!hlsReady) {
@@ -85,6 +92,10 @@
 
   async function play(job) {
     if (current !== job || job.started || !job.card.isConnected) return;
+    if (miniPlayerActive()) {
+      stop();
+      return;
+    }
     job.started = true;
     clearTimeout(job.timer);
     job.timer = setTimeout(stop, 15000);
@@ -232,6 +243,10 @@
   }
 
   document.addEventListener("pointerover", (event) => {
+    if (miniPlayerActive()) {
+      stop();
+      return;
+    }
     const card = event.target.closest("[data-video-preview]");
     if (!card || !hover.matches || event.pointerType === "touch" || card.contains(event.relatedTarget)) return;
     const job = begin(card);
@@ -287,6 +302,7 @@
   });
 
   document.addEventListener("click", (event) => {
+    if (miniPlayerActive()) return;
     const job = current;
     const toggle = event.target.closest(".meel-video-preview-toggle");
     if (toggle && toggle === job?.toggle) {
@@ -325,6 +341,9 @@
       stop();
     }
   }, true);
+  window.addEventListener("meel:videomini:change", (event) => {
+    if (event.detail && event.detail.active) stop();
+  });
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") stop(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
   window.addEventListener("pagehide", stop);

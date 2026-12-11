@@ -58,10 +58,6 @@
   background: rgba(255, 255, 255, 0.025);
   border-left-color: var(--orange);
 }
-.music-item:hover .play-btn {
-  opacity: 1;
-  transform: translateX(0);
-}
 .rekomendasi-item:hover .rec-thumb-img {
   transform: scale(1.06);
 }

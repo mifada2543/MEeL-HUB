@@ -520,19 +520,6 @@ php scripts/index-media-embeddings.php --type=thumbnail
 - Kontrol memudar setelah 1800 ms dan tetap tampil saat bar seek atau slider volume digeser.
 - Pratinjau berhenti ketika kartu keluar layar, kursor meninggalkan kartu, tautan Watch dibuka, `Esc` ditekan, tab tersembunyi, atau stream mengalami error. Ini perilaku normal. Bila stream error, periksa akses ke playlist `.m3u8` (lihat bagian Masalah HLS Streaming).
 
-### ❌ "Pratinjau musik tidak berjalan"
-
-**Penyebab & pengecekan:**
-- Pratinjau hanya tersedia pada indeks musik. Desktop memakai hover presisi (`hover:hover`, `pointer:fine`, tanpa `prefers-reduced-motion`) selama sekitar 3 detik pada baris musik; tidak tersedia lewat sentuh (tap tetap membuka halaman Watch).
-- Pratinjau tidak aktif bila mini-player/audio sudah aktif, health alert tampil, atau tab tersembunyi. Tutup mini-player, selesaikan alert, atau kembalikan ke tab tersebut sebelum mencoba lagi.
-- Cuplikan MP3 harus tersedia. Bangun cuplikan dengan skrip di bawah dan pastikan `music/stream.php?sample=1` (URL `data-sample` pada baris musik) menyajikan `audio/mpeg`.
-- Pratinjau ditutup otomatis 15 detik setelah playback dimulai — ini perilaku normal.
-
-**Solusi:**
-```bash
-php scripts/build-music-previews.php
-```
-
 ---
 
 ## Error Codes

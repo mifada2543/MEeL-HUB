@@ -1,185 +1,6 @@
 let audioPlayer = null;
 let isMiniPlayerIndexActive = false;
 let currentState = null;
-let musicPreview = null;
-let musicPreviewHoverTimer;
-let musicPreviewHoverRow;
-const musicPreviewHover = matchMedia("(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)");
-
-function cancelMusicPreviewHover() {
-  clearTimeout(musicPreviewHoverTimer);
-  musicPreviewHoverRow = null;
-}
-
-function stopMusicPreview() {
-  cancelMusicPreviewHover();
-  closeMusicPreview();
-}
-
-function closeMusicPreview() {
-  const preview = musicPreview;
-  if (!preview) return;
-  musicPreview = null;
-  clearTimeout(preview.leaveTimer);
-  clearTimeout(preview.closeTimer);
-  preview.request.abort();
-  if (!preview.audio) return;
-  preview.audio.pause();
-  preview.audio.removeAttribute("src");
-  preview.audio.load();
-  URL.revokeObjectURL(preview.url);
-  preview.bar.classList.remove("active");
-  delete preview.bar.dataset.preview;
-  syncMiniVolumeIndex();
-}
-
-window.meelStopMusicPreview = stopMusicPreview;
-
-function canPreviewMusic() {
-  return window.__meelCurrentView === "index" && !isMiniPlayerIndexActive &&
-    !audioPlayer?.hasAttribute("src") && !window.meelHealthAlertActive && !document.hidden;
-}
-
-function playMusicPreview(preview) {
-  if (!preview.audio.paused) {
-    preview.audio.pause();
-    return;
-  }
-  if (window.meelHealthAlertActive) {
-    closeMusicPreview();
-    return;
-  }
-  preview.audio.play().catch((error) => {
-    if (musicPreview !== preview) return;
-    if (error.name !== "NotAllowedError") {
-      closeMusicPreview();
-      return;
-    }
-    _getIdxEls().artist.textContent = "Preview · tekan Play untuk dengar";
-  });
-}
-
-async function startMusicPreview(row) {
-  const bar = getMiniPlayerIndexEl();
-  if (!bar || !canPreviewMusic() || !row.isConnected) return;
-  closeMusicPreview();
-  const preview = { row, bar, request: new AbortController() };
-  musicPreview = preview;
-  preview.closeTimer = setTimeout(closeMusicPreview, 20000);
-  try {
-    const response = await fetch(preview.row.dataset.sample, {
-      signal: preview.request.signal,
-      redirect: "error",
-    });
-    if (!response.ok || response.headers.get("Content-Type")?.split(";")[0] !== "audio/mpeg") {
-      throw new Error("Cuplikan tidak tersedia");
-    }
-    const sample = await response.blob();
-    if (musicPreview !== preview) return;
-    if (!canPreviewMusic() || !preview.row.isConnected || !preview.bar.isConnected) {
-      closeMusicPreview();
-      return;
-    }
-
-    const audio = new Audio();
-    preview.audio = audio;
-    preview.url = URL.createObjectURL(sample);
-    audio.volume = audioPlayer?.volume ?? 1;
-    audio.muted = audioPlayer?.muted ?? false;
-    audio.src = preview.url;
-    bar.dataset.preview = "true";
-    const els = _getIdxEls();
-    els.img.src = row.dataset.thumbnailUrl;
-    els.title.textContent = row.dataset.title;
-    const label = row.dataset.artist ? `Preview · ${row.dataset.artist}` : "Preview";
-    els.artist.textContent = label;
-    updateIndexProgress(audio);
-    syncMiniVolumeIndex();
-    setPlayIcon("play");
-    bar.classList.add("active");
-
-    function updateProgress() {
-      if (musicPreview === preview) updateIndexProgress(audio);
-    }
-    audio.addEventListener("loadedmetadata", updateProgress);
-    audio.addEventListener("timeupdate", updateProgress);
-    audio.addEventListener("play", () => {
-      if (musicPreview !== preview) return;
-      els.artist.textContent = label;
-      setPlayIcon("pause");
-    });
-    audio.addEventListener("pause", () => {
-      if (musicPreview === preview) setPlayIcon("play");
-    });
-    audio.addEventListener("ended", closeMusicPreview, { signal: preview.request.signal });
-    audio.addEventListener("error", closeMusicPreview, { signal: preview.request.signal });
-    clearTimeout(preview.closeTimer);
-    preview.closeTimer = setTimeout(closeMusicPreview, 15000);
-    playMusicPreview(preview);
-  } catch {
-    if (musicPreview === preview) closeMusicPreview();
-  }
-}
-
-document.addEventListener("pointerover", (event) => {
-  if (event.pointerType === "touch" || !musicPreviewHover.matches) return;
-  if (musicPreview?.bar.contains(event.target)) {
-    clearTimeout(musicPreview.leaveTimer);
-    return;
-  }
-  const row = event.target.closest("[data-sample]");
-  if (!row || row.contains(event.relatedTarget) || !canPreviewMusic()) return;
-  if (musicPreview?.row === row) {
-    clearTimeout(musicPreview.leaveTimer);
-    return;
-  }
-  cancelMusicPreviewHover();
-  musicPreviewHoverRow = row;
-  musicPreviewHoverTimer = setTimeout(() => {
-    musicPreviewHoverRow = null;
-    startMusicPreview(row);
-  }, 3000);
-});
-
-document.addEventListener("pointerout", (event) => {
-  if (musicPreviewHoverRow?.contains(event.target) &&
-      !musicPreviewHoverRow.contains(event.relatedTarget)) {
-    cancelMusicPreviewHover();
-  }
-
-  const preview = musicPreview;
-  if (!preview) return;
-  const from = [preview.row, preview.bar].find((element) => element.contains(event.target));
-  if (!from || from.contains(event.relatedTarget)) return;
-  if (!preview.audio) {
-    closeMusicPreview();
-    return;
-  }
-  // Allow the pointer to reach the controls without closing on intervening rows.
-  clearTimeout(preview.leaveTimer);
-  preview.leaveTimer = setTimeout(closeMusicPreview, 450);
-});
-
-document.addEventListener("click", (event) => {
-  if (event.target.closest("[data-sample]") && !event.target.closest(".no-player")) {
-    stopMusicPreview();
-  }
-}, true);
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") stopMusicPreview();
-});
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) stopMusicPreview();
-});
-window.addEventListener("pagehide", stopMusicPreview);
-musicPreviewHover.addEventListener("change", stopMusicPreview);
-new MutationObserver(() => {
-  if (musicPreviewHoverRow && !musicPreviewHoverRow.isConnected) cancelMusicPreviewHover();
-  if (musicPreview && (!musicPreview.row.isConnected || !musicPreview.bar.isConnected)) {
-    stopMusicPreview();
-  }
-}).observe(document.body, { childList: true, subtree: true });
-
 function getMiniPlayerIndexEl() {
   return document.getElementById("mini-player-index");
 }
@@ -197,9 +18,7 @@ function saveIndexState() {
 function ensureIndexAudioListeners(audio) {
   if (audio.__meelIndexListenersBound) return;
   audio.__meelIndexListenersBound = true;
-  audio.addEventListener("timeupdate", () => {
-    if (!musicPreview?.audio) updateIndexProgress();
-  });
+  audio.addEventListener("timeupdate", () => updateIndexProgress());
   audio.addEventListener("volumechange", syncMiniVolumeIndex);
   audio.addEventListener("play", () => setPlayIcon("pause"));
   audio.addEventListener("pause", () => setPlayIcon("play"));
@@ -207,7 +26,6 @@ function ensureIndexAudioListeners(audio) {
 }
 
 function loadAudio(state, autoplay) {
-  stopMusicPreview();
   const engine = window.meelGetAudioEngine();
   if (!audioPlayer) audioPlayer = engine.audio;
   ensureIndexAudioListeners(audioPlayer);
@@ -306,7 +124,6 @@ function setPlayIcon(icon) {
 }
 
 function initMiniPlayerIndex() {
-  stopMusicPreview();
   window.__meelCurrentView = "index";
   _resetIdxEls();
 
@@ -440,23 +257,19 @@ function initMiniPlayerIndex() {
 }
 
 function syncMiniVolumeIndex() {
-  const audio = musicPreview?.audio || audioPlayer;
+  const audio = audioPlayer;
   const slider = _getIdxEls().volume;
   if (audio && slider) slider.value = audio.muted ? 0 : audio.volume;
 }
 
 window.miniSetVolumeIndex = function (value) {
-  const audio = musicPreview?.audio || audioPlayer;
+  const audio = audioPlayer;
   if (!audio) return;
   audio.volume = Number(value);
   audio.muted = audio.volume === 0;
 };
 
 window.miniPlayPauseIndex = function () {
-  if (musicPreview?.audio) {
-    playMusicPreview(musicPreview);
-    return;
-  }
   if (!audioPlayer) return;
 
   if (window.meelHealthAlertActive && audioPlayer.paused) return;
@@ -472,7 +285,7 @@ window.miniPlayPauseIndex = function () {
 /* reference build: MEeL-C2H5NO2 [333a6574b5a88608] */
 
 window.miniSeekIndex = function (event) {
-  if (musicPreview?.audio || !Number.isFinite(audioPlayer?.duration)) return;
+  if (!Number.isFinite(audioPlayer?.duration)) return;
   const rect = event.currentTarget.getBoundingClientRect();
   const pct = (event.clientX - rect.left) / rect.width;
   audioPlayer.currentTime = Math.max(
@@ -547,7 +360,7 @@ function withPlaylistParam(url, playlistId) {
 
 let _expandInFlight = false;
 function expandPlayerFromMiniPlayer() {
-  if (musicPreview?.audio || _expandInFlight) return;
+  if (_expandInFlight) return;
   _expandInFlight = true;
   saveIndexState();
   sessionStorage.setItem(MEEL_KEYS.SKIP_RESUME_ONCE, "true");
@@ -645,10 +458,6 @@ function updateMiniLoopUIIndex() {
 }
 
 window.closeMiniPlayerIndex = function () {
-  if (musicPreview) {
-    stopMusicPreview();
-    return;
-  }
   window.__meelMusicResetRecovery?.();
   window.__meelAudioEngine?.unloadTrack();
   const bar = getMiniPlayerIndexEl();

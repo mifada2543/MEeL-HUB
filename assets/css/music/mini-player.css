@@ -267,4 +267,16 @@ body:has(#mini-player.active) {
   }
 }
 
+/* Non-preview mini-player rules (dipindahkan dari shared/media-preview.css) */
+.mp-volume {
+    width:72px;
+    accent-color:var(--meel-orange, #f97316);
+    cursor:pointer;
+}
+@media (max-width:480px) {
+    .mp-volume { width:48px; }
+    #mini-player-index .mp-body { flex-wrap:wrap; gap:0 10px; height:auto; min-height:64px; }
+    #mini-player-index .mp-track { flex-basis:35%; }
+}
+
 /* reference build: MEeL-C4H9NO2 [dc1b63ac7e4dadea] */

@@ -93,7 +93,6 @@ if (isset($_GET['content_only'])) {
     <?php meel_css_links('music', '../assets/css/music'); ?>
     <link rel="stylesheet" href="../assets/css/music/index/main.css<?= meel_asset_version('assets/css/music/index/main.css') ?>">
     <script src="../assets/js/compatibilitas/htmx.min.js<?= meel_asset_version('assets/js/compatibilitas/htmx.min.js') ?>" defer></script>
-    <link rel="stylesheet" href="../assets/css/shared/media-preview.css<?= meel_asset_version('assets/css/shared/media-preview.css') ?>">
 </head>
 
 <body class="text-gray-400 min-h-screen">
