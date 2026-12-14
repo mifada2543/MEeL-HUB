@@ -382,15 +382,19 @@ deps_verify_apache() {
         return 0
     fi
     local modules="${APACHE_MODULES:-}"
-    local missing=""
+    local missing=()
     if ! printf '%s\n' "$modules" | grep -qi 'rewrite'; then
-        missing="mod_rewrite"
+        missing+=("mod_rewrite")
     fi
     if ! printf '%s\n' "$modules" | grep -qiE 'php|fpm|proxy_fcgi'; then
-        missing="$missing php-handler"
+        missing+=("php-handler")
     fi
-    if [ -n "$missing" ]; then
-        log_fail "Apache integration missing:${missing}"
+    if [ ${#missing[@]} -gt 0 ]; then
+        if [ "${DRY_RUN:-false}" = "true" ]; then
+            log_warn "Apache integration incomplete: ${missing[*]} (dry-run: configuration unchanged)"
+            return 0
+        fi
+        log_fail "Apache integration missing: ${missing[*]}"
         return 1
     fi
     log_ok "Apache mod_rewrite and PHP handler detected"

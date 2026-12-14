@@ -62,6 +62,10 @@ apache_verify_modules() {
     printf '%s\n' "$modules" | grep -qi 'headers' || missing="$missing mod_headers"
     printf '%s\n' "$modules" | grep -qiE 'php|fpm|proxy_fcgi' || missing="$missing php-handler"
     if [ -n "$missing" ]; then
+        if [ "${DRY_RUN:-false}" = "true" ]; then
+            log_warn "Apache modules incomplete:$missing (dry-run: configuration unchanged)"
+            return 0
+        fi
         log_fail "Apache modules missing:$missing"
         return 1
     fi

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2034
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -48,7 +49,7 @@ if preflight_port_open 59999; then
 fi
 
 OS_PRETTY="Test Linux"
-OS_ID=test
+OS_ID="test"
 OS_VERSION=1
 PKG_MGR=apt
 CAN_ELEVATE=true
