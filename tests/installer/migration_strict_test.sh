@@ -12,10 +12,20 @@ USER="${MEEL_TEST_DB_USER:-root}"
 PASS="${MEEL_TEST_DB_PASS:-}"
 PHP_BIN="${PHP_BIN:-$(command -v php)}"
 
+SETTINGS_FILE="$ROOT/auth/settings.php"
+SETTINGS_CREATED=false
+if [ ! -f "$SETTINGS_FILE" ]; then
+    cp "$ROOT/auth/settings.example.php" "$SETTINGS_FILE"
+    SETTINGS_CREATED=true
+fi
+
 DB_OK=$(meel_test_db_name)
 DB_FAIL=$(meel_test_db_name)
 DB_ARC=$(meel_test_db_name)
 cleanup() {
+    if [ "$SETTINGS_CREATED" = "true" ]; then
+        rm -f "$SETTINGS_FILE"
+    fi
     for DB in "$DB_OK" "$DB_FAIL" "$DB_ARC"; do
         meel_test_db_drop "$HOST" "$USER" "$PASS" "$DB" >/dev/null 2>&1 || true
     done
@@ -49,11 +59,11 @@ version_of() {
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"; cleanup' EXIT
 
-run_migration "$DB_OK" database/migrate.php "$TMP/core-1.log"
+run_migration "$DB_OK" database/migrate.php "$TMP/core-1.log" || { cat "$TMP/core-1.log" >&2; exit 1; }
 V1=$(version_of "$DB_OK" db_version)
 [ "$V1" -gt 0 ] || { echo "core migration recorded no version" >&2; cat "$TMP/core-1.log" >&2; exit 1; }
 
-run_migration "$DB_OK" database/migrate.php "$TMP/core-2.log"
+run_migration "$DB_OK" database/migrate.php "$TMP/core-2.log" || { cat "$TMP/core-2.log" >&2; exit 1; }
 V2=$(version_of "$DB_OK" db_version)
 [ "$V2" = "$V1" ] || { echo "core migration not idempotent" >&2; exit 1; }
 
