@@ -1015,16 +1015,21 @@ function generate_backup_codes(): array;      // 8 backup codes (6 digit, passwo
 function verify_backup_code(string $stored, string $code): array; // Verify + consume code
 ```
 
-### 21. Chess Multiplayer (`arcade/chess/`) — Ekstensi Arcade
+### 21. Chess (`arcade/chess/`) — Ekstensi Arcade
 
 > ⚠️ **Bagian dari ekstensi arcade** — tidak ada di MEeL-HUB core. Folder
 > `arcade/` diinstal secara terpisah. Lihat [§21a](#21a-ekstensi-arcade-arcade).
 
-Multiplayer catur real-time via LAN:
+Modul catur dengan tiga mode: **Lawan Rakan** (lokal, papan berbalik setiap
+langkah), **Lawan Komputer** (AI lokal), dan **Multiplayer LAN** (room + polling).
 
 | File | Fungsi |
 |---|---|
-| `index.php` | Board catur dengan drag-and-drop, timer, chat, sound effects |
+| `index.php` | Markup board 8×8, riwayat langkah, panel status/bidak tertangkap, modal (promosi, pilih warna, game over), dan tombol tiga mode |
+| `assets/js/engine.js` | Aturan catur + AI lokal: legal move generation (castling, en passant, promosi), deteksi check/checkmate/stalemate/draw (aturan 50 langkah, repetisi tiga kali, materi tidak cukup), negamax alpha-beta + quiescence, level kesulitan |
+| `assets/js/assets.js` | Satu set bidak SVG yang dipakai papan, modal promosi, dan panel bidak tertangkap |
+| `assets/js/main.js` | Render papan, input/keyboard, ganti mode, polling multiplayer, riwayat langkah, modal promosi/pilih warna/game over |
+| `assets/css/chess.css` | Tema papan lewat CSS variables, animasi bidak, dukungan reduced-motion |
 | `controller/create_room.php` | Buat ruang baru, return room code |
 | `controller/join_room.php` | Gabung ruang dengan kode |
 | `controller/get_move.php` | Ambil langkah lawan + flag `opponent_online` (polling) |
@@ -1032,6 +1037,21 @@ Multiplayer catur real-time via LAN:
 | `controller/check_room_status.php` | Cek status ruang (waiting/playing/ended) |
 | `controller/game_action.php` | Resign / tawaran seri / terima / tolak / `disconnect_win` / `game_over` (checkmate & stalemate) |
 | `controller/chess_helpers.php` | Helper bersama: `chess_opponent_online()` (deteksi offline) |
+
+**AI lokal** (`engine.js`):
+
+- **Mudah:** evaluasi satu ply dengan peluang blunder acak 35%.
+- **Normal:** pencarian dua ply dengan quiescence.
+- **Sukar:** iterative deepening sampai kedalaman 4 dengan batas waktu 900 ms dan quiescence.
+- AI sadar warna (`getBestMove(color)`), selalu mengembalikan langkah legal, dan pemain adalah Putih di UI saat ini.
+- Diukur di Node 22: langkah pembuka Sukar ~120 ms, Kiwipete Sukar ~254 ms.
+
+**Aksesibilitas papan:** setiap petak dapat dinavigasi keyboard dengan tombol
+panah + Enter/Space dan memiliki label ARIA; koordinat hanya digambar di sisi
+kiri dan bawah papan.
+
+**Panel bidak tertangkap:** memakai set SVG yang sama dengan papan dan diberi
+label **Putih**/**Hitam** (bidak yang tertangkap oleh sisi tersebut).
 
 **Alur multiplayer (color picker):**
 

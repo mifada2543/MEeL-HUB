@@ -1,5 +1,5 @@
 /* reference build: MEeL-C3H7NO2S [fdd1aafa52e00dd1] */
-import { SVG_PIECES, UNICODE_PIECES, UNICODE_PIECES_WHITE } from "./assets.js";
+import { SVG_PIECES } from "./assets.js";
 import { sounds } from "./audio.js";
 import { ChessGame } from "./engine.js";
 import {
@@ -36,6 +36,13 @@ let opponentOfflineNextPromptAt = 0;
 let opponentOfflineModalOpen = false;
 let gameOverEventSent = false;
 const boardEl = document.getElementById("chess-board");
+const PIECE_LABELS = { k: "raja", q: "menteri", r: "benteng", b: "uskup", n: "kuda", p: "pion" };
+const DRAW_REASONS = {
+  Agreement: "Kesepakatan",
+  "50-move rule": "Aturan 50 Langkah",
+  "Threefold repetition": "Repetisi Tiga Kali",
+  "Insufficient material": "Materi Tidak Cukup",
+};
 const moveHistoryList = document.getElementById("move-history-list");
 const promotionModal = document.getElementById("promotion-modal");
 const blackName = document.getElementById("player-black-name");
@@ -246,9 +253,39 @@ function createBoardCell(viewR, viewC) {
   cell.dataset.col = viewC;
   const isDark = (viewR + viewC) % 2 === 1;
   cell.className =
-    "relative w-full aspect-square flex items-center justify-center transition-all duration-200";
-  cell.style.backgroundColor = isDark ? "#769656" : "#EEEED2";
-  return { cell, isDark };
+    "square relative w-full aspect-square flex items-center justify-center transition-colors duration-200";
+  cell.classList.add(isDark ? "square--dark" : "square--light");
+  cell.setAttribute("role", "gridcell");
+  cell.tabIndex = -1;
+  cell.addEventListener("keydown", (event) => {
+    const offsets = {
+      ArrowUp: [-1, 0],
+      ArrowDown: [1, 0],
+      ArrowLeft: [0, -1],
+      ArrowRight: [0, 1],
+    };
+    const delta = offsets[event.key];
+    if (delta) {
+      event.preventDefault();
+      const nextR = Math.min(7, Math.max(0, viewR + delta[0]));
+      const nextC = Math.min(7, Math.max(0, viewC + delta[1]));
+      const next = boardEl.querySelector(
+        `[data-row="${nextR}"][data-col="${nextC}"]`,
+      );
+      if (next) {
+        cell.tabIndex = -1;
+        next.tabIndex = 0;
+        next.focus();
+      }
+      return;
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      const target = viewToBoard(viewR, viewC);
+      handleCellClick(target.r, target.c);
+    }
+  });
+  return { cell };
 }
 function renderBoard() {
   boardEl.innerHTML = "";
@@ -256,14 +293,15 @@ function renderBoard() {
   for (let viewR = 0; viewR < 8; viewR++) {
     for (let viewC = 0; viewC < 8; viewC++) {
       const { r: boardR, c: boardC } = viewToBoard(viewR, viewC);
-      const { cell, isDark } = createBoardCell(viewR, viewC);
+      const { cell } = createBoardCell(viewR, viewC);
+      if (viewR === 7 && viewC === 0) cell.tabIndex = 0;
       if (game.lastMove) {
         const { from, to } = game.lastMove;
         if (
           (from.r === boardR && from.c === boardC) ||
           (to.r === boardR && to.c === boardC)
         ) {
-          cell.style.backgroundColor = isDark ? "#BACA44" : "#F6F682";
+          cell.classList.add("is-last-move");
         }
       }
       if (
@@ -271,22 +309,23 @@ function renderBoard() {
         game.activeSquare.r === boardR &&
         game.activeSquare.c === boardC
       ) {
-        cell.style.backgroundColor = "#F6F669";
+        cell.classList.add("is-active");
       }
       const isValidMove = game.validMoves.some(
         (m) => m.r === boardR && m.c === boardC,
       );
       const pieceAtCell = game.getPiece(boardR, boardC);
       if (isValidMove) {
-        const marker = document.createElement("div");
-        if (pieceAtCell)
-          marker.className =
-            "absolute w-5/6 h-5/6 border-4 border-rose-500/70 rounded-full z-20 pointer-events-none animate-pulse";
-        else
-          marker.className =
-            "w-[10px] h-[10px] rounded-full bg-black/45 z-20 pointer-events-none";
-        cell.appendChild(marker);
+        cell.classList.add(pieceAtCell ? "is-capture" : "is-legal");
       }
+      const squareName = String.fromCharCode(97 + boardC) + (8 - boardR);
+      const pieceLabel = pieceAtCell
+        ? `${PIECE_LABELS[pieceAtCell.type]} ${pieceAtCell.color === "w" ? "putih" : "hitam"}`
+        : "";
+      cell.setAttribute(
+        "aria-label",
+        pieceLabel ? `${squareName}, ${pieceLabel}` : squareName,
+      );
       if (pieceAtCell) {
         const pieceMarkup = SVG_PIECES[pieceAtCell.color + pieceAtCell.type];
         if (pieceMarkup) {
@@ -318,7 +357,7 @@ function renderBoard() {
             }
           }
           const pieceWrapper = document.createElement("div");
-          pieceWrapper.className = `absolute inset-0 flex items-center justify-center z-10 select-none pointer-events-none ${animClass}`;
+          pieceWrapper.className = `chess-piece piece--${pieceAtCell.color} ${animClass}`;
           pieceWrapper.innerHTML = pieceMarkup;
           cell.appendChild(pieceWrapper);
         }
@@ -326,25 +365,13 @@ function renderBoard() {
 
       if (viewC === 0) {
         const rankLabel = document.createElement("span");
-        rankLabel.style.cssText = `position:absolute;top:2px;left:3px;font-size:10px;font-weight:700;z-index:30;pointer-events:none;user-select:none;line-height:1;color:${isDark ? "rgba(238,238,210,0.85)" : "rgba(118,150,86,0.85)"}`;
+        rankLabel.className = "coord coord-rank";
         rankLabel.innerText = 8 - boardR;
         cell.appendChild(rankLabel);
       }
-      if (viewC === 7) {
-        const rankLabelRight = document.createElement("span");
-        rankLabelRight.style.cssText = `position:absolute;bottom:2px;right:3px;font-size:9px;font-weight:700;z-index:30;pointer-events:none;user-select:none;line-height:1;color:${isDark ? "rgba(238,238,210,0.6)" : "rgba(118,150,86,0.6)"}`;
-        rankLabelRight.innerText = 8 - boardR;
-        cell.appendChild(rankLabelRight);
-      }
-      if (viewR === 0) {
-        const fileLabelTop = document.createElement("span");
-        fileLabelTop.style.cssText = `position:absolute;top:2px;right:3px;font-size:9px;font-weight:700;z-index:30;pointer-events:none;user-select:none;line-height:1;color:${isDark ? "rgba(238,238,210,0.6)" : "rgba(118,150,86,0.6)"}`;
-        fileLabelTop.innerText = String.fromCharCode(97 + boardC);
-        cell.appendChild(fileLabelTop);
-      }
       if (viewR === 7) {
         const fileLabel = document.createElement("span");
-        fileLabel.style.cssText = `position:absolute;bottom:2px;left:3px;font-size:10px;font-weight:700;z-index:30;pointer-events:none;user-select:none;line-height:1;color:${isDark ? "rgba(238,238,210,0.85)" : "rgba(118,150,86,0.85)"}`;
+        fileLabel.className = "coord coord-file";
         fileLabel.innerText = String.fromCharCode(97 + boardC);
         cell.appendChild(fileLabel);
       }
@@ -458,7 +485,7 @@ function handleCellClick(r, c) {
 }
 function triggerAiMove() {
   if (game.isGameOver || game.turn !== "b" || game.gameMode !== "ai") return;
-  const aiDecision = game.getBestMove();
+  const aiDecision = game.getBestMove(game.turn);
   if (aiDecision) {
 
     const aiTarget = game.getPiece(aiDecision.to.r, aiDecision.to.c);
@@ -507,11 +534,14 @@ function showPromotionModal() {
   const choices = document.getElementById("promotion-choices");
   choices.innerHTML = "";
   const options = ["q", "r", "b", "n"];
+  const optionLabels = { q: "menteri", r: "benteng", b: "uskup", n: "kuda" };
   const activeColor = game.turn;
   options.forEach((opt) => {
     const btn = document.createElement("button");
     btn.className =
       "bg-slate-800 hover:bg-slate-700 p-4 border border-slate-600 rounded-xl flex items-center justify-center transition-all active:scale-95 shadow-md";
+    btn.setAttribute("aria-label", `Promosi ke ${optionLabels[opt]}`);
+    btn.title = `Promosi ke ${optionLabels[opt]}`;
     btn.innerHTML = SVG_PIECES[activeColor + opt];
     btn.onclick = () => {
       const pending = game.promotionPending;
@@ -554,13 +584,13 @@ function updateGameStatus(result) {
   document.getElementById("captured-white").innerHTML = game.captured.b
     .map(
       (p) =>
-        `<span class="text-slate-300 drop-shadow">${UNICODE_PIECES_WHITE[p] || p}</span>`,
+        `<span class="inline-flex items-center" title="Bidak hitam direbut Putih">${SVG_PIECES["b" + p] || ""}</span>`,
     )
     .join("");
   document.getElementById("captured-black").innerHTML = game.captured.w
     .map(
       (p) =>
-        `<span class="text-emerald-500/80 drop-shadow">${UNICODE_PIECES[p] || p}</span>`,
+        `<span class="inline-flex items-center" title="Bidak putih direbut Hitam">${SVG_PIECES["w" + p] || ""}</span>`,
     )
     .join("");
   moveHistoryList.innerHTML = "";
@@ -658,7 +688,7 @@ function updateGameStatus(result) {
           ? "Permainan Seri (Stalemate)!"
           : `Pemain ${result.winner === "w" ? "Putih" : "Hitam"} menang (Checkmate)!`;
     else if (result.status === "draw")
-      overMessage = "Permainan Seri (Kesepakatan)!";
+      overMessage = `Permainan Seri (${DRAW_REASONS[result.reason] || result.reason || "Kesepakatan"})!`;
     else if (result.reason) overMessage = `Permainan Seri (${result.reason})!`;
     document.getElementById("game-over-result").innerText = overMessage;
     const overlay = document.getElementById("game-over-overlay");
