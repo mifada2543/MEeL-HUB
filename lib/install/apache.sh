@@ -234,11 +234,11 @@ apache_run() {
     local enable_rewrite="${ENABLE_REWRITE:-true}"
     local changed=false
     log_step "Configuring Apache"
-    apache_verify_modules || return 1
     if runtime_services_skipped; then
-        log_warn "MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true — Apache reload and HTTP probe skipped"
+        log_warn "MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true — Apache configuration, reload, and HTTP probe skipped"
         return 0
     fi
+    apache_verify_modules || return 1
     if [ "$enable_rewrite" = "true" ]; then
         if [ "${ASSUME_YES:-false}" = "true" ] || confirm "Enable mod_rewrite and restart Apache?" Y; then
             apache_enable_rewrite || return 1

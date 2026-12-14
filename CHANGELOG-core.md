@@ -30,6 +30,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 ### Fixed
 
 - **Isi metadata otomatis di halaman unggah musik dan video:** deskripsi kini dibaca juga dari XMP (`XMP-dc:Description`), `TIT3`, `synopsis`, `lyrics`, dan nama tag umum lainnya; baris kosong pada deskripsi dipertahankan; komentar sampah seperti `iTunNORM` diabaikan; isian yang sudah diketik pengguna tidak ditimpa; dan batas ukuran video tidak lagi 100 MB.
+- **Installer di runner tanpa Apache:** `MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true` kini benar-benar melewati verifikasi modul Apache pada langkah System Dependencies dan konfigurasi Apache, sehingga suite installer selesai di lingkungan tanpa `mod_rewrite` atau handler PHP.
 
 ## [2.6.1] - 2026-12-14
 

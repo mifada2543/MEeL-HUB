@@ -377,6 +377,10 @@ deps_verify_php_ext() {
     return 0
 }
 deps_verify_apache() {
+    if runtime_services_skipped; then
+        log_warn "MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true — Apache module verification skipped"
+        return 0
+    fi
     if [ "$(runtime_service_manager)" = "xampp" ]; then
         log_ok "Apache/PHP integration provided by XAMPP"
         return 0

@@ -342,11 +342,13 @@ PHP Syntax (8.0–8.3)
 **Installer regression tests** (`tests/installer/run_all.sh`) use MariaDB via
 `MEEL_TEST_DB_HOST` / `MEEL_TEST_DB_USER` / `MEEL_TEST_DB_PASS`. In environments
 without Apache or a service manager (for example a CI runner), set
-`MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true` so Phase 1/2 skip the Apache checks,
-the DB client check, and service start; PHP and extension validation still run.
+`MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true` so the Apache module verification in
+the System Dependencies step, Phase 1/2, Apache configuration, service start,
+and HTTP probe are skipped; PHP and extension validation still run.
 
 Installer tests for v2.6.2: `plan_test.sh` (plan matches real facts, no deletion
 text), `preflight_test.sh` (extension and port detection),
+`runtime_skip_apache_test.sh` (skip flag bypasses Apache checks),
 `state_resume_test.sh` (checkpoint, resume, failure state), and
 `secret_redaction_test.sh` (passwords never reach logs, 640 permissions).
 Non-interactive risk approval is only available through
