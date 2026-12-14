@@ -349,6 +349,7 @@ and HTTP probe are skipped; PHP and extension validation still run.
 Installer tests for v2.6.2: `plan_test.sh` (plan matches real facts, no deletion
 text), `preflight_test.sh` (extension and port detection),
 `runtime_skip_apache_test.sh` (skip flag bypasses Apache checks),
+`runtime_skip_database_test.sh` (skip flag bypasses local database start),
 `state_resume_test.sh` (checkpoint, resume, failure state), and
 `secret_redaction_test.sh` (passwords never reach logs, 640 permissions).
 Non-interactive risk approval is only available through

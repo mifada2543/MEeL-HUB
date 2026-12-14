@@ -349,6 +349,7 @@ probe HTTP dilewati; validasi PHP + ekstensi tetap berjalan.
 Test installer v2.6.2: `plan_test.sh` (isi plan sesuai fakta, tanpa teks
 penghapusan), `preflight_test.sh` (deteksi ekstensi dan port),
 `runtime_skip_apache_test.sh` (flag skip melewati cek Apache),
+`runtime_skip_database_test.sh` (flag skip melewati start database lokal),
 `state_resume_test.sh` (checkpoint, resume, failure state), dan
 `secret_redaction_test.sh` (password tidak masuk log, permission 640).
 Persetujuan risiko non-interaktif hanya lewat `MEEL_NONINTERACTIVE_RISK_OK=true`.

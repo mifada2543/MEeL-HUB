@@ -161,6 +161,8 @@ database_run() {
     log_step "Setting up database"
     if runtime_is_db_remote "$db_host"; then
         log_info "Remote database configured — local database service will not be started"
+    elif runtime_services_skipped; then
+        log_warn "MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true — local database service start skipped"
     else
         runtime_service_start db || {
             log_fail "Local database service could not be started"

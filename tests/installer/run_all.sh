@@ -11,6 +11,7 @@ for TEST in \
     dry_run_test.sh \
     preflight_test.sh \
     runtime_skip_apache_test.sh \
+    runtime_skip_database_test.sh \
     state_resume_test.sh \
     secret_redaction_test.sh \
     migration_strict_test.sh \
