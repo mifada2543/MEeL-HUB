@@ -1407,9 +1407,7 @@ User profile page with role-based visibility, theme toggle, and public channel g
 - `profile/?u=X` → 301 → `profile/X`
 - `profile/<user>/<all|video|music>` → 301 → `profile/<user>?tab=<type>`
 
-**Guest profile access:** Guests can view any user's profile (including their own synthetic Guest profile). The Guest profile is constructed in-memory (no DB query) with `id=0`, `role='guest'`.
-
-**Session initialization:** Uses `meel_boot_session()` (not raw `session_start()`) to ensure the session cookie name matches the rest of the application (`meel`).
+**Guest profile access & session initialization:** Access rules and why `meel_boot_session()` is used are in [`security.md` › Guest Profile Access](security.md#guest-profile-access).
 
 ### 25. Notification Module (`modules/core/Notification.php` + `controllers/api/notification.php`)
 
@@ -1656,23 +1654,7 @@ Redirect to index.php
 
 ### MFA Verification Flow
 
-```
-POST mfa_verify.php
-  ↓
-Rate limit: max 10 failures, lock 5 minutes
-  ↓
-Verify TOTP 6-digit code
-  ↓
-Failed? → Increment fail count
-  ↓ Valid
-Set full session (user_id, username, role)
-  ↓
-Set mfa_verified = true
-  ↓
-Remove mfa_temp_uid from session
-  ↓
-Redirect to index.php
-```
+The full login → MFA verification flow is in [`api.md` › MFA Verification Flow](api.md#mfa-verification-flow).
 
 ---
 

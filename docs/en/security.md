@@ -152,7 +152,7 @@ final class DriveUserContext {
 }
 ```
 
-### Admin Page Guard (`require_admin()`)
+### Feature Gating per Role
 
 | Feature | Admin | Member | User | Guest |
 |---|---|---|---|---|
@@ -443,13 +443,7 @@ function log_activity(
 
 ### Admin Activity Log Viewer
 
-Page `admin/activity_log.php` provides a dedicated audit trail viewer with 3 tabs:
-
-| Tab | Theme | Features |
-|---|---|---|
-| 📋 **Activity** | Blue-600 | Filter by action type, username/IP, date range (7–365 days); pagination (50/page); stats cards (7-day activity, unique users, total entries); color-coded action badges (login=blue, upload=green, ban=red); manual log cleanup with CSRF |
-| 🛡️ **Admin Actions** | Purple-600 | Filter by admin username, action type, date range; stats cards (7-day admin actions, unique admins, total entries); color-coded badges (coin=yellow, reset=red, login=blue, other=gray); maintenance: clear older than 7–365 days |
-| 📤 **Upload Queue** | Green-600 | Filter by status (pending/processing/transcoding/completed/failed), uploader, date range; stats cards (total uploads, completed, failed, active); color-coded status badges; export CSV/JSON/XLS with preview modal; maintenance: clear completed/failed older than 7–365 days |
+The 3-tab audit trail viewer (Activity, Admin Actions, Upload Queue) with its filters, stats, export, and maintenance is documented in [`modules.md` › Admin Activity Log Viewer](modules.md#admin-activity-log-viewer).
 
 ---
 
@@ -473,14 +467,7 @@ Allow request
 
 ### Endpoint Limits
 
-| Endpoint | Max Requests | Window | Response on Limit |
-|---|:---:|:---:|---|
-| **Like/Dislike** | 30 | 1 minute | HTTP 429 + HTMX HTML snippet (yellow badge "Wait Xs" + disabled buttons) |
-| **Comment** | 10 | 1 minute | Redirect with flash error message |
-| **Upload** (video/music/books) | 3 | 1 hour | — |
-| **Transcode** | 5 | 1 hour | — |
-| **Auto Metadata** (ffmpeg) | 5 | 1 hour | HTTP 429 + JSON error |
-| **API Generic** | 60 | 1 minute | — |
+The per-endpoint limits and their configuration are listed in [`configuration.md` › API Rate Limiting](configuration.md#api-rate-limiting-ratelimiterphp). Response on limit: 429 + HTMX snippet for like/dislike, flash error for comments, and JSON error for auto metadata.
 
 ### Fail-Closed Behavior
 
@@ -783,7 +770,7 @@ A video whose `encode_status` is not `ok` is denied to visitors (`err?code=denie
 - `video/upload/` — Video files
 - `data_drive/private_admins/` — Private Drive files (denied for direct HTTP access, see [Private Drive Protection](#private-drive-protection))
 
-> **Media uploads are not served directly by the web server.** Since the portability refactor, `books/upload/`, `music/upload/`, and `video/upload/` are real tracked directories (placeholder `.gitkeep` + hardened `.htaccess`) whose contents are served through PHP endpoints mapped by an internal rewrite in the root `.htaccess`: `video/upload/...` → `video/stream.php`, `music/upload/...` → `music/file.php`, `books/upload/...` → `books/file.php` (see [Installation §5a](installation.md#5a-media-storage-meel_hdd_base--php-endpoint--rewrite-no-symlinks)). All of them — plus the final serve step of `music/stream.php` — delegate to one shared function, `meel_serve_media_file()` in `modules/core/helpers/storage.php`, which implements: realpath containment against path traversal (`..`, null byte → `403`), an extension whitelist, automatic MIME mapping, HTTP Range support (`206 Partial Content`), output buffer cleanup before streaming, and an optional referer gate for HLS. When `MEEL_USE_XSENDFILE` is on, the `mod_xsendfile` module is loaded, and the file falls under `XSendFilePath` in Apache's configuration, delivery switches to the `X-Sendfile` header (Apache sends the file straight from disk; `Range`/`206` are computed by Apache and PHP never reads the file body) — automatically falling back to regular PHP streaming when any condition is not met, so the response is never empty. The fourth condition is the `XSendFile on` directive in effect for the request (read from Apache's configuration **and** the `.htaccess` files along the URL path/script directory, most specific wins; a missing directive counts as `off`): if Apache would ignore the header (flag `off`), the app never sends it — preventing an empty response as well as leaking the server's absolute paths to the client. Security note: every gate (login, CSRF, `authorize()`, realpath containment, extension whitelist, HLS referer gate) runs **before** the X-Sendfile branch, so enabling or disabling X-Sendfile does not change the authorization model.
+> **Media uploads are not served directly by the web server.** Since the portability refactor, `books/upload/`, `music/upload/`, and `video/upload/` are real tracked directories (placeholder `.gitkeep` + hardened `.htaccess`) whose contents are served through PHP endpoints mapped by an internal rewrite in the root `.htaccess`: `video/upload/...` → `video/stream.php`, `music/upload/...` → `music/file.php`, `books/upload/...` → `books/file.php` (see [Installation §5a](installation.md#6-media-storage-meel_hdd_base--php-endpoint--rewrite-no-symlinks)). All of them — plus the final serve step of `music/stream.php` — delegate to one shared function, `meel_serve_media_file()` in `modules/core/helpers/storage.php`, which implements: realpath containment against path traversal (`..`, null byte → `403`), an extension whitelist, automatic MIME mapping, HTTP Range support (`206 Partial Content`), output buffer cleanup before streaming, and an optional referer gate for HLS. When `MEEL_USE_XSENDFILE` is on, the `mod_xsendfile` module is loaded, and the file falls under `XSendFilePath` in Apache's configuration, delivery switches to the `X-Sendfile` header (Apache sends the file straight from disk; `Range`/`206` are computed by Apache and PHP never reads the file body) — automatically falling back to regular PHP streaming when any condition is not met, so the response is never empty. The fourth condition is the `XSendFile on` directive in effect for the request (read from Apache's configuration **and** the `.htaccess` files along the URL path/script directory, most specific wins; a missing directive counts as `off`): if Apache would ignore the header (flag `off`), the app never sends it — preventing an empty response as well as leaking the server's absolute paths to the client. Security note: every gate (login, CSRF, `authorize()`, realpath containment, extension whitelist, HLS referer gate) runs **before** the X-Sendfile branch, so enabling or disabling X-Sendfile does not change the authorization model.
 >
 > **`books/file.php` requires login** (`auth/auth.php`), consistent with the rest of the Books module — `index.php`, `read.php`, `read_pdf.php`, and `controllers/api/pdf.php` are all login-gated. Without this, manga images and PDFs could be downloaded directly without authentication (the raw paths were reachable with `HTTP 200` before the fix). Music audio stays behind `music/stream.php` (session marker + strict referer gate); `music/file.php` and `video/stream.php` intentionally have **no** login gate because the Music/Video index & watch pages are public by design (thumbnails must render for anonymous visitors). `video/stream.php` additionally passes `hls_gate => true` — `.m3u8`/`.ts` segment requests must carry a same-host referer from a video page (`/video`, `/video/watch`), otherwise the request is redirected to `err/?code=denied` (anti-hotlink). `video/stream.php` and `music/stream.php` also call `session_write_close()` before streaming so parallel segment requests don't block each other on the PHP session file lock. Token gate: the watch pages register a path → media-id mapping in the session (`meel_register_stream_path`, **500-entry** FIFO cap) and the stream endpoints verify it via `meel_stream_path_allowed` — verified access **without a DB query per segment**; tokens last 12 hours and refresh automatically during active playback; thumbnails (`thumbnail/`) and display files stay public for cards/OG-images. The mapping applies to the **entire video-folder subtree** (ancestor walk from the path up to a registered key): multibitrate variant playlists (`#EXT-X-STREAM-INF` → subfolders like `v1/`, `720p/`, …) and their segments are verified as long as that video folder is registered — other video folders remain denied, and `video/` can never become a subtree root.
 
@@ -937,7 +924,7 @@ Transcode downloads (`download_transcode.php`) use `Transcoder::ownsTranscodeFil
 
 ## Private Drive Protection
 
-MEeL's Cloud Drive stores private user files under `<MEEL_HDD_DRIVE>/private_admins/<username>/...` when `MEEL_HDD_DRIVE` is set in `auth/settings.php`, or the repo-tracked fallback folder `data_drive/private_admins/<username>/...` when it is not (see [Installation §5a](installation.md#5a-media-storage-meel_hdd_base--php-endpoint--rewrite-no-symlinks)). Whenever the private subtree is reachable from the web server (the fallback folder lives in the document root; HDD deployments may expose it via a deploy-time symlink), the web server could serve files directly — bypassing application-level authorization. Two layered controls close this gap.
+MEeL's Cloud Drive stores private user files under `<MEEL_HDD_DRIVE>/private_admins/<username>/...` when `MEEL_HDD_DRIVE` is set in `auth/settings.php`, or the repo-tracked fallback folder `data_drive/private_admins/<username>/...` when it is not (see [Installation §5a](installation.md#6-media-storage-meel_hdd_base--php-endpoint--rewrite-no-symlinks)). Whenever the private subtree is reachable from the web server (the fallback folder lives in the document root; HDD deployments may expose it via a deploy-time symlink), the web server could serve files directly — bypassing application-level authorization. Two layered controls close this gap.
 
 ### Layer 1 — Web Server Deny (tracked in repo)
 

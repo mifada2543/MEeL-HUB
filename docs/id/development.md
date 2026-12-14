@@ -685,15 +685,7 @@ php scripts/gc.php          # housekeeping berat (butuh $server = TCP)
 
 ### TOTP Implementation (Time-based One-Time Password)
 
-MEeL mengimplementasikan TOTP sesuai [RFC 6238](https://datatracker.ietf.org/doc/html/rfc6238):
-
-| Parameter | Nilai |
-|---|---|
-| Algoritma | HMAC-SHA1 |
-| Digit | 6 digit |
-| Time Step | 30 detik |
-| Window | ±1 (90 detik toleransi) |
-| Encoding | Base32 |
+Parameter TOTP (algoritma, digit, time step, window, encoding) dijelaskan di [`security.md` › TOTP Implementation](security.md#totp-implementation).
 
 ### Helper Functions
 
@@ -704,10 +696,7 @@ sumber kebenaran, jadi tidak disalin ke dokumentasi. Fungsinya: `generate_mfa_se
 
 ### Backup Codes System
 
-Delapan kode cadangan, masing-masing 6 digit, disimpan sebagai hash
-`password_hash()` (bcrypt, one-way) dan tidak bisa dibaca balik. Kode yang
-sudah dipakai dihapus dari daftar saat diverifikasi, jadi satu kode hanya bisa
-dipakai sekali. Implementasinya di `modules/auth/helpers/mfa.php`.
+Format dan penyimpanan backup code (hash bcrypt, sekali pakai) dijelaskan di [`security.md` › Backup Codes](security.md#backup-codes). Implementasinya di `modules/auth/helpers/mfa.php`.
 
 ### Database Schema
 
@@ -722,19 +711,7 @@ ALTER TABLE users
 
 ### MFA Session Flow
 
-```
-1. Login password benar → Cek mfa_enabled == 1
-2. Ya → Simpan $_SESSION['mfa_temp_uid'] = user_id
-          Simpan $_SESSION['mfa_temp_username']
-          Simpan $_SESSION['mfa_temp_role']
-3. Redirect ke auth/mfa-verify
-4. User input kode 6-digit
-5. Valid → Set $_SESSION['user_id'], 'username', 'role']
-          Set $_SESSION['mfa_verified'] = true
-          Hapus mfa_temp_* dari session
-6. Invalid → Increment $_SESSION['mfa_fail_count']
-             Jika >= 10 → $_SESSION['mfa_locked_until'] = time() + 300
-```
+Alur session MFA (login → `mfa_temp_uid` → verifikasi → session penuh) ada di [`api.md` › MFA Verification Flow](api.md#mfa-verification-flow).
 
 ### Rate Limiting
 
@@ -745,13 +722,10 @@ ALTER TABLE users
 
 ### Security Considerations
 
-1. **Secret TOTP** — Disimpan plaintext di DB (TOTP secret harus bisa dibaca)
-2. **Backup Codes** — Disimpan sebagai hash password_hash()/bcrypt (one-way, tidak bisa dibaca balik)
-3. **Session Temp** — `mfa_temp_uid` hanya ada di session, tidak di cookie
-4. **Brute Force** — 10 percobaan MFA gagal → lock 5 menit
-5. **QR Code** — 100% offline (library qrcode.min.js lokal, tidak ada data dikirim ke server eksternal)
-6. **Admin Reset** — Admin tidak bisa reset MFA admin lain
-7. **Activity Log** — Semua event MFA (setup, verify, gagal, reset) dicatat di `activity_log`
+Model keamanan MFA (secret, backup codes, brute force, admin reset) ada di [`security.md` › Multi-Factor Authentication](security.md#multi-factor-authentication-mfa). Catatan khas development:
+
+- **QR Code** — 100% offline (library qrcode.min.js lokal, tidak ada data dikirim ke server eksternal)
+- **Activity Log** — Semua event MFA (setup, verify, gagal, reset) dicatat di `activity_log`
 
 ### Testing MFA Locally
 

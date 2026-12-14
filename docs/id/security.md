@@ -660,13 +660,7 @@ Mencatat aktivitas user ke tabel `activity_log` dengan prepared statement. Null 
 
 ### Admin Activity Log Viewer
 
-Halaman `admin/activity_log.php` menyediakan viewer khusus untuk audit trail dengan 3 tab:
-
-| Tab | Tema | Fitur |
-|---|---|---|
-| 📋 **Activity** | Biru-600 | Filter berdasarkan tipe aksi, username/IP, rentang waktu (7–365 hari); pagination (50/halaman); stats cards (aktivitas 7 hari, user unik, total entri); badge aksi berwarna (login=biru, upload=hijau, ban=merah); cleanup manual dengan CSRF |
-| 🛡️ **Admin Actions** | Ungu-600 | Filter berdasarkan username admin, tipe aksi, rentang waktu; stats cards (aksi admin 7 hari, admin unik, total entri); badge berwarna (coin=kuning, reset=merah, login=biru, lainnya=abu-abu); maintenance: hapus yang lebih lama dari 7–365 hari |
-| 📤 **Upload Queue** | Hijau-600 | Filter berdasarkan status (pending/processing/transcoding/completed/failed), uploader, rentang waktu; stats cards (total upload, selesai, gagal, aktif); badge status berwarna; export CSV/JSON/XLS dengan preview modal; maintenance: hapus yang selesai/gagal lebih lama dari 7–365 hari |
+Viewer audit trail 3 tab (Activity, Admin Actions, Upload Queue) beserta filter, stats, export, dan maintenance-nya didokumentasikan di [`modules.md` › Admin Activity Log Viewer](modules.md#admin-activity-log-viewer).
 
 ### Live Activity Monitor
 
@@ -716,14 +710,7 @@ Menggunakan file JSON di `temp/ratelimit/` (tanpa schema DB tambahan):
 
 ### Endpoint Limits
 
-| Endpoint | Max Request | Window | Respons pada Limit |
-|---|:---:|:---:|---|
-| **Like/Dislike** | 30 | 1 menit | HTTP 429 + HTMX HTML snippet (badge kuning "Wait Xs" + disabled buttons) |
-| **Comment** | 10 | 1 menit | Redirect dengan flash error message |
-| **Upload** (video/music/books) | 3 | 1 jam | — |
-| **Transcode** | 5 | 1 jam | — |
-| **Auto Metadata** (ffmpeg) | 5 | 1 jam | HTTP 429 + JSON error |
-| **API Generic** | 60 | 1 menit | — |
+Daftar batas per endpoint beserta konfigurasinya ada di [`configuration.md` › API Rate Limiting](configuration.md#api-rate-limiting-ratelimiterphp). Respons saat limit tercapai: 429 + snippet HTMX untuk like/dislike, flash error untuk komentar, dan JSON error untuk auto metadata.
 
 ### Fail-Closed Behavior
 
@@ -953,7 +940,7 @@ Direktori yang diproteksi:
 - `music/upload/` — File musik
 - `video/upload/` — File video
 
-> **File upload tidak disajikan langsung oleh web server.** Sejak refactor portabilitas, `books/upload/`, `music/upload/`, dan `video/upload/` adalah folder nyata ter-track (placeholder `.gitkeep` + `.htaccess` hardening) yang isinya disajikan lewat endpoint PHP yang dipetakan internal rewrite di `.htaccess` root: `video/upload/...` → `video/stream.php`, `music/upload/...` → `music/file.php`, `books/upload/...` → `books/file.php` (lihat [Installation §5a](installation.md#5a-media-storage-meel_hdd_base--endpoint-php--rewrite-tanpa-symlink)). Semuanya — termasuk langkah penyajian akhir di `music/stream.php` — mendelegasikan ke satu fungsi bersama, `meel_serve_media_file()` di `modules/core/helpers/storage.php`, yang mengimplementasikan: containment realpath terhadap path traversal (`..`, null byte → `403`), whitelist ekstensi, MIME mapping otomatis, dukungan HTTP Range (`206 Partial Content`), pembersihan output buffer sebelum streaming, dan referer gate opsional untuk HLS. Bila `MEEL_USE_XSENDFILE` aktif, modul `mod_xsendfile` terpasang, dan file termasuk `XSendFilePath` di konfigurasi Apache, penyajian dialihkan ke header `X-Sendfile` (Apache mengirim file langsung dari disk; `Range`/`206` dihitung Apache dan PHP tidak membaca isi file sama sekali) — dengan fallback otomatis ke streaming PHP biasa bila salah satu syarat tidak terpenuhi, sehingga respons tidak pernah kosong. Syarat keempat adalah direktif `XSendFile on` yang berlaku untuk request tersebut (dibaca dari konfigurasi Apache **dan** `.htaccess` sepanjang jalur URL/direktori skrip, nilai paling spesifik menang; tanpa direktif dianggap `off`): bila Apache akan mengabaikan header (flag `off`), aplikasi tidak mengirimnya sama sekali — mencegah respons kosong sekaligus kebocoran path absolut server ke client. Catatan keamanan: seluruh gerbang (login, CSRF, `authorize()`, containment realpath, whitelist ekstensi, referer gate HLS) berjalan **sebelum** cabang X-Sendfile, sehingga mengaktifkan atau menonaktifkan X-Sendfile tidak mengubah model otorisasi.
+> **File upload tidak disajikan langsung oleh web server.** Sejak refactor portabilitas, `books/upload/`, `music/upload/`, dan `video/upload/` adalah folder nyata ter-track (placeholder `.gitkeep` + `.htaccess` hardening) yang isinya disajikan lewat endpoint PHP yang dipetakan internal rewrite di `.htaccess` root: `video/upload/...` → `video/stream.php`, `music/upload/...` → `music/file.php`, `books/upload/...` → `books/file.php` (lihat [Installation §5a](installation.md#6-media-storage-meel_hdd_base--endpoint-php--rewrite-tanpa-symlink)). Semuanya — termasuk langkah penyajian akhir di `music/stream.php` — mendelegasikan ke satu fungsi bersama, `meel_serve_media_file()` di `modules/core/helpers/storage.php`, yang mengimplementasikan: containment realpath terhadap path traversal (`..`, null byte → `403`), whitelist ekstensi, MIME mapping otomatis, dukungan HTTP Range (`206 Partial Content`), pembersihan output buffer sebelum streaming, dan referer gate opsional untuk HLS. Bila `MEEL_USE_XSENDFILE` aktif, modul `mod_xsendfile` terpasang, dan file termasuk `XSendFilePath` di konfigurasi Apache, penyajian dialihkan ke header `X-Sendfile` (Apache mengirim file langsung dari disk; `Range`/`206` dihitung Apache dan PHP tidak membaca isi file sama sekali) — dengan fallback otomatis ke streaming PHP biasa bila salah satu syarat tidak terpenuhi, sehingga respons tidak pernah kosong. Syarat keempat adalah direktif `XSendFile on` yang berlaku untuk request tersebut (dibaca dari konfigurasi Apache **dan** `.htaccess` sepanjang jalur URL/direktori skrip, nilai paling spesifik menang; tanpa direktif dianggap `off`): bila Apache akan mengabaikan header (flag `off`), aplikasi tidak mengirimnya sama sekali — mencegah respons kosong sekaligus kebocoran path absolut server ke client. Catatan keamanan: seluruh gerbang (login, CSRF, `authorize()`, containment realpath, whitelist ekstensi, referer gate HLS) berjalan **sebelum** cabang X-Sendfile, sehingga mengaktifkan atau menonaktifkan X-Sendfile tidak mengubah model otorisasi.
 >
 > **`books/file.php` wajib login** (`auth/auth.php`), konsisten dengan seluruh modul Books — `index.php`, `read.php`, `read_pdf.php`, dan `controllers/api/pdf.php` semuanya login-gated. Tanpa ini, gambar manga dan PDF bisa diunduh langsung tanpa autentikasi (path mentah sebelumnya dapat diakses dengan `HTTP 200`). Audio musik tetap di belakang `music/stream.php` (marker session + referer gate ketat); `music/file.php` dan `video/stream.php` sengaja **tanpa** login gate karena halaman index/watch Music & Video memang publik by design (thumbnail harus tampil untuk pengunjung anonim). `video/stream.php` tambahan melewatkan `hls_gate => true` — request `.m3u8`/`.ts` harus membawa referer same-host dari halaman video (`/video`, `/video/watch`), jika tidak request di-redirect ke `err/?code=denied` (anti-hotlink). `video/stream.php` dan `music/stream.php` juga memanggil `session_write_close()` sebelum streaming agar request segment paralel tidak saling memblokir karena lock file session PHP. Gerbang token: halaman watch mendaftarkan mapping path → id media di sesi (`meel_register_stream_path`, kapasitas **500 entri** FIFO) dan endpoint stream memverifikasinya via `meel_stream_path_allowed` — akses terverifikasi **tanpa query DB per segmen**; token berlaku 12 jam dan di-refresh otomatis selama playback aktif; thumbnail (`thumbnail/`) dan file display tetap publik untuk kartu/OG-image. Mapping berlaku untuk **seluruh subtree folder video** (walk ancestor dari path ke kunci terdaftar): playlist varian multibitrate (`#EXT-X-STREAM-INF` → subfolder `v1/`, `720p/`, dst.) beserta segmennya ikut terverifikasi selama folder video tersebut terdaftar — folder video lain tetap ditolak, dan `video/` tidak pernah menjadi subtree root.
 
@@ -1118,7 +1105,7 @@ Download hasil transcode (`download_transcode.php`) memakai `Transcoder::ownsTra
 
 ## Proteksi Private Drive
 
-Cloud Drive MEeL menyimpan file private user di bawah `<MEEL_HDD_DRIVE>/private_admins/<username>/...` saat `MEEL_HDD_DRIVE` di-set di `auth/settings.php`, atau folder fallback ter-track repo `data_drive/private_admins/<username>/...` saat tidak (lihat [Installation §5a](installation.md#5a-media-storage-meel_hdd_base--endpoint-php--rewrite-tanpa-symlink)). Selama subtree private dapat dijangkau dari web server (folder fallback berada di document root; deployment HDD bisa mengeksposnya lewat symlink saat deploy), web server bisa melayani file secara langsung — melewati otorisasi level aplikasi. Dua lapisan kontrol menutup celah ini.
+Cloud Drive MEeL menyimpan file private user di bawah `<MEEL_HDD_DRIVE>/private_admins/<username>/...` saat `MEEL_HDD_DRIVE` di-set di `auth/settings.php`, atau folder fallback ter-track repo `data_drive/private_admins/<username>/...` saat tidak (lihat [Installation §5a](installation.md#6-media-storage-meel_hdd_base--endpoint-php--rewrite-tanpa-symlink)). Selama subtree private dapat dijangkau dari web server (folder fallback berada di document root; deployment HDD bisa mengeksposnya lewat symlink saat deploy), web server bisa melayani file secara langsung — melewati otorisasi level aplikasi. Dua lapisan kontrol menutup celah ini.
 
 ### Lapisan 1 — Deny Web Server (ter-track di repo)
 

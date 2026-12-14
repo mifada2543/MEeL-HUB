@@ -1377,9 +1377,7 @@ Halaman profil pengguna dengan visibilitas berbasis role, theme toggle, dan grid
 - `profile/?u=X` → 301 → `profile/X`
 - `profile/<user>/<all|video|music>` → 301 → `profile/<user>?tab=<type>`
 
-**Akses profil guest:** Guest bisa melihat profil pengguna lain (termasuk profil Guest sintetis mereka sendiri). Profil Guest dibangun di-memory (tanpa query DB) dengan `id=0`, `role='guest'`.
-
-**Inisialisasi session:** Menggunakan `meel_boot_session()` (bukan `session_start()` mentah) untuk memastikan nama cookie session cocok dengan seluruh aplikasi (`meel`).
+**Akses profil guest & inisialisasi session:** Aturan akses dan alasan `meel_boot_session()` ada di [`security.md` › Akses Profil Guest](security.md#akses-profil-guest).
 
 ### 25. Notification Module (`modules/core/Notification.php` + `controllers/api/notification.php`)
 
@@ -1635,23 +1633,7 @@ Redirect ke index.php
 
 ### MFA Verification Flow
 
-```
-POST mfa_verify.php
-  ↓
-Rate limit: max 10 gagal, lock 5 menit
-  ↓
-Verifikasi TOTP 6 digit
-  ↓
-Gagal? → Increment fail count
-  ↓ Valid
-Set session lengkap (user_id, username, role)
-  ↓
-Set mfa_verified = true
-  ↓
-Hapus mfa_temp_uid dari session
-  ↓
-Redirect ke index.php
-```
+Alur lengkap login → verifikasi MFA ada di [`api.md` › MFA Verification Flow](api.md#mfa-verification-flow).
 
 ---
 
