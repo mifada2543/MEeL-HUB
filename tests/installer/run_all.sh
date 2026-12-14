@@ -6,6 +6,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 for TEST in \
     fpm_detection_test.sh \
     database_admin_test.sh \
+    migration_version_failure_test.sh \
     plan_test.sh \
     dry_run_test.sh \
     preflight_test.sh \

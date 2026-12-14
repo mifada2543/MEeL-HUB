@@ -164,17 +164,17 @@ foreach ($migrations as $version => $migration) {
             exit(1);
         }
 
-        $stmt = $conn->prepare("INSERT INTO arcade_db_version (version) VALUES (?)");
-        if ($stmt === false) {
-            fwrite(STDERR, "[MEeL Arcade] GAGAL v{$version} prepare arcade_db_version: {$conn->error}\n");
-            exit(1);
-        }
-        if (!$stmt->bind_param("i", $version) || !$stmt->execute()) {
-            fwrite(STDERR, "[MEeL Arcade] GAGAL v{$version} menulis arcade_db_version: {$stmt->error}\n");
+        try {
+            $stmt = $conn->prepare("INSERT INTO arcade_db_version (version) VALUES (?)");
+            if ($stmt === false || !$stmt->bind_param("i", $version) || !$stmt->execute()) {
+                $error = $stmt === false ? $conn->error : $stmt->error;
+                throw new \RuntimeException($error);
+            }
             $stmt->close();
+        } catch (\Throwable $e) {
+            fwrite(STDERR, "[MEeL Arcade] GAGAL v{$version} menulis arcade_db_version: {$e->getMessage()}\n");
             exit(1);
         }
-        $stmt->close();
 
         $new_migrations++;
         echo "[MEeL Arcade] ✓ Migrasi v{$version} selesai.\n\n";

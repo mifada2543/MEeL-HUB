@@ -795,17 +795,17 @@ foreach ($migrations as $version => $migration) {
             exit(1);
         }
 
-        $stmt = $conn->prepare("INSERT INTO db_version (version) VALUES (?)");
-        if ($stmt === false) {
-            fwrite(STDERR, "[MEeL] GAGAL v{$version} prepare db_version: {$conn->error}\n");
-            exit(1);
-        }
-        if (!$stmt->bind_param("i", $version) || !$stmt->execute()) {
-            fwrite(STDERR, "[MEeL] GAGAL v{$version} menulis db_version: {$stmt->error}\n");
+        try {
+            $stmt = $conn->prepare("INSERT INTO db_version (version) VALUES (?)");
+            if ($stmt === false || !$stmt->bind_param("i", $version) || !$stmt->execute()) {
+                $error = $stmt === false ? $conn->error : $stmt->error;
+                throw new \RuntimeException($error);
+            }
             $stmt->close();
+        } catch (\Throwable $e) {
+            fwrite(STDERR, "[MEeL] GAGAL v{$version} menulis db_version: {$e->getMessage()}\n");
             exit(1);
         }
-        $stmt->close();
         $latest_applied = $version;
         $new_migrations++;
         echo "[MEeL] ✓ Migrasi v{$version} selesai.\n";
