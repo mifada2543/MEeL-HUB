@@ -303,13 +303,14 @@ php tools/check_deploy.php --no-color               # no ANSI colors (for CI/log
 **Verifies:**
 - `MEEL_HDD_BASE` — defined, not a placeholder, storage mounted & writable
 - Upload dirs + **non-auto-created subdirectories** — `{video,music,books}/upload`
-  may be real tracked folders (symlinks are **not required**; media is still read
-  from storage through PHP endpoints); `music/upload/{file,thumbnail}` &
+  must be real folders (v2.6.1 uses **no symlinks**; media is read from storage
+  through PHP endpoints); `music/upload/{file,thumbnail}` &
   `books/upload/{pdf,thumbnail}` must exist (the music/books modules do **not**
   create them) — missing ones are a **FAIL**
 - `.htaccess` hardening in upload dirs — `php_flag engine off`, `ForceType`, `Options -Indexes`
-- `data_drive/` portability guard — deploy-time symlinks inside `MEEL_HDD_DRIVE` =
-  **PASS**, pointing outside = **WARN**
+- `data_drive/` guard — real folders = **PASS**, the `drive/public.php` endpoint
+  and its `.htaccess` rewrite are required, leftover symlinks = **WARN**
+  (broken = **FAIL**)
 - PWA `mod_rewrite` — root `.htaccess` rule + real HTTP probe of `/sw.js`
 
 Exit code `0` = healthy, `1` = at least one FAIL (CI-friendly). Full storage
@@ -336,6 +337,12 @@ PHP Syntax (8.0–8.3)
     └── Drive Storage Integrity   → storage path verification
             └── CI Summary
 ```
+
+**Installer regression tests** (`tests/installer/run_all.sh`) use MariaDB via
+`MEEL_TEST_DB_HOST` / `MEEL_TEST_DB_USER` / `MEEL_TEST_DB_PASS`. In environments
+without Apache or a service manager (for example a CI runner), set
+`MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true` so Phase 1/2 skip the Apache checks,
+the DB client check, and service start; PHP and extension validation still run.
 
 ### Build artifacts: snapshots vs releases
 

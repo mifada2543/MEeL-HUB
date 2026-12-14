@@ -4,7 +4,9 @@
 
 storage_create_dirs() {
     local base="${HDD_BASE:-}"
+    local project_root="${PROJECT_ROOT:-}"
     [ -z "$base" ] && { log_fail "HDD_BASE not set"; return 1; }
+    [ -z "$project_root" ] && { log_fail "PROJECT_ROOT not set"; return 1; }
 
     if [ "${DRY_RUN:-false}" = "true" ]; then
         log_verbose "[DRY-RUN] Would create storage dirs under: $base"
@@ -21,7 +23,12 @@ storage_create_dirs() {
         "$base/books/upload/pdf" \
         "$base/books/upload/thumbnail" \
         "$base/drive/public" \
-        "$base/drive/private_admins"
+        "$base/drive/private_admins" \
+        "$project_root/video/upload" \
+        "$project_root/music/upload" \
+        "$project_root/books/upload" \
+        "$project_root/data_drive/public" \
+        "$project_root/data_drive/private_admins"
     log_ok "Storage directories created at: $base"
 }
 
@@ -93,6 +100,9 @@ storage_copy_htaccess() {
     fi
     local target
     for target in \
+        "$project_root/video/upload" \
+        "$project_root/music/upload" \
+        "$project_root/books/upload" \
         "$base/video/upload" \
         "$base/music/upload" \
         "$base/books/upload" \
@@ -117,43 +127,31 @@ HTEOF
 storage_create_symlinks() {
     local base="${HDD_BASE:-}"
     local project_root="${PROJECT_ROOT:-}"
-    local module target link
+    local module link
     [ -z "$base" ] || [ -z "$project_root" ] && return 1
     if [ "${DRY_RUN:-false}" = "true" ]; then
-        log_verbose "[DRY-RUN] Would create symlinks: video/upload, music/upload, books/upload, data_drive/public"
+        log_verbose "[DRY-RUN] Would ensure real dirs: video/upload, music/upload, books/upload, data_drive/public"
         return 0
     fi
-    log_step "Creating storage symlinks"
+    log_step "Ensuring storage directories (no symlinks)"
     for module in video music books; do
-        target="$base/${module}/upload"
         link="$project_root/${module}/upload"
         if [ -L "$link" ]; then
-            log_warn "${module}/upload already symlinked — skipping"
-            continue
-        elif [ -d "$link" ] && [ -n "$(find "$link" -mindepth 1 -maxdepth 1 ! -name '.gitkeep' ! -name '.htaccess' -print -quit 2>/dev/null)" ]; then
-            log_warn "${module}/upload has data — NOT replacing"
+            log_warn "${module}/upload is a symlink — left unchanged (installer never replaces symlinks)"
             continue
         fi
-        mkdir -p "$target"
-        storage_copy_htaccess
-        rm -rf "$link"
-        ln -sfn "$target" "$link"
-        log_ok "Symlink: ${module}/upload → $target"
+        mkdir -p "$link" "$base/${module}/upload"
+        log_ok "Real dir: ${module}/upload (storage: $base/${module}/upload)"
     done
     local drive_target="$base/drive/public"
     local drive_link="$project_root/data_drive/public"
-
     if [ -L "$drive_link" ]; then
-        log_warn "data_drive/public already symlinked — skipping"
-    elif [ -d "$drive_link" ] && [ -n "$(find "$drive_link" -mindepth 1 -maxdepth 1 ! -name '.gitkeep' ! -name '.htaccess' -print -quit 2>/dev/null)" ]; then
-        log_warn "data_drive/public has data — NOT replacing"
+        log_warn "data_drive/public is a symlink — left unchanged"
     else
-        mkdir -p "$drive_target"
-        storage_copy_htaccess
-        rm -rf "$drive_link"
-        ln -sfn "$drive_target" "$drive_link"
-        log_ok "Symlink: data_drive/public → $drive_target"
+        mkdir -p "$drive_link" "$drive_target"
+        log_ok "Real dir: data_drive/public (storage: $drive_target)"
     fi
+    storage_copy_htaccess
 }
 storage_create_local_dirs() {
     local project_root="${PROJECT_ROOT:-}"
@@ -240,17 +238,24 @@ storage_verify() {
     fi
     for module in video music books; do
         local link="$project_root/${module}/upload"
-        if [ ! -L "$link" ]; then
-            log_warn "${module}/upload is not a symlink (fallback mode)"
-        else
+        if [ -L "$link" ]; then
             target=$(readlink "$link")
-            expected="$base/${module}/upload"
-            if [ "$target" != "$expected" ]; then
-                log_fail "${module}/upload target mismatch: $target (expected $expected)"
+            log_warn "${module}/upload is a legacy symlink → $target (endpoint PHP dipakai, symlink tidak wajib)"
+            if [ ! -d "$link" ]; then
+                log_fail "${module}/upload symlink target missing: $target"
                 failed=1
-            else
-                log_ok "${module}/upload → $target"
             fi
+        elif [ -d "$link" ]; then
+            log_ok "${module}/upload is a real directory (no symlink)"
+        else
+            log_fail "${module}/upload missing: $link"
+            failed=1
+        fi
+    done
+    for u in drive/public drive/private_admins; do
+        if [ ! -d "$base/$u" ]; then
+            log_fail "Required storage dir missing: $base/$u"
+            failed=1
         fi
     done
     for u in books/upload music/upload video/upload; do

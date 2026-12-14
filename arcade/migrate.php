@@ -118,13 +118,20 @@ $migrations = [
     ],
 ];
 
-$conn->query("CREATE TABLE IF NOT EXISTS arcade_db_version (
+if ($conn->query("CREATE TABLE IF NOT EXISTS arcade_db_version (
     id INT AUTO_INCREMENT PRIMARY KEY,
     version INT NOT NULL,
     applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci") === false) {
+    fwrite(STDERR, "[MEeL Arcade] GAGAL menyiapkan arcade_db_version: {$conn->error}\n");
+    exit(1);
+}
 
 $result = $conn->query("SELECT MAX(version) AS current_version FROM arcade_db_version");
+if ($result === false) {
+    fwrite(STDERR, "[MEeL Arcade] GAGAL membaca versi migrasi: {$conn->error}\n");
+    exit(1);
+}
 $row = $result->fetch_assoc();
 $current_version = (int)($row['current_version'] ?? 0);
 
@@ -140,36 +147,47 @@ $new_migrations = 0;
 foreach ($migrations as $version => $migration) {
     if ($version > $current_version) {
         echo "[MEeL Arcade] Menjalankan migrasi v{$version}: {$migration['description']}...\n";
+        $failures = [];
 
-        foreach ($migration['sql'] as $migration_step) {
-            if (is_callable($migration_step)) {
-                try {
+        foreach ($migration['sql'] as $step_index => $migration_step) {
+            try {
+                if (is_callable($migration_step)) {
                     $migration_step($conn);
-                    $err = $conn->error;
-                    if ($err && !str_contains($err, 'Duplicate key name') && !str_contains($err, 'already exists')) {
-                        echo "[MEeL Arcade] ⚠ Warning: {$err}\n";
-                    }
-                } catch (\Throwable $e) {
-                    echo "[MEeL Arcade] ⚠ Warning: " . $e->getMessage() . "\n";
+                } elseif ($conn->query($migration_step) === false) {
+                    $failures[] = "langkah {$step_index}: {$conn->error}";
+                    continue;
                 }
-            } else {
-                $sql = $migration_step;
-                try {
-                    if ($conn->query($sql) === false) {
-                        $err = $conn->error;
-                        if ($err && !str_contains($err, 'Duplicate key name') && !str_contains($err, 'already exists')) {
-                            echo "[MEeL Arcade] ⚠ Warning: {$err}\n";
-                        }
-                    }
-                } catch (\Throwable $e) {
-                    echo "[MEeL Arcade] ⚠ Warning: " . $e->getMessage() . "\n";
+                $err = $conn->error;
+                if ($err && !str_contains($err, 'Duplicate key name') && !str_contains($err, 'already exists')) {
+                    $failures[] = "langkah {$step_index}: {$err}";
                 }
+            } catch (\Throwable $e) {
+                $failures[] = "langkah {$step_index}: " . $e->getMessage();
             }
         }
 
+        if (!empty($failures)) {
+            foreach ($failures as $failure) {
+                fwrite(STDERR, "[MEeL Arcade] GAGAL v{$version} {$failure}\n");
+            }
+            fwrite(
+                STDERR,
+                "[MEeL Arcade] Versi v{$version} TIDAK dicatat. Perbaiki masalah di atas lalu jalankan ulang;\n"
+                . "              langkah yang gagal akan dicoba lagi karena versi masih tertinggal.\n"
+            );
+            exit(1);
+        }
+
         $stmt = $conn->prepare("INSERT INTO arcade_db_version (version) VALUES (?)");
-        $stmt->bind_param("i", $version);
-        $stmt->execute();
+        if ($stmt === false) {
+            fwrite(STDERR, "[MEeL Arcade] GAGAL v{$version} prepare arcade_db_version: {$conn->error}\n");
+            exit(1);
+        }
+        if (!$stmt->bind_param("i", $version) || !$stmt->execute()) {
+            fwrite(STDERR, "[MEeL Arcade] GAGAL v{$version} menulis arcade_db_version: {$stmt->error}\n");
+            $stmt->close();
+            exit(1);
+        }
         $stmt->close();
 
         $new_migrations++;

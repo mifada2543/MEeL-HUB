@@ -24,7 +24,7 @@ foreach (array_slice($argv, 1) as $a) {
     } elseif ($a === '--help' || $a === '-h') {
         fwrite(STDOUT, <<<HELP
 MEeL Deployment Health Check
-  Verifikasi: MEEL_HDD_BASE, upload dirs (folder nyata ter-track; symlink opsional), .htaccess upload dirs, mod_rewrite.
+  Verifikasi: MEEL_HDD_BASE, upload dirs (folder nyata tanpa symlink), .htaccess upload dirs, endpoint Drive, mod_rewrite.
 
 Contoh:
   php tools/check_deploy.php
@@ -190,14 +190,8 @@ foreach (['books', 'music', 'video'] as $m) {
             report('FAIL', $label, "symlink menunjuk ke target yang TIDAK ADA: {$target} (storage belum di-mount?)");
             continue;
         }
-        $expected = $hdd !== '' ? rtrim($hdd, '/') . "/{$m}/upload" : '';
-        if ($expected !== '' && $targetDir !== rtrim($expected, '/')) {
-            report('FAIL', $label, "target ≠ MEEL_HDD_BASE: {$target} (diharapkan {$expected})");
-        } elseif (!is_writable($targetDir)) {
-            report('FAIL', $label, "target tidak writable: {$target}");
-        } else {
-            report('PASS', $label, "→ {$target}");
-        }
+        report('WARN', $label, "masih symlink → {$target}",
+            'kebijakan tanpa symlink: hapus symlink dan pakai folder nyata — file dilayani endpoint PHP');
     } elseif (is_dir($path)) {
         $target = $hdd !== '' ? rtrim($hdd, '/') . "/{$m}/upload" : '';
         if ($target === '') {
@@ -266,25 +260,44 @@ if (!is_file($driveHt)) {
     }
 }
 
-$driveRoot = ($hddOverride !== null || !defined('MEEL_HDD_DRIVE'))
-    ? $hdd . '/drive'
-    : rtrim((string) constant('MEEL_HDD_DRIVE'), '/');
-
 foreach (['public', 'private_admins'] as $driveSub) {
     $driveEntry = MEEL_ROOT . '/data_drive/' . $driveSub;
-    if (!is_link($driveEntry)) {
-        continue;
-    }
-    $target = (string) readlink($driveEntry);
-    $targetNorm = rtrim($target, '/');
-    $expected = $driveRoot . '/' . $driveSub;
-    $expectedNorm = rtrim($expected, '/');
-    if ($expectedNorm !== '' && ($targetNorm === $expectedNorm || str_starts_with($targetNorm, $expectedNorm . '/'))) {
-        report('PASS', "data_drive/{$driveSub} → {$target} (symlink deploy sah — target di dalam MEEL_HDD_DRIVE)");
+    if (is_link($driveEntry)) {
+        $target = (string) readlink($driveEntry);
+        if (!is_dir($driveEntry)) {
+            report('FAIL', "data_drive/{$driveSub} symlink rusak → {$target}",
+                'target tidak ada — hapus symlink lalu jalankan install.sh');
+        } else {
+            report('WARN', "data_drive/{$driveSub} masih symlink → {$target}",
+                'kebijakan tanpa symlink: hapus symlink, file publik dilayani drive/public.php');
+        }
+    } elseif (is_dir($driveEntry)) {
+        report('PASS', "data_drive/{$driveSub} folder nyata (tanpa symlink)");
     } else {
-        report('WARN', "data_drive/{$driveSub} masih symlink → {$target}",
-            'target di LUAR MEEL_HDD_DRIVE — jadikan folder nyata ATAU arahkan ke ' . $expected . ' (jangan commit symlink)');
+        report('FAIL', "data_drive/{$driveSub} tidak ada", 'buat dengan: mkdir -p data_drive/' . $driveSub);
     }
+}
+
+$publicEndpoint = MEEL_ROOT . '/drive/public.php';
+if (is_file($publicEndpoint)) {
+    report('PASS', 'drive/public.php endpoint tersedia');
+} else {
+    report('FAIL', 'drive/public.php hilang', 'file ini melayani pratinjau Drive publik tanpa symlink');
+}
+
+$rootHtaccess = MEEL_ROOT . '/.htaccess';
+if (!is_file($rootHtaccess)) {
+    report('FAIL', '.htaccess root tidak ada');
+} elseif (str_contains((string) @file_get_contents($rootHtaccess), 'drive/public.php')) {
+    report('PASS', '.htaccess root: rewrite data_drive/public → drive/public.php');
+} else {
+    report('FAIL', '.htaccess root kehilangan rewrite data_drive/public → drive/public.php');
+}
+
+if (str_contains((string) @file_get_contents(MEEL_ROOT . '/data_drive/.htaccess'), 'public.php')) {
+    report('PASS', 'data_drive/.htaccess: rewrite public → ../drive/public.php');
+} else {
+    report('FAIL', 'data_drive/.htaccess kehilangan rewrite public → ../drive/public.php');
 }
 
 $vpClass = MEEL_ROOT . '/modules/auth/ValidatingProxy.php';

@@ -7,6 +7,7 @@ PROJECT_ROOT="$SCRIPT_DIR"
 export PROJECT_ROOT
 source "$SCRIPT_DIR/lib/install/common.sh"
 source "$SCRIPT_DIR/lib/install/detect.sh"
+source "$SCRIPT_DIR/lib/install/runtime.sh"
 parse_args() {
     ASSUME_YES=false
     SKIP_APT=false
@@ -138,7 +139,7 @@ Steps:
   1. deps       — System dependencies (PHP, extensions, MariaDB, optional tools)
   2. database   — Database setup, schema import, admin user creation
   3. config     — auth/settings.php & auth/config.php configuration
-  4. storage    — Storage directories, symlinks, permissions, .htaccess
+  4. storage    — Storage directories, permissions, .htaccess (no symlinks)
   5. apache     — mod_rewrite, VirtualHost, mod_xsendfile hints
   6. hardening  — Security hardening (.htaccess deny for sensitive dirs)
   7. migrate    — Core + Arcade database migrations
@@ -251,11 +252,19 @@ main() {
     [ "$VERBOSE" = "true" ] && export VERBOSE=true
     [ "$DRY_RUN" = "true" ] && export DRY_RUN=true
 
+    runtime_preflight
+
     run_step 1 "System Dependencies" "deps_run" || exit 1
+
+    log_step "Phase 1 — Dependency Validation"
+    runtime_validate_required || log_die "Required runtime dependencies are missing"
+
+    runtime_bootstrap_services || log_die "Runtime service bootstrap failed"
+
     run_step 2 "Database Setup" "database_run" || exit 1
     run_step 3 "Application Config" "config_run" || exit 1
     log_verbose "DEBUG: HDD_BASE after config = ${HDD_BASE:-not set}"
-    run_step 4 "Storage & Symlinks" "storage_run" || exit 1
+    run_step 4 "Storage & Upload Dirs" "storage_run" || exit 1
     run_step 5 "Apache Configuration" "apache_run" || exit 1
     run_step 6 "Security Hardening" "hardening_run" || exit 1
     run_step 7 "Database Migrations" "migrate_run" || exit 1

@@ -304,13 +304,13 @@ php tools/check_deploy.php --no-color               # tanpa warna ANSI (untuk CI
 **Memverifikasi:**
 - `MEEL_HDD_BASE` — terdefinisi, bukan placeholder, storage ter-mount & writable
 - Folder upload + **subdirektori non-auto-create** — `{video,music,books}/upload`
-  boleh berupa folder nyata ter-track (symlink **tidak diperlukan**, media tetap
-  dibaca dari storage via endpoint PHP); `music/upload/{file,thumbnail}` &
+  wajib berupa folder nyata (symlink **tidak dipakai** di v2.6.1, media dibaca
+  dari storage via endpoint PHP); `music/upload/{file,thumbnail}` &
   `books/upload/{pdf,thumbnail}` wajib ada (modul music/books **tidak** membuatnya
   otomatis) — jika hilang: **FAIL**
 - Hardening `.htaccess` folder upload — `php_flag engine off`, `ForceType`, `Options -Indexes`
-- Guard portabilitas `data_drive/` — symlink deploy ke dalam `MEEL_HDD_DRIVE` =
-  **PASS**, menunjuk ke luar = **WARN**
+- Guard `data_drive/` — folder nyata = **PASS**, endpoint `drive/public.php` +
+  rewrite `.htaccess` wajib ada, symlink sisa = **WARN** (rusak = **FAIL**)
 - PWA `mod_rewrite` — aturan `.htaccess` root + probe HTTP nyata ke `/sw.js`
 
 Exit code `0` = sehat, `1` = minimal satu FAIL (ramah CI). Panduan storage
@@ -337,6 +337,12 @@ PHP Syntax (8.0–8.3)
     └── Drive Storage Integrity   → verifikasi path storage
             └── CI Summary
 ```
+
+**Installer regression tests** (`tests/installer/run_all.sh`) memakai MariaDB
+lewat `MEEL_TEST_DB_HOST` / `MEEL_TEST_DB_USER` / `MEEL_TEST_DB_PASS`. Di
+lingkungan tanpa Apache/service manager (mis. runner CI), set
+`MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true` agar Phase 1/2 melewati cek Apache,
+klien DB, dan start service; validasi PHP + ekstensi tetap berjalan.
 
 ### Build paket: snapshot vs release
 

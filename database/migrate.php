@@ -851,13 +851,20 @@ $migrations = [
         ],
     ],
 ];
-$conn->query("CREATE TABLE IF NOT EXISTS db_version (
+if ($conn->query("CREATE TABLE IF NOT EXISTS db_version (
     id INT AUTO_INCREMENT PRIMARY KEY,
     version INT NOT NULL,
     applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci") === false) {
+    fwrite(STDERR, "[MEeL] GAGAL menyiapkan tabel db_version: {$conn->error}\n");
+    exit(1);
+}
 
 $result = $conn->query("SELECT MAX(version) AS current_version FROM db_version");
+if ($result === false) {
+    fwrite(STDERR, "[MEeL] GAGAL membaca versi migrasi: {$conn->error}\n");
+    exit(1);
+}
 $row = $result->fetch_assoc();
 $current_version = (int)($row['current_version'] ?? 0);
 $new_migrations = 0;
@@ -895,8 +902,15 @@ foreach ($migrations as $version => $migration) {
         }
 
         $stmt = $conn->prepare("INSERT INTO db_version (version) VALUES (?)");
-        $stmt->bind_param("i", $version);
-        $stmt->execute();
+        if ($stmt === false) {
+            fwrite(STDERR, "[MEeL] GAGAL v{$version} prepare db_version: {$conn->error}\n");
+            exit(1);
+        }
+        if (!$stmt->bind_param("i", $version) || !$stmt->execute()) {
+            fwrite(STDERR, "[MEeL] GAGAL v{$version} menulis db_version: {$stmt->error}\n");
+            $stmt->close();
+            exit(1);
+        }
         $stmt->close();
         $latest_applied = $version;
         $new_migrations++;

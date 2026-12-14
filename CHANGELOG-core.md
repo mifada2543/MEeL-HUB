@@ -10,6 +10,19 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 > masalah, aturan yang berlaku, dan detail implementasi ada di
 > [docs/](docs/) — bukan di berkas ini.
 
+## [2.6.1] - 2026-12-14
+
+### Changed
+
+- **Installer mandiri:** `install.sh` kini mendeteksi (Phase 0), memvalidasi (Phase 1), lalu menyalakan dan memverifikasi service (Phase 2) sebelum setup database dan deployment; kegagalan dependency menghentikan installer lebih awal.
+- **Tanpa symlink di semua folder upload/Drive:** `install.sh` tidak lagi membuat symlink untuk `video/upload`, `music/upload`, `books/upload`, maupun `data_drive/public`; folder nyata dipakai dan symlink lama dibiarkan apa adanya.
+- **Pratinjau Drive publik lewat endpoint PHP:** URL `data_drive/public/...` di-rewrite ke `drive/public.php`, sehingga pratinjau tetap jalan di mode HDD tanpa symlink.
+- **Verifikasi deploy sadar-symlink:** `tools/check_deploy.php` menilai folder nyata PASS, symlink sisa WARN, dan symlink rusak FAIL, serta memeriksa endpoint Drive dan rewrite `.htaccess`.
+
+### Fixed
+
+- **Migrasi berhenti pada kegagalan:** `database/migrate.php` dan `arcade/migrate.php` keluar dengan kode non-zero saat langkah atau penulisan versi gagal, dan versi hanya dicatat bila seluruh langkah sukses; verifikasi migrasi kini strict.
+
 ## [2.6.0] - 2026-12-14
 
 ### Added
