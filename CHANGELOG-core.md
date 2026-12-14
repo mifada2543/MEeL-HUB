@@ -10,6 +10,23 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 > masalah, aturan yang berlaku, dan detail implementasi ada di
 > [docs/](docs/) — bukan di berkas ini.
 
+## [2.6.2] - 2026-12-14
+
+### Added
+
+- **Quick dan Advanced Install:** `./install.sh` kini default ke mode Quick (aman untuk pengguna baru), sedangkan `--advanced` dan `--mode=` memberi kendali teknis atas DB, storage, vhost, dan modul.
+- **Environment Inspection:** tabel status AVAILABLE/MISSING/INACTIVE/INCOMPATIBLE/WARNING/UNKNOWN untuk OS, PHP, ekstensi, Apache, MariaDB, FFmpeg, yt-dlp, Node, Composer, XAMPP, storage lama, dan port.
+- **Installation Plan:** daftar perubahan nyata ditampilkan sebelum sistem diubah, dengan opsi lihat detail, lanjut, atau batal; aksi berisiko meminta konfirmasi `yes` terpisah.
+- **Log dan laporan instalasi:** `logs/installation/` berisi log, environment report, plan, dan state resume dengan permission 750/640.
+- **Resume:** `./install.sh --resume` melanjutkan dari tahap terakhir yang sukses setelah preflight ulang.
+- **Layar selesai informatif:** status, runtime, database, storage, URL akses nyata, dan lokasi log; `SUCCESS` hanya saat verifikasi lolos.
+
+### Changed
+
+- **Phase 0/1/2 dijelaskan:** deteksi lingkungan, validasi dependency, lalu start dan verifikasi service sebelum setup database.
+- **Kebijakan cookie yt-dlp:** cookie tidak lagi dipaksakan pada setiap unduhan; `MEEL_YTDLP_COOKIES` (`auto`/`always`/`never`) menentukan kapan cookie dipakai, dan yt-dlp memakai salinan sementara `0600` sehingga sesi asli tidak dirotasi.
+- **Dry-run menyeluruh:** `./install.sh --dry-run` kini juga melewati hardening, migrasi, dan verifikasi tanpa mengubah sistem.
+
 ## [2.6.1] - 2026-12-14
 
 ### Changed

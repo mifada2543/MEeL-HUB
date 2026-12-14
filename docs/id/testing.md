@@ -344,6 +344,12 @@ lingkungan tanpa Apache/service manager (mis. runner CI), set
 `MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true` agar Phase 1/2 melewati cek Apache,
 klien DB, dan start service; validasi PHP + ekstensi tetap berjalan.
 
+Test installer v2.6.2: `plan_test.sh` (isi plan sesuai fakta, tanpa teks
+penghapusan), `preflight_test.sh` (deteksi ekstensi dan port),
+`state_resume_test.sh` (checkpoint, resume, failure state), dan
+`secret_redaction_test.sh` (password tidak masuk log, permission 640).
+Persetujuan risiko non-interaktif hanya lewat `MEEL_NONINTERACTIVE_RISK_OK=true`.
+
 ### Build paket: snapshot vs release
 
 CI hanya memvalidasi kode. Paket ZIP **tidak** dibangun pada setiap

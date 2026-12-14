@@ -8,6 +8,7 @@ Langkah-langkah setup MEeL di server lokal Anda.
 
 - [⚡ Instalasi Otomatis (install.sh)](#-instalasi-otomatis-installsh)
 - [Persyaratan Sistem](#persyaratan-sistem)
+- [Jalur Minimum vs Opsional](#jalur-minimum-vs-opsional)
 - [Instalasi Langkah demi Langkah](#instalasi-langkah-demi-langkah)
 - [Verifikasi Instalasi](#verifikasi-instalasi)
 - [Troubleshooting Instalasi](#troubleshooting-instalasi)
@@ -39,6 +40,35 @@ Installer berjalan mandiri dalam tiga fase sebelum langkah database:
   tidak remote), menunggu DB siap, memverifikasi koneksi + probe HTTP, lalu
   mengaktifkan service saat boot bila didukung. Kegagalan menghentikan
   installer sebelum setup database.
+
+### Dua mode instalasi
+
+| Mode | Perintah | Untuk siapa |
+|---|---|---|
+| **Quick** (default) | `./install.sh` | Pengguna baru. Semua yang bisa dideteksi diisi otomatis |
+| **Advanced** | `./install.sh --advanced` | Pengguna yang ingin menentukan DB, storage, vhost, dan modul |
+
+Quick memakai default aman dan hanya berhenti untuk pertanyaan yang benar-benar perlu (akun admin, persetujuan rencana). Advanced membuka opsi teknis yang sudah tersedia sebagai flag.
+
+### Plan sebelum perubahan
+
+Setelah pemeriksaan lingkungan, installer menampilkan **Installation Plan**: daftar nyata perubahan yang akan dilakukan (paket, database, storage, konfigurasi, verifikasi). Plan bisa dilihat ulang dengan `[D]`, dilanjutkan `[Y]`, atau dibatalkan `[N]`. Tidak ada perubahan sistem sebelum plan disetujui. Aksi berisiko (mis. menimpa VirtualHost yang sudah ada) meminta konfirmasi terpisah dengan mengetik `yes`.
+
+### Log, ringkasan, dan resume
+
+- Log dan laporan disimpan di `logs/installation/` (`install-*.log`, `environment-report.txt`, `installation-plan.txt`), permission `750`/`640`, tidak dapat diakses web.
+- Setiap tahap diakhiri dengan status `DONE`/`FAILED` dan durasi.
+- Jika gagal, installer menampilkan tahap yang gagal dan alasannya. Lanjutkan dengan `./install.sh --resume`.
+- Layar akhir menampilkan status, runtime, database, storage, URL akses nyata, dan lokasi log. Status `SUCCESS` hanya muncul bila verifikasi deployment lolos.
+
+### Coba MEeL untuk pertama kali
+
+1. Siapkan Linux dengan PHP 8.2+ dan MariaDB/MySQL (atau XAMPP).
+2. Clone repo lalu jalankan `./install.sh`.
+3. Baca ringkasan **Environment Inspection** dan **Installation Plan**, lalu tekan `Y`.
+4. Isi akun admin saat diminta. Password tidak ditampilkan dan tidak dicatat.
+5. Tunggu hingga layar **MEeL INSTALLATION COMPLETE** muncul, lalu buka URL yang tertera.
+6. Bila gagal, baca tahap dan alasannya, perbaiki, lalu jalankan `./install.sh --resume`.
 
 Urutan langkah yang dijalankan (idempotent untuk sebagian besar langkah):
 
@@ -83,7 +113,7 @@ Urutan langkah yang dijalankan (idempotent untuk sebagian besar langkah):
 | **RAM** | 2 GB (4 GB+) | 4 GB+ untuk transcoding |
 | **Storage** | 10 GB+ | Tergantung ukuran media |
 
-### Translator mecab
+### Translator mecab (opsional)
 
 ```bash
 sudo apt install mecab mecab-ipadic-utf8 libmecab-dev
@@ -94,7 +124,7 @@ sudo apt install mecab mecab-ipadic-utf8 libmecab-dev
 ```bash
 # Pada Ubuntu/Debian
 sudo apt install php8.2-mysqli php8.2-pdo-mysql php8.2-gd php8.2-fileinfo \
-                 php8.2-mbstring php8.2-intl php8.2-zip php8.2-xml
+                 php8.2-mbstring php8.2-intl php8.2-zip php8.2-xml php8.2-curl
 
 # FFmpeg tidak perlu diinstall via apt — sudah bundled (tools/ffmpeg-lite)
 ```
@@ -109,11 +139,12 @@ extension=json
 extension=mbstring
 extension=intl
 extension=zip
+extension=curl
 ```
 
 > ⚠️ **Ekstensi `intl`** diperlukan untuk fitur transliterasi nama file (karakter Jepang/Kana → Romaji).
 > ⚠️ **Ekstensi `zip`** diperlukan untuk upload manga (ZIP/CBZ).
-> ⚠️ **Ekstensi `mecab`** diperlukan untuk translate yang lebih baik
+> 💡 **Ekstensi `mecab`** opsional — dipakai untuk hasil translate yang lebih baik.
 
 > 💡 `install.sh` menginstal dan memverifikasi semua ekstensi di atas otomatis (termasuk `pdo_mysql` dan `fileinfo`) — lihat [Instalasi Otomatis](#-instalasi-otomatis-installsh).
 
@@ -125,6 +156,15 @@ extension=zip
 - Case-sensitive path pada file PHP
 
 ---
+
+## Jalur Minimum vs Opsional
+
+Ikuti langkah wajib dulu. Langkah lain hanya menambah fitur dan boleh dilewati.
+
+- **Wajib:** 1 Web server · 2 Clone · 3 Database · 4 Konfigurasi · 5 Direktori runtime · 6 Media storage · 7 Apache · 10 Migration · 12 Verifikasi
+- **Hanya verifikasi:** 8 FFmpeg (`ffmpeg-lite` sudah bundled)
+- **Opsional:** 9 yt-dlp (unduh dari URL) · 9b AI (pencarian semantik) · 11 cookies.txt (unduhan yang butuh login) · mod_xsendfile (akselerasi streaming) · mecab (transliterasi lebih baik)
+- **Disarankan untuk production:** 13 Cron MEeLCoin
 
 ## Instalasi Langkah demi Langkah
 
@@ -190,7 +230,8 @@ SOURCE /path/ke/MEeL/database/schema.sql;
 ### 4. Konfigurasi Aplikasi
 
 ```bash
-cd /opt/lampp/htdocs/MEeL/auth
+PROJECT_ROOT=/opt/lampp/htdocs/MEeL   # ganti ke /var/www/html/MEeL untuk Apache manual
+cd "$PROJECT_ROOT/auth"
 cp settings.example.php settings.php
 cp config.example.php config.php
 ```
@@ -223,7 +264,8 @@ php database/migrate.php
 ### 5. Buat Direktori Runtime
 
 ```bash
-cd /opt/lampp/htdocs/MEeL
+PROJECT_ROOT=/opt/lampp/htdocs/MEeL   # ganti ke /var/www/html/MEeL untuk Apache manual
+cd "$PROJECT_ROOT"
 mkdir -p data_drive/public data_drive/private_admins temp profile/upload music/upload/file music/upload/thumbnail books/upload/manga books/upload/pdf books/upload/thumbnail
 
 # Deteksi user web server (Apache: www-data di Debian/Ubuntu, apache di RHEL/CentOS, _www di macOS)
@@ -254,15 +296,9 @@ Semua path media terpusat di `auth/settings.php` — ubah satu baris dan seluruh
 // auth/settings.php
 // WAJIB DIGANTI sebelum produksi — nilai default hanya placeholder!
 define('MEEL_HDD_BASE', '/media/CHANGE_ME/MEeL/media');
-
-// Path turunan (otomatis):
-//   MEEL_HDD_VIDEO_UPLOAD = MEEL_HDD_BASE . '/video/upload/'
-//   MEEL_HDD_VIDEO_DIR    = MEEL_HDD_BASE . '/video/upload/video/'
-//   MEEL_HDD_THUMB_DIR    = MEEL_HDD_BASE . '/video/upload/thumbnail/'
-//   MEEL_HDD_MUSIC_UPLOAD = MEEL_HDD_BASE . '/music/upload/'
-//   MEEL_HDD_BOOKS_UPLOAD = MEEL_HDD_BASE . '/books/upload/'
-//   MEEL_HDD_DRIVE        = MEEL_HDD_BASE . '/drive/'
 ```
+
+> Semua path turunan (`MEEL_HDD_VIDEO_UPLOAD`, `MEEL_HDD_MUSIC_UPLOAD`, `MEEL_HDD_BOOKS_UPLOAD`, `MEEL_HDD_DRIVE`, dst.) mengikuti `MEEL_HDD_BASE` otomatis dan didaftar di [Konfigurasi › Media Storage Paths](configuration.md#media-storage-paths-terpusat).
 
 #### Cara file media disajikan (tanpa perlu symlink)
 
@@ -413,7 +449,7 @@ sudo systemctl restart apache2
 
 Edit `/etc/apache2/apache2.conf` atau config site-specific di `/etc/apache2/sites-available/`:
 ```apache
-# Scoped ke MEeL saja — bukan seluruh /var/www/html
+# Scoped ke MEeL saja (sesuaikan path bila proyek ada di /var/www/html/MEeL)
 <Directory /opt/lampp/htdocs/MEeL>
     Options -Indexes +FollowSymLinks
     # Set minimal untuk .htaccess jalan (dev only):
@@ -494,7 +530,7 @@ EnableSendfile on
     # 1. Storage media terpusat (MEEL_HDD_BASE dari auth/settings.php)
     XSendFilePath "/media/<user>/MEeL/media"
     # 2. Upload profile (jika MEEL_HDD_BASE tidak dipakai untuk profile)
-    XSendFilePath "/opt/lampp/htdocs/MEeL/profile/upload"
+    XSendFilePath "/path/ke/MEeL/profile/upload"
     # 3. Output transcode sementara (segmen HLS, dll.)
     XSendFilePath "/dev/shm/meel"
     # 4. Drive public storage (jika pakai MEEL_HDD_DRIVE eksternal)
@@ -595,8 +631,8 @@ Installer hanya menyimpan file runtime (`llama-server`, library pendamping, `LIC
 
 Setelah semua setup selesai, jalankan migrasi database untuk mengoptimalkan skema:
 ```bash
-# Dari root proyek
-/opt/lampp/bin/php database/migrate.php
+# Dari root proyek (XAMPP/LAMPP: /opt/lampp/bin/php)
+php database/migrate.php
 ```
 
 Migration bersifat **idempotent** — aman dijalankan berulang kali. Mensync database ke skema terbaru (FULLTEXT, FK, UNIQUE KEY, MFA, MEeLCoin, index comments, interactions, user_notifications):
@@ -624,15 +660,13 @@ Untuk instalasi baru, `database/schema.sql` sudah diperbarui: kolom `encode_stat
 
 ### 11. Setup cookies.txt (untuk yt-dlp)
 
-Untuk download dari YouTube dan platform lain, ekspor cookie browser:
-1. Install ekstensi [Get cookies.txt LOCALLY](https://chrome.google.com/webstore/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc)
-2. Login ke YouTube di browser
-3. Ekspor cookies ke format Netscape
-4. Simpan sebagai `cookies.txt` di `temp/` (folder terproteksi `.htaccess`; file lama di root otomatis dimigrasikan):
+Cookie hanya dibutuhkan untuk unduhan yang memang butuh login. Langkah ekspor mengikuti [Konfigurasi › Cara Mendapatkan Cookies.txt](configuration.md#cara-mendapatkan-cookiestxt), lalu simpan di `temp/` (folder terproteksi `.htaccess`; file lama di root otomatis dimigrasikan):
 
 ```bash
 cp /path/to/cookies.txt /opt/lampp/htdocs/MEeL/temp/cookies.txt
 ```
+
+> Kebijakan `MEEL_YTDLP_COOKIES` (`auto`/`always`/`never`), pembuatan salinan sementara, dan rotasinya dijelaskan di [Konfigurasi › Cookies & yt-dlp Authentication](configuration.md#cookies--yt-dlp-authentication).
 
 #### ⚠️ Peringatan Keamanan
 
@@ -647,7 +681,7 @@ cp /path/to/cookies.txt /opt/lampp/htdocs/MEeL/temp/cookies.txt
 - **Rotasi cookies segera** jika pernah terekspos
 - Verifikasi proteksi: cek `.gitignore` mengandung `temp/cookies.txt` dan `temp/.htaccess` memblokir akses web
 
-> Lihat [Konfigurasi](configuration.md#cookies-management) untuk detail lebih lanjut tentang penanganan dan rotasi cookie.
+> Lihat [Konfigurasi](configuration.md#cookies--yt-dlp-authentication) untuk detail lebih lanjut tentang penanganan dan rotasi cookie.
 
 ---
 
@@ -702,9 +736,7 @@ Script memakai lock file di `temp/`, jadi dua proses cron tidak akan berjalan be
 
 ### ❌ "Koneksi ke database gagal"
 
-- Pastikan MySQL/MariaDB berjalan: `sudo systemctl status mysql`
-- Verifikasi kredensial di `auth/settings.php`
-- Coba: `mysql -u root -p -e "SHOW DATABASES;"`
+> Gejala, penyebab, dan solusi lengkap ada di [Troubleshooting › Masalah Database](troubleshooting.md#masalah-database). Saat instalasi, pastikan service DB menyala dan kredensial `auth/settings.php` cocok.
 
 ### ❌ "Penyimpanan Offline" / Redirect ke maintenance
 

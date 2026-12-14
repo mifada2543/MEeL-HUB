@@ -8,6 +8,7 @@ Steps to set up MEeL on your local server.
 
 - [⚡ Automatic Installer (install.sh)](#-automatic-installer-installsh)
 - [System Requirements](#system-requirements)
+- [Minimum vs Optional Path](#minimum-vs-optional-path)
 - [Step-by-Step Installation](#step-by-step-installation)
 - [Installation Verification](#installation-verification)
 - [Installation Troubleshooting](#installation-troubleshooting)
@@ -40,6 +41,35 @@ The installer is self-contained and runs three phases before the database steps:
   is not remote), waits for the DB to be ready, verifies the connection and the
   HTTP probe, then enables services at boot when supported. A failure stops the
   installer before database setup.
+
+### Two install modes
+
+| Mode | Command | For |
+|---|---|---|
+| **Quick** (default) | `./install.sh` | New users. Everything detectable is filled in automatically |
+| **Advanced** | `./install.sh --advanced` | Users who want to choose DB, storage, vhost, and modules |
+
+Quick uses safe defaults and only stops for questions that truly need input (admin account, plan approval). Advanced exposes the existing technical flags.
+
+### Plan before any change
+
+After environment inspection, the installer shows an **Installation Plan**: the real list of changes (packages, database, storage, configuration, verification). Review it again with `[D]`, continue with `[Y]`, or cancel with `[N]`. Nothing changes on the system before the plan is approved. Risky actions (for example overwriting an existing VirtualHost) ask for a separate typed `yes`.
+
+### Logs, summary, and resume
+
+- Logs and reports live in `logs/installation/` (`install-*.log`, `environment-report.txt`, `installation-plan.txt`) with `750`/`640` permissions, not reachable from the web.
+- Every stage ends with a `DONE`/`FAILED` state and its duration.
+- On failure the installer shows the failed stage and the reason. Continue with `./install.sh --resume`.
+- The final screen shows status, runtime, database, storage, the real access URL, and the log path. `SUCCESS` appears only when deployment verification passes.
+
+### Try MEeL for the First Time
+
+1. Prepare Linux with PHP 8.2+ and MariaDB/MySQL (or XAMPP).
+2. Clone the repo and run `./install.sh`.
+3. Read **Environment Inspection** and **Installation Plan**, then press `Y`.
+4. Enter the admin account when asked. Passwords are not echoed and not logged.
+5. Wait for the **MEeL INSTALLATION COMPLETE** screen, then open the printed URL.
+6. If it fails, read the stage and reason, fix it, then run `./install.sh --resume`.
 
 Steps it runs (idempotent for most of them):
 
@@ -86,7 +116,7 @@ Steps it runs (idempotent for most of them):
 | **RAM** | 2 GB (4 GB+) | 4 GB+ for transcoding |
 | **Storage** | 10 GB+ | Depends on media size |
 
-### mecab Translator
+### mecab Translator (optional)
 
 ```bash
 sudo apt install mecab mecab-ipadic-utf8 libmecab-dev
@@ -97,7 +127,7 @@ sudo apt install mecab mecab-ipadic-utf8 libmecab-dev
 ```bash
 # On Ubuntu/Debian
 sudo apt install php8.2-mysqli php8.2-pdo-mysql php8.2-gd php8.2-fileinfo \
-                 php8.2-mbstring php8.2-intl php8.2-zip php8.2-xml
+                 php8.2-mbstring php8.2-intl php8.2-zip php8.2-xml php8.2-curl
 
 # FFmpeg is NOT required via apt — ffmpeg-lite is bundled in tools/ffmpeg-lite
 ```
@@ -112,11 +142,12 @@ extension=json
 extension=mbstring
 extension=intl
 extension=zip
+extension=curl
 ```
 
 > ⚠️ **`intl` extension** is required for filename transliteration (Japanese/Kana → Romaji).
 > ⚠️ **`zip` extension** is required for manga uploads (ZIP/CBZ).
-> ⚠️ **mecab extension** is required for better translation support.
+> ⚠️ **mecab extension** is optional — it improves translation output.
 
 > 💡 `install.sh` installs and verifies all of the extensions above automatically (including `pdo_mysql` and `fileinfo`) — see [Automatic Installer](#-automatic-installer-installsh).
 
@@ -128,6 +159,15 @@ extension=zip
 - Case-sensitive PHP file paths
 
 ---
+
+## Minimum vs Optional Path
+
+Follow the required steps first. The rest only add features and can be skipped.
+
+- **Required:** 1 Web server · 2 Clone · 3 Database · 4 Configuration · 5 Runtime directories · 6 Media storage · 7 Apache · 10 Migration · 12 Verification
+- **Verify only:** 8 FFmpeg (`ffmpeg-lite` is bundled)
+- **Optional:** 9 yt-dlp (URL downloads) · 9b AI (semantic search) · 11 cookies.txt (downloads that need a login) · mod_xsendfile (streaming acceleration) · mecab (better transliteration)
+- **Recommended for production:** 13 MEeLCoin cron
 
 ## Step-by-Step Installation
 
@@ -193,7 +233,8 @@ SOURCE /path/to/MEeL/database/schema.sql;
 ### 4. Application Configuration
 
 ```bash
-cd /opt/lampp/htdocs/MEeL/auth
+PROJECT_ROOT=/opt/lampp/htdocs/MEeL   # change to /var/www/html/MEeL for manual Apache
+cd "$PROJECT_ROOT/auth"
 cp settings.example.php settings.php
 cp config.example.php config.php
 ```
@@ -226,7 +267,8 @@ php database/migrate.php
 ### 5. Create Runtime Directories
 
 ```bash
-cd /opt/lampp/htdocs/MEeL
+PROJECT_ROOT=/opt/lampp/htdocs/MEeL   # change to /var/www/html/MEeL for manual Apache
+cd "$PROJECT_ROOT"
 mkdir -p data_drive/public data_drive/private_admins temp profile/upload music/upload/file music/upload/thumbnail books/upload/manga books/upload/pdf books/upload/thumbnail
 
 # Detect web server user (Apache: www-data on Debian/Ubuntu, apache on RHEL/CentOS, _www on macOS)
@@ -257,15 +299,9 @@ All media paths are centralized in `auth/settings.php` — change one line and t
 // auth/settings.php
 // MUST CHANGE before production — default value is a placeholder!
 define('MEEL_HDD_BASE', '/media/CHANGE_ME/MEeL/media');
-
-// Path turunan (otomatis):
-//   MEEL_HDD_VIDEO_UPLOAD = MEEL_HDD_BASE . '/video/upload/'
-//   MEEL_HDD_VIDEO_DIR    = MEEL_HDD_BASE . '/video/upload/video/'
-//   MEEL_HDD_THUMB_DIR    = MEEL_HDD_BASE . '/video/upload/thumbnail/'
-//   MEEL_HDD_MUSIC_UPLOAD = MEEL_HDD_BASE . '/music/upload/'
-//   MEEL_HDD_BOOKS_UPLOAD = MEEL_HDD_BASE . '/books/upload/'
-//   MEEL_HDD_DRIVE        = MEEL_HDD_BASE . '/drive/'
 ```
+
+> All derived paths (`MEEL_HDD_VIDEO_UPLOAD`, `MEEL_HDD_MUSIC_UPLOAD`, `MEEL_HDD_BOOKS_UPLOAD`, `MEEL_HDD_DRIVE`, etc.) follow `MEEL_HDD_BASE` automatically and are listed in [Configuration › Media Storage Paths](configuration.md#media-storage-paths-terpusat).
 
 #### How media files are served (no symlinks needed)
 
@@ -415,7 +451,7 @@ sudo systemctl restart apache2
 
 Edit `/etc/apache2/apache2.conf` or a site-specific config in `/etc/apache2/sites-available/`:
 ```apache
-# Scoped to MEeL only — not the entire /var/www/html
+# Scoped to MEeL only (adjust the path if the project lives at /var/www/html/MEeL)
 <Directory /opt/lampp/htdocs/MEeL>
     Options -Indexes +FollowSymLinks
     # Minimal set for .htaccess to work (dev only):
@@ -496,7 +532,7 @@ EnableSendfile on
     # 1. Centralized media storage (MEEL_HDD_BASE from auth/settings.php)
     XSendFilePath "/media/<user>/MEeL/media"
     # 2. Profile uploads (if MEEL_HDD_BASE is not used for profile)
-    XSendFilePath "/opt/lampp/htdocs/MEeL/profile/upload"
+    XSendFilePath "/path/to/MEeL/profile/upload"
     # 3. Temporary transcode output (HLS segments, etc.)
     XSendFilePath "/dev/shm/meel"
     # 4. Drive public storage (if using external MEEL_HDD_DRIVE)
@@ -597,8 +633,8 @@ The installer stores only the runtime files (`llama-server`, its shared librarie
 
 After all setup is complete, run the database migration to optimize the schema:
 ```bash
-# From project root
-/opt/lampp/bin/php database/migrate.php
+# From project root (XAMPP/LAMPP: /opt/lampp/bin/php)
+php database/migrate.php
 ```
 
 The migration is **idempotent** — safe to run multiple times. It syncs the database to the latest schema (FULLTEXT, FK, UNIQUE KEY, MFA, MEeLCoin, comments indexes, interactions, user_notifications):
@@ -626,15 +662,13 @@ For fresh installs, `database/schema.sql` is already updated: the columns `encod
 
 ### 11. Setup cookies.txt (for yt-dlp)
 
-To download from YouTube and other platforms, export your browser cookies:
-1. Install the [Get cookies.txt LOCALLY](https://chrome.google.com/webstore/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc) extension
-2. Log in to YouTube in your browser
-3. Export cookies to Netscape format
-4. Save as `cookies.txt` in `temp/` (an `.htaccess`-protected folder; legacy files in the root are auto-migrated):
+Cookies are only needed for downloads that require a login. Follow [Configuration › How to Get cookies.txt](configuration.md#how-to-get-cookiestxt), then save the file in `temp/` (an `.htaccess`-protected folder; legacy files in the root are auto-migrated):
 
 ```bash
 cp /path/to/cookies.txt /opt/lampp/htdocs/MEeL/temp/cookies.txt
 ```
+
+> The `MEEL_YTDLP_COOKIES` policy (`auto`/`always`/`never`), the temporary copy, and rotation are explained in [Configuration › Cookies & yt-dlp Authentication](configuration.md#cookies--yt-dlp-authentication).
 
 #### ⚠️ Security Warnings
 
@@ -649,7 +683,7 @@ cp /path/to/cookies.txt /opt/lampp/htdocs/MEeL/temp/cookies.txt
 - **Rotate cookies immediately** if ever exposed
 - Verify protection: check `.gitignore` includes `temp/cookies.txt` and `temp/.htaccess` blocks web access
 
-> See [Configuration](configuration.md#cookies-management) for more details on cookie handling and rotation.
+> See [Configuration](configuration.md#cookies--yt-dlp-authentication) for more details on cookie handling and rotation.
 
 ---
 
@@ -704,9 +738,7 @@ The script uses a lock file under `temp/`, so two cron runs cannot overlap. Lazy
 
 ### ❌ "Database connection failed"
 
-- Make sure MySQL/MariaDB is running: `sudo systemctl status mysql`
-- Verify credentials in `auth/settings.php`
-- Try: `mysql -u root -p -e "SHOW DATABASES;"`
+> Symptoms, causes, and full solutions are in [Troubleshooting › Database Issues](troubleshooting.md#database-issues). During installation, make sure the DB service is up and the `auth/settings.php` credentials match.
 
 ### ❌ "Storage Offline" / Redirected to maintenance
 

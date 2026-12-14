@@ -3,6 +3,10 @@
 # shellcheck disable=SC2034
 
 verify_run_check_deploy() {
+    if [ "${DRY_RUN:-false}" = "true" ]; then
+        log_info "[DRY-RUN] Would run tools/check_deploy.php and the HTTP probe"
+        return 0
+    fi
     local url="${VERIFY_URL:-}"
     local hdd_override="${VERIFY_HDD_OVERRIDE:-}"
     local no_color="${VERIFY_NO_COLOR:-false}"

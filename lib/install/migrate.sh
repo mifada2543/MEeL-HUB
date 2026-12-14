@@ -5,6 +5,11 @@
 migrate_run_core() {
     log_step "Running database migrations (core)"
 
+    if [ "${DRY_RUN:-false}" = "true" ]; then
+        log_info "[DRY-RUN] Would run database/migrate.php"
+        return 0
+    fi
+
     if [ ! -f "database/migrate.php" ]; then
         log_fail "database/migrate.php not found"
         return 1
@@ -26,6 +31,11 @@ migrate_run_arcade() {
     fi
 
     log_step "Running arcade migrations"
+
+    if [ "${DRY_RUN:-false}" = "true" ]; then
+        log_info "[DRY-RUN] Would run arcade/migrate.php"
+        return 0
+    fi
 
     if [ "${ASSUME_YES:-false}" = "true" ] || confirm "Enable Arcade module? (creates rooms, moves, arcade_song, arcade_score tables)" N; then
         if "$PHP_BIN" arcade/migrate.php; then
@@ -51,6 +61,10 @@ migrate_run() {
 
 migrate_verify() {
     log_step "Verifying database migrations"
+    if [ "${DRY_RUN:-false}" = "true" ]; then
+        log_info "[DRY-RUN] Would verify migration versions and tables"
+        return 0
+    fi
     local host="${DB_HOST:-localhost}" user="${DB_USER:-root}" pass="${DB_PASS:-}" db="${DB_NAME:-MEeL}"
     local mysql_bin="${MYSQL_BIN:-}"
     [ -n "$mysql_bin" ] && [ -x "$mysql_bin" ] || mysql_bin="$(command -v mysql 2>/dev/null || true)"

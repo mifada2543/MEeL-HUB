@@ -344,6 +344,13 @@ without Apache or a service manager (for example a CI runner), set
 `MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true` so Phase 1/2 skip the Apache checks,
 the DB client check, and service start; PHP and extension validation still run.
 
+Installer tests for v2.6.2: `plan_test.sh` (plan matches real facts, no deletion
+text), `preflight_test.sh` (extension and port detection),
+`state_resume_test.sh` (checkpoint, resume, failure state), and
+`secret_redaction_test.sh` (passwords never reach logs, 640 permissions).
+Non-interactive risk approval is only available through
+`MEEL_NONINTERACTIVE_RISK_OK=true`.
+
 ### Build artifacts: snapshots vs releases
 
 CI only validates code. ZIP packages are **not** built on every commit/push,
