@@ -25,6 +25,9 @@ Gunakan --cpu atau --gpu untuk menjalankannya.
 
 Opsi lain:
   -h, --help                          Tampilkan bantuan ini
+
+Tanpa --cpu/--gpu, mode diambil dari env AI_MODE atau MEEL_AI_MODE
+(cpu|vulkan). Override path binary: MEEL_LLAMA_BIN=/path/ke/llama-server.
 EOF
 }
 
@@ -69,6 +72,14 @@ listener_pids() {
 pid_mode() {
   local cmdline
   cmdline="$(tr '\0' ' ' < "/proc/$1/cmdline" 2>/dev/null || true)"
+  if [ -n "${MEEL_LLAMA_BIN:-}" ] && [ "$cmdline" != "${cmdline#*"$MEEL_LLAMA_BIN"}" ]; then
+    case "${MEEL_AI_MODE:-${AI_MODE:-}}" in
+      gpu|vulkan) echo gpu ;;
+      cpu) echo cpu ;;
+      *) echo unknown ;;
+    esac
+    return
+  fi
   case "$cmdline" in
     *tools/llama-vulkan/llama-b12774/llama-server*) echo gpu ;;
     *tools/llama/llama-b12774/llama-server*) echo cpu ;;
@@ -144,6 +155,14 @@ if [ "$do_stop" -eq 1 ]; then
   fi
   stop_server
   exit $?
+fi
+
+# Mode dari environment bila tidak diberikan lewat argumen (install.sh --with-ai).
+if [ -z "$mode" ]; then
+  case "${MEEL_AI_MODE:-${AI_MODE:-}}" in
+    gpu|vulkan) mode="--gpu" ;;
+    cpu) mode="--cpu" ;;
+  esac
 fi
 
 if [ -z "$mode" ]; then
@@ -231,8 +250,17 @@ else
   EXTRA_ARGS=()
 fi
 
+if [ -n "${MEEL_LLAMA_BIN:-}" ]; then
+  if [ ! -x "$MEEL_LLAMA_BIN" ]; then
+    echo "MEEL_LLAMA_BIN tidak bisa dieksekusi: $MEEL_LLAMA_BIN" >&2
+    exit 1
+  fi
+  BIN="$MEEL_LLAMA_BIN"
+fi
+
 if [ ! -x "$BIN" ]; then
   echo "Binary tidak ditemukan: $ROOT/$BIN" >&2
+  echo "Pasang AI add-on dengan ./install.sh --with-ai=${mode#--} atau set MEEL_LLAMA_BIN." >&2
   exit 1
 fi
 

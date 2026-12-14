@@ -40,6 +40,8 @@ parse_args() {
     USE_SYSTEM_FFMPEG=false
     FFMPEG_PATH=""
     FFPROBE_PATH=""
+    AI_MODE="none"
+    AI_DOWNLOAD_BASE="${AI_DOWNLOAD_BASE:-https://github.com/ggml-org/llama.cpp/releases/download/b12774}"
     while [ $# -gt 0 ]; do
         case "$1" in
             --yes|-y) ASSUME_YES=true ;;
@@ -73,6 +75,8 @@ parse_args() {
             --use-system-ffmpeg) USE_SYSTEM_FFMPEG=true ;;
             --ffmpeg=*) FFMPEG_PATH="${1#--ffmpeg=}" ;;
             --ffprobe=*) FFPROBE_PATH="${1#--ffprobe=}" ;;
+            --with-ai=*) AI_MODE="${1#--with-ai=}" ;;
+            --ai-base=*) AI_DOWNLOAD_BASE="${1#--ai-base=}" ;;
             --help|-h)
                 show_help
                 exit 0
@@ -91,6 +95,7 @@ parse_args() {
     export CREATE_APP_USER_OVERRIDE ENABLE_REWRITE_OVERRIDE
     export VERIFY_URL_OVERRIDE VERIFY_HDD_OVERRIDE VERIFY_NO_COLOR_OVERRIDE
     export USE_SYSTEM_FFMPEG FFMPEG_PATH FFPROBE_PATH
+    export AI_MODE AI_DOWNLOAD_BASE
 }
 # ─── Help text ───
 show_help() {
@@ -132,6 +137,8 @@ Options:
   --use-system-ffmpeg          Use system ffmpeg/ffprobe (explicit opt-in, skips bundled)
   --ffmpeg=PATH                Custom ffmpeg binary path
   --ffprobe=PATH               Custom ffprobe binary path
+  --with-ai=cpu|vulkan|none    Enable AI semantic search: download llama-server (default: none)
+  --ai-base=URL                Override AI download base URL (default: GitHub b12774)
   --help, -h                   Show this help
 
 Steps:
@@ -195,9 +202,6 @@ run_step() {
         log_fail "Step $step_num ($step_name) failed with exit code $?"
         return 1
     fi
-
-    log_ok "Step $step_num ($step_name) completed"
-    return 0
 }
 
 # ─── Main orchestration ───
@@ -218,6 +222,7 @@ main() {
             log_die "--use-system-ffmpeg requires ffmpeg and ffprobe in PATH"
         fi
         export FFMPEG_PATH FFPROBE_PATH
+        export FFMPEG_ALLOW_SYSTEM=true
         log_info "Using system FFmpeg: $FFMPEG_PATH"
         log_info "Using system FFprobe: $FFPROBE_PATH"
     fi
@@ -255,6 +260,13 @@ main() {
     [ -n "$VERIFY_URL_OVERRIDE" ] && export VERIFY_URL="$VERIFY_URL_OVERRIDE"
     [ -n "$VERIFY_HDD_OVERRIDE" ] && export VERIFY_HDD_OVERRIDE="$VERIFY_HDD_OVERRIDE"
     [ -n "$VERIFY_NO_COLOR_OVERRIDE" ] && export VERIFY_NO_COLOR="$VERIFY_NO_COLOR_OVERRIDE"
+
+    # Validate AI mode
+    case "$AI_MODE" in
+        cpu|vulkan|none) ;;
+        *) log_die "--with-ai must be cpu, vulkan, or none (got: $AI_MODE)" ;;
+    esac
+    export AI_MODE
 
     # Set verbose mode
     [ "$VERBOSE" = "true" ] && export VERBOSE=true

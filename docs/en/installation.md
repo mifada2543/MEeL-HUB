@@ -24,6 +24,7 @@ An automatic installer that runs most steps of this guide in a single command (t
 ./install.sh --hdd=/path     # set MEEL_HDD_BASE directly
 ./install.sh --skip-apt      # skip system package installation (already present)
 ./install.sh --skip-ytdlp    # skip yt-dlp download (install manually)
+./install.sh --with-ai=cpu   # optional: download llama-server for semantic search
 ./install.sh --xsendfile     # enable MEEL_USE_XSENDFILE (requires Apache mod_xsendfile)
 ```
 
@@ -565,6 +566,19 @@ sudo chmod +x /usr/local/bin/yt-dlp
 # Verify
 yt-dlp --version
 ```
+
+### 9b. AI Semantic Search (optional)
+
+> 🧠 Semantic search needs `llama-server` from [llama.cpp](https://github.com/ggml-org/llama.cpp). Its binaries are **not bundled** in the ZIP; the installer downloads them on demand and verifies the checksum from `tools/llama/manifest.json` (pinned to build `b12774`).
+
+```bash
+./install.sh --with-ai=cpu       # CPU only
+./install.sh --with-ai=vulkan    # Vulkan / iGPU (recommended when available)
+./install.sh --with-ai=none      # default: skip the add-on
+./install.sh --with-ai=cpu --ai-base=https://mirror.example/llama  # custom mirror
+```
+
+The installer stores only the runtime files (`llama-server`, its shared libraries, `LICENSE`) in `tools/llama/llama-b12774/` or `tools/llama-vulkan/llama-b12774/`, and skips the download when `llama-server` is already executable (idempotent). Models are **not** downloaded: place the GGUF and MMProj files yourself as described in [Semantic Media Search](configuration.md#semantic-media-search).
 
 ### 10. Migration System
 

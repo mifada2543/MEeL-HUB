@@ -5,6 +5,8 @@ Biner `ffmpeg` dan `ffprobe` **dynamic dengan library runtime dibundel di `lib/`
 Dibangun dari source FFmpeg 6.1.1 + dependensi minimal (opus, dav1d, mp3lame, webp, zlib).
 Target platform: **Ubuntu 22.04+ / Debian 12+** (glibc ≥ 2.35).
 
+`ffmpeg.bin`/`ffprobe.bin` dikompresi dengan **UPX 4.2.2 `--best`** (6,9 MB → 2,6 MB dan 6,8 MB → 2,5 MB) agar ZIP rilis tetap di bawah batas 30 MB. Binary tetap dynamic dan memakai library di `lib/`.
+
 ## 📦 Cara Pakai (User Download)
 
 **Binary di-repo sudah siap pakai** (wrapper `ffmpeg`/`ffprobe` mengatur `LD_LIBRARY_PATH` ke `lib/`).
@@ -120,9 +122,17 @@ done
 # For libmp3lame: use Ubuntu 22.04 version (GLIBC 2.29 max) for broader compat
 # download from http://archive.ubuntu.com/ubuntu/pool/main/l/lame/libmp3lame0_3.100-3build2_amd64.deb
 
+# Kompresi (opsional tapi dipakai untuk rilis)
+upx --best ffmpeg.bin ffprobe.bin
+
 # Generate checksums
 sha256sum ffmpeg ffprobe ffmpeg.bin ffprobe.bin lib/*.so.* > SHA256SUMS
 ```
+
+> **Catatan UPX:** setelah dipak, `ldd ffmpeg.bin` akan melaporkan *"not a dynamic executable"*.
+> Ini artefak UPX pada PIE, bukan binary statis — dependency tetap di-resolve saat runtime
+> (buktikan dengan `LD_DEBUG=libs ./ffmpeg -version`). Selalu jalankan `./test-ffmpeg-lite.sh`
+> setelah kompresi. Rollback: kembalikan `.bin` + `SHA256SUMS` lama.
 
 Env opsional:
 - `FFMPEG_TAG=n6.1.1` (default n6.1.1, ganti ke tag stabil terbaru)
@@ -168,6 +178,7 @@ cd tools/yt-dlp
 
 ## 📝 Changelog Build
 
+- **v4 (2026-12-14)**: Kompresi UPX `--best` pada `ffmpeg.bin`/`ffprobe.bin` (total biner ~13,7 MB → ~5,1 MB). Checksum, BUILD-INFO, dan test suite diperbarui. Dynamic linking + bundled libs tidak berubah.
 - **v3 (2026-11-02)**: Dynamic build dengan **bundled runtime libs** di `lib/` (libdav1d, libopus, libmp3lame, libwebp, libsharpyuv, libz). Wrapper scripts mengatur `LD_LIBRARY_PATH`. Target: Ubuntu 22.04+/Debian 12+ (glibc ≥ 2.35). Native AAC encoder (LGPL). LGPL 2.1+.
 - **v2 (2026-10-31)**: Static build + libfdk_aac + UPX compress + yt-dlp standalone (GPL v3)
 - **v1 (6.1.1)**: Dynamic build dengan library sistem
@@ -180,3 +191,4 @@ cd tools/yt-dlp
 4. **Hardware accel** — TIDAK termasuk (vaapi/qsv/nvenc). MEeL pakai stream copy, tidak transcode video.
 5. **yt-dlp merge** — yt-dlp akan pakai `MEEL_FFMPEG_PATH` untuk merge post-download (HLS copy, sprite, thumb)
 6. **System fallback** — hanya jika `MEEL_FFMPEG_ALLOW_SYSTEM=true` (explicit opt-in). Bundled binary yang rusak **tidak** akan jatuh ke system secara diam-diam.
+7. **UPX** — `ldd` pada binary UPX melaporkan "not a dynamic executable"; abaikan, verifikasi dengan `LD_DEBUG=libs ./ffmpeg -version` dan `test-ffmpeg-lite.sh`. Decompress manual: `upx -d ffmpeg.bin`.

@@ -125,7 +125,7 @@ class ConfigPatcher
         return $this;
     }
 
-    /** Patch a commented define to uncomment and set value */
+    /** Patch a commented define to uncomment and set value; insert if absent (idempotent) */
     private function patchDefineUncomment(string $name, string $value, bool $quote = true): self
     {
         $this->load();
@@ -138,8 +138,21 @@ class ConfigPatcher
             $this->content = preg_replace($pattern, $replacement, $this->content, 1);
             $this->recordChange("define('{$name}') [uncommented]", "commented", $escapedValue);
         } else {
-            // Try non-commented
-            return $this->patchDefine($name, $value, $quote);
+            // Try non-commented; if also absent, insert before "// ─── End of settings ───" or at EOF
+            try {
+                return $this->patchDefine($name, $value, $quote);
+            } catch (\RuntimeException) {
+                // Define completely absent — insert it
+                $insertPattern = "/\/\/\s*───\s*End of settings\s*───/";
+                $defineLine = "define('{$name}', {$escapedValue});";
+                if (preg_match($insertPattern, $this->content)) {
+                    $this->content = preg_replace($insertPattern, $defineLine . "\n\$0", $this->content, 1);
+                } else {
+                    // Append at end of file
+                    $this->content = rtrim($this->content) . "\n" . $defineLine . "\n";
+                }
+                $this->recordChange("define('{$name}') [inserted]", "absent", $escapedValue);
+            }
         }
         return $this;
     }
@@ -343,6 +356,45 @@ class ConfigPatcher
         return $this;
     }
 
+    /** Patch AI semantic search constants */
+    public function patchAi(string $mode): self
+    {
+        $enabled = $mode !== 'none';
+        if ($enabled) {
+            // Uncomment and set embedding constants for AI mode
+            $this->patchDefineUncomment('MEEL_EMBEDDING_URL', 'http://127.0.0.1:8081/v1/embeddings');
+            $this->patchDefineUncomment('MEEL_EMBEDDING_MODEL', 'embeddinggemma-2');
+            $this->patchDefineUncomment('MEEL_THUMBNAIL_EMBEDDING_URL', 'http://127.0.0.1:8081/v1/embeddings');
+            $this->patchDefineUncomment('MEEL_THUMBNAIL_EMBEDDING_MODEL', 'embeddinggemma-2');
+            $this->patchDefineUncomment('MEEL_THUMBNAIL_EMBEDDING_API_KEY', '');
+            $this->patchDefineUncomment('MEEL_THUMBNAIL_EMBEDDING_MIN_SCORE', '0.70', quote: false);
+        } else {
+            // Comment out embedding constants when AI is disabled
+            $this->commentDefine('MEEL_EMBEDDING_URL');
+            $this->commentDefine('MEEL_EMBEDDING_MODEL');
+            $this->commentDefine('MEEL_THUMBNAIL_EMBEDDING_URL');
+            $this->commentDefine('MEEL_THUMBNAIL_EMBEDDING_MODEL');
+            $this->commentDefine('MEEL_THUMBNAIL_EMBEDDING_API_KEY');
+            $this->commentDefine('MEEL_THUMBNAIL_EMBEDDING_MIN_SCORE');
+        }
+        return $this;
+    }
+
+    /** Comment out a define (set to // define(...)) */
+    private function commentDefine(string $name): self
+    {
+        $this->load();
+        // Match uncommented define with string, bare value, or numeric
+        $pattern = "/^([ \t]*)define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null|[0-9]+)\s*\)\s*;/m";
+
+        if (preg_match($pattern, $this->content)) {
+            $this->content = preg_replace($pattern, '${1}// define(\'' . $name . '\', ...);', $this->content, 1);
+            $this->recordChange("define('{$name}') [commented]", "defined", 'commented');
+        }
+        // If already commented or absent, do nothing
+        return $this;
+    }
+
     /** Write the patched content to file */
     public function apply(): bool
     {
@@ -489,6 +541,7 @@ if (php_sapi_name() === 'cli' && isset($argv[0]) && basename($argv[0]) === 'Conf
         echo "  --ffmpeg-allow-system=true|false  Allow system FFmpeg fallback\n";
         echo "  --node=PATH           Node binary path\n";
         echo "  --ytdlp=PATH          yt-dlp binary path\n";
+        echo "  --ai=cpu|vulkan|none  AI semantic search mode (default: none)\n";
         echo "  --settings=PATH       Settings file path (default: auth/settings.php)\n";
         echo "  --dry-run             Preview changes without writing\n";
         echo "  --help, -h            Show this help\n";
@@ -596,6 +649,9 @@ if (php_sapi_name() === 'cli' && isset($argv[0]) && basename($argv[0]) === 'Conf
         }
         if ($rateLimits !== []) {
             $patcher->patchRateLimits($rateLimits);
+        }
+        if (isset($args['ai'])) {
+            $patcher->patchAi((string) $args['ai']);
         }
 
         $patcher->apply();

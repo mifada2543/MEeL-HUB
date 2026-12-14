@@ -24,6 +24,7 @@ Installer otomatis yang menjalankan sebagian besar langkah panduan ini dalam sat
 ./install.sh --hdd=/path     # set MEEL_HDD_BASE langsung
 ./install.sh --skip-apt      # lewati instalasi paket sistem (sudah ada)
 ./install.sh --skip-ytdlp    # lewati unduhan yt-dlp (pasang manual)
+./install.sh --with-ai=cpu   # opsional: unduh llama-server untuk pencarian semantik
 ./install.sh --xsendfile     # aktifkan MEEL_USE_XSENDFILE (wajib mod_xsendfile Apache)
 ```
 
@@ -565,6 +566,19 @@ sudo chmod +x /usr/local/bin/yt-dlp
 # Verifikasi
 yt-dlp --version
 ```
+
+### 9b. Pencarian Semantik AI (opsional)
+
+> 🧠 Pencarian semantik memerlukan `llama-server` dari [llama.cpp](https://github.com/ggml-org/llama.cpp). Binary-nya **tidak dibundel** di ZIP; installer mengunduhnya saat diminta dan memverifikasi checksum dari `tools/llama/manifest.json` (versi `b12774`).
+
+```bash
+./install.sh --with-ai=cpu       # CPU saja
+./install.sh --with-ai=vulkan    # Vulkan / iGPU (disarankan bila tersedia)
+./install.sh --with-ai=none      # default: lewati add-on
+./install.sh --with-ai=cpu --ai-base=https://mirror.example/llama  # mirror khusus
+```
+
+Installer hanya menyimpan file runtime (`llama-server`, library pendamping, `LICENSE`) di `tools/llama/llama-b12774/` atau `tools/llama-vulkan/llama-b12774/`, dan melewati unduhan bila `llama-server` sudah bisa dieksekusi (idempoten). Model **tidak** diunduh: letakkan sendiri file GGUF dan MMProj seperti di [Pencarian Media Semantik](configuration.md#pencarian-media-semantik).
 
 ### 10. Migration System
 

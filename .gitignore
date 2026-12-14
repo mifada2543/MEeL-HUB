@@ -210,6 +210,10 @@ tools/*
 !tools/ffmpeg-lite
 !tools/yt-dlp
 !tools/check_deploy.php
+# AI add-on: hanya manifest yang di-commit, binary diunduh installer (--with-ai)
+!tools/llama
+tools/llama/*
+!tools/llama/manifest.json
 *.gguf
 *.patch
 # ---GENERATED BUNDLE CSS---

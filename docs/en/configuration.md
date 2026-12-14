@@ -113,6 +113,8 @@ One `llama-server` instance serves **both text and thumbnail embeddings** from t
 
 Without `--log`, the script runs the server in the foreground so its output stays in the terminal (press Ctrl+C or use `--stop` to stop it). With `--log`, it runs in the background and writes `logs/<time>-searchai.log`. Running it without an option prints `Gunakan --cpu atau --gpu untuk menjalankannya.` If another mode is already running, the script asks for confirmation, for example `GPU sudah berjalan, ingin matikan dan beralih ke CPU? [y/N]`; answer `y` to switch or `n` to cancel. `--stop` must be used without `--cpu`/`--gpu`. The manual command below is equivalent.
 
+> 🧠 `llama-server` is an **optional add-on**, not bundled in the ZIP. Install it with `./install.sh --with-ai=cpu` or `--with-ai=vulkan`; the installer reads `tools/llama/manifest.json` (llama.cpp `b12774`, SHA256 pinned) and keeps only the runtime files. To use a different binary, set `MEEL_LLAMA_BIN=/path/to/llama-server`. `searchai.sh` also takes its default mode from the `AI_MODE`/`MEEL_AI_MODE` environment variable when neither `--cpu` nor `--gpu` is passed.
+
 1. Download the text GGUF `embeddinggemma-2-Q8_0.gguf` and the MMProj `mmproj-embeddinggemma-2-Q8_0.gguf` from [ggml-org/embeddinggemma-2-GGUF](https://huggingface.co/ggml-org/embeddinggemma-2-GGUF), then run a single instance:
 
    ```bash

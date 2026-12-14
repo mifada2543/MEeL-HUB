@@ -40,7 +40,8 @@ config_patch_settings() {
     local trusted_hosts="${TRUSTED_HOSTS:-localhost,127.0.0.1,::1}"
     local ffmpeg_path="${FFMPEG_PATH:-}"
     local ffprobe_path="${FFPROBE_PATH:-}"
-    local allow_system="${FFMPEG_ALLOW_SYSTEM:-false}"
+    # Fallback to USE_SYSTEM_FFMPEG for standalone --step=3 runs
+    local allow_system="${FFMPEG_ALLOW_SYSTEM:-${USE_SYSTEM_FFMPEG:-false}}"
     local node_path="${NODE_PATH:-}"
     local ytdlp_path="${YTDLP_PATH:-}"
 

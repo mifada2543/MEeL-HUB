@@ -161,6 +161,7 @@ Semua halaman di bawah ini dapat dibuka **tanpa login** (mode tamu). Gambar diam
 | **Database**   | MySQL 5.7+ / MariaDB 10.2+ dengan encoding `utf8mb4`                                                                 |
 | **Web server** | Apache 2.4+ dengan `mod_rewrite` dan `mod_headers`                                                                   |
 | **Media**      | `ffmpeg-lite` 6.1.1 (bundled di `tools/ffmpeg-lite`) · `yt-dlp` untuk pengunduhan dari URL                           |
+| **AI (opsional)** | `llama-server` b12774 via `./install.sh --with-ai=cpu\|vulkan` — binary diunduh dari `tools/llama/manifest.json`, tidak ikut ZIP |
 | **Sumber daya** | RAM 2 GB (4 GB+ untuk transcoding) · ruang penyimpanan 10 GB+                                                        |
 
 > `install.sh` memasang dan memverifikasi seluruh dependensi di atas secara otomatis.

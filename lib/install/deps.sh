@@ -244,6 +244,156 @@ deps_offer_ytdlp() {
     fi
 }
 
+# ─── AI add-on: llama-server (opsional, dari manifest) ───
+# Manifest: tools/llama/manifest.json (di-commit). Binary diunduh saat install.
+deps_ai_manifest_get() {
+    local mode="$1" field="$2" manifest php_bin
+    manifest="${MEEL_AI_MANIFEST:-${PROJECT_ROOT:-$(pwd)}/tools/llama/manifest.json}"
+    php_bin="${PHP_BIN:-php}"
+    [ -f "$manifest" ] || return 1
+    command -v "$php_bin" >/dev/null 2>&1 || return 1
+
+    MANIFEST="$manifest" MODE="$mode" FIELD="$field" "$php_bin" -r '
+        $m = json_decode(@file_get_contents(getenv("MANIFEST")), true);
+        $mode = getenv("MODE");
+        $field = getenv("FIELD");
+        if (!is_array($m) || !isset($m["modes"][$mode][$field])) { exit(1); }
+        $v = $m["modes"][$mode][$field];
+        if (is_array($v)) { echo implode("\n", $v); }
+        else { echo $v; }
+    '
+}
+
+deps_install_ai() {
+    local mode="${1:-${AI_MODE:-none}}"
+    local project_root="${PROJECT_ROOT:-$(pwd)}"
+    local manifest="${MEEL_AI_MANIFEST:-$project_root/tools/llama/manifest.json}"
+
+    if [ -z "$mode" ] || [ "$mode" = "none" ]; then
+        log_info "AI add-on tidak dipilih (--with-ai=none)"
+        return 0
+    fi
+    case "$mode" in
+        cpu|vulkan) ;;
+        *)
+            log_warn "Mode AI tidak dikenal: $mode (pakai cpu|vulkan|none)"
+            return 1
+            ;;
+    esac
+    case "$(uname -m 2>/dev/null)" in
+        x86_64|amd64) ;;
+        *)
+            log_warn "AI add-on hanya tersedia untuk linux x86_64 (terdeteksi: $(uname -m 2>/dev/null || echo '?'))"
+            return 1
+            ;;
+    esac
+    if [ ! -f "$manifest" ]; then
+        log_warn "Manifest AI tidak ditemukan: $manifest"
+        return 1
+    fi
+    if ! command -v "${PHP_BIN:-php}" >/dev/null 2>&1; then
+        log_warn "php tidak tersedia - manifest AI tidak bisa dibaca"
+        return 1
+    fi
+
+    local asset sha size dest_rel dest base
+    asset="$(deps_ai_manifest_get "$mode" asset)" || { log_warn "Manifest AI tidak memuat asset mode $mode"; return 1; }
+    sha="$(deps_ai_manifest_get "$mode" sha256)" || { log_warn "Manifest AI tidak memuat sha256 mode $mode"; return 1; }
+    size="$(deps_ai_manifest_get "$mode" size 2>/dev/null || true)"
+    dest_rel="$(deps_ai_manifest_get "$mode" dest)" || { log_warn "Manifest AI tidak memuat dest mode $mode"; return 1; }
+    dest="$project_root/$dest_rel"
+
+    if [ -x "$dest/llama-server" ]; then
+        log_ok "llama-server mode $mode sudah terpasang: $dest"
+        return 0
+    fi
+
+    base="${AI_DOWNLOAD_BASE:-${MEEL_AI_DOWNLOAD_BASE:-https://github.com/ggml-org/llama.cpp/releases/download/b12774}}"
+    base="${base%/}"
+
+    if [ "${DRY_RUN:-false}" = "true" ]; then
+        log_info "[dry-run] would download llama.cpp server mode $mode: $base/$asset"
+        if [ -n "$size" ]; then
+            log_info "[dry-run] would verify sha256 $sha (${size} bytes)"
+        fi
+        log_info "[dry-run] would extract keep-list to $dest"
+        return 0
+    fi
+    if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
+        log_warn "curl/wget tidak tersedia - llama-server tidak bisa diunduh"
+        return 1
+    fi
+
+    local tmpdir
+    tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/meel-ai.XXXXXX")" || return 1
+
+    log_step "Mengunduh llama-server mode $mode (~$(awk -v b="${size:-0}" 'BEGIN { printf "%.0f", b / 1048576 }') MB)"
+    if ! deps_download "$base/$asset" "$tmpdir/$asset"; then
+        log_warn "Unduhan llama-server gagal: $base/$asset"
+        rm -rf "$tmpdir"
+        return 1
+    fi
+
+    local actual
+    actual="$(deps_sha256 "$tmpdir/$asset" || true)"
+    if [ -z "$actual" ] || [ "$actual" != "$sha" ]; then
+        log_warn "Checksum llama-server tidak cocok - unduhan dibatalkan"
+        rm -rf "$tmpdir"
+        return 1
+    fi
+    log_ok "Checksum llama-server terverifikasi"
+
+    if ! tar -xzf "$tmpdir/$asset" -C "$tmpdir"; then
+        log_warn "Gagal mengekstrak arsip llama-server"
+        rm -rf "$tmpdir"
+        return 1
+    fi
+
+    local srcdir
+    srcdir="$(find "$tmpdir" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+    if [ -z "$srcdir" ] || [ ! -d "$srcdir" ]; then
+        log_warn "Arsip llama-server tidak berisi direktori"
+        rm -rf "$tmpdir"
+        return 1
+    fi
+
+    mkdir -p "$dest" || { rm -rf "$tmpdir"; return 1; }
+    local f
+    while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        if [ ! -f "$srcdir/$f" ]; then
+            log_warn "File wajib tidak ada di arsip llama-server: $f"
+            rm -rf "$tmpdir" "$dest"
+            return 1
+        fi
+        if ! cp -f "$srcdir/$f" "$dest/$f"; then
+            log_warn "Gagal menyalin $f ke $dest"
+            rm -rf "$tmpdir" "$dest"
+            return 1
+        fi
+    done < <(deps_ai_manifest_get "$mode" files)
+
+    chmod 0755 "$dest/llama-server" 2>/dev/null || true
+    if ! "$dest/llama-server" --version >/dev/null 2>&1; then
+        log_warn "llama-server tidak bisa dijalankan - file dihapus (cek libstdc++/libgomp host)"
+        rm -rf "$dest" "$tmpdir"
+        return 1
+    fi
+
+    log_ok "llama-server mode $mode terpasang: $dest"
+    rm -rf "$tmpdir"
+    return 0
+}
+
+deps_offer_ai() {
+    local mode="${AI_MODE:-none}"
+    if [ -z "$mode" ] || [ "$mode" = "none" ]; then
+        log_verbose "AI add-on tidak dipilih (--with-ai=none)"
+        return 0
+    fi
+    deps_install_ai "$mode" || log_warn "AI add-on ($mode) tidak tersedia - pencarian semantik nonaktif"
+}
+
 # ─── Install optional packages ───
 deps_install_optional() {
     local packages=""
@@ -462,6 +612,7 @@ deps_run() {
         deps_verify_php_ext || return 1
         deps_check_media_binaries || return 1
         deps_offer_ytdlp
+        deps_offer_ai
         deps_check_optional_bins || true
         return 0
     fi
@@ -486,6 +637,7 @@ deps_run() {
 
     deps_check_media_binaries || return 1
     deps_offer_ytdlp
+    deps_offer_ai
     deps_check_optional_bins || true
 }
 
@@ -494,5 +646,6 @@ if [ -n "${BASH_VERSION:-}" ]; then
     export -f deps_php_has_ext deps_bootstrap_php deps_check_required deps_install_packages deps_install_required 2>/dev/null || true
     export -f deps_install_recommended deps_install_optional deps_verify_php_ext 2>/dev/null || true
     export -f deps_install_ytdlp deps_offer_ytdlp deps_download deps_sha256 deps_ytdlp_asset 2>/dev/null || true
+    export -f deps_ai_manifest_get deps_install_ai deps_offer_ai 2>/dev/null || true
     export -f deps_check_optional_bins deps_check_media_binaries deps_run 2>/dev/null || true
 fi

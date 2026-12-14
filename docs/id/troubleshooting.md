@@ -523,7 +523,9 @@ sudo systemctl restart apache2
 **Gejala:** panel "media terkait" tidak menampilkan hasil, atau `/search?semantic=1` tidak memakai hasil semantik.
 
 **Penyebab & pengecekan:**
-- Server embedding belum berjalan. Jalankan `./scripts/searchai.sh --gpu` (Vulkan/iGPU, disarankan) atau `./scripts/searchai.sh --cpu`. Tanpa argumen, skrip meminta pilihan `--cpu`/`--gpu`.
+- Server embedding belum berjalan. Jalankan `./scripts/searchai.sh --gpu` (Vulkan/iGPU, disarankan) atau `./scripts/searchai.sh --cpu`. Tanpa argumen, skrip meminta pilihan `--cpu`/`--gpu` (atau membaca `AI_MODE`/`MEEL_AI_MODE`).
+- `llama-server` tidak ditemukan: add-on AI bersifat opsional dan tidak dibundel. Jalankan `./install.sh --with-ai=cpu` (atau `vulkan`); installer mengunduh build `b12774` dari `tools/llama/manifest.json` dan memverifikasi SHA256-nya. Untuk memakai binary lain, set `MEEL_LLAMA_BIN=/path/ke/llama-server`.
+- Muncul `no backends are loaded` saat memuat model: file runtime tidak lengkap. Pasang ulang add-on; `libggml-cpu-x64.so` harus ada di samping `llama-server`, termasuk pada mode Vulkan.
 - Endpoint yang dipakai harus `http://127.0.0.1:8081/v1/embeddings` dengan model/alias `embeddinggemma-2`. Alias di server harus sama dengan nilai model yang dikonfigurasi untuk embedding teks maupun thumbnail.
 - `--log` menjalankan server di background dan menulis `logs/<waktu>-searchai.log`; tanpa `--log`, output tetap tampil di terminal. `--stop` mematikan server yang berjalan (pakai tanpa `--cpu`/`--gpu`).
 - Indeks belum terisi: jalankan indexer setelah server dan konfigurasi siap.

@@ -646,7 +646,9 @@ icons unrendered.
 **Symptoms:** the "related media" panel shows no results, or `/search?semantic=1` does not use semantic results.
 
 **Causes & checks:**
-- The embedding server is not running. Start it with `./scripts/searchai.sh --gpu` (Vulkan/iGPU, recommended) or `./scripts/searchai.sh --cpu`. With no argument, the script asks you to choose `--cpu`/`--gpu`.
+- The embedding server is not running. Start it with `./scripts/searchai.sh --gpu` (Vulkan/iGPU, recommended) or `./scripts/searchai.sh --cpu`. With no argument, the script asks you to choose `--cpu`/`--gpu` (or reads `AI_MODE`/`MEEL_AI_MODE`).
+- `llama-server` is missing: the AI add-on is optional and not bundled. Run `./install.sh --with-ai=cpu` (or `vulkan`); the installer downloads build `b12774` from `tools/llama/manifest.json` and verifies its SHA256. To use a binary elsewhere, set `MEEL_LLAMA_BIN=/path/to/llama-server`.
+- `no backends are loaded` when the model loads: the runtime files are incomplete. Reinstall the add-on; `libggml-cpu-x64.so` must be next to `llama-server` even in Vulkan mode.
 - The endpoint must be `http://127.0.0.1:8081/v1/embeddings` with model/alias `embeddinggemma-2`. The server alias must match the configured model for both text and thumbnail embeddings.
 - `--log` runs the server in the background and writes `logs/<time>-searchai.log`; without `--log`, output stays in the terminal. `--stop` stops a running server (use it without `--cpu`/`--gpu`).
 - The index has not been built: run the indexer once the server and configuration are ready.

@@ -167,6 +167,7 @@ require_core() {
   require_entry "modules/autoload.php"
   require_entry "tools/check_deploy.php"
   require_entry "tools/.htaccess"
+  require_entry "tools/llama/manifest.json"
   require_entry "tools/ffmpeg-lite/ffmpeg"
   require_entry "tools/ffmpeg-lite/ffprobe"
   require_entry "tools/ffmpeg-lite/ffmpeg.bin"
@@ -192,6 +193,9 @@ forbid_entries '^(tests|\.github|vendor|node_modules|\.git)/' "berkas dev/test"
 forbid_entries '^(phpunit\.xml|composer\.lock|CHANGELOG-core\.md|CHANGELOG-arcade\.md|\.gitignore|\.gitattributes)$' "berkas metadata dev"
 forbid_entries '^push\.sh$' "helper rilis lokal"
 forbid_entries '^tools/yt-dlp/yt-dlp$' "binary yt-dlp"
+forbid_entries '^tools/llama/.*/' "binary add-on AI"
+forbid_entries '^tools/llama-vulkan/' "binary add-on AI Vulkan"
+forbid_entries '\.gguf$' "model GGUF"
 case "$TRACK" in
   core)
     require_core
