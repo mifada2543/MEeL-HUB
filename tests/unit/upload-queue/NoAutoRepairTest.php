@@ -5,8 +5,8 @@ use PHPUnit\Framework\TestCase;
  * @coversNothing
  *
  * Invalid HLS segments must never trigger reactive GPU/CPU re-encoding.
- * Both pipelines keep the generated media and write a normal DB row marked
- * 'needs_repair' so an admin can repair it manually later.
+ * Both pipelines keep the generated media and publish it with encode_status
+ * 'ok' plus a repair_note diagnostic so an admin can repair it manually later.
  */
 class NoAutoRepairTest extends TestCase
 {
@@ -184,7 +184,7 @@ class NoAutoRepairTest extends TestCase
         $block = $this->blockAfter($body, 'hlsSegmentsAreSelfContained(');
         $this->assertStringContainsString("\$this->emit('phase'", $block);
         $this->assertStringNotContainsString("\$this->emit('error'", $block);
-        $this->assertStringContainsString('tetap disimpan', $body);
+        $this->assertStringContainsString('tetap dipublikasikan', $body);
         $this->assertStringNotContainsString('return "";', $block, 'Warning tidak boleh menghentikan finalize.');
     }
 }

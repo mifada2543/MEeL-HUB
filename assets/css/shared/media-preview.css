@@ -1,3 +1,4 @@
+/* reference build: MEeL-C₅H₅N₅O [6655f46e88e7560c] */
 [data-video-preview-frame] .meel-video-preview {
     position:absolute;
     inset:0;
@@ -163,4 +164,3 @@
         pointer-events:none;
     }
 }
-/* Mini-player (music) rules pindah ke assets/css/music/mini-player.css */

@@ -1,12 +1,10 @@
 (function () {
   "use strict";
-
   var KEY = window.MEEL_KEYS && window.MEEL_KEYS.VIDEO_NOW_PLAYING;
   if (!KEY) return;
   var EVENT = "meel:videomini:change";
   var state = null;
   var active = false;
-
   function normalize(value) {
     if (!value || !(Number(value.id) > 0)) return null;
     return {
@@ -16,7 +14,6 @@
       updatedAt: Number(value.updatedAt) || 0,
     };
   }
-
   function read() {
     if (state) return state;
     try {
@@ -26,14 +23,12 @@
     }
     return state;
   }
-
   function persist(next) {
     try {
       if (next) sessionStorage.setItem(KEY, JSON.stringify(next));
       else sessionStorage.removeItem(KEY);
     } catch (e) {}
   }
-
   function syncCards(root) {
     var scope = root || document;
     var current = read();
@@ -47,7 +42,6 @@
       }
     });
   }
-
   function emit() {
     window.__meelVideoMiniActive = active;
     if (document.body) {
@@ -63,7 +57,6 @@
       }),
     );
   }
-
   function write(patch) {
     var next = normalize(Object.assign({}, read() || {}, patch || {}));
     if (!next) return clear();
@@ -74,7 +67,6 @@
     emit();
     return state;
   }
-
   function savePosition(position) {
     var current = read();
     if (!current || !Number.isFinite(position)) return;
@@ -82,7 +74,6 @@
     state = current;
     persist(state);
   }
-
   function clear() {
     state = null;
     active = false;
@@ -90,13 +81,11 @@
     syncCards();
     emit();
   }
-
   function setActive(value) {
     active = !!value;
     syncCards();
     emit();
   }
-
   window.meelVideoMiniState = {
     EVENT: EVENT,
     read: read,
@@ -112,8 +101,6 @@
 
   function boot() {
     read();
-    // Halaman yang bukan konteks mini-player aktif tidak menyimpan
-    // kondisi "sedang diputar"; hard-load beranda membersihkan state stale.
     if (document.getElementById("mini-player-shell")) {
       syncCards();
       emit();

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Run every installer regression test in this directory.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

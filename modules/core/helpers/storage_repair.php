@@ -1,4 +1,5 @@
 <?php
+/* reference build: MEeL-C₄H₉NO₂ [ed81fd49ba25252a] */
 
 if (!function_exists('meel_video_repair_stream_allowed')) {
     function meel_video_repair_stream_allowed(string $relPath, ?mysqli $conn = null): bool

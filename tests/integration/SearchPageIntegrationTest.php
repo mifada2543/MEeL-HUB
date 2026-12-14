@@ -270,7 +270,6 @@ PHP;
             $this->fail('Server halaman search tidak siap di port ' . self::SERVER_PORT . ': ' . $stderr);
         }
 
-        // Socket terbuka belum cukup: config.php bisa exit(1) tanpa isi response.
         $probeUrl = 'http://127.0.0.1:' . self::SERVER_PORT . '/__preflight';
         $curl = curl_init($probeUrl);
         if ($curl === false) {
@@ -363,8 +362,6 @@ PHP;
 
     private function model(): EmbeddingGemmaClient
     {
-        // Stub berjalan dengan MEEL_STUB_OUTPUT_DIMENSIONS=512, jadi klien
-        // in-process juga dibentuk dengan 512 lewat constructor private.
         $reflection = new ReflectionClass(EmbeddingGemmaClient::class);
         $constructor = $reflection->getConstructor();
         if ($constructor === null) {
@@ -516,7 +513,6 @@ PHP;
                 : 'A cup of coffee brewed at home.';
             $videos[] = [$id, 'Coffee Recipe ' . $id, $description, 1];
         }
-        // Pengalih: user yatim, tidak boleh terindeks maupun muncul.
         $videos[] = [36, 'Coffee Stranger', 'A coffee clip with a missing uploader.', 999999];
 
         $tracks = [[1, 'Coffee Song', 'Coffee Artist', 'Coffee Album', 'A soft coffee tune.', 1]];
@@ -608,14 +604,11 @@ PHP;
     {
         $this->seedFixtures();
         $this->indexBoth();
-        // Hitung urutan relevansi lebih dulu, lalu reset penghitung stub supaya
-        // permintaan halaman benar-benar terlihat sebagai satu embed kueri.
         $expected = $this->expectedSemanticTitles('espresso');
         $this->assertGreaterThan(5, count($expected));
         $this->stubGet('/__reset');
         $before = $this->stubCount();
 
-        // "espresso" tidak cocok keyword mana pun, tetapi sumbu kopi pada stub.
         $body = $this->request('q=espresso&semantic=1')['body'];
 
         $this->assertGreaterThan(5, $this->cardCount($body), 'semantic tidak dibatasi 5');
@@ -667,13 +660,13 @@ PHP;
         $this->indexBoth();
 
         $this->stopStub();
-        $this->startStub(true); // wrong alias
+        $this->startStub(true);
 
         $badAlias = $this->request('q=espresso&semantic=1')['body'];
         $this->assertSame(0, $this->cardCount($badAlias), 'alias salah tidak boleh mengembalikan hasil');
         $this->assertStringNotContainsString('Fatal error', $badAlias);
 
-        $this->stopStub(); // stub mati
+        $this->stopStub();
 
         $dead = $this->request('q=espresso&semantic=1')['body'];
         $this->assertSame(0, $this->cardCount($dead), 'stub mati tidak boleh mengembalikan hasil');

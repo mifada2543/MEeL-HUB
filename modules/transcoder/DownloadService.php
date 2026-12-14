@@ -894,9 +894,6 @@ class DownloadService extends TranscoderBase
         if ($hls_exit !== null && $hls_exit !== 0) {
             error_log("[MEeL] finalizeVideo: ffmpeg HLS exit=$hls_exit — m3u8 tetap dipakai karena terbentuk dan tidak kosong");
         }
-        // Segmen yang tidak self-contained tidak di-encode ulang otomatis.
-        // Media tetap disimpan + dipublikasikan; simpan diagnostik repair_note,
-        // perbaikan ulang oleh admin tetap tersedia secara manual.
         $needs_repair = false;
         $repair_note = null;
         if (!$this->hlsSegmentsAreSelfContained($work_folder, $folder_name, self::ENV_PREFIX)) {
@@ -1066,7 +1063,6 @@ class DownloadService extends TranscoderBase
             $staging_mp4,
         ];
         if ($force_video_reencode) {
-            // Bundled ffmpeg tidak punya encoder video; pakai binary sistem.
             $hls_cmd[0] = $this->videoEncoderFfmpegBin();
             array_push(
                 $hls_cmd,
@@ -1412,7 +1408,6 @@ class DownloadService extends TranscoderBase
             }
             $metadata = generate_search_metadata($title, $artist, $album);
             $views = 0;
-            // All uploaded videos are published immediately; retain repair_note as diagnostic only.
             $encode_status = 'ok';
             $stmt = $this->conn->prepare(
                 "INSERT INTO video (title, description, filename, thumbnail, duration, views, user_id, search_metadata, upload_date, encode_status, repair_note)

@@ -33,7 +33,7 @@ if (!$stmt) {
 $stmt->bind_param("si", $room, $user_id);
 $stmt->execute();
 
-GarbageCollector::cleanChessRooms($conn);
+GarbageCollector::cleanChessRoomsIfEnabled($conn);
 
 echo json_encode([
     "success" => true,

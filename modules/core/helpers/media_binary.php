@@ -69,7 +69,6 @@ if (!function_exists('meel_media_binary_path')) {
         }
 
         $bundled = meel_media_bundled_path($name);
-        // file_exists() is false for a broken symlink; is_link() still catches it.
         if (file_exists($bundled) || is_link($bundled)) {
             return $cache[$name] = $bundled;
         }
@@ -191,7 +190,6 @@ if (!function_exists('meel_media_binary_list')) {
             if (count($parts) < 2 || !preg_match('/^[A-Z.]{1,6}$/', $parts[0])) {
                 continue;
             }
-            // Split comma-separated names (e.g., "mov,mp4,m4a")
             foreach (explode(',', $parts[1]) as $name) {
                 $name = trim($name);
                 if ($name !== '') {

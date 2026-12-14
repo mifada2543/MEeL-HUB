@@ -90,7 +90,6 @@ function meel_is_loopback_ip(string $ip): bool
     if ($ip === '') {
         return false;
     }
-    // alamat server/localhost tidak boleh masuk daftar ban
     if (in_array($ip, ['localhost', 'lo', '0.0.0.0', '::1'], true)) {
         return true;
     }

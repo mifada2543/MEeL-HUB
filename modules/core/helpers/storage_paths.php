@@ -139,8 +139,6 @@ if (!function_exists('meel_storage_ready')) {
             return true;
         }
 
-        // Test/dev storage di dalam folder proyek tidak punya mount terpisah.
-        // Produksi wajib punya mount asli atau penanda .meel_mount.
         $projectRoot = defined('MEEL_ROOT') ? MEEL_ROOT : dirname(__DIR__, 3);
         $projectTemp = realpath($projectRoot . '/temp');
         $baseReal = realpath($base);

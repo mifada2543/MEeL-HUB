@@ -1,3 +1,4 @@
+/* reference build: MEeL-C₄H₉NO₂ [398abcabc01cf664] */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');

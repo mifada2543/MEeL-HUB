@@ -72,8 +72,6 @@ class JmdictSchemaTest extends TestCase
 
     public function testWordsHaveNoExtraIndex(): void
     {
-        // v3 menyimpan kosakata tanpa indeks tambahan: indeks UNIQUE akan
-        // menduplikasi teks kata dan menambah sekitar 2 MB.
         $indexes = $this->db->query(
             "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'words'"
         )->fetchAll(PDO::FETCH_COLUMN);

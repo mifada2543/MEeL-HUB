@@ -1,3 +1,4 @@
+/* reference build: MEeL-C₂H₅NO₂ [6311a0f162de9cbf] */
 (() => {
   const hlsScript = document.currentScript.dataset.hlsSrc;
   const hover = matchMedia("(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)");
@@ -5,7 +6,6 @@
   const controlsIdleMs = 1800;
   let current;
   let hlsReady;
-
   function miniPlayerActive() {
     const shell = document.getElementById("mini-player-shell");
     const shellVisible = !!shell && shell.style.display !== "none";
@@ -15,7 +15,6 @@
       shellVisible
     );
   }
-
   function loadHls() {
     if (window.Hls) return Promise.resolve(window.Hls);
     if (!hlsReady) {
@@ -35,7 +34,6 @@
     }
     return hlsReady;
   }
-
   function stop({ completed = false } = {}) {
     if (!current) return;
     const job = current;
@@ -64,12 +62,10 @@
     delete job.card.dataset.previewActive;
     job.card.removeAttribute("data-preview-paused");
   }
-
   function hideControls(job) {
     clearTimeout(job.controlsTimer);
     job.frame?.removeAttribute("data-preview-controls");
   }
-
   function showControls(job) {
     if (current !== job || !job.card.dataset.previewActive) return;
     clearTimeout(job.controlsTimer);
@@ -78,13 +74,11 @@
       job.controlsTimer = setTimeout(() => hideControls(job), controlsIdleMs);
     }
   }
-
   function begin(card) {
     stop();
     current = { card, request: new AbortController(), position: positions.get(card.dataset.videoPreview) ?? 0 };
     return current;
   }
-
   function formatTime(seconds) {
     const total = Math.floor(seconds);
     const hours = Math.floor(total / 3600);
@@ -92,7 +86,6 @@
     const rest = String(total % 60).padStart(2, "0");
     return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
   }
-
   async function play(job) {
     if (current !== job || job.started || !job.card.isConnected) return;
     if (miniPlayerActive()) {
@@ -107,7 +100,6 @@
     video.defaultMuted = true;
     video.playsInline = true;
     const nativeHls = video.canPlayType("application/vnd.apple.mpegurl") !== "";
-
     try {
       const Hls = nativeHls ? null : await loadHls();
       if (current !== job) return;
@@ -122,7 +114,6 @@
       if (!response.ok) throw new Error("Preview tidak tersedia");
       const { url } = await response.json();
       if (current !== job || !job.card.isConnected) return;
-
       const frame = job.card.querySelector("[data-video-preview-frame]");
       job.frame = frame;
       const progress = document.createElement("input");
@@ -148,7 +139,6 @@
       job.toggle = frame.querySelector(".meel-video-preview-toggle");
       frame.insertBefore(video, frame.querySelector("a"));
       frame.append(progress, time);
-
       const close = () => { if (current === job) stop(); };
       let scrubbing = false;
       function renderTime(position) {
@@ -158,7 +148,6 @@
         progress.setAttribute("aria-valuetext", `${elapsed} dari ${total}`);
         time.textContent = `${elapsed} / ${total}`;
       }
-
       function updateTime() {
         if (current !== job || scrubbing) return;
         const known = Number.isFinite(video.duration) && video.duration > 0;
@@ -170,7 +159,6 @@
         renderTime(progress.valueAsNumber);
       }
 
-      // Show the target while dragging, then seek once on release.
       progress.addEventListener("input", () => {
         scrubbing = true;
         renderTime(progress.valueAsNumber);
@@ -187,7 +175,6 @@
         scrubbing = false;
         updateTime();
       });
-
       video.addEventListener("error", close);
       video.addEventListener("ended", () => {
         if (current === job) stop({ completed: true });
@@ -213,12 +200,10 @@
         job.sound.setAttribute("aria-pressed", String(!video.muted && video.volume > 0));
         job.volume.value = String(video.volume);
       });
-
       job.visibility = new IntersectionObserver(([entry]) => {
         if (!entry.isIntersecting) close();
       });
       job.visibility.observe(job.card);
-
       if (nativeHls) {
         if (job.position > 0) {
           video.addEventListener("loadedmetadata", () => {
@@ -244,7 +229,6 @@
       if (current === job) stop();
     }
   }
-
   document.addEventListener("pointerover", (event) => {
     if (miniPlayerActive()) {
       stop();
@@ -255,12 +239,10 @@
     const job = begin(card);
     job.timer = setTimeout(() => play(job), 400);
   });
-
   document.addEventListener("pointermove", (event) => {
     const job = current;
     if (event.pointerType !== "touch" && job?.frame?.contains(event.target)) showControls(job);
   });
-
   document.addEventListener("pointerout", (event) => {
     const job = current;
     if (!job || event.pointerType === "touch" || !job.card.contains(event.target)) return;
@@ -271,7 +253,6 @@
       hideControls(job);
     }
   });
-
   document.addEventListener("pointerdown", (event) => {
     const job = current;
     if (!job?.card.dataset.previewActive ||
@@ -279,7 +260,6 @@
     job.dragPointer = event.pointerId;
     showControls(job);
   });
-
   function finishDrag(event) {
     const job = current;
     if (!job || job.dragPointer == null || job.dragPointer !== event.pointerId) return;
@@ -291,10 +271,8 @@
       showControls(job);
     }
   }
-
   document.addEventListener("pointerup", finishDrag);
   document.addEventListener("pointercancel", finishDrag);
-
   document.addEventListener("input", (event) => {
     const job = current;
     if (!job?.video || event.target !== job.volume) return;
@@ -303,7 +281,6 @@
     job.video.volume = level;
     job.video.muted = level === 0;
   });
-
   document.addEventListener("click", (event) => {
     if (miniPlayerActive()) return;
     const job = current;
@@ -314,7 +291,6 @@
       else job.video.pause();
       return;
     }
-
     const sound = event.target.closest(".meel-video-preview-sound");
     if (sound && sound === job?.sound) {
       showControls(job);

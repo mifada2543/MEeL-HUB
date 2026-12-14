@@ -24,10 +24,9 @@ if (PHP_SAPI !== 'cli') {
 
 const MEEL_JMDICT_SCHEMA_VERSION = 3;
 
-// Kode pemisah di dalam recipe. Nilai >= 3 adalah id pada tabel `words`.
-const MEEL_JMDICT_SEP_NEWLINE = 0; // "\n"
-const MEEL_JMDICT_SEP_GLOSS = 1;   // ";"
-const MEEL_JMDICT_SEP_SPACE = 2;   // " "
+const MEEL_JMDICT_SEP_NEWLINE = 0;
+const MEEL_JMDICT_SEP_GLOSS = 1;
+const MEEL_JMDICT_SEP_SPACE = 2;
 const MEEL_JMDICT_FIRST_WORD_ID = 3;
 
 const MEEL_JMDICT_SEPARATORS = [
@@ -239,8 +238,6 @@ try {
             w TEXT NOT NULL
         )'
     );
-    // v3 menyimpan satu baris per reading: pemenang `ORDER BY pos LIMIT 1`
-    // dimaterialisasi saat build sehingga kolom pos tidak perlu ikut disimpan.
     $db->exec(
         'CREATE TABLE keys (
             reading TEXT NOT NULL PRIMARY KEY,
@@ -261,7 +258,6 @@ try {
     $db->beginTransaction();
 
     if ($isV2) {
-        // Id entri v2 dipertahankan supaya tabel keys bisa disalin apa adanya.
         jmdict_say('menokenisasi ' . number_format($distinctGlosses) . ' gloss v2...');
         $stmt = $src->query('SELECT id, glosses FROM entries ORDER BY id');
         while (($row = $stmt->fetch(PDO::FETCH_NUM)) !== false) {
@@ -293,8 +289,6 @@ try {
         $stmt = $src->query('SELECT reading, rowid, glosses FROM entries ORDER BY rowid');
         while (($row = $stmt->fetch(PDO::FETCH_NUM)) !== false) {
             $gloss = (string) $row[2];
-            // rowid sumber naik monoton, jadi INSERT OR IGNORE menyimpan pemenang
-            // ORDER BY pos LIMIT 1 pada skema lama.
             $insertKey->execute([(string) $row[0], $glossIds[$gloss]]);
         }
     }
@@ -302,7 +296,6 @@ try {
     $db->commit();
     unset($insertEntry, $insertWord, $insertKey);
 
-    // Isi tabel kata untuk verifikasi round-trip (dan untuk laporan).
     $wordTextStmt = $db->query('SELECT id, w FROM words');
     foreach ($wordTextStmt as $row) {
         $wordText[(int) $row['id']] = (string) $row['w'];

@@ -17,6 +17,7 @@ Panduan referensi untuk semua file konfigurasi dan parameter di MEeL-HUB.
 - [System Configuration](#system-configuration)
 - [Rate Limiting](#rate-limiting)
 - [Cookies & yt-dlp Authentication](#cookies--yt-dlp-authentication)
+- [Daftar Define & Flag Fitur](#daftar-define--flag-fitur)
 - [Environment Variables](#environment-variables)
 
 ---
@@ -730,7 +731,45 @@ $this->cookies_path = $this->base_path . "/temp/cookies.txt";
 
 ---
 
+## Daftar Define & Flag Fitur
+
+`define(...)` di bawah adalah knob yang dibaca aplikasi. Taruh di **`auth/settings.php`** (berkas lokal, di-gitignore) atau biarkan nilai default yang didefinisikan di kode. `auth/settings.example.php` memuat contoh untuk sebagian besar nilai, dan `auth/config.php` menetapkan `MEEL_BASE_URL` otomatis. Untuk langkah pemasangan, lihat [Panduan Instalasi](installation.md#4-konfigurasi-aplikasi).
+
+| Define | Default | Fungsi |
+|---|---|---|
+| `MEEL_BASE_URL` | `meel_base_url_path()` | Base URL absolut untuk sitemap & redirect (ditetapkan `auth/config.php`) |
+| `MEEL_ENV` | `development` di localhost, `production` di host lain | Mode aplikasi; mengaktifkan `APP_DEBUG` saat development |
+| `MEEL_TIMEZONE` | `Asia/Jakarta` | Timezone default PHP |
+| `MEEL_DEFAULT_ARTIST` | `By Uploader` | Nama artis cadangan bila metadata kosong |
+| `MEEL_DEFAULT_BIO` | `Pengguna ini terlalu malas untuk membuat bio …` | Bio cadangan untuk profil baru/guest |
+| `MEEL_NODE_PATH` | kosong → `PATH` | Binary Node.js untuk `yt-dlp --js-runtime` |
+| `MEEL_YTDLP_PATH` | kosong → `tools/yt-dlp/yt-dlp` → `PATH` | Binary yt-dlp |
+| `MEEL_MAX_BOOK_FILE_BYTES` | `500 * 1024 * 1024` (500 MB) | Batas ukuran file manga/ZIP |
+| `MEEL_MAX_THUMBNAIL_BYTES` | `25 * 1024 * 1024` (25 MB) | Batas ukuran thumbnail buku |
+| `MAX_ARCHIVE_ENTRIES` | `5000` | Jumlah entri maksimal per arsip |
+| `MAX_ARCHIVE_ENTRY_BYTES` | `200 * 1024 * 1024` (200 MB) | Ukuran maksimal per entri arsip |
+| `MAX_ARCHIVE_UNCOMPRESSED_BYTES` | `2 * 1024 * 1024 * 1024` (2 GB) | Total ukuran hasil ekstraksi |
+| `MAX_ARCHIVE_COMPRESSION_RATIO` | `300` | Rasio kompresi maksimal (perlindungan zip bomb) |
+| `MAX_ARCHIVE_PATH_DEPTH` | `16` | Kedalaman path maksimal di dalam arsip |
+| `MEEL_GUEST_OFFLINE_SECONDS` | `300` | Ambang "offline" guest di halaman admin |
+| `CHESS_OPPONENT_OFFLINE_SECONDS` | `90` | Ambang "offline" lawan catur (opsional, arcade) |
+
+Define yang sudah dijelaskan di bagian lain: kredensial DB & override lingkungan ([Environment Variables](#environment-variables)), host/proxy ([Session & Security](#session--security)), path storage ([Media Storage Paths](#media-storage-paths-terpusat)), batas unduhan & antrean ([Transcoder Configuration](#transcoder-configuration)), FFmpeg & perbaikan video ([Binary Path Resolution](#binary-path-resolution) dan [Konfigurasi Perbaikan Video](#konfigurasi-perbaikan-video-video-repair-configuration)), serta embedding ([Pencarian semantik media](#pencarian-semantik-media)).
+
+> ⚠️ Jangan mendefinisikan sendiri `MEEL_ADMIN_CONTEXT`, `MEEL_API_CONTEXT`, `MEEL_MANAGE_ACCESS`, `ACCESS_GRANTED`, `MEEL_ROOT`, atau `MEEL_HDD_CHECKED`. Semuanya penanda internal yang dipasang aplikasi (guard akses dan inisialisasi path); menyetelnya manual tidak mengaktifkan fitur apa pun.
+
 ## Environment Variables
+
+### Override Kredensial Database
+
+`auth/config.php` menerima variabel lingkungan berikut sebagai pengganti nilai di `auth/settings.php`:
+
+| Variabel lingkungan | Menggantikan |
+|---|---|
+| `MEEL_DB_HOST` | `$server` |
+| `MEEL_DB_USER` | `$username` |
+| `MEEL_DB_PASS` | `$password` |
+| `MEEL_DB_NAME` | `$db` |
 
 ```php
 // Di upload_advanced.php (override environment)

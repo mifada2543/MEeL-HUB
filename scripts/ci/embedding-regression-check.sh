@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Regresi embedding: cek sintaks, paritas skema, lalu tes integrasi video & musik.
-# Paritas sengaja dijalankan dari salinan sementara: skripnya menimpa
-# auth/settings.php (lalu memulihkannya), jadi jangan dijalankan di repo kerja.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -86,8 +83,6 @@ else
     printf '❌ phpunit gagal\n' >&2
     failed=1
   fi
-  # PHPUnit 9.x hanya memakai argumen path pertama; jalankan test musik
-  # terpisah supaya benar-benar ikut tergaransi.
   if [[ -f "$ROOT/$MUSIC_TEST" ]]; then
     if (cd "$ROOT" && "$PHP" "$PHPUNIT" --no-coverage "$MUSIC_TEST"); then
       printf '  ✅ phpunit (music, dijalankan terpisah) OK\n'
@@ -99,8 +94,6 @@ else
     printf '❌ File test tidak ditemukan: %s\n' "$MUSIC_TEST" >&2
     failed=1
   fi
-  # PHPUnit 9.x hanya memakai argumen path pertama; jalankan test watch
-  # terpisah supaya regresi pencarian semantik watch ikut tergaransi.
   if [[ -f "$ROOT/$WATCH_TEST" ]]; then
     if (cd "$ROOT" && "$PHP" "$PHPUNIT" --no-coverage "$WATCH_TEST"); then
       printf '  ✅ phpunit (watch search, dijalankan terpisah) OK\n'
@@ -112,8 +105,6 @@ else
     printf '❌ File test tidak ditemukan: %s\n' "$WATCH_TEST" >&2
     failed=1
   fi
-  # PHPUnit 9.x hanya memakai argumen path pertama; jalankan test unified
-  # search terpisah supaya regresi endpoint hub ikut tergaransi.
   if [[ -f "$ROOT/$UNIFIED_TEST" ]]; then
     if (cd "$ROOT" && "$PHP" "$PHPUNIT" --no-coverage "$UNIFIED_TEST"); then
       printf '  ✅ phpunit (unified search, dijalankan terpisah) OK\n'
@@ -125,8 +116,6 @@ else
     printf '❌ File test tidak ditemukan: %s\n' "$UNIFIED_TEST" >&2
     failed=1
   fi
-  # PHPUnit 9.x hanya memakai argumen path pertama; jalankan test halaman
-  # search terpisah supaya regresi paging/urutan hasil ikut tergaransi.
   if [[ -f "$ROOT/$SEARCH_TEST" ]]; then
     if (cd "$ROOT" && "$PHP" "$PHPUNIT" --no-coverage "$SEARCH_TEST"); then
       printf '  ✅ phpunit (search page, dijalankan terpisah) OK\n'

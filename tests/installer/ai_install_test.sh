@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Regression test: llama-server AI add-on is downloaded on demand from the
-# manifest, checksum-verified, and only its keep-list is installed.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -36,7 +34,6 @@ for f in $FILES; do
     [ "$f" = "llama-server" ] && continue
     printf 'stub %s\n' "$f" > "$TMP/pkg/llama-b12774/$f"
 done
-# File yang tidak termasuk keep-list harus diabaikan.
 printf 'stub\n' > "$TMP/pkg/llama-b12774/llama-cli"
 
 tar -czf "$ASSET_DIR/$ASSET" -C "$TMP/pkg" llama-b12774
@@ -55,7 +52,6 @@ DEST_REL="$DEST_REL" FILES="$FILES" php -r '
     ]));
 '
 
-# Dry-run must not download or install anything.
 DRY_ROOT="$TMP/dry-project"
 mkdir -p "$DRY_ROOT/tools/llama"
 cp "$PROJECT_ROOT/tools/llama/manifest.json" "$DRY_ROOT/tools/llama/manifest.json"
@@ -69,10 +65,8 @@ deps_install_ai cpu
 [ -e "$DEST/libggml-cpu-x64.so" ] || { echo "backend CPU tidak ikut terpasang" >&2; exit 1; }
 [ ! -e "$DEST/llama-cli" ] || { echo "file di luar keep-list ikut terpasang" >&2; exit 1; }
 
-# Idempotent: installing again must not fail.
 deps_install_ai cpu
 
-# Tampered asset must be rejected and must not leave a partial install.
 rm -rf "$DEST"
 printf 'tampered\n' >> "$ASSET_DIR/$ASSET"
 if deps_install_ai cpu; then
@@ -81,7 +75,6 @@ if deps_install_ai cpu; then
 fi
 [ ! -e "$DEST/llama-server" ] || { echo "binary rusak tetap terpasang" >&2; exit 1; }
 
-# --with-ai=none must do nothing.
 AI_MODE=none deps_install_ai none >/dev/null
 
 echo "ai installer: OK"

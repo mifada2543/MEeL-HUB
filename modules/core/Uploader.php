@@ -620,9 +620,6 @@ class Uploader
             $codec['needs_audio_transcode']
         );
         $result = $transcode['result'];
-        // Segmen yang tidak self-contained tidak di-encode ulang otomatis.
-        // Media tetap disimpan + dipublikasikan; simpan diagnostik repair_note,
-        // perbaikan ulang oleh admin tetap tersedia secara manual.
         $needs_repair = false;
         $repair_note = null;
         if (
@@ -874,7 +871,6 @@ class Uploader
             $args[] = '0:a:0';
         }
         if ($force_video_reencode) {
-            // Bundled ffmpeg tidak punya encoder video; pakai binary sistem.
             $args[0] = $this->videoEncoderFfmpegBin();
             array_push(
                 $args,

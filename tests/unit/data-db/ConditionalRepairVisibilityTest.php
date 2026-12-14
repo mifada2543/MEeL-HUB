@@ -1,4 +1,5 @@
 <?php
+/* reference build: MEeL-C₁₀H₁₅N [0146877970ddfcbc] */
 
 use PHPUnit\Framework\TestCase;
 
@@ -74,7 +75,6 @@ final class ConditionalRepairVisibilityTest extends TestCase
             $this->assertContains($this->id, $this->visibleIds(), $status . ' visible for uploader');
             $this->assertSame($idleCount, $this->visibleCount(), $status . ' count visible for uploader');
 
-            // Reset baseline for next status.
             $_SESSION['user_id'] = DbTestHelper::REGULAR_USER_ID;
         }
 

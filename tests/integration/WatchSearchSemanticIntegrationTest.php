@@ -204,8 +204,6 @@ PHP;
         } else {
             unset($env['MEEL_STUB_BAD_ALIAS']);
         }
-        // Array menghindari wrapper `sh -c`, sehingga proc_terminate benar-benar
-        // menghentikan server PHP (bukan shell-nya).
         $command = ['/usr/bin/php', '-S', '127.0.0.1:' . self::STUB_PORT, $this->stubScript];
         $descriptors = [
             0 => ['file', '/dev/null', 'r'],
@@ -278,7 +276,6 @@ PHP;
             $this->fail('Server endpoint tidak siap di port ' . self::SERVER_PORT . ': ' . $stderr);
         }
 
-        // Socket terbuka belum cukup: config.php bisa exit(1) tanpa isi response.
         $probeUrl = 'http://127.0.0.1:' . self::SERVER_PORT . '/__preflight';
         $curl = curl_init($probeUrl);
         if ($curl === false) {
@@ -371,8 +368,6 @@ PHP;
 
     private function model(): EmbeddingGemmaClient
     {
-        // Stub berjalan dengan MEEL_STUB_OUTPUT_DIMENSIONS=512, jadi klien
-        // in-process juga dibentuk dengan 512 lewat constructor private.
         $reflection = new ReflectionClass(EmbeddingGemmaClient::class);
         $constructor = $reflection->getConstructor();
         if ($constructor === null) {
@@ -440,7 +435,6 @@ PHP;
             [3, 'Coffee Art', 'Latte foam patterns shown on a quiet table.', 1],
             [4, 'Dance Performance', 'A traditional dance performed on stage.', 1],
             [5, 'Indie Guitar Music', 'An indie music playlist for a quiet afternoon.', 1],
-            // Pengalih: user yatim, tidak boleh terindeks maupun muncul.
             [6, 'Coffee Stranger', 'A coffee clip with a missing uploader.', 999999],
         ];
         $this->conn->query('SET FOREIGN_KEY_CHECKS = 0');
@@ -461,7 +455,6 @@ PHP;
             [3, 'Dance in the Rain', 'Stage Lights', 'Live Performance', 'An energetic dance track recorded on stage.', 1],
             [4, 'Guitar Lullaby', 'Quiet Strings', 'Evening Songs', 'A calm instrumental guitar piece for relaxation.', 1],
             [5, 'Melody Box', 'Piano House', 'Soft Keys', 'A piano melody for a quiet afternoon.', 1],
-            // Pengalih: user yatim.
             [6, 'Lost Coffee', 'Unknown Artist', 'Unknown Album', 'A coffee song with a missing uploader.', 999999],
         ];
         $stmt = $this->conn->prepare(
@@ -486,7 +479,6 @@ PHP;
         $this->stubGet('/__reset');
         $before = $this->stubCount();
 
-        // "espresso" tidak cocok keyword apa pun, tetapi sumbu kopi pada stub.
         $response = $this->request(
             '/MEeL/video/search?search=espresso&semantic=1&sidebar=1',
             self::VIDEO_TARGET
@@ -559,8 +551,6 @@ PHP;
             ['/MEeL/video/search?search=espresso&offset=15&sidebar=1&semantic=1', self::VIDEO_TARGET, 'Video terkait'],
             ['/MEeL/music/search?search=&semantic=1&sidebar=1', self::MUSIC_TARGET, 'Lagu terkait'],
             ['/MEeL/music/search?search=espresso&offset=15&sidebar=1&semantic=1', self::MUSIC_TARGET, 'Lagu terkait'],
-            // Sentinel dengan target berbeda:sidebar tetap terdeteksi via HX-Request,
-            // tetapi gate HX-Target harus menolak pemanggilan model.
             ['/MEeL/video/search?search=espresso&sidebar=1&semantic=1', 'some-other-column', 'Video terkait'],
             ['/MEeL/music/search?search=espresso&sidebar=1&semantic=1', 'some-other-column', 'Lagu terkait'],
         ];
@@ -622,7 +612,7 @@ PHP;
         $this->indexBoth();
 
         $this->stopStub();
-        $this->startStub(true); // wrong alias
+        $this->startStub(true);
 
         $video = $this->request(
             '/MEeL/video/search?search=espresso&semantic=1&sidebar=1',
@@ -640,7 +630,7 @@ PHP;
         $this->assertStringNotContainsString('Fatal error', $music);
         $this->assertStringContainsString('Tidak ada lagu ditemukan.', $music);
 
-        $this->stopStub(); // stub mati
+        $this->stopStub();
 
         $videoDead = $this->request(
             '/MEeL/video/search?search=espresso&semantic=1&sidebar=1',

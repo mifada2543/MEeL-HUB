@@ -15,8 +15,6 @@ class AdminChatJsTest extends TestCase
         $log = implode("\n", $output);
         $this->assertSame(0, $exit, $log);
 
-        // Kode keluar 0 saja tidak cukup: harness yang tidak menjalankan
-        // skenario pun keluar 0. Tiap skenario harus benar-benar hijau.
         $scenarios = ['polling', 'errors', 'readingDuringFetch', 'deleteDuringPoll', 'send', 'deletion', 'search', 'recent'];
         foreach ($scenarios as $scenario) {
             $this->assertStringContainsString('PASS ' . $scenario, $log, "Skenario harness gagal: {$scenario}");

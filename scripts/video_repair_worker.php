@@ -1,4 +1,5 @@
 <?php
+/* reference build: MEeL-C₈H₁₁NO₂ [a034a3fc951ef299] */
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit("CLI only.\n");

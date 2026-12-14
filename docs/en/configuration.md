@@ -16,6 +16,7 @@ Reference guide for all configuration files and parameters in MEeL-HUB.
 - [Uploader Configuration](#uploader-configuration)
 - [System Configuration](#system-configuration)
 - [Cookies & yt-dlp Authentication](#cookies--yt-dlp-authentication)
+- [Define & Feature-Flag Reference](#define--feature-flag-reference)
 - [Environment Variables](#environment-variables)
 - [Rate Limiting](#rate-limiting)
 
@@ -639,7 +640,45 @@ $this->cookies_path = $this->base_path . "/temp/cookies.txt";
 
 ---
 
+## Define & Feature-Flag Reference
+
+The `define(...)` values below are knobs the app reads. Put them in **`auth/settings.php`** (a local, git-ignored file) or leave the defaults defined in code. `auth/settings.example.php` contains examples for most of them, and `auth/config.php` sets `MEEL_BASE_URL` automatically. For setup steps, see the [Installation Guide](installation.md#4-application-configuration).
+
+| Define | Default | Purpose |
+|---|---|---|
+| `MEEL_BASE_URL` | `meel_base_url_path()` | Absolute base URL for sitemap and redirects (set by `auth/config.php`) |
+| `MEEL_ENV` | `development` on localhost, `production` elsewhere | Application mode; enables `APP_DEBUG` in development |
+| `MEEL_TIMEZONE` | `Asia/Jakarta` | Default PHP timezone |
+| `MEEL_DEFAULT_ARTIST` | `By Uploader` | Fallback artist name when metadata is empty |
+| `MEEL_DEFAULT_BIO` | `Pengguna ini terlalu malas untuk membuat bio …` | Fallback bio for new/guest profiles |
+| `MEEL_NODE_PATH` | empty → `PATH` | Node.js binary for `yt-dlp --js-runtime` |
+| `MEEL_YTDLP_PATH` | empty → `tools/yt-dlp/yt-dlp` → `PATH` | yt-dlp binary |
+| `MEEL_MAX_BOOK_FILE_BYTES` | `500 * 1024 * 1024` (500 MB) | Size ceiling for manga/ZIP uploads |
+| `MEEL_MAX_THUMBNAIL_BYTES` | `25 * 1024 * 1024` (25 MB) | Size ceiling for book thumbnails |
+| `MAX_ARCHIVE_ENTRIES` | `5000` | Maximum entries per archive |
+| `MAX_ARCHIVE_ENTRY_BYTES` | `200 * 1024 * 1024` (200 MB) | Maximum size per archive entry |
+| `MAX_ARCHIVE_UNCOMPRESSED_BYTES` | `2 * 1024 * 1024 * 1024` (2 GB) | Total extracted size |
+| `MAX_ARCHIVE_COMPRESSION_RATIO` | `300` | Maximum compression ratio (zip-bomb guard) |
+| `MAX_ARCHIVE_PATH_DEPTH` | `16` | Maximum path depth inside an archive |
+| `MEEL_GUEST_OFFLINE_SECONDS` | `300` | Guest "offline" threshold in the admin area |
+| `CHESS_OPPONENT_OFFLINE_SECONDS` | `90` | Chess opponent offline threshold (optional, arcade) |
+
+Defines already covered elsewhere: DB credentials and environment overrides ([Environment Variables](#environment-variables)), host/proxy ([Session & Security](#session--security)), storage paths ([Media Storage Paths](#media-storage-paths-centralized)), download limits and queues ([Transcoder Configuration](#transcoder-configuration)), FFmpeg and repair ([Binary Path Resolution](#binary-path-resolution) and [Video Repair Configuration](#video-repair-configuration)), and embeddings ([Semantic Media Search](#semantic-media-search)).
+
+> ⚠️ Do not define `MEEL_ADMIN_CONTEXT`, `MEEL_API_CONTEXT`, `MEEL_MANAGE_ACCESS`, `ACCESS_GRANTED`, `MEEL_ROOT`, or `MEEL_HDD_CHECKED` yourself. They are internal markers set by the app (access guards and path initialization); setting them manually enables nothing.
+
 ## Environment Variables
+
+### Database Credential Overrides
+
+`auth/config.php` accepts the following environment variables in place of the values in `auth/settings.php`:
+
+| Environment variable | Replaces |
+|---|---|
+| `MEEL_DB_HOST` | `$server` |
+| `MEEL_DB_USER` | `$username` |
+| `MEEL_DB_PASS` | `$password` |
+| `MEEL_DB_NAME` | `$db` |
 
 ```php
 // In upload_advanced.php (override environment)

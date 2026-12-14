@@ -282,8 +282,6 @@ if (!function_exists('analyzeJapaneseText')) {
                     $schema_version = (int) $pdo->query('PRAGMA user_version')->fetchColumn();
                     if ($schema_version >= 3) {
                         $dict_recipes = true;
-                        // Skema v3 menyimpan satu baris per reading (pemenang lama
-                        // `ORDER BY pos LIMIT 1` sudah dimaterialisasi saat build).
                         $dict_stmt = $pdo->prepare(
                             'SELECT e.recipe AS payload FROM keys k JOIN entries e ON e.id = k.entry_id'
                                 . ' WHERE k.reading = :w'

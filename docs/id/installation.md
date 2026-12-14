@@ -199,6 +199,8 @@ $db       = "MEeL";       // Nama database
 
 > `auth/config.php` adalah entry point yang me-require `auth/settings.php`.
 
+> 💡 Daftar lengkap `define(...)` yang dibaca aplikasi beserta nilai default-nya ada di [Daftar Define & Flag Fitur](configuration.md#daftar-define--flag-fitur).
+
 Setelah `auth/config.php` sudah diisi, jalankan migrasi database:
 ```bash
 php database/migrate.php
@@ -315,9 +317,9 @@ touch "$BASE"/.meel_mount
 
 #### Tidak Ada Symlink yang Perlu Dibuat
 
-Folder upload books/music/video adalah folder nyata di repo — tidak ada yang perlu di-symlink untuk instalasi manual. **`install.sh` otomatis membuat symlink deploy** `<root>/{video,music,books}/upload → $MEEL_HDD_BASE/{m}/upload` saat `MEEL_HDD_BASE` berbeda dari folder repo, dan **menyalin `.htaccess` hardening ke target** agar `check_deploy` tetap PASS (symlink tidak pernah ter-commit — `.gitignore` memblokirnya).
+Folder upload books/music/video adalah folder nyata yang ter-track di repo dan **tidak perlu di-symlink**. Media disajikan lewat endpoint PHP yang membaca konstanta `MEEL_HDD_*`, sehingga `tools/check_deploy.php` menilai folder nyata sebagai **PASS** selama target storage terpusat (`$BASE/{m}/upload`) ada dan writable. `.htaccess` hardening tetap diverifikasi di folder repo yang ter-track.
 
-Untuk instalasi manual, symlink bersifat opsional — jika ingin Apache menyajikan file langsung (melewati PHP) demi performa, Anda boleh mengarahkan folder ke storage HDD **saat deploy**:
+Symlink deploy bersifat **opsional** — hanya bila Anda ingin Apache menyajikan file langsung (melewati PHP) demi performa. Jika dibuat, arahkan ke storage HDD **saat deploy**:
 
 ```bash
 cd /opt/lampp/htdocs/MEeL
@@ -328,7 +330,7 @@ done
 ls -la books/upload music/upload video/upload   # harus menunjuk ke BASE Anda
 ```
 
-> ⚠️ Jika membuat symlink manual, pastikan `.htaccess` hardening (pola `data_drive/.htaccess`: `php_flag engine off` + `ForceType` + `Options -Indexes`) ada di **target** storage — `install.sh` melakukannya otomatis. `tools/check_deploy.php` menilai symlink yang menunjuk ke `MEEL_HDD_BASE` sebagai PASS, yang menunjuk ke tempat lain sebagai FAIL.
+> ⚠️ Bila membuat symlink manual, pastikan `.htaccess` hardening (pola `data_drive/.htaccess`: `php_flag engine off` + `ForceType` + `Options -Indexes`) ada di **target** storage. `tools/check_deploy.php` tetap menilai symlink yang menunjuk ke `MEEL_HDD_BASE` sebagai PASS dan yang ke luar storage sebagai FAIL; folder nyata tanpa symlink juga PASS.
 
 #### Perizinan
 

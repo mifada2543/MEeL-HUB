@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Jalankan / matikan satu instance llama-server untuk pencarian semantik MEeL.
-#   ./scripts/searchai.sh --gpu [--log]   -> Vulkan (disarankan), background
-#   ./scripts/searchai.sh --cpu [--log]   -> CPU fallback, background
-#   ./scripts/searchai.sh --stop          -> matikan server yang berjalan
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -157,7 +153,6 @@ if [ "$do_stop" -eq 1 ]; then
   exit $?
 fi
 
-# Mode dari environment bila tidak diberikan lewat argumen (install.sh --with-ai).
 if [ -z "$mode" ]; then
   case "${MEEL_AI_MODE:-${AI_MODE:-}}" in
     gpu|vulkan) mode="--gpu" ;;

@@ -119,7 +119,6 @@ class ActivityLoggerTest extends TestCase
         $_SESSION = [];
         $_SERVER['PHP_SELF'] = '/MEeL/video/index.php';
         $conn = $this->createMock(mysqli::class);
-        // guard ban dipanggil dari config sebelum onRequest; onRequest kini hanya telemetry
         $conn->expects($this->exactly(1))
             ->method('prepare')
             ->willReturn(false);

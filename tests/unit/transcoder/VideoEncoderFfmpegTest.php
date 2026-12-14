@@ -1,4 +1,5 @@
 <?php
+/* reference build: MEeL-C₉H₁₁NO₂ [9a1d9e5913742d4b] */
 use PHPUnit\Framework\TestCase;
 
 require_once MEEL_ROOT . '/modules/autoload.php';
@@ -42,8 +43,6 @@ class VideoEncoderFfmpegTest extends TestCase
         $bin = new ReflectionProperty(Uploader::class, 'ffmpeg_bin');
         $bin->setAccessible(true);
         $bin->setValue($uploader, MEEL_ROOT . '/tools/ffmpeg-lite/ffmpeg');
-        // Cek binary tanpa menjalankan encode: method akan gagal menjalankan
-        // binary bundle, jadi cukup cek resolver yang dipakai method tersebut.
         $resolve = new ReflectionMethod(Uploader::class, 'videoEncoderFfmpegBin');
         $resolve->setAccessible(true);
         $this->assertSame('/usr/bin/ffmpeg', $resolve->invoke($uploader));

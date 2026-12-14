@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Update yt-dlp binary standalone dari GitHub Releases.
-# Jalankan manual: cd tools/yt-dlp && ./update.sh
-#
-# Binary tidak lagi ikut paket rilis; skrip ini mengunduhnya ke direktori ini
-# dan memverifikasi checksum rilis sebelum mengganti binary lama.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"

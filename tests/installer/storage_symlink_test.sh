@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Regression test for bug 3: loop variables must not leak out of
-# storage_copy_htaccess and clobber storage_create_symlinks' target.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -28,8 +26,6 @@ cp "$ROOT/data_drive/.htaccess" "$PROJECT_ROOT/data_drive/.htaccess"
 
 storage_create_dirs >/dev/null
 
-# If storage_copy_htaccess leaks its loop variable, this sentinel is replaced
-# by the last target path and the assertion fails.
 probe_scope() {
     local target="sentinel"
     storage_copy_htaccess >/dev/null
@@ -46,8 +42,6 @@ for MODULE in video music books; do
 done
 [ "$(readlink "$PROJECT_ROOT/data_drive/public")" = "$HDD_BASE/drive/public" ]
 
-# A wrong target must now be a hard failure, not a warning that still lets the
-# installer print "deployment sehat".
 rm -f "$PROJECT_ROOT/video/upload"
 ln -s "$HDD_BASE/drive/private_admins" "$PROJECT_ROOT/video/upload"
 if storage_verify >/dev/null 2>&1; then

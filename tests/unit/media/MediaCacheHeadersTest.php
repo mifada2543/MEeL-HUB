@@ -121,8 +121,6 @@ class MediaCacheHeadersTest extends TestCase
 
     public function testStreamingMediaIsNeverPubliclyCacheable(): void
     {
-        // Video/audio/PDF tetap private. Thumbnail gambar sengaja public
-        // (7 hari) supaya browser & service worker tidak menariknya terus.
         foreach (['m3u8', 'ts', 'mp4', 'webm', 'mkv', 'mp3', 'm4a', 'vtt', 'pdf'] as $ext) {
             $cc = meel_media_cache_control($ext);
             $this->assertStringStartsNotWith(

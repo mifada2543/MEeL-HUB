@@ -1,14 +1,4 @@
 #!/usr/bin/env bash
-# Build paket distribusi dari sebuah git ref, lalu verifikasi isinya.
-#
-# Paket:
-#   core    Semua berkas kecuali arcade/ (paket utama, berdiri sendiri)
-#   arcade  Hanya arcade/ (addon; butuh core)
-#   full    core + arcade dalam satu paket
-#
-# Menggunakan `git archive` + aturan `export-ignore` di .gitattributes,
-# bukan rsync ke direktori kerja. Hasilnya hanya berisi berkas yang
-# benar-benar ter-track pada ref tersebut.
 set -euo pipefail
 usage() {
   cat <<'USAGE'

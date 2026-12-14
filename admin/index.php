@@ -44,7 +44,7 @@ include __DIR__ . '/../controllers/admin/admin_actions.php';
 include __DIR__ . '/../controllers/admin/admin_data.php';
 require_once __DIR__ . '/../modules/core/MeelCoin.php';
 GarbageCollector::cleanGuests($conn);
-GarbageCollector::cleanChessRooms($conn);
+GarbageCollector::cleanChessRoomsIfEnabled($conn);
 ?>
 <!DOCTYPE html>
 <html lang="id">

@@ -93,7 +93,6 @@ PHP
             . 'ob_start(); register_shutdown_function(function(){ $body=ob_get_clean(); echo json_encode(["status"=>http_response_code()?:200,"body"=>json_decode($body,true),"raw"=>$body]); });'
             . 'require ' . var_export($this->root . '/controllers/api/chat.php', true) . ';';
         $pipes = [];
-        // No extensions: the fixture doubles only mysqli, while real Notification runs.
         $process = proc_open([PHP_BINARY, '-n', '-d', 'extension=ctype', '-d', 'display_errors=1', '-r', $script], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
         $stdout = stream_get_contents($pipes[1]);
         $stderr = stream_get_contents($pipes[2]);

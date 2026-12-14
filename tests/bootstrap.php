@@ -1,10 +1,6 @@
 <?php
 define('MEEL_ROOT', dirname(__DIR__));
 
-// Integration test menjalankan endpoint lewat PHP built-in server dan
-// subprocess migrate.php. Keduanya memerlukan auth/settings.php, yang sengaja
-// tidak masuk Git. Buat dari contoh hanya bila belum ada, lalu hapus lagi saat
-// proses PHPUnit selesai — settings.php milik developer tidak pernah disentuh.
 $meelSettingsPath = MEEL_ROOT . '/auth/settings.php';
 $meelSettingsExample = MEEL_ROOT . '/auth/settings.example.php';
 $meelSettingsCreatedByBootstrap = false;

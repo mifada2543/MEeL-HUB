@@ -1,18 +1,12 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 # shellcheck disable=SC2034
-#
-# Deployment verification for MEeL installer
-# Source: source "$(dirname "$0")/lib/install/verify.sh"
-# Requires: common.sh
 
-# ─── Run check_deploy.php ───
 verify_run_check_deploy() {
     local url="${VERIFY_URL:-}"
     local hdd_override="${VERIFY_HDD_OVERRIDE:-}"
     local no_color="${VERIFY_NO_COLOR:-false}"
 
-    # In dry-run mode, use the HDD override from config if available
     if [ "${DRY_RUN:-false}" = "true" ] && [ -z "$hdd_override" ] && [ -n "${HDD_BASE:-}" ]; then
         hdd_override="$HDD_BASE"
         log_verbose "DRY-RUN: Using HDD override from config: $hdd_override"
@@ -42,7 +36,6 @@ verify_run_check_deploy() {
     fi
 }
 
-# ─── Print summary ───
 verify_summary() {
     local check_ok="${1:-0}"
     local storage="${HDD_BASE:-${HDD_OVERRIDE:-${VERIFY_HDD_OVERRIDE:-not set}}}"
@@ -78,7 +71,6 @@ verify_summary() {
     fi
 }
 
-# ─── Main verify step ───
 verify_run() {
     local check_ok=1  # 1 = PASS, 0 = FAIL
 
@@ -89,7 +81,6 @@ verify_run() {
     verify_summary $check_ok
 }
 
-# Export functions
 if [ -n "${BASH_VERSION:-}" ]; then
     export -f verify_run_check_deploy verify_summary verify_run 2>/dev/null || true
 fi

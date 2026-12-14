@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Membangun ffmpeg/ffprobe LITE untuk MEeL dari source FFmpeg resmi (tag terkunci).
-# Pakai:  INSTALL_DEPS=1 ./build-ffmpeg-lite.sh     (Debian/Ubuntu; butuh sudo untuk apt)
-# Env:    FFMPEG_TAG (default n6.1.1)  SRC  OUT  JOBS
 set -euo pipefail
 FFMPEG_TAG="${FFMPEG_TAG:-n6.1.1}"
 SRC="${SRC:-$PWD/ffmpeg-src}"; OUT="${OUT:-$PWD/ffmpeg-lite-out}"; JOBS="${JOBS:-$(nproc)}"

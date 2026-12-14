@@ -26,7 +26,6 @@ EOT;
     exit(0);
 }
 
-// Hanya buat lock file jika bukan --help
 $lockPath = __DIR__ . '/../temp/meelcoin_refill.lock';
 $lock = null;
 if (!in_array('--help', $argv, true)) {

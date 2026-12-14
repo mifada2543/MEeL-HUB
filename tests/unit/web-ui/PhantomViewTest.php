@@ -40,7 +40,7 @@ class PhantomViewTest extends TestCase
     public function testHandleRequestDoesNotLogPhantomViewForMissingVideoId(): void
     {
         $_POST = [];
-        $ctrl = new VideoWatchController(new FakeMysqli(), null, 387); // id 387 tidak punya baris video
+        $ctrl = new VideoWatchController(new FakeMysqli(), null, 387);
         $counter = $this->injectSpyViewer($ctrl, null);
 
         $ctrl->handleRequest();

@@ -62,7 +62,6 @@ final class VideoSemanticSearch
              WHERE $where
              ORDER BY v.id LIMIT " . self::BATCH_SIZE
         );
-        // Save only if the video still has the same content after inference.
         $save = $this->conn->prepare(
             "INSERT INTO media_embeddings (video_id, index_version, content_hash, embedding)
              SELECT v.id, ?, ?, ? FROM video v WHERE v.id = ? AND $hash = ? AND $publicCondition
@@ -187,7 +186,6 @@ final class VideoSemanticSearch
         $stmt->execute([$version, $exclude]);
         $stmt->bind_result($id, $packed);
         $top = [];
-        // Stream the vectors instead of buffering the entire collection in PHP.
         while ($stmt->fetch()) {
             if (strlen($packed) !== EmbeddingGemmaClient::DIMENSIONS * 4) {
                 continue;
@@ -200,7 +198,6 @@ final class VideoSemanticSearch
                 continue;
             }
             $top[(int)$id] = $score;
-            // Potong hanya jika batasnya finite; PHP_INT_MAX berarti semua hasil.
             if ($limit !== PHP_INT_MAX && count($top) > $limit) {
                 arsort($top, SORT_NUMERIC);
                 $top = array_slice($top, 0, $limit, true);

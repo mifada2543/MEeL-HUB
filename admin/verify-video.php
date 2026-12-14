@@ -13,13 +13,11 @@ include_once __DIR__ . '/../modules/core/activity_logger.php';
 require_admin($conn);
 define('MEEL_ADMIN_CONTEXT', true);
 include __DIR__ . '/../controllers/admin/admin_actions.php';
-
 $id = (int)($_GET['id'] ?? 0);
 if ($id <= 0) {
     header('Location: ' . base_url('/admin#video_repair'));
     exit;
 }
-
 $stmt = $conn->prepare(
     'SELECT v.*, u.username AS uploader_name, requester.username AS repair_requested_by_name
      FROM video v
@@ -35,15 +33,12 @@ if (!$v || empty($v['filename'])) {
     header('Location: ' . base_url('/err/?code=not_found'));
     exit;
 }
-
 $encode_status = (string)($v['encode_status'] ?? 'ok');
 $video_path = implode('/', array_map('rawurlencode', explode('/', str_replace('\\', '/', (string)$v['filename']))));
 $video_src = base_url('/video/upload/' . $video_path);
 $is_hls = strtolower(pathinfo((string)$v['filename'], PATHINFO_EXTENSION)) === 'm3u8';
 $__thumb_name = basename((string)($v['thumbnail'] ?? ''));
 $__thumb_path = video_thumbnail_url($__thumb_name, base_url('/video/upload/thumbnail/'), false);
-
-// Sama seperti watch.php: daftarkan path & otorisasi stream sebelum merender pemutar.
 authorize_stream($id);
 meel_register_stream_path((string)$v['filename'], $id);
 if ($is_hls) {
@@ -56,7 +51,6 @@ if ($is_hls) {
     }
 }
 session_write_close();
-
 $msg = (string)($_GET['msg'] ?? '');
 $repairRequestStatus = (string)($v['repair_request_status'] ?? 'idle');
 $repairRequestLabels = [
@@ -100,7 +94,7 @@ $uploaderName = trim((string)($v['uploader_name'] ?? ''));
     $back_url = base_url('/admin#video_repair');
     include __DIR__ . '/header-admin.php';
     ?>
-    <main class="max-w-4xl mx-auto px-4 md:px-8 py-8">
+    <main id="verify-video-page" class="max-w-4xl mx-auto px-4 md:px-8 py-8">
         <div class="flex items-center gap-4 mb-8">
             <div class="w-12 h-12 rounded-2xl bg-yellow-500/15 border border-yellow-500/25 flex items-center justify-center shrink-0">
                 <i data-lucide="wrench" class="w-5 h-5 text-yellow-400"></i>
@@ -113,7 +107,6 @@ $uploaderName = trim((string)($v['uploader_name'] ?? ''));
                 <?= htmlspecialchars($encode_status, ENT_QUOTES, 'UTF-8') ?>
             </span>
         </div>
-
         <?php if ($msg === 'published'): ?>
             <div class="mb-6 p-3 rounded-xl bg-green-500/10 border border-green-500/20 text-[11px] font-bold text-green-400" role="status">Video ditandai lolos dan dipublikasikan.</div>
         <?php elseif ($msg === 'no_change'): ?>
@@ -125,7 +118,6 @@ $uploaderName = trim((string)($v['uploader_name'] ?? ''));
         <?php elseif (in_array($msg, ['invalid', 'upload_error', 'bad_source', 'schedule_error'], true)): ?>
             <div class="mb-6 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-[11px] font-bold text-red-400" role="status">Permintaan encode ulang belum bisa dijadwalkan. Periksa log admin.</div>
         <?php endif; ?>
-
         <?php if ($repairRequested): ?>
             <div class="glass p-4 rounded-2xl border border-yellow-500/25 bg-yellow-500/5 mb-6" id="repair-request-notice">
                 <p class="text-[12px] text-yellow-300 font-bold leading-relaxed m-0">
@@ -138,7 +130,6 @@ $uploaderName = trim((string)($v['uploader_name'] ?? ''));
                 <?php endif; ?>
             </div>
         <?php endif; ?>
-
         <section class="glass p-5 rounded-3xl border border-white/5 mb-6" id="repair-rules">
             <h2 class="text-sm font-bold text-white mb-3">Aturan verifikasi</h2>
             <ul class="list-disc pl-5 space-y-1.5 text-[11px] leading-relaxed text-gray-400 m-0">
@@ -149,7 +140,6 @@ $uploaderName = trim((string)($v['uploader_name'] ?? ''));
                 <li>Cek error log FFmpeg/HLS, `non-existing PPS`, `decode_slice_header`, `no frame`, kualitas, durasi, cache `.ts` immutable + `.m3u8` no-cache; jangan biarkan staging/orphan.</li>
             </ul>
         </section>
-
         <div class="glass rounded-3xl overflow-hidden mb-6 border border-white/5">
             <div id="video-glow-container" class="relative w-full bg-black">
                 <div id="main-video-wrapper" class="relative bg-black w-full" data-video-aspect="1.7778" style="--meel-video-ar: 1.7778;">
@@ -175,7 +165,6 @@ $uploaderName = trim((string)($v['uploader_name'] ?? ''));
                 <p class="text-[10px] text-gray-500 font-mono">Arsip: <?= htmlspecialchars((string)$v['filename'], ENT_QUOTES, 'UTF-8') ?></p>
             </div>
         </div>
-
         <div class="glass p-6 rounded-3xl border border-white/5 flex flex-wrap items-center gap-3">
             <form method="POST" class="m-0" style="min-width:min(100%,320px);">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string)($_SESSION['csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">

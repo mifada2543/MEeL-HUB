@@ -378,7 +378,6 @@ if (isset($_POST['adjust_meelcoin_user'])) {
                 $new = min($current + $amount, $coin_max);
                 $actual = max(0, $new - $current);
             } else {
-                // Coin yang sedang ditahan upload belum boleh dianggap tersedia.
                 $new = max($held, $current - $amount);
                 $actual = max(0, $current - $new);
             }
@@ -415,7 +414,6 @@ if (isset($_POST['adjust_meelcoin_user'])) {
             header("Location: meelcoin.php?msg=Adjust_Error#manual-coin");
             exit();
         }
-
         MeelCoin::clearCache();
         $admin_id = (int)($_SESSION['user_id'] ?? 0);
         $action_label = $action === 'add' ? 'tambah' : 'kurang';
@@ -440,7 +438,6 @@ if (isset($_POST['adjust_meelcoin_user'])) {
     header("Location: meelcoin.php?msg=Coin_Adjusted#manual-coin");
     exit();
 }
-
 if (isset($_POST['reset_mfa']) && isset($_POST['user_id'])) {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
         header("Location: " . meel_base_url_path() . "/admin/mfa-reset?msg=csrf_invalid");
@@ -486,7 +483,6 @@ if (isset($_POST['toggle_module'])) {
     header("Location: " . meel_base_url_path() . "/admin/modules?msg=Module_Updated");
     exit();
 }
-
 if (isset($_POST['repair_video_encode'])) {
     $video_id = (int)($_POST['video_id'] ?? 0);
     $return = meel_base_url_path() . '/admin/verify-video?id=' . $video_id;
@@ -551,7 +547,6 @@ if (isset($_POST['repair_video_encode'])) {
             $source_upload = '';
         }
         if ($resultOk && $jobId > 0 && meel_dispatch_video_repair_worker($jobId)) {
-            // Job sudah dilepas sebagai proses CLI terpisah.
         } elseif ($resultOk && $jobId > 0) {
             $msg = 'queued_cli';
         }
@@ -570,7 +565,6 @@ if (isset($_POST['repair_video_encode'])) {
     }
     exit();
 }
-
 if (isset($_POST['publish_verified_video'])) {
     $video_id = (int)($_POST['video_id'] ?? 0);
     if ($video_id <= 0 || !meel_admin_video_column_exists($conn, 'encode_status')) {
@@ -586,7 +580,6 @@ if (isset($_POST['publish_verified_video'])) {
     $stmt->execute();
     $changed = $stmt->affected_rows > 0;
     $stmt->close();
-
     $adminReason = trim((string)($_POST['admin_reason'] ?? ''));
     if (function_exists('mb_substr')) {
         $adminReason = mb_substr($adminReason, 0, 4000);
@@ -607,7 +600,6 @@ if (isset($_POST['publish_verified_video'])) {
     header('Location: ' . meel_base_url_path() . '/admin?msg=' . ($changed ? 'published' : 'no_change') . '#video_repair');
     exit();
 }
-
 if (isset($_POST['delete_verified_video'])) {
     $video_id = (int)($_POST['video_id'] ?? 0);
     if ($video_id <= 0) {
@@ -619,7 +611,6 @@ if (isset($_POST['delete_verified_video'])) {
     $stmt->execute();
     $video_row = $stmt->get_result()->fetch_assoc();
     $stmt->close();
-
     $base = realpath(meel_media_base_path('video'));
     if ($video_row && $base !== false) {
         $targets = [];
@@ -673,7 +664,6 @@ if (isset($_POST['delete_verified_video'])) {
     } else {
         @unlink(dirname(__DIR__, 2) . '/temp/cache/admin_orphans.json');
     }
-    // Remove repair history and notifications pointing at the deleted video.
     $stmt = $conn->prepare('DELETE FROM video_encode_jobs WHERE video_id = ?');
     $stmt->bind_param('i', $video_id);
     $stmt->execute();
@@ -682,7 +672,6 @@ if (isset($_POST['delete_verified_video'])) {
     $stmt->bind_param('i', $video_id);
     $stmt->execute();
     $stmt->close();
-
     if (class_exists('MediaLibrary')) {
         MediaLibrary::clearCountsCache();
     }
@@ -690,5 +679,4 @@ if (isset($_POST['delete_verified_video'])) {
     header('Location: ' . meel_base_url_path() . '/admin?msg=Video_Repair_Deleted#video_repair');
     exit();
 }
-
 /* reference build: MEeL-C9H11NO2 [ffd332a] */

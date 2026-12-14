@@ -1,7 +1,6 @@
 <?php
 define('MEEL_API_CONTEXT', true);
 header('Content-Type: application/json; charset=utf-8');
-
 $respond = static function (array $body, int $status = 200): void {
     $json = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     http_response_code($status);
@@ -14,22 +13,18 @@ $integer = static function ($value, int $minimum = 1): int {
     }
     return $number;
 };
-
-// Keep PHP/driver warnings out of JSON, including best-effort notifications.
 set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
     if (error_reporting() & $severity) {
         throw new ErrorException($message, 0, $severity, $file, $line);
     }
     return false;
 });
-
 try {
     include __DIR__ . '/../../auth/config.php';
     require_once __DIR__ . '/../../modules/auth/helpers/authz.php';
     require_once __DIR__ . '/../../modules/auth/helpers/csrf.php';
     require_once __DIR__ . '/../../modules/core/Notification.php';
     require_once __DIR__ . '/../../modules/core/AdminChatStore.php';
-
     if (!is_admin($conn)) {
         throw new RuntimeException('Akses ditolak', 403);
     }
@@ -50,7 +45,6 @@ try {
         header('Allow: GET');
         throw new RuntimeException('Method not allowed', 405);
     }
-
     $chatDir = dirname(__DIR__, 2) . '/storage/chats';
     $store = new AdminChatStore($chatDir);
     switch ($action) {
@@ -92,12 +86,10 @@ try {
             usort($recent, fn($a, $b) => strtotime($b['last_at']) - strtotime($a['last_at']));
             $respond(['ok' => true, 'list' => $recent]);
             break;
-
         case 'get':
             $snapshot = $store->get($integer($_GET['user_id'] ?? null));
             $respond(['ok' => true] + $snapshot);
             break;
-
         case 'send':
             $userId = $integer($_POST['user_id'] ?? null);
             $message = $_POST['message'] ?? null;
@@ -122,7 +114,6 @@ try {
             });
             $respond(['ok' => true, 'revision' => $snapshot['revision']]);
             break;
-
         case 'delete':
             $userId = $integer($_POST['user_id'] ?? null);
             $index = $integer($_POST['index'] ?? null, 0);
@@ -131,7 +122,6 @@ try {
                 throw new RuntimeException('Revision required', 400);
             }
             $snapshot = $store->delete($userId, $index, $revision, static function (array $deleted) use ($conn, $userId): void {
-                // Legacy rows have no unambiguous correlation; let retention prune them.
                 if (!isset($deleted['id']) || !is_string($deleted['id']) || !preg_match('/^[a-f0-9]{32}$/D', $deleted['id'])) {
                     return;
                 }
@@ -141,7 +131,6 @@ try {
             });
             $respond(['ok' => true, 'revision' => $snapshot['revision']]);
             break;
-
         case 'users':
             $q = $_GET['q'] ?? '';
             if (!is_string($q)) {
@@ -161,7 +150,6 @@ try {
             }
             $respond(['ok' => true, 'list' => $users]);
             break;
-
         default:
             throw new RuntimeException('Invalid action', 400);
     }

@@ -1,4 +1,5 @@
 <?php
+/* reference build: MEeL-C₁₀H₁₅N [f1dd9f83453f3b78] */
 use PHPUnit\Framework\TestCase;
 
 require_once MEEL_ROOT . '/tests/unit/support/MysqlFake.php';

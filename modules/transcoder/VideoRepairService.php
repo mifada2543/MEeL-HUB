@@ -1,4 +1,5 @@
 <?php
+/* reference build: MEeL-C₄H₉NO₂ [2fdcd7c30a82b653] */
 require_once __DIR__ . '/FfmpegUtils.php';
 
 class VideoRepairService
@@ -159,7 +160,6 @@ class VideoRepairService
             $this->invalidateVideoCache();
             return false;
         } finally {
-            // Logs retained; staging is removed only after safe rollback; originals are never discarded.
             $this->unlock($lock);
         }
     }
@@ -310,7 +310,6 @@ class VideoRepairService
             $this->log('encgpu-qsv failed; continuing HEVC fallback chain.');
             return [];
         }
-        // The external script has no GOP controls. Re-encode with QSV to enforce closed 48-frame GOPs.
         $this->log('encgpu-qsv succeeded; enforcing closed GOP with hevc_qsv HLS encode.');
         return ['-i', $encoded];
     }

@@ -14,9 +14,6 @@
 .format-pill:hover {
   border-color: rgba(255, 255, 255, 0.15);
 }
-/* Latar pill aktif digelapkan supaya teks putih tetap lolos WCAG AA:
-   orange #f97316 hanya 2,80:1, blue #3b82f6 3,68:1, green #16a34a 3,30:1.
-   Nilai di bawah masing-masing 5:1. */
 .format-pill.active-orange {
   background: #c2410c;
   border-color: #c2410c;
@@ -33,7 +30,6 @@
   color: #fff;
 }
 /* reference build: MEeL-C3H7NO2S [9d28ef73204fa006] */
-
 .sidebar-link {
   border-left: 2px solid transparent;
   transition: all 0.2s;
@@ -43,7 +39,6 @@
   color: var(--orange);
   border-left-color: var(--orange);
 }
-
 .comment-row,
 .music-item,
 .rekomendasi-item {

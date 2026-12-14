@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Build paket tests opsional dari sebuah git ref.
-#
-# Paket ini bukan syarat instalasi. Isinya tests/ + konfigurasi PHPUnit,
-# untuk developer/QA yang ingin menjalankan suite dari paket distribusi.
-# Ekstrak di root paket core/full, lalu `composer install`.
 set -euo pipefail
 
 usage() {
@@ -112,8 +107,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Ambil hanya berkas tests + konfigurasi PHPUnit. Jangan memakai `git archive`
-# karena `.gitattributes` mengecualikan /tests dari arsip rilis.
 rm -f "$IDX_FILE"
 GIT_INDEX_FILE="$IDX_FILE" git -C "$REPO_DIR" read-tree "$REF"
 mapfile -t FILES < <(

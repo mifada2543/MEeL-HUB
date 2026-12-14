@@ -1,4 +1,5 @@
 <?php
+/* reference build: MEeL-C₉H₁₁NO₂ [4a744d8ad4d1964f] */
 
 use PHPUnit\Framework\TestCase;
 
@@ -78,11 +79,9 @@ final class MetadataBackfillIntegrationTest extends TestCase
 
         $merged = merge_search_metadata($original, $title);
 
-        // Token lama tidak boleh hilang — backfill bukan regenerasi title-only.
         foreach (['tsukuyomi', 'single', 'プロジェクトセカイ', 'カラフルステージ'] as $token) {
             $this->assertStringContainsString($token, $merged, 'Token lama hilang: ' . $token);
         }
-        // English terms dari title wajib ditambahkan bila belum ada.
         foreach (['colorful', 'stage'] as $term) {
             $this->assertStringContainsString($term, $merged, 'English term belum ditambahkan: ' . $term);
         }
@@ -111,8 +110,6 @@ final class MetadataBackfillIntegrationTest extends TestCase
     {
         $original = 'tsukuyomi single 月読み';
         $title = '月読み';
-        // English terms dihasilkan dari analisis teks Jepang, jadi pakai
-        // artist/album Jepang yang punya gloss bahasa Inggris yang dikenal.
         $artist = 'プロジェクトセカイ';
         $album = 'カラフルステージ';
         $this->insertMusic($title, $artist, $album, $original);

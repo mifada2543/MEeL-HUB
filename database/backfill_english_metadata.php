@@ -3,7 +3,6 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     die('Access denied. Jalankan dari terminal: php database/backfill_english_metadata.php');
 }
-
 /**
  * Backfill aman untuk search_metadata.
  *
@@ -21,8 +20,8 @@ if (PHP_SAPI !== 'cli') {
 function meel_backfill_usage(): void
 {
     fwrite(STDOUT, "Usage:\n"
-        . "  php database/backfill_english_metadata.php --ids=386,391 --dry-run\n"
-        . "  php database/backfill_english_metadata.php --ids=386,391 --apply\n"
+        . "  php database/backfill_english_metadata.php --ids={id-media} --dry-run\n"
+        . "  php database/backfill_english_metadata.php --ids={id-media} --apply\n"
         . "  php database/backfill_english_metadata.php --all --dry-run [--limit=200]\n"
         . "  php database/backfill_english_metadata.php --all --apply [--limit=200]\n");
 }
@@ -32,13 +31,11 @@ function meel_backfill_fail(string $message, int $code = 2): void
     meel_backfill_usage();
     exit($code);
 }
-
 $ids = null;
 $all = false;
 $dryRun = false;
 $apply = false;
 $limit = null;
-
 foreach (array_slice($argv, 1) as $arg) {
     if ($arg === '--all') {
         $all = true;
@@ -57,7 +54,7 @@ foreach (array_slice($argv, 1) as $arg) {
                 meel_backfill_fail("ID tidak valid: '{$piece}' (harus integer positif).");
             }
             $n = (int)$piece;
-            $parsed[$n] = $n; // dedupe, urutan first-seen dipertahankan
+            $parsed[$n] = $n;
         }
         if ($parsed === []) {
             meel_backfill_fail('--ids harus berisi minimal satu ID positif.');
@@ -72,7 +69,6 @@ foreach (array_slice($argv, 1) as $arg) {
         meel_backfill_fail("Argumen tidak dikenal: {$arg}");
     }
 }
-
 if ($all && $ids !== null) {
     meel_backfill_fail('--ids dan --all tidak boleh digabung.');
 }
@@ -82,13 +78,10 @@ if (!$all && $ids === null) {
 if ($dryRun && $apply) {
     meel_backfill_fail('--dry-run dan --apply tidak boleh digabung.');
 }
-
 $mode = $apply ? 'APPLY (menulis DB)' : 'DRY-RUN (tidak menulis DB)';
-
 require_once __DIR__ . '/../auth/config.php';
 require_once __DIR__ . '/../modules/core/helpers.php';
 require_once __DIR__ . '/../modules/core/helpers/metadata.php';
-
 if (!isset($conn) || !$conn instanceof \mysqli || $conn->connect_error) {
     meel_backfill_fail('Gagal terhubung ke database. Periksa auth/config.php.', 1);
 }
@@ -96,14 +89,12 @@ if (!function_exists('merge_search_metadata')) {
     meel_backfill_fail('merge_search_metadata() belum tersedia di modules/core/helpers/metadata.php.', 1);
 }
 $conn->set_charset('utf8mb4');
-
 echo "[MEeL] Backfill search_metadata ({$mode}) dimulai...\n";
 if ($ids !== null) {
     echo '[MEeL] Target: id ' . implode(', ', $ids) . "\n";
 } else {
     echo '[MEeL] Target: seluruh baris' . ($limit !== null ? " (limit {$limit})" : '') . "\n";
 }
-
 /**
  * Menghasilkan baris per batch. Untuk --all, hasil query di-free sebelum baris
  * diproses agar UPDATE tidak bertabrakan dengan result set yang masih terbuka.
@@ -138,7 +129,6 @@ function meel_backfill_rows(\mysqli $conn, string $table, ?array $ids, ?int $lim
         }
         return;
     }
-
     $batchSize = 50;
     $offset = 0;
     $processed = 0;
@@ -174,7 +164,6 @@ function meel_backfill_rows(\mysqli $conn, string $table, ?array $ids, ?int $lim
         $offset += $fetchLimit;
     }
 }
-
 /**
  * @param int[]|null $ids
  * @param array<string, int> $stats
@@ -194,13 +183,11 @@ function meel_backfill_process_table(\mysqli $conn, string $table, ?array $ids, 
                 throw new \RuntimeException("Gagal menyiapkan UPDATE {$table}: " . $conn->error);
             }
         }
-
         foreach (meel_backfill_rows($conn, $table, $ids, $limit) as $row) {
             $id = (int)$row['id'];
             $title = (string)$row['title'];
             $old = (string)$row['search_metadata'];
             $new = merge_search_metadata($old, $title);
-
             $stats['selected']++;
             if ($ids === null) {
                 usleep(100000);
@@ -211,7 +198,6 @@ function meel_backfill_process_table(\mysqli $conn, string $table, ?array $ids, 
                 echo "[MEeL] {$table}#{$id}: unchanged\n";
                 continue;
             }
-
             $stats['changed']++;
             echo "[MEeL] {$table}#{$id}: changed\n";
             echo "  old: {$old}\n";
@@ -226,7 +212,6 @@ function meel_backfill_process_table(\mysqli $conn, string $table, ?array $ids, 
                 $stats['skipped']++;
             }
         }
-
         if ($inTransaction) {
             if (!$conn->commit()) {
                 throw new \RuntimeException("Gagal commit transaction {$table}: " . $conn->error);
@@ -246,9 +231,7 @@ function meel_backfill_process_table(\mysqli $conn, string $table, ?array $ids, 
         $updateStmt->close();
     }
 }
-
 $stats = ['selected' => 0, 'changed' => 0, 'unchanged' => 0, 'updated' => 0, 'skipped' => 0];
-
 try {
     meel_backfill_process_table($conn, 'video', $ids, $limit, $apply, $stats);
     meel_backfill_process_table($conn, 'music', $ids, $limit, $apply, $stats);
@@ -257,7 +240,6 @@ try {
     $conn->close();
     exit(1);
 }
-
 if ($apply && $stats['updated'] > 0) {
     foreach ([
         __DIR__ . '/../modules/media/MediaLibrary.php',
@@ -274,7 +256,6 @@ if ($apply && $stats['updated'] > 0) {
         SearchEngine::clearCache();
     }
 }
-
 echo "[MEeL] Ringkasan ({$mode}): selected={$stats['selected']} changed={$stats['changed']} "
     . "unchanged={$stats['unchanged']} updated={$stats['updated']} skipped={$stats['skipped']}\n";
 $conn->close();

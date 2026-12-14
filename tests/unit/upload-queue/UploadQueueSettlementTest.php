@@ -50,8 +50,6 @@ class UploadQueueSettlementTest extends TestCase
     public function testVideoPersistUpdatesQueueInTransaction(): void
     {
         $src = $this->read('/modules/transcoder/DownloadService.php');
-        // persistVideoToHdd() harus menyentuh upload_queue (settlement dalam
-        // transaksi yang sama dengan insert video).
         $start = strpos($src, 'function persistVideoToHdd');
         $this->assertNotFalse($start, 'persistVideoToHdd() tidak ditemukan');
         $end = strpos($src, 'function rollbackFinalizeVideo', (int) $start);
@@ -67,8 +65,6 @@ class UploadQueueSettlementTest extends TestCase
     public function testInsertMusicRowAccessIsGuarded(): void
     {
         $src = $this->read('/modules/transcoder/EncodeService.php');
-        // Akses $ins[0]/$ins[1] harus diguard (mis. ?? ) agar tidak memicu
-        // "Undefined array key 0" yang tersebar ke UI via meelError().
         $this->assertMatchesRegularExpression(
             '/\$ins\s*\[\s*0\s*\]\s*\?\?/',
             $src,

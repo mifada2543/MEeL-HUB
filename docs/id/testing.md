@@ -304,8 +304,10 @@ php tools/check_deploy.php --no-color               # tanpa warna ANSI (untuk CI
 **Memverifikasi:**
 - `MEEL_HDD_BASE` — terdefinisi, bukan placeholder, storage ter-mount & writable
 - Folder upload + **subdirektori non-auto-create** — `{video,music,books}/upload`
-  resolve ke storage; `music/upload/{file,thumbnail}` & `books/upload/{pdf,thumbnail}`
-  wajib ada (modul music/books **tidak** membuatnya otomatis) — jika hilang: **FAIL**
+  boleh berupa folder nyata ter-track (symlink **tidak diperlukan**, media tetap
+  dibaca dari storage via endpoint PHP); `music/upload/{file,thumbnail}` &
+  `books/upload/{pdf,thumbnail}` wajib ada (modul music/books **tidak** membuatnya
+  otomatis) — jika hilang: **FAIL**
 - Hardening `.htaccess` folder upload — `php_flag engine off`, `ForceType`, `Options -Indexes`
 - Guard portabilitas `data_drive/` — symlink deploy ke dalam `MEEL_HDD_DRIVE` =
   **PASS**, menunjuk ke luar = **WARN**

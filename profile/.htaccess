@@ -5,7 +5,6 @@ DirectoryIndex index.php index.html
     Header always set X-Content-Type-Options "nosniff"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
 
-    # Gambar profil memakai URL ?v=mtime, jadi update tetap instan.
     <FilesMatch "\.(png|jpg|jpeg|webp|gif|svg|ico)$">
         Header set Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
     </FilesMatch>

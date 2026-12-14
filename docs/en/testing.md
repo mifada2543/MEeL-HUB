@@ -303,8 +303,10 @@ php tools/check_deploy.php --no-color               # no ANSI colors (for CI/log
 **Verifies:**
 - `MEEL_HDD_BASE` — defined, not a placeholder, storage mounted & writable
 - Upload dirs + **non-auto-created subdirectories** — `{video,music,books}/upload`
-  resolve to storage; `music/upload/{file,thumbnail}` & `books/upload/{pdf,thumbnail}`
-  must exist (the music/books modules do **not** create them) — missing ones are a **FAIL**
+  may be real tracked folders (symlinks are **not required**; media is still read
+  from storage through PHP endpoints); `music/upload/{file,thumbnail}` &
+  `books/upload/{pdf,thumbnail}` must exist (the music/books modules do **not**
+  create them) — missing ones are a **FAIL**
 - `.htaccess` hardening in upload dirs — `php_flag engine off`, `ForceType`, `Options -Indexes`
 - `data_drive/` portability guard — deploy-time symlinks inside `MEEL_HDD_DRIVE` =
   **PASS**, pointing outside = **WARN**

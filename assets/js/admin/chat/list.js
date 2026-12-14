@@ -1,3 +1,4 @@
+/* reference build: MEeL-C₉H₁₁NO₂ [2c64f7c640acfe20] */
 (function () {
   var el = document.getElementById('admin-chat-data');
   if (!el) return;
@@ -9,7 +10,6 @@
   var searchController = null;
   var searchSequence = 0;
   var recentLoading = false;
-
   function request(url, signal) {
     return fetch(url, { credentials: 'same-origin', cache: 'no-store', signal: signal })
       .then(function (response) {
@@ -24,11 +24,9 @@
         });
       });
   }
-
   function notice(container, text) {
     container.innerHTML = '<div class="admin-chat-loading" role="status" aria-live="polite">' + escapeHtml(text) + '</div>';
   }
-
   function card(user, recent) {
     var username = String(user.username || '');
     return '<a href="' + escapeHtml(ADMIN_CHAT_ROOT + '/' + encodeURIComponent(username)) + '" class="glass chat-user-card">'
@@ -41,7 +39,6 @@
       + (recent ? '<div class="chat-user-time">' + escapeHtml(timeAgo(user.last_at)) + '</div>' : '')
       + '</a>';
   }
-
   window.searchUsers = function (q) {
     var container = document.getElementById('user-results');
     if (!container) return;
@@ -67,7 +64,6 @@
         });
     }, 300);
   };
-
   function loadRecent() {
     var container = document.getElementById('recent-list');
     if (!container || recentLoading) return;

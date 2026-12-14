@@ -123,7 +123,6 @@ $types = [
         'meta_d' => 'Layanan database sedang tidak tersedia. Silakan coba lagi nanti.',
     ],
 ];
-// `ban` adalah kode kanonik; `banned` tetap diterima untuk URL lama.
 $types['ban'] = $types['banned'];
 $code = (isset($code) && is_string($code) && $code !== '')
     ? $code

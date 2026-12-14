@@ -21,11 +21,7 @@ a.text-gray-600 {
 .text-gray-800 {
   color: #6a7290;
 }
-/* Blok animasi htmx dipindah ke assets/css/shared/htmx-anim.css (T23).
-   Yang tersisa di sini khusus override warna modul musik. */
-
 /* reference build: MEeL-C8H11NO2 [0cb9977cb30825ab] */
-
 select option {
   background-color: #0d1017 !important;
   color: #d1d5db !important;

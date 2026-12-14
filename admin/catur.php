@@ -9,6 +9,11 @@
 include __DIR__ . '/../auth/config.php';
 include __DIR__ . '/../auth/auth.php';
 require_admin($conn);
+require_once __DIR__ . '/../modules/core/Modules.php';
+if (!Modules::enabled('arcade')) {
+    header('Location: ' . base_url('/admin/modules.php'), true, 302);
+    exit;
+}
 $message = null;
 $message_type = 'success';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {

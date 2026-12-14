@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 # shellcheck disable=SC2034
-#
-# Security hardening for MEeL installer
-# Source: source "$(dirname "$0")/lib/install/hardening.sh"
-# Requires: common.sh
 
-# ─── Harden sensitive directories with .htaccess ───
 hardening_deny_dirs() {
     local project_root="${PROJECT_ROOT:-}"
     [ -z "$project_root" ] && return 1
@@ -64,7 +59,6 @@ Options -Indexes
     done
 }
 
-# ─── Verify hardening ───
 hardening_verify() {
     local project_root="${PROJECT_ROOT:-}"
     [ -z "$project_root" ] && return 1
@@ -103,13 +97,11 @@ hardening_verify() {
     return $failed
 }
 
-# ─── Main hardening step ───
 hardening_run() {
     hardening_deny_dirs
     hardening_verify
 }
 
-# Export functions
 if [ -n "${BASH_VERSION:-}" ]; then
     export -f hardening_deny_dirs hardening_verify hardening_run 2>/dev/null || true
 fi

@@ -54,7 +54,6 @@
 .mp-seekbar:hover .mp-seekbar-thumb {
   transform: translate(-50%, -50%) scale(1);
 }
-
 .mp-body {
   display: flex;
   align-items: center;
@@ -188,7 +187,6 @@
 .mp-close {
   margin-left: 4px;
 }
-
 @keyframes mp-pulse {
   0%,
   100% {
@@ -202,7 +200,6 @@
 #mini-player.active .mp-art {
   animation: mp-pulse 2.4s ease-in-out infinite;
 }
-
 @media (max-width: 480px) {
   .mp-body {
     padding: 0 12px;
@@ -227,7 +224,6 @@ body:has(#mini-player-index.active),
 body:has(#mini-player.active) {
   padding-bottom: 76px;
 }
-
 .music-mini-player-mode {
   position: fixed !important;
   bottom: 88px !important;
@@ -266,8 +262,6 @@ body:has(#mini-player.active) {
     bottom: 80px !important;
   }
 }
-
-/* Non-preview mini-player rules (dipindahkan dari shared/media-preview.css) */
 .mp-volume {
     width:72px;
     accent-color:var(--meel-orange, #f97316);
@@ -278,5 +272,4 @@ body:has(#mini-player.active) {
     #mini-player-index .mp-body { flex-wrap:wrap; gap:0 10px; height:auto; min-height:64px; }
     #mini-player-index .mp-track { flex-basis:35%; }
 }
-
 /* reference build: MEeL-C4H9NO2 [dc1b63ac7e4dadea] */

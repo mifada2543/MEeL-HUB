@@ -20,7 +20,6 @@ if (isset($_GET['preview'])) {
     $row = $stmt->get_result()->fetch_assoc();
     $stmt->close();
     $file = $row['filename'] ?? '';
-    // Media yang belum lolos verifikasi tidak boleh keluar lewat pratinjau publik.
     $is_admin = is_admin($conn);
     if (($row['encode_status'] ?? 'ok') !== 'ok' && !$is_admin) {
         session_write_close();
@@ -60,8 +59,6 @@ if ($f === '') {
     exit('Parameter f wajib diisi.');
 }
 
-// Thumbnail bersifat publik; jangan buka session agar response tidak
-// membawa Set-Cookie/Pragma/Expires yang menghalangi cache browser.
 $__rel = ltrim(str_replace('\\', '/', $f), '/');
 if (!str_starts_with($__rel, 'thumbnail/')) {
     meel_boot_session();

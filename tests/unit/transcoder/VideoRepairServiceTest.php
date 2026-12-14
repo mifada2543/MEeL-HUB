@@ -1,4 +1,5 @@
 <?php
+/* reference build: MEeL-C₂H₅NO₂ [45e99dc74a4fbe4b] */
 use PHPUnit\Framework\TestCase;
 
 /** @coversNothing */
@@ -301,7 +302,6 @@ class RepairMemoryStatement
         } elseif (strpos($this->sql, 'UPDATE video SET repair_request_status') === 0) {
             $this->db->video['repair_request_status'] = 'processing';
         } elseif (strpos($this->sql, 'UPDATE video SET encode_status') === 0 || strpos($this->sql, 'UPDATE video SET') === 0) {
-            // Video repair state updates are keyed by query shape; legacy tests only inspect encode fields.
             if (strpos($this->sql, 'UPDATE video SET repair_request_status') !== 0) {
                 $this->db->video['encode_status'] = $p[0];
                 $this->db->video['repair_note'] = $p[1];

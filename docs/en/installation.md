@@ -200,6 +200,8 @@ $db       = "MEeL";       // Database name
 
 > `auth/config.php` is the entry point that requires `auth/settings.php`.
 
+> 💡 The full list of `define(...)` values the app reads, with their defaults, is in [Define & Feature-Flag Reference](configuration.md#define--feature-flag-reference).
+
 After configuring `auth/config.php`, run the database migration:
 ```bash
 php database/migrate.php
@@ -315,9 +317,9 @@ touch "$BASE"/.meel_mount
 
 #### No Symlinks to Create
 
-The books/music/video upload folders are real directories in the repo — there is nothing to symlink for a manual install. **`install.sh` automatically creates deploy-time symlinks** `<root>/{video,music,books}/upload → $MEEL_HDD_BASE/{m}/upload` when `MEEL_HDD_BASE` differs from the repo folder, and **copies the `.htaccess` hardening to the target** so `check_deploy` keeps passing (symlinks are never committed — `.gitignore` blocks them).
+The books/music/video upload folders are real, repo-tracked directories and **do not need symlinks**. Media is served through PHP endpoints that read the `MEEL_HDD_*` constants, so `tools/check_deploy.php` rates a real folder as **PASS** as long as the centralized storage target (`$BASE/{m}/upload`) exists and is writable. The `.htaccess` hardening is still verified on the tracked repo folder.
 
-For a manual install, symlinks are optional — if you prefer Apache to serve files directly (bypassing PHP) for performance, you may point the folder at your HDD storage **at deploy time**:
+Deploy-time symlinks are **optional** — only if you prefer Apache to serve files directly (bypassing PHP) for performance. If you create one, point it at your HDD storage **at deploy time**:
 
 ```bash
 cd /opt/lampp/htdocs/MEeL
@@ -328,7 +330,7 @@ done
 ls -la books/upload music/upload video/upload   # should point to your BASE
 ```
 
-> ⚠️ If you create symlinks manually, make sure the `.htaccess` hardening (pattern of `data_drive/.htaccess`: `php_flag engine off` + `ForceType` + `Options -Indexes`) exists on the **target** storage — `install.sh` does this automatically. `tools/check_deploy.php` rates symlinks pointing at `MEEL_HDD_BASE` as PASS and anything else as FAIL.
+> ⚠️ If you create symlinks manually, make sure the `.htaccess` hardening (pattern of `data_drive/.htaccess`: `php_flag engine off` + `ForceType` + `Options -Indexes`) exists on the **target** storage. `tools/check_deploy.php` still rates symlinks pointing at `MEEL_HDD_BASE` as PASS and anything else as FAIL; a real folder without a symlink is also PASS.
 
 #### Permissions
 
