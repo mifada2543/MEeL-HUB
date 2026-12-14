@@ -38,6 +38,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 - **Rantai perbaikan GPU → CPU:** perbaikan mencoba `encgpu-qsv` (lewat `MEEL_ENCGPU_QSV_BIN`, fallback `command -v`) lalu VAAPI lalu CPU dengan output HEVC `hvc1`, GOP 48 tertutup, segmen 10 detik `independent_segments`, dan AAC 128k; VTT serta `thumb_sprite.webp` dipertahankan. Jalur PHP worker dapat diatur lewat `MEEL_PHP_PATH`.
 - **Pratinjau hover dikunci saat mini-player aktif:** pratinjau kartu saat hover tidak lagi muncul bila mini-player aktif, termasuk saat dijeda; kontrol pratinjau kembali setelah mini-player ditutup.
 - **Pemulihan HLS lebih sabar:** `recovery.js` melakukan self-heal hingga 3 kali pada `MEDIA_ERROR` sebelum recovery penuh, dengan detail kesalahan di log.
+- **Kamus JMdict dipadatkan (skema v3):** gloss disimpan sebagai token varint ke tabel `words`, dan `keys` menyimpan satu baris per reading karena pemenang `ORDER BY pos LIMIT 1` lama sudah dimaterialisasi saat build; `assets/dict/jmdict.sqlite3` turun dari 22 MB ke 18 MB dengan hasil lookup yang sama (diverifikasi untuk seluruh 462.933 reading).
 
 ### Removed
 
