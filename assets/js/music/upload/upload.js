@@ -10,23 +10,16 @@ function handleAudioFile(input) {
   zone.classList.add("has-file");
 }
 function handleCoverFile(input) {
-  if (!input.files || !input.files[0]) return;
-  coverManual = true;
-  const reader = new FileReader();
-  reader.onload = function (e) {
-    const preview = document.getElementById("cover-preview");
-    const iconWrap = document.getElementById("cover-icon-wrap");
-    const label = document.getElementById("cover-label");
-    const sub = document.getElementById("cover-sub");
-    const zone = document.getElementById("cover-zone");
-    preview.src = e.target.result;
-    preview.style.display = "block";
-    iconWrap.style.display = "none";
-    label.textContent = input.files[0].name;
-    sub.textContent = "";
-    zone.classList.add("has-file");
-  };
-  reader.readAsDataURL(input.files[0]);
+  meelPreviewImage(input, {
+    preview: "cover-preview",
+    iconWrap: "cover-icon-wrap",
+    label: "cover-label",
+    sub: "cover-sub",
+    zone: "cover-zone",
+    onManual: () => {
+      coverManual = true;
+    },
+  });
 }
 function handleSubmit() {
   const audioInput = document.getElementById("audio-input");

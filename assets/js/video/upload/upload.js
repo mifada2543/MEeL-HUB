@@ -45,23 +45,16 @@ function handleSubtitleFile(input) {
   if (langWrap) langWrap.style.display = "";
 }
 function handleThumbFile(input) {
-  if (!input.files || !input.files[0]) return;
-  thumbManual = true;
-  const reader = new FileReader();
-  reader.onload = function (e) {
-    const preview = document.getElementById("thumb-preview");
-    const iconWrap = document.getElementById("thumb-icon-wrap");
-    const label = document.getElementById("thumb-label");
-    const sub = document.getElementById("thumb-sub");
-    const zone = document.getElementById("thumb-zone");
-    preview.src = e.target.result;
-    preview.style.display = "block";
-    iconWrap.style.display = "none";
-    label.textContent = input.files[0].name;
-    sub.textContent = "";
-    zone.classList.add("has-file");
-  };
-  reader.readAsDataURL(input.files[0]);
+  meelPreviewImage(input, {
+    preview: "thumb-preview",
+    iconWrap: "thumb-icon-wrap",
+    label: "thumb-label",
+    sub: "thumb-sub",
+    zone: "thumb-zone",
+    onManual: () => {
+      thumbManual = true;
+    },
+  });
 }
 function handleSubmit() {
   const videoInput = document.getElementById("video-input");
