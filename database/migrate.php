@@ -894,10 +894,17 @@ foreach ($migrations as $version => $migration) {
             exit(1);
         }
 
-        $stmt = $conn->prepare("INSERT INTO db_version (version) VALUES (?)");
-        $stmt->bind_param("i", $version);
-        $stmt->execute();
-        $stmt->close();
+        try {
+            $stmt = $conn->prepare("INSERT INTO db_version (version) VALUES (?)");
+            if ($stmt === false || !$stmt->bind_param("i", $version) || !$stmt->execute()) {
+                $error = $stmt === false ? $conn->error : $stmt->error;
+                throw new \RuntimeException($error);
+            }
+            $stmt->close();
+        } catch (\Throwable $e) {
+            fwrite(STDERR, "[MEeL] GAGAL v{$version} menulis db_version: {$e->getMessage()}\n");
+            exit(1);
+        }
         $latest_applied = $version;
         $new_migrations++;
         echo "[MEeL] ✓ Migrasi v{$version} selesai.\n";
