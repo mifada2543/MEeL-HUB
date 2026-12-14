@@ -43,6 +43,9 @@ class TranscoderBase
 
     protected array $childProcesses = [];
 
+    /** @var string[] */
+    protected array $cookieTempFiles = [];
+
     protected const FFMPEG_THREADS = 8;
 
     protected const HLS_SEGMENT_DURATION = 10;
@@ -95,16 +98,24 @@ class TranscoderBase
                 . " --max-filesize " . escapeshellarg((string) $maxBytes)
                 . " --match-filter " . escapeshellarg('duration < ' . $maxSeconds)
                 . " --user-agent " . escapeshellarg($this->user_agent)
-                . " --referer " . escapeshellarg("https://www.youtube.com/")
-                . " --cookies " . escapeshellarg($this->cookies_path) . " ";
+                . " --referer " . escapeshellarg("https://www.youtube.com/") . " ";
         } else {
             $this->base_cmd = '';
         }
 
+        register_shutdown_function(function (): void {
+            foreach ($this->cookieTempFiles as $file) {
+                if (is_string($file) && $file !== '') {
+                    @unlink($file);
+                }
+            }
+            $this->cookieTempFiles = [];
+        });
+
         $this->setProgressListener($progressListener);
     }
 
-    protected function requireYtdlp(): string
+    protected function requireYtdlp(bool $withCookies = false): string
     {
         if (!$this->ytdlp_available) {
             throw new DownloadException(
@@ -113,7 +124,41 @@ class TranscoderBase
                 'dependency'
             );
         }
-        return $this->base_cmd;
+        if (!$withCookies) {
+            return $this->base_cmd;
+        }
+        return $this->base_cmd . $this->ytdlpCookieArgs();
+    }
+
+    protected function cookieJarEnabled(): bool
+    {
+        return is_file($this->cookies_path)
+            && is_readable($this->cookies_path)
+            && (int) @filesize($this->cookies_path) > 0;
+    }
+
+    protected function ytdlpCookieArgs(): string
+    {
+        if (!$this->cookieJarEnabled()) {
+            return '';
+        }
+        $dir = $this->base_path . '/temp';
+        if (!is_dir($dir) || !is_writable($dir)) {
+            $dir = sys_get_temp_dir();
+        }
+        $copy = @tempnam($dir, 'meelcookies_');
+        if ($copy === false) {
+            error_log('[MEeL] Gagal membuat salinan sementara cookie jar yt-dlp.');
+            return '';
+        }
+        @chmod($copy, 0600);
+        if (!@copy($this->cookies_path, $copy)) {
+            @unlink($copy);
+            error_log('[MEeL] Gagal menyalin cookie jar yt-dlp.');
+            return '';
+        }
+        $this->cookieTempFiles[] = $copy;
+        return ' --cookies ' . escapeshellarg($copy) . ' ';
     }
 
     public function __destruct()

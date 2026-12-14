@@ -9,6 +9,7 @@ class DownloadService extends TranscoderBase
     private int $currentHoldId = 0;
     private int $currentAttemptId = 0;
     private int $lastQueueId = 0;
+    private bool $useCookiesForDownload = false;
     private const METADATA_TIMEOUT = 120;
     private const METADATA_CACHE_TTL = 600;
     private const METADATA_CACHE_MAX_BYTES = 65536;
@@ -131,26 +132,51 @@ class DownloadService extends TranscoderBase
             throw new DownloadException($e->getMessage(), $url, 'validation');
         }
         $proxyArgs = str_contains($extraArgs, '--proxy') ? '' : $this->ensureDownloadProxy();
-        $cmd = $this->requireYtdlp() . $proxyArgs . $extraArgs . "--skip-download --print-json " . escapeshellarg($url) . " 2>&1";
-        exec('timeout ' . self::METADATA_TIMEOUT . ' sh -c ' . escapeshellarg($cmd), $output_array, $return_var);
-        if ($return_var === 124) {
-            throw new DownloadException(
-                sprintf(
-                    'yt-dlp tidak merespons dalam %d detik saat mengambil metadata. Coba lagi atau pakai URL lain.',
-                    self::METADATA_TIMEOUT
-                ),
-                $url,
-                'metadata'
-            );
-        }
-        $output = implode("\n", $output_array);
-        $start = strpos($output, '{');
-        $end = strrpos($output, '}');
-        if ($start !== false && $end !== false) {
-            $json_string = substr($output, $start, ($end - $start) + 1);
-            $data = json_decode($json_string, true);
-            if (json_last_error() === JSON_ERROR_NONE && !empty($data)) {
+        $sequence = $this->metadataCookieSequence();
+        $transientRetryPending = true;
+        $delay = 0;
+        $cmd = '';
+        $output = '';
+        $return_var = 0;
+        for ($i = 0; $i < count($sequence); $i++) {
+            $withCookies = $sequence[$i];
+            if ($delay > 0) {
+                sleep($delay);
+                $delay = 0;
+            }
+            $cmd = $this->requireYtdlp($withCookies) . $proxyArgs . $extraArgs
+                . "--skip-download --print-json " . escapeshellarg($url) . " 2>&1";
+            $output_array = [];
+            $return_var = 0;
+            exec('timeout ' . self::METADATA_TIMEOUT . ' sh -c ' . escapeshellarg($cmd), $output_array, $return_var);
+            if ($return_var === 124) {
+                throw new DownloadException(
+                    sprintf(
+                        'yt-dlp tidak merespons dalam %d detik saat mengambil metadata. Coba lagi atau pakai URL lain.',
+                        self::METADATA_TIMEOUT
+                    ),
+                    $url,
+                    'metadata'
+                );
+            }
+            $output = implode("\n", $output_array);
+            $data = $this->parseYtdlpMetadata($output);
+            if ($data !== null) {
+                $this->useCookiesForDownload = $withCookies;
                 return $data;
+            }
+            $next = $sequence[$i + 1] ?? null;
+            if ($next !== null) {
+                if (!$this->shouldTryNextYtdlpMode($output, $withCookies, $next)) {
+                    array_splice($sequence, $i + 1);
+                } else {
+                    $delay = 1;
+                }
+            }
+            if ($i === count($sequence) - 1 && $transientRetryPending && $this->isTransientYtdlpError($output)) {
+                $transientRetryPending = false;
+                $sequence[] = $withCookies;
+                $delay = 4;
             }
         }
         $detail = trim($output);
@@ -162,6 +188,111 @@ class DownloadService extends TranscoderBase
             $return_var,
             $output
         );
+    }
+
+    private function parseYtdlpMetadata(string $output): ?array
+    {
+        $start = strpos($output, '{');
+        $end = strrpos($output, '}');
+        if ($start === false || $end === false || $end <= $start) {
+            return null;
+        }
+        $data = json_decode(substr($output, $start, ($end - $start) + 1), true);
+        return is_array($data) && $data !== [] ? $data : null;
+    }
+
+    private function cookiePolicy(): string
+    {
+        $policy = defined('MEEL_YTDLP_COOKIES') ? strtolower(trim((string) MEEL_YTDLP_COOKIES)) : 'auto';
+        return in_array($policy, ['auto', 'always', 'never'], true) ? $policy : 'auto';
+    }
+
+    private function metadataCookieSequence(): array
+    {
+        if (!$this->cookieJarEnabled()) {
+            return [false];
+        }
+        return match ($this->cookiePolicy()) {
+            'never' => [false],
+            'always' => [true, false],
+            default => [false, true],
+        };
+    }
+
+    private function shouldTryNextYtdlpMode(string $output, bool $currentWithCookies, bool $nextWithCookies): bool
+    {
+        if ($nextWithCookies) {
+            return $this->isAuthRequiredYtdlpError($output);
+        }
+        if ($currentWithCookies) {
+            return $this->isCookieProblemYtdlpError($output) || $this->isTransientYtdlpError($output);
+        }
+        return false;
+    }
+
+    private function isAuthRequiredYtdlpError(string $output): bool
+    {
+        $lower = strtolower($output);
+        foreach ([
+            'confirm your age',
+            'age-restricted',
+            'age restricted',
+            'private video',
+            'members-only',
+            'members only',
+            'join this channel',
+            'login required',
+            'requires authentication',
+            "sign in to confirm you're not a bot",
+            'this video is only available to',
+            'requires payment',
+        ] as $needle) {
+            if (str_contains($lower, $needle)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function isCookieProblemYtdlpError(string $output): bool
+    {
+        $lower = strtolower($output);
+        foreach ([
+            'the page needs to be reloaded',
+            'cookies are no longer valid',
+            'cookies have been rotated',
+            'failed to decrypt',
+            "sign in to confirm you're not a bot",
+        ] as $needle) {
+            if (str_contains($lower, $needle)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function isTransientYtdlpError(string $output): bool
+    {
+        $lower = strtolower($output);
+        foreach ([
+            'the page needs to be reloaded',
+            "sign in to confirm you're not a bot",
+            'http error 429',
+            'http error 500',
+            'http error 502',
+            'http error 503',
+            'http error 504',
+            'timed out',
+            'temporary failure',
+            'connection reset',
+            'connection aborted',
+            'unable to download webpage',
+        ] as $needle) {
+            if (str_contains($lower, $needle)) {
+                return true;
+            }
+        }
+        return false;
     }
     private function fallbackVideoFormat(string $format): string
     {
@@ -245,7 +376,7 @@ class DownloadService extends TranscoderBase
         }
         try {
             $track = $this->resolveTrackMetadata($meta);
-            $ctx = $this->buildDownloadContext($type, $track, $url, $dl_url, $dl_extra);
+            $ctx = $this->buildDownloadContext($type, $track, $url, $dl_url, $dl_extra, false, $this->useCookiesForDownload);
             $originalFormat = $type === 'video' ? $this->resolveVideoFormat($url) : '';
             $fallbackFormat = $originalFormat !== '' ? $this->fallbackVideoFormat($originalFormat) : '';
             $this->touchAccounting('downloading');
@@ -403,10 +534,18 @@ class DownloadService extends TranscoderBase
             return null;
         }
         $data = json_decode($raw, true);
-        return is_array($data) && $data !== [] ? $data : null;
+        if (!is_array($data) || $data === []) {
+            return null;
+        }
+        $this->useCookiesForDownload = array_key_exists('_meel_cookies', $data)
+            ? (bool) $data['_meel_cookies']
+            : ($this->cookiePolicy() === 'always');
+        unset($data['_meel_cookies']);
+        return $data;
     }
     private function writeCachedMetadata(string $url, array $meta): void
     {
+        $meta['_meel_cookies'] = $this->useCookiesForDownload;
         $json = json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if (!is_string($json) || $json === '' || strlen($json) > self::METADATA_CACHE_MAX_BYTES) {
             return;
@@ -446,7 +585,8 @@ class DownloadService extends TranscoderBase
         string $url,
         string $dl_url,
         string $dl_extra,
-        bool $single_pass = false
+        bool $single_pass = false,
+        bool $withCookies = false
     ): array {
         $ctx = [
             'type' => $type,
@@ -462,7 +602,7 @@ class DownloadService extends TranscoderBase
             $ctx['shm_temp'] = $this->getShmTempPath();
             $ctx['temp_id'] = "raw_" . time() . "_" . substr(md5(uniqid('', true)), 0, 4);
             $temp_path = $ctx['shm_temp'] . "/" . $ctx['temp_id'] . ".%(ext)s";
-            $ctx['cmd'] = $this->requireYtdlp() . $dl_extra
+            $ctx['cmd'] = $this->requireYtdlp($withCookies) . $dl_extra
                 . "-f bestaudio -o " . escapeshellarg($temp_path)
                 . " --write-thumbnail --embed-thumbnail"
                 . $info_args
@@ -483,7 +623,7 @@ class DownloadService extends TranscoderBase
         }
         $output_tpl = $ctx['staging_dir'] . $ctx['basename'] . ".%(ext)s";
         $format = $this->resolveVideoFormat($url);
-        $ctx['cmd'] = $this->requireYtdlp() . $dl_extra
+        $ctx['cmd'] = $this->requireYtdlp($withCookies) . $dl_extra
             . "-f " . escapeshellarg($format)
             . " --merge-output-format mp4 -o " . escapeshellarg($output_tpl)
             . " --write-thumbnail" . $info_args . " --newline "
@@ -544,10 +684,32 @@ class DownloadService extends TranscoderBase
         string $dl_url,
         string $dl_extra
     ): string {
-        $ctx = $this->buildDownloadContext($type, ['title' => ''], $url, $dl_url, $dl_extra, true);
-        $this->touchAccounting('downloading');
-        $this->emit('download_start', ['url' => $url]);
-        $outcome = $this->runDownloadProcess($ctx, $queue_id);
+        $sequence = $this->metadataCookieSequence();
+        $ctx = [];
+        $outcome = null;
+        foreach ($sequence as $i => $withCookies) {
+            if ($i > 0) {
+                sleep(1);
+            }
+            $ctx = $this->buildDownloadContext($type, ['title' => ''], $url, $dl_url, $dl_extra, true, $withCookies);
+            if ($i === 0) {
+                $this->touchAccounting('downloading');
+                $this->emit('download_start', ['url' => $url]);
+            }
+            $outcome = $this->runDownloadProcess($ctx, $queue_id);
+            if ($outcome['status'] === 'ok' || $outcome['status'] === 'spawn_failed') {
+                break;
+            }
+            $next = $sequence[$i + 1] ?? null;
+            if ($next === null || !$this->shouldTryNextYtdlpMode((string) $outcome['error_log'], $withCookies, $next)) {
+                break;
+            }
+            error_log('[MEeL] DownloadService single-pass retry (cookies=' . ($next ? '1' : '0') . '): ' . ($ctx['basename'] ?? ''));
+            $this->cleanStagedArtifacts($ctx);
+        }
+        if ($outcome === null) {
+            $outcome = ['status' => 'download_failed', 'error_log' => '', 'message' => 'Download gagal.', 'disconnected' => false];
+        }
         if ($outcome['status'] === 'spawn_failed') {
             $this->failQueue($queue_id);
             $this->emit('error', ['message' => 'Gagal menjalankan yt-dlp. Cek permission atau install yt-dlp.']);
