@@ -11,21 +11,7 @@ if (!isset($conn) || !$conn instanceof \mysqli || $conn->connect_error) {
     exit(1);
 }
 
-function meel_arc_mig_has_column(\mysqli $conn, string $table, string $col): bool
-{
-    $sql = "SHOW COLUMNS FROM `" . $conn->real_escape_string($table)
-         . "` LIKE '" . $conn->real_escape_string($col) . "'";
-    $r = $conn->query($sql);
-    return $r && $r->num_rows > 0;
-}
-
-function meel_arc_mig_has_index(\mysqli $conn, string $table, string $index): bool
-{
-    $sql = "SHOW INDEX FROM `" . $conn->real_escape_string($table)
-         . "` WHERE Key_name = '" . $conn->real_escape_string($index) . "'";
-    $r = $conn->query($sql);
-    return $r && $r->num_rows > 0;
-}
+require_once __DIR__ . '/../lib/migrations/schema_helpers.php';
 
 $migrations = [
     1 => [
@@ -118,13 +104,20 @@ $migrations = [
     ],
 ];
 
-$conn->query("CREATE TABLE IF NOT EXISTS arcade_db_version (
+if ($conn->query("CREATE TABLE IF NOT EXISTS arcade_db_version (
     id INT AUTO_INCREMENT PRIMARY KEY,
     version INT NOT NULL,
     applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci") === false) {
+    fwrite(STDERR, "[MEeL Arcade] GAGAL menyiapkan arcade_db_version: {$conn->error}\n");
+    exit(1);
+}
 
 $result = $conn->query("SELECT MAX(version) AS current_version FROM arcade_db_version");
+if ($result === false) {
+    fwrite(STDERR, "[MEeL Arcade] GAGAL membaca versi migrasi: {$conn->error}\n");
+    exit(1);
+}
 $row = $result->fetch_assoc();
 $current_version = (int)($row['current_version'] ?? 0);
 
@@ -140,31 +133,35 @@ $new_migrations = 0;
 foreach ($migrations as $version => $migration) {
     if ($version > $current_version) {
         echo "[MEeL Arcade] Menjalankan migrasi v{$version}: {$migration['description']}...\n";
+        $failures = [];
 
-        foreach ($migration['sql'] as $migration_step) {
-            if (is_callable($migration_step)) {
-                try {
+        foreach ($migration['sql'] as $step_index => $migration_step) {
+            try {
+                if (is_callable($migration_step)) {
                     $migration_step($conn);
-                    $err = $conn->error;
-                    if ($err && !str_contains($err, 'Duplicate key name') && !str_contains($err, 'already exists')) {
-                        echo "[MEeL Arcade] ⚠ Warning: {$err}\n";
-                    }
-                } catch (\Throwable $e) {
-                    echo "[MEeL Arcade] ⚠ Warning: " . $e->getMessage() . "\n";
+                } elseif ($conn->query($migration_step) === false) {
+                    $failures[] = "langkah {$step_index}: {$conn->error}";
+                    continue;
                 }
-            } else {
-                $sql = $migration_step;
-                try {
-                    if ($conn->query($sql) === false) {
-                        $err = $conn->error;
-                        if ($err && !str_contains($err, 'Duplicate key name') && !str_contains($err, 'already exists')) {
-                            echo "[MEeL Arcade] ⚠ Warning: {$err}\n";
-                        }
-                    }
-                } catch (\Throwable $e) {
-                    echo "[MEeL Arcade] ⚠ Warning: " . $e->getMessage() . "\n";
+                $err = $conn->error;
+                if ($err && !str_contains($err, 'Duplicate key name') && !str_contains($err, 'already exists')) {
+                    $failures[] = "langkah {$step_index}: {$err}";
                 }
+            } catch (\Throwable $e) {
+                $failures[] = "langkah {$step_index}: " . $e->getMessage();
             }
+        }
+
+        if (!empty($failures)) {
+            foreach ($failures as $failure) {
+                fwrite(STDERR, "[MEeL Arcade] GAGAL v{$version} {$failure}\n");
+            }
+            fwrite(
+                STDERR,
+                "[MEeL Arcade] Versi v{$version} TIDAK dicatat. Perbaiki masalah di atas lalu jalankan ulang;\n"
+                . "              langkah yang gagal akan dicoba lagi karena versi masih tertinggal.\n"
+            );
+            exit(1);
         }
 
         try {

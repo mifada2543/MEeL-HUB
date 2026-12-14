@@ -61,7 +61,9 @@ if (!in_array($ext, $allowed, true)) {
 }
 
 $user_role = get_user_role($conn, (int)$_SESSION['user_id']);
-$max_size = ($user_role === 'admin') ? 500 * 1024 * 1024 : 100 * 1024 * 1024;
+$max_size = $is_video
+    ? MEEL_MAX_DOWNLOAD_BYTES
+    : (($user_role === 'admin') ? 200 * 1024 * 1024 : 50 * 1024 * 1024);
 if ((int)($_FILES[$file_key]['size'] ?? 0) > $max_size) {
     http_response_code(413);
     echo json_encode(['status' => 'error', 'message' => 'File terlalu besar untuk diproses metadata.']);
@@ -87,38 +89,21 @@ if (!move_uploaded_file($_FILES[$file_key]['tmp_name'], $temp_file)) {
     exit;
 }
 
-$title = '';
-$artist = '';
-$album = '';
-$description = '';
+$xmp = meel_xmp_extract($temp_file);
+
+$meta_cmd = 'export LD_LIBRARY_PATH=\'\'; '
+    . escapeshellarg($ffprobe)
+    . ' -v error -show_entries format_tags:stream_tags:format=duration'
+    . ' -of json '
+    . escapeshellarg($temp_file) . ' 2>/dev/null';
+
+$meta_json = shell_exec($meta_cmd);
+$probe = $meta_json ? json_decode($meta_json, true) : null;
+$meta = meel_metadata_resolve(is_array($probe) ? $probe : [], $is_video, $xmp);
+
 $cover_b64 = '';
-$duration = 0;
-
-if ($is_video) {
-    $meta_cmd = 'export LD_LIBRARY_PATH=\'\'; '
-        . escapeshellarg($ffprobe)
-        . ' -v error -show_entries format_tags=title,comment,description:stream_tags=title,comment,description:format=duration'
-        . ' -of json '
-        . escapeshellarg($temp_file) . ' 2>/dev/null';
-
-    $meta_json = shell_exec($meta_cmd);
-    if ($meta_json) {
-        $parsed = json_decode($meta_json, true);
-        $tags = array_change_key_case($parsed['format']['tags'] ?? [], CASE_LOWER);
-        $title = trim($tags['title'] ?? '');
-        $description = trim($tags['comment'] ?? ($tags['description'] ?? ''));
-        $duration = (float)($parsed['format']['duration'] ?? 0);
-
-        foreach (($parsed['streams'] ?? []) as $stream) {
-            $st = array_change_key_case($stream['tags'] ?? [], CASE_LOWER);
-            if (!$st) continue;
-            if ($title === '') $title = trim($st['title'] ?? '');
-            if ($description === '') $description = trim($st['comment'] ?? ($st['description'] ?? ''));
-            if ($title !== '' && $description !== '') break;
-        }
-    }
-
-    if ($ffmpeg_ok) {
+if ($ffmpeg_ok) {
+    if ($is_video) {
         $cover_path = $temp_dir . '/' . uniqid('thumb_', true) . '.jpg';
         $cover_cmd = 'export LD_LIBRARY_PATH=\'\'; ' . escapeshellarg($ffmpeg)
             . ' -y -i ' . escapeshellarg($temp_file)
@@ -126,42 +111,7 @@ if ($is_video) {
             . ' -vf "scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2"'
             . ' -c:v mjpeg -q:v 4 '
             . escapeshellarg($cover_path) . ' 2>/dev/null';
-
-        exec($cover_cmd, $cover_out, $cover_ret);
-        if ($cover_ret === 0 && file_exists($cover_path) && filesize($cover_path) > 0) {
-            $cover_b64 = base64_encode(file_get_contents($cover_path));
-        }
-    }
-} else {
-    $meta_cmd = 'export LD_LIBRARY_PATH=\'\'; '
-        . escapeshellarg($ffprobe)
-        . ' -v error -show_entries format_tags=title,artist,album,comment,description:stream_tags=title,artist,album,comment,description'
-        . ' -of json '
-        . escapeshellarg($temp_file) . ' 2>/dev/null';
-
-    $meta_json = shell_exec($meta_cmd);
-    if ($meta_json) {
-        $parsed = json_decode($meta_json, true);
-
-        $tags = array_change_key_case($parsed['format']['tags'] ?? [], CASE_LOWER);
-        $title = trim($tags['title'] ?? '');
-        $artist = trim($tags['artist'] ?? '');
-        $album = trim($tags['album'] ?? '');
-        $description = trim($tags['comment'] ?? ($tags['description'] ?? ''));
-
-        foreach (($parsed['streams'] ?? []) as $stream) {
-            if (($stream['codec_type'] ?? '') !== 'audio') continue;
-            $st = array_change_key_case($stream['tags'] ?? [], CASE_LOWER);
-            if (!$st) continue;
-            if ($title === '') $title = trim($st['title'] ?? '');
-            if ($artist === '') $artist = trim($st['artist'] ?? '');
-            if ($album === '') $album = trim($st['album'] ?? '');
-            if ($description === '') $description = trim($st['comment'] ?? ($st['description'] ?? ''));
-            if ($title !== '' && $artist !== '' && $album !== '' && $description !== '') break;
-        }
-    }
-
-    if ($ffmpeg_ok) {
+    } else {
         $cover_path = $temp_dir . '/' . uniqid('cover_', true) . '.jpg';
         $cover_cmd = 'export LD_LIBRARY_PATH=\'\'; ' . escapeshellarg($ffmpeg)
             . ' -y -i ' . escapeshellarg($temp_file)
@@ -169,11 +119,11 @@ if ($is_video) {
             . ' -vf "scale=500:500:force_original_aspect_ratio=decrease,pad=500:500:(ow-iw)/2:(oh-ih)/2"'
             . ' -c:v mjpeg -q:v 5 '
             . escapeshellarg($cover_path) . ' 2>/dev/null';
+    }
 
-        exec($cover_cmd, $cover_out, $cover_ret);
-        if ($cover_ret === 0 && file_exists($cover_path) && filesize($cover_path) > 0) {
-            $cover_b64 = base64_encode(file_get_contents($cover_path));
-        }
+    exec($cover_cmd, $cover_out, $cover_ret);
+    if ($cover_ret === 0 && file_exists($cover_path) && filesize($cover_path) > 0) {
+        $cover_b64 = base64_encode(file_get_contents($cover_path));
     }
 }
 
@@ -183,13 +133,13 @@ if (!empty($cover_path) && file_exists($cover_path)) @unlink($cover_path);
 
 echo json_encode([
     'status' => 'success',
-    'title' => $title,
-    'artist' => $artist,
-    'album' => $album,
-    'description' => $description,
+    'title' => $meta['title'],
+    'artist' => $meta['artist'],
+    'album' => $meta['album'],
+    'description' => $meta['description'],
     'cover' => $cover_b64,
-    'duration' => $duration,
+    'duration' => $meta['duration'],
     'is_video' => $is_video,
-]);
+], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 
 /* reference build: MEeL-C4H9NO2 [69636e4692103c24] */

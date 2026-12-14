@@ -8,7 +8,7 @@ $description = "Arena Catur Pintar - Main catur dengan teman atau AI";
 $chess_csrf = $_SESSION['csrf_token'] ?? '';
 ?>
 <!doctype html>
-<html lang="en">
+<html lang="id">
 
 <head>
 <?php
@@ -33,7 +33,7 @@ include __DIR__ . '/../../partials/scripts.php';
         </div>
       </div>
       <div class="flex gap-2">
-        <button id="btn-restart" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 active:scale-95 transition-all text-sm px-4 py-2 rounded-xl font-medium border border-slate-700 hover:border-emerald-500/50 hover:text-emerald-300 shadow-sm" title="Mulai ulang permainan">
+        <button id="btn-restart" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 active:scale-95 transition-all text-sm px-4 py-2 rounded-xl font-medium border border-slate-700 hover:border-emerald-500/50 hover:text-emerald-300 shadow-sm" title="Mulai ulang permainan" aria-label="Mula semula permainan">
           <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
           <span class="hidden sm:inline">Mula Semula</span>
         </button>
@@ -109,15 +109,15 @@ include __DIR__ . '/../../partials/scripts.php';
             </div>
             <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
               <p class="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Status</p>
-              <p id="room-status" class="font-bold text-slate-200">Belum masuk room.</p>
+              <p id="room-status" class="font-bold text-slate-200" aria-live="polite">Belum masuk room.</p>
             </div>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <button id="btn-offer-draw" class="px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-sm font-bold transition-all active:scale-95 border border-amber-500/30 disabled:opacity-40 disabled:cursor-not-allowed" title="Tawarkan hasil seri kepada lawan">Tawarkan Seri</button>
-          <button id="btn-resign" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-sm font-bold transition-all active:scale-95 border border-rose-500/30 disabled:opacity-40 disabled:cursor-not-allowed" title="Mengalah — akhiri permainan dan menangkan lawan">Mengalah</button>
+          <button id="btn-offer-draw" class="px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-sm font-bold transition-all active:scale-95 border border-amber-500/30 disabled:opacity-40 disabled:cursor-not-allowed" title="Tawarkan hasil seri kepada lawan" aria-label="Tawarkan seri kepada lawan">Tawarkan Seri</button>
+          <button id="btn-resign" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-sm font-bold transition-all active:scale-95 border border-rose-500/30 disabled:opacity-40 disabled:cursor-not-allowed" title="Mengalah — akhiri permainan dan menangkan lawan" aria-label="Mengalah dan akhiri permainan">Mengalah</button>
         </div>
-        <button id="btn-leave-room" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm font-bold transition-all active:scale-95 border border-slate-700" title="Keluar dari mode multiplayer">Keluar</button>
+        <button id="btn-leave-room" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-sm font-bold transition-all active:scale-95 border border-slate-700" title="Keluar dari mode multiplayer" aria-label="Keluar dari mode multiplayer">Keluar</button>
       </div>
 
       <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl flex flex-col gap-4 shadow-xl">
@@ -130,18 +130,20 @@ include __DIR__ . '/../../partials/scripts.php';
             <div id="turn-indicator-color" class="w-4 h-4 rounded-full bg-white border-2 border-slate-300 transition-all duration-300 shadow-[0_0_10px_rgba(255,255,255,0.2)]"></div>
             <div>
               <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Giliran Semasa</p>
-              <p id="turn-indicator-text" class="text-sm font-bold text-slate-200">Putih (Anda)</p>
+              <p id="turn-indicator-text" class="text-sm font-bold text-slate-200" aria-live="polite">Putih (Anda)</p>
             </div>
           </div>
         </div>
         <div class="flex flex-col gap-3 mt-1">
-          <div class="flex items-center justify-between bg-slate-950/50 p-2.5 rounded-xl border border-slate-800/50">
-            <i data-lucide="swords" class="w-4 h-4 text-slate-600"></i>
-            <div id="captured-white" class="flex flex-wrap justify-end gap-1 text-lg min-h-[28px] w-full ml-2"></div>
+          <div class="flex items-center gap-2 bg-slate-950/50 p-2.5 rounded-xl border border-slate-800/50" title="Bidak hitam yang direbut Putih">
+            <i data-lucide="swords" class="w-4 h-4 text-slate-600 shrink-0"></i>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 shrink-0">Putih</span>
+            <div id="captured-white" class="flex-1 flex flex-wrap justify-end gap-1 min-h-[28px]"></div>
           </div>
-          <div class="flex items-center justify-between bg-slate-950/50 p-2.5 rounded-xl border border-slate-800/50">
-            <i data-lucide="swords" class="w-4 h-4 text-slate-600"></i>
-            <div id="captured-black" class="flex flex-wrap justify-end gap-1 text-lg min-h-[28px] w-full ml-2"></div>
+          <div class="flex items-center gap-2 bg-slate-950/50 p-2.5 rounded-xl border border-slate-800/50" title="Bidak putih yang direbut Hitam">
+            <i data-lucide="swords" class="w-4 h-4 text-slate-600 shrink-0"></i>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 shrink-0">Hitam</span>
+            <div id="captured-black" class="flex-1 flex flex-wrap justify-end gap-1 min-h-[28px]"></div>
           </div>
         </div>
       </div>
@@ -153,21 +155,21 @@ include __DIR__ . '/../../partials/scripts.php';
           <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Check
         </div>
       </div>
-      <div class="relative w-full aspect-square bg-[#4a6b2a] rounded-lg shadow-2xl shadow-black/50" style="padding:3px;border:3px solid #3b5a1e">
-        <div id="chess-board" class="grid grid-cols-8 grid-rows-8 w-full h-full overflow-hidden cursor-pointer select-none transition-transform duration-500 ease-in-out"></div>
+      <div class="relative w-full aspect-square rounded-lg shadow-2xl shadow-black/50 board-surface">
+        <div id="chess-board" class="grid grid-cols-8 grid-rows-8 w-full h-full overflow-hidden cursor-pointer select-none transition-transform duration-500 ease-in-out" role="grid" aria-label="Papan catur"></div>
         <div id="game-over-overlay" class="absolute inset-0 bg-slate-950/90 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center p-6 text-center z-40 hidden opacity-0 transition-opacity duration-300">
           <div class="bg-slate-900 border border-slate-700 p-8 rounded-2xl max-w-sm w-full shadow-2xl animate-pop">
             <div class="w-16 h-16 bg-gradient-to-br from-amber-400 to-amber-600 text-white rounded-full flex items-center justify-center mx-auto mb-5 shadow-lg shadow-amber-500/20 ring-4 ring-amber-500/10">
               <i data-lucide="trophy" class="w-8 h-8"></i>
             </div>
             <h3 class="text-2xl font-extrabold text-slate-100 mb-2 tracking-tight">Tamat Permainan</h3>
-            <p id="game-over-result" class="text-sm font-medium text-slate-400 mb-6 bg-slate-950 py-2 px-4 rounded-lg inline-block border border-slate-800">Pemain Putih memenangi perlawanan!</p>
+            <p id="game-over-result" class="text-sm font-medium text-slate-400 mb-6 bg-slate-950 py-2 px-4 rounded-lg inline-block border border-slate-800" aria-live="polite">Pemain Putih memenangi perlawanan!</p>
 
             <div id="rematch-actions" class="hidden flex flex-col gap-2 w-full">
-              <button id="btn-rematch" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] transition-all text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-900/20 flex justify-center items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed" title="Minta tanding ulang kepada lawan">
+              <button id="btn-rematch" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] transition-all text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-900/20 flex justify-center items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed" title="Minta tanding ulang kepada lawan" aria-label="Minta tanding ulang kepada lawan">
                 <i data-lucide="refresh-ccw" class="w-4 h-4"></i> Tanding Lagi?
               </button>
-              <button id="btn-exit-game" class="w-full bg-slate-800 hover:bg-slate-700 active:scale-[0.98] transition-all text-slate-200 font-bold py-3 px-4 rounded-xl border border-slate-700 flex justify-center items-center gap-2" title="Akhiri sesi dan kembali ke mode Lawan Rakan">
+              <button id="btn-exit-game" class="w-full bg-slate-800 hover:bg-slate-700 active:scale-[0.98] transition-all text-slate-200 font-bold py-3 px-4 rounded-xl border border-slate-700 flex justify-center items-center gap-2" title="Akhiri sesi dan kembali ke mode Lawan Rakan" aria-label="Akhiri sesi dan kembali ke mode Lawan Rakan">
                 <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
               </button>
             </div>
@@ -186,12 +188,12 @@ include __DIR__ . '/../../partials/scripts.php';
             <h3 class="text-lg font-extrabold text-slate-100 mb-1 tracking-tight">Pilih Warna</h3>
             <p class="text-xs text-slate-400 mb-5">Putih = buat room &amp; tunggu lawan.<br>Hitam = gabung pakai Room Code.</p>
             <div class="grid grid-cols-2 gap-3">
-              <button id="btn-pick-white" class="flex flex-col items-center gap-1.5 py-3.5 rounded-xl bg-slate-100 hover:bg-white text-slate-900 font-bold transition-all active:scale-95 shadow-lg" title="Main sebagai Putih — buat room baru">
+              <button id="btn-pick-white" class="flex flex-col items-center gap-1.5 py-3.5 rounded-xl bg-slate-100 hover:bg-white text-slate-900 font-bold transition-all active:scale-95 shadow-lg" title="Main sebagai Putih — buat room baru" aria-label="Main sebagai Putih dan buat room baru">
                 <i data-lucide="circle" class="w-6 h-6 fill-white stroke-slate-400"></i>
                 <span class="text-sm">Putih</span>
                 <span class="text-[10px] font-medium text-slate-500">Buat Room</span>
               </button>
-              <button id="btn-pick-black" class="flex flex-col items-center gap-1.5 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold transition-all active:scale-95 border border-slate-600 shadow-lg" title="Main sebagai Hitam — gabung pakai Room Code">
+              <button id="btn-pick-black" class="flex flex-col items-center gap-1.5 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold transition-all active:scale-95 border border-slate-600 shadow-lg" title="Main sebagai Hitam — gabung pakai Room Code" aria-label="Main sebagai Hitam dan gabung room memakai Room Code">
                 <i data-lucide="circle" class="w-6 h-6 fill-slate-900 stroke-slate-500"></i>
                 <span class="text-sm">Hitam</span>
                 <span class="text-[10px] font-medium text-slate-400">Join Room</span>
@@ -204,7 +206,7 @@ include __DIR__ . '/../../partials/scripts.php';
             <h3 class="text-lg font-extrabold text-slate-100 mb-1 tracking-tight">Menunggu Lawan</h3>
             <p class="text-xs text-slate-400 mb-3">Bagikan Room Code ini ke rakan:</p>
             <p id="cp-room-code" class="text-2xl font-extrabold text-cyan-300 tracking-[0.2em] mb-5">-</p>
-            <button id="btn-cancel-waiting" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-bold transition-all active:scale-95 border border-slate-600" title="Batal — kembali ke pilihan warna">BATAL</button>
+            <button id="btn-cancel-waiting" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-bold transition-all active:scale-95 border border-slate-600" title="Batal — kembali ke pilihan warna" aria-label="Batal menunggu lawan dan kembali ke pilihan warna">BATAL</button>
           </div>
         </div>
       </div>

@@ -620,15 +620,7 @@ php scripts/gc.php          # heavy housekeeping (needs $server = TCP)
 
 ### TOTP Implementation (Time-based One-Time Password)
 
-MEeL implements TOTP per [RFC 6238](https://datatracker.ietf.org/doc/html/rfc6238):
-
-| Parameter | Value |
-|---|---|
-| Algorithm | HMAC-SHA1 |
-| Digits | 6 digits |
-| Time Step | 30 seconds |
-| Window | ±1 (90 seconds tolerance) |
-| Encoding | Base32 |
+The TOTP parameters (algorithm, digits, time step, window, encoding) are explained in [`security.md` › TOTP Implementation](security.md#totp-implementation).
 
 ### Helper Functions
 
@@ -640,10 +632,7 @@ source of truth, so it is not copied into the documentation. Its functions:
 
 ### Backup Codes System
 
-Eight backup codes, each 6 digits, stored as a `password_hash()` (bcrypt,
-one-way) hash that cannot be read back. A code that has been used is removed
-from the list when it is verified, so each code works exactly once. The
-implementation is in `modules/auth/helpers/mfa.php`.
+The backup-code format and storage (bcrypt hash, single use) are explained in [`security.md` › Backup Codes](security.md#backup-codes). The implementation is in `modules/auth/helpers/mfa.php`.
 
 ### Database Schema
 
@@ -658,19 +647,7 @@ ALTER TABLE users
 
 ### MFA Session Flow
 
-```
-1. Login password correct → Check mfa_enabled == 1
-2. Yes → Save $_SESSION['mfa_temp_uid'] = user_id
-          Save $_SESSION['mfa_temp_username']
-          Save $_SESSION['mfa_temp_role']
-3. Redirect to auth/mfa-verify
-4. User inputs 6-digit code
-5. Valid → Set $_SESSION['user_id', 'username', 'role']
-          Set $_SESSION['mfa_verified'] = true
-          Remove mfa_temp_* from session
-6. Invalid → Increment $_SESSION['mfa_fail_count']
-             If >= 10 → $_SESSION['mfa_locked_until'] = time() + 300
-```
+The MFA session flow (login → `mfa_temp_uid` → verification → full session) is in [`api.md` › MFA Verification Flow](api.md#mfa-verification-flow).
 
 ### Rate Limiting
 
@@ -681,13 +658,10 @@ ALTER TABLE users
 
 ### Security Considerations
 
-1. **TOTP Secret** — Stored plaintext in DB (TOTP secrets must be readable)
-2. **Backup Codes** — Stored as password_hash()/bcrypt hashes (one-way, cannot be reversed)
-3. **Session Temp** — `mfa_temp_uid` only exists in session, not in cookies
-4. **Brute Force** — 10 failed MFA attempts → lock 5 minutes
-5. **QR Code** — 100% offline (local qrcode.min.js library, no data sent to external server)
-6. **Admin Reset** — Admin cannot reset another admin's MFA
-7. **Activity Log** — All MFA events (setup, verify, fail, reset) logged in `activity_log`
+The MFA security model (secret, backup codes, brute force, admin reset) is in [`security.md` › Multi-Factor Authentication](security.md#multi-factor-authentication-mfa). Development-specific notes:
+
+- **QR Code** — 100% offline (local qrcode.min.js library, no data sent to an external server)
+- **Activity Log** — All MFA events (setup, verify, fail, reset) are logged in `activity_log`
 
 ### Testing MFA Locally
 

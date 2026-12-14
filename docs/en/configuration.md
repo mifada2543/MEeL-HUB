@@ -531,8 +531,11 @@ $this->base_cmd = "export PATH=/usr/local/bin:/usr/bin:/bin; "
     . " " . escapeshellarg($this->ytdlp_bin) . " --js-runtime node:/usr/bin/node"
     . " --no-warnings --restrict-filenames"
     . " --user-agent " . escapeshellarg($this->user_agent)
-    . " --referer " . escapeshellarg("https://www.youtube.com/")
-    . " --cookies " . escapeshellarg($this->cookies_path) . " ";
+    . " --referer " . escapeshellarg("https://www.youtube.com/");
+
+// Cookies are NOT forced here. requireYtdlp(true) appends
+// --cookies <temporary copy> only according to MEEL_YTDLP_COOKIES
+// (auto: when a source needs login · always · never).
 ```
 
 ### Video Format Resolution
@@ -631,6 +634,13 @@ The `cookies.txt` file is used for yt-dlp authentication. Since T2 it lives in *
 $this->cookies_path = $this->base_path . "/temp/cookies.txt";
 ```
 
+Since `MEEL_YTDLP_COOKIES` exists (default `auto`), cookies are no longer sent
+for every download: `auto` tries anonymously first and only uses cookies when
+the source really needs a login, `always` tries cookies first, and `never` never
+uses them. When cookies are used, `TranscoderBase` gives yt-dlp a **temporary
+`0600` copy** of this file and deletes it when the request ends, so yt-dlp
+never writes back to `temp/cookies.txt` (the browser session is not rotated).
+
 ### How to Get cookies.txt
 
 1. Install browser extension "Get cookies.txt LOCALLY"
@@ -653,6 +663,7 @@ The `define(...)` values below are knobs the app reads. Put them in **`auth/sett
 | `MEEL_DEFAULT_BIO` | `Pengguna ini terlalu malas untuk membuat bio …` | Fallback bio for new/guest profiles |
 | `MEEL_NODE_PATH` | empty → `PATH` | Node.js binary for `yt-dlp --js-runtime` |
 | `MEEL_YTDLP_PATH` | empty → `tools/yt-dlp/yt-dlp` → `PATH` | yt-dlp binary |
+| `MEEL_YTDLP_COOKIES` | `auto` | Cookie policy for yt-dlp: `auto` (only when a source needs login), `always`, `never` |
 | `MEEL_MAX_BOOK_FILE_BYTES` | `500 * 1024 * 1024` (500 MB) | Size ceiling for manga/ZIP uploads |
 | `MEEL_MAX_THUMBNAIL_BYTES` | `25 * 1024 * 1024` (25 MB) | Size ceiling for book thumbnails |
 | `MAX_ARCHIVE_ENTRIES` | `5000` | Maximum entries per archive |

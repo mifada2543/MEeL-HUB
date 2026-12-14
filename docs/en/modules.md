@@ -1044,16 +1044,21 @@ function generate_backup_codes(): array;      // 8 backup codes (6 digits, passw
 function verify_backup_code(string $stored, string $code): array; // Verify + consume code
 ```
 
-### 21. Chess Multiplayer (`arcade/chess/`) — Arcade Extension
+### 21. Chess (`arcade/chess/`) — Arcade Extension
 
 > ⚠️ **Part of the arcade extension** — not included in MEeL-HUB core. The
 > `arcade/` folder is installed separately. See [§21a](#21a-arcade-extension-arcade).
 
-Real-time LAN multiplayer chess:
+Chess module with three modes: **Lawan Rakan** (local, the board flips every
+move), **Lawan Komputer** (local AI), and **Multiplayer LAN** (rooms + polling).
 
 | File | Function |
 |---|---|
-| `index.php` | Chess board with drag-and-drop, timer, chat, sound effects |
+| `index.php` | 8×8 board markup, move history, status/captured-piece panels, modals (promotion, color picker, game over), and the three mode buttons |
+| `assets/js/engine.js` | Chess rules + local AI: legal move generation (castling, en passant, promotion), check/checkmate/stalemate/draw detection (50-move rule, threefold repetition, insufficient material), negamax alpha-beta + quiescence, difficulty levels |
+| `assets/js/assets.js` | Single SVG piece set used by the board, promotion modal, and captured-piece panel |
+| `assets/js/main.js` | Board rendering, input/keyboard, mode switching, multiplayer polling, move history, promotion/color-picker/game-over modals |
+| `assets/css/chess.css` | Board theme via CSS variables, piece animations, reduced-motion support |
 | `controller/create_room.php` | Create new room, return room code |
 | `controller/join_room.php` | Join room with code |
 | `controller/get_move.php` | Fetch opponent's move + `opponent_online` flag (polling) |
@@ -1061,6 +1066,21 @@ Real-time LAN multiplayer chess:
 | `controller/check_room_status.php` | Check room status (waiting/playing/ended) |
 | `controller/game_action.php` | Resign / draw offer / accept / decline / `disconnect_win` / `game_over` (checkmate & stalemate) |
 | `controller/chess_helpers.php` | Shared helper: `chess_opponent_online()` (offline detection) |
+
+**Local AI** (`engine.js`):
+
+- **Mudah:** one-ply evaluation with a 35% random blunder chance.
+- **Normal:** two-ply search with quiescence.
+- **Sukar:** iterative deepening up to depth 4 with a 900 ms time cap and quiescence.
+- The AI is color-aware (`getBestMove(color)`), always returns a legal move, and the player is White in the current UI.
+- Measured on Node 22: the hard opening move takes ~120 ms, hard Kiwipete ~254 ms.
+
+**Board accessibility:** cells are keyboard-navigable with the arrow keys +
+Enter/Space and have ARIA labels; coordinates are drawn on the left and bottom
+of the board only.
+
+**Captured-piece panel:** uses the same SVG set as the board; labels are Putih
+(White) and Hitam (Black), matching the side that captured the pieces.
 
 **Multiplayer flow (color picker):**
 
@@ -1407,9 +1427,7 @@ User profile page with role-based visibility, theme toggle, and public channel g
 - `profile/?u=X` → 301 → `profile/X`
 - `profile/<user>/<all|video|music>` → 301 → `profile/<user>?tab=<type>`
 
-**Guest profile access:** Guests can view any user's profile (including their own synthetic Guest profile). The Guest profile is constructed in-memory (no DB query) with `id=0`, `role='guest'`.
-
-**Session initialization:** Uses `meel_boot_session()` (not raw `session_start()`) to ensure the session cookie name matches the rest of the application (`meel`).
+**Guest profile access & session initialization:** Access rules and why `meel_boot_session()` is used are in [`security.md` › Guest Profile Access](security.md#guest-profile-access).
 
 ### 25. Notification Module (`modules/core/Notification.php` + `controllers/api/notification.php`)
 
@@ -1656,23 +1674,7 @@ Redirect to index.php
 
 ### MFA Verification Flow
 
-```
-POST mfa_verify.php
-  ↓
-Rate limit: max 10 failures, lock 5 minutes
-  ↓
-Verify TOTP 6-digit code
-  ↓
-Failed? → Increment fail count
-  ↓ Valid
-Set full session (user_id, username, role)
-  ↓
-Set mfa_verified = true
-  ↓
-Remove mfa_temp_uid from session
-  ↓
-Redirect to index.php
-```
+The full login → MFA verification flow is in [`api.md` › MFA Verification Flow](api.md#mfa-verification-flow).
 
 ---
 

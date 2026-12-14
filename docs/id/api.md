@@ -28,7 +28,7 @@ controllers/
 │   ├── like.php              # Like/dislike toggle
 │   ├── comment.php           # Tambah komentar (HTMX/AJAX)
 │   ├── delete_comment.php    # Hapus komentar
-│   ├── auto_metadata.php     # Auto-fetch metadata (yt-dlp info)
+│   ├── auto_metadata.php     # Auto-fill metadata dari file yang diunggah
 │   ├── pdf.php               # PDF viewer proxy
 │   ├── download_transcode.php# Download hasil transcode
 │   ├── post_encode.php       # Post-encode music (after yt-dlp)
@@ -572,15 +572,18 @@ Redirect ke admin/mfa-reset?msg=reset_ok&user={username}
 **Auth:** User (login required)
 **Rate Limit:** 5 requests per jam per user (CPU-intensive: menjalankan ffprobe + ffmpeg)
 
-Mengambil metadata otomatis dari URL (yt-dlp) untuk formulir upload:
+Membaca metadata dari file yang diunggah (`audio` untuk musik, `video` untuk video) lewat ffprobe, ditambah paket XMP yang tertanam. Tag dari level format maupun stream digabung, nama tag dinormalisasi tanpa membedakan huruf besar/kecil, dan komentar sampah (`iTunNORM`, `iTunSMPB`, `ID3v1 Comment`) diabaikan. Baris baru dan baris kosong pada deskripsi dipertahankan, sedangkan judul/artis dirapikan menjadi satu baris. Sumber yang dikenali mencakup ID3 (`COMM`, `TIT3`, `USLT`, `TXXX`), Vorbis comment (`DESCRIPTION`, `COMMENT`), QuickTime ItemList (`desc`, `ldes`), Matroska `DESCRIPTION`, dan XMP `dc:description`/`dc:title`/`dc:creator`. Batas ukuran: musik 50 MB (user) / 200 MB (admin), video hingga `MEEL_MAX_DOWNLOAD_BYTES` (2 GB).
 ```json
 // Response
 {
-  "title": "Judul Video",
+  "status": "success",
+  "title": "Judul",
+  "artist": "Artis",
+  "album": "Album",
   "description": "Deskripsi...",
+  "cover": "<JPEG base64 atau string kosong>",
   "duration": 360,
-  "thumbnail": "https://...",
-  "uploader": "Channel Name"
+  "is_video": false
 }
 ```
 

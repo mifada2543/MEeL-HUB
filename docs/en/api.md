@@ -29,7 +29,7 @@ controllers/
 │   ├── like.php              # Like/dislike toggle
 │   ├── comment.php           # Add comment (HTMX/AJAX)
 │   ├── delete_comment.php    # Delete comment
-│   ├── auto_metadata.php     # Auto-fetch metadata (yt-dlp info)
+│   ├── auto_metadata.php     # Auto-fill metadata from the uploaded file
 │   ├── pdf.php               # PDF viewer proxy
 │   ├── download_transcode.php# Download transcoded file
 │   ├── post_encode.php       # Post-encode music (after yt-dlp)
@@ -573,15 +573,18 @@ Redirect to admin/mfa-reset?msg=reset_ok&user={username}
 **Auth:** User (login required)
 **Rate Limit:** 5 requests per hour per user (CPU-intensive: runs ffprobe + ffmpeg)
 
-Fetches automatic metadata from URL (yt-dlp) for upload forms:
+Reads metadata from an uploaded file (`audio` for music, `video` for video) via ffprobe, plus embedded XMP packets. Format-level and stream-level tags are merged, tag names are matched case-insensitively, and noisy comments (`iTunNORM`, `iTunSMPB`, `ID3v1 Comment`) are skipped. Line breaks and blank lines in the description are preserved, while title/artist are collapsed to a single line. Recognized sources include ID3 (`COMM`, `TIT3`, `USLT`, `TXXX`), Vorbis comments (`DESCRIPTION`, `COMMENT`), QuickTime ItemList (`desc`, `ldes`), Matroska `DESCRIPTION`, and XMP `dc:description`/`dc:title`/`dc:creator`. Size limits: music 50 MB (user) / 200 MB (admin), video up to `MEEL_MAX_DOWNLOAD_BYTES` (2 GB).
 ```json
 // Response
 {
-  "title": "Video Title",
+  "status": "success",
+  "title": "Title",
+  "artist": "Artist",
+  "album": "Album",
   "description": "Description...",
+  "cover": "<base64 JPEG or empty string>",
   "duration": 360,
-  "thumbnail": "https://...",
-  "uploader": "Channel Name"
+  "is_video": false
 }
 ```
 

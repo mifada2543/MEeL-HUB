@@ -81,6 +81,10 @@ AddType image/avif .avif
     RewriteRule ^books/upload/(.+)$ books/file.php?f=$1 [END,QSA,B]
 </IfModule>
 <IfModule mod_rewrite.c>
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^data_drive/public/(.+)$ drive/public.php?f=$1 [END,QSA,B]
+</IfModule>
+<IfModule mod_rewrite.c>
     RewriteCond %{REQUEST_URI} ^(.*)/(video|music|books|drive|admin|arcade)/index\.php$ [NC]
     RewriteRule ^ %1/%2/beranda [R=301,L,QSA]
     RewriteCond %{REQUEST_URI} ^(.*)/err/index\.php$ [NC]

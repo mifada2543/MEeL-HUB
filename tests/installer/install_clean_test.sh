@@ -58,6 +58,7 @@ run_install() {
         cd "$PROJECT" || exit 1
         PATH="$BIN:$PATH" \
         MEEL_FPM_POOL_CONFIGS="$TMP/no-such-pool.conf" \
+        MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true \
         PHP_BIN="$PHP_BIN" \
         ./install.sh "${ARGS[@]}" "$@" >"$log" 2>&1
     )
@@ -80,11 +81,13 @@ ADMIN_COUNT=$(meel_test_mysql "$HOST" "$USER" "$PASS" -N -B \
 [ "$ADMIN_COUNT" = "1" ]
 
 for MODULE in video music books; do
-    [ -L "$PROJECT/$MODULE/upload" ]
-    [ "$(readlink "$PROJECT/$MODULE/upload")" = "$HDD/$MODULE/upload" ]
+    [ -d "$PROJECT/$MODULE/upload" ]
+    [ ! -L "$PROJECT/$MODULE/upload" ]
     [ -f "$HDD/$MODULE/upload/.htaccess" ]
 done
-[ "$(readlink "$PROJECT/data_drive/public")" = "$HDD/drive/public" ]
+[ -d "$PROJECT/data_drive/public" ]
+[ ! -L "$PROJECT/data_drive/public" ]
+[ -f "$HDD/drive/public/.htaccess" ]
 
 for DIR in tools storage assets/dict; do
     [ -f "$PROJECT/$DIR/.htaccess" ]
@@ -92,8 +95,8 @@ for DIR in tools storage assets/dict; do
 done
 
 CHECK_LOG="$TMP/check-deploy-wrong.log"
-rm -f "$PROJECT/video/upload"
-ln -s "$HDD/drive/private_admins" "$PROJECT/video/upload"
+rm -rf "$PROJECT/video/upload"
+ln -s "$HDD/missing-target" "$PROJECT/video/upload"
 set +e
 (
     cd "$PROJECT" || exit 1
@@ -102,13 +105,14 @@ set +e
 CHECK_RC=$?
 set -e
 if [ "$CHECK_RC" -eq 0 ]; then
-    echo "check_deploy accepted a symlink outside MEEL_HDD_BASE" >&2
+    echo "check_deploy accepted a broken symlink" >&2
     tail -40 "$CHECK_LOG" >&2
     exit 1
 fi
-grep -q 'FAIL.*target' "$CHECK_LOG"
+grep -q 'FAIL.*TIDAK ADA' "$CHECK_LOG"
 rm -f "$PROJECT/video/upload"
-ln -s "$HDD/video/upload" "$PROJECT/video/upload"
+mkdir -p "$PROJECT/video/upload"
+cp "$PROJECT/data_drive/.htaccess" "$PROJECT/video/upload/.htaccess"
 
 if grep -qi 'target mismatch' "$LOG"; then
     echo "installer reported a symlink target mismatch" >&2
@@ -119,6 +123,9 @@ if grep -qE '\$\{(db|db_name|existing_user|app_user|admin_user|host)\}' "$LOG"; 
     exit 1
 fi
 grep -q 'FAIL: 0' "$LOG"
+grep -q 'Phase 0' "$LOG"
+grep -q 'Phase 1' "$LOG"
+grep -q 'Phase 2' "$LOG"
 grep -q 'Step 6 (Security Hardening) completed' "$LOG"
 grep -q 'Step 8 (Deployment Verification) completed' "$LOG"
 

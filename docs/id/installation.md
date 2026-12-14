@@ -8,6 +8,7 @@ Langkah-langkah setup MEeL di server lokal Anda.
 
 - [⚡ Instalasi Otomatis (install.sh)](#-instalasi-otomatis-installsh)
 - [Persyaratan Sistem](#persyaratan-sistem)
+- [Jalur Minimum vs Opsional](#jalur-minimum-vs-opsional)
 - [Instalasi Langkah demi Langkah](#instalasi-langkah-demi-langkah)
 - [Verifikasi Instalasi](#verifikasi-instalasi)
 - [Troubleshooting Instalasi](#troubleshooting-instalasi)
@@ -28,6 +29,47 @@ Installer otomatis yang menjalankan sebagian besar langkah panduan ini dalam sat
 ./install.sh --xsendfile     # aktifkan MEEL_USE_XSENDFILE (wajib mod_xsendfile Apache)
 ```
 
+Installer berjalan mandiri dalam tiga fase sebelum langkah database:
+
+- **Phase 0 — Preflight:** mendeteksi OS, PHP, Apache/XAMPP, MariaDB, service
+  manager (systemd/sysv/openrc/XAMPP), dan mode database (lokal/remote).
+- **Phase 1 — Validasi dependency:** memastikan PHP 8.2+, ekstensi wajib, Apache,
+  klien MariaDB, dan service manager tersedia. `--skip-apt` hanya melewati
+  instalasi paket, bukan validasi; `--dry-run` tidak mengubah apa pun.
+- **Phase 2 — Service bootstrap:** menyalakan Apache (dan MariaDB lokal bila DB
+  tidak remote), menunggu DB siap, memverifikasi koneksi + probe HTTP, lalu
+  mengaktifkan service saat boot bila didukung. Kegagalan menghentikan
+  installer sebelum setup database.
+
+### Dua mode instalasi
+
+| Mode | Perintah | Untuk siapa |
+|---|---|---|
+| **Quick** (default) | `./install.sh` | Pengguna baru. Semua yang bisa dideteksi diisi otomatis |
+| **Advanced** | `./install.sh --advanced` | Pengguna yang ingin menentukan DB, storage, vhost, dan modul |
+
+Quick memakai default aman dan hanya berhenti untuk pertanyaan yang benar-benar perlu (akun admin, persetujuan rencana). Advanced membuka opsi teknis yang sudah tersedia sebagai flag.
+
+### Plan sebelum perubahan
+
+Setelah pemeriksaan lingkungan, installer menampilkan **Installation Plan**: daftar nyata perubahan yang akan dilakukan (paket, database, storage, konfigurasi, verifikasi). Plan bisa dilihat ulang dengan `[D]`, dilanjutkan `[Y]`, atau dibatalkan `[N]`. Tidak ada perubahan sistem sebelum plan disetujui. Aksi berisiko (mis. menimpa VirtualHost yang sudah ada) meminta konfirmasi terpisah dengan mengetik `yes`.
+
+### Log, ringkasan, dan resume
+
+- Log dan laporan disimpan di `logs/installation/` (`install-*.log`, `environment-report.txt`, `installation-plan.txt`), permission `750`/`640`, tidak dapat diakses web.
+- Setiap tahap diakhiri dengan status `DONE`/`FAILED` dan durasi.
+- Jika gagal, installer menampilkan tahap yang gagal dan alasannya. Lanjutkan dengan `./install.sh --resume`.
+- Layar akhir menampilkan status, runtime, database, storage, URL akses nyata, dan lokasi log. Status `SUCCESS` hanya muncul bila verifikasi deployment lolos.
+
+### Coba MEeL untuk pertama kali
+
+1. Siapkan Linux dengan PHP 8.2+ dan MariaDB/MySQL (atau XAMPP).
+2. Clone repo lalu jalankan `./install.sh`.
+3. Baca ringkasan **Environment Inspection** dan **Installation Plan**, lalu tekan `Y`.
+4. Isi akun admin saat diminta. Password tidak ditampilkan dan tidak dicatat.
+5. Tunggu hingga layar **MEeL INSTALLATION COMPLETE** muncul, lalu buka URL yang tertera.
+6. Bila gagal, baca tahap dan alasannya, perbaiki, lalu jalankan `./install.sh --resume`.
+
 Urutan langkah yang dijalankan (idempotent untuk sebagian besar langkah):
 
 1. **Cek dependency** — PHP 8.2+ dengan ekstensi `mysqli`, `pdo_mysql`,
@@ -42,10 +84,10 @@ Urutan langkah yang dijalankan (idempotent untuk sebagian besar langkah):
    aktifkan `MEEL_USE_XSENDFILE` via `--xsendfile`.
 5. **Direktori storage** — buat struktur lengkap di `MEEL_HDD_BASE`
    (termasuk `music/upload/{file,thumbnail}` dan
-   `books/upload/{manga,pdf,thumbnail}`), arahkan symlink deploy
-   `{video,music,books}/upload` serta `data_drive/public` ke storage terpusat,
-   dan **salin `.htaccess` hardening ke target** (symlink tidak pernah
-   di-commit).
+   `books/upload/{manga,pdf,thumbnail}`), biarkan
+   `{video,music,books}/upload` serta `data_drive/public` sebagai folder nyata
+   (tanpa symlink), dan **salin `.htaccess` hardening ke target**. Pratinjau
+   Drive publik dilayani `drive/public.php` lewat rewrite `.htaccess`.
 6. **Apache** — aktifkan `mod_rewrite` (best-effort).
 7. **Migration** — `php database/migrate.php`.
 8. **Verifikasi akhir** — `php tools/check_deploy.php`; **exit code `1` jika
@@ -71,7 +113,7 @@ Urutan langkah yang dijalankan (idempotent untuk sebagian besar langkah):
 | **RAM** | 2 GB (4 GB+) | 4 GB+ untuk transcoding |
 | **Storage** | 10 GB+ | Tergantung ukuran media |
 
-### Translator mecab
+### Translator mecab (opsional)
 
 ```bash
 sudo apt install mecab mecab-ipadic-utf8 libmecab-dev
@@ -82,7 +124,7 @@ sudo apt install mecab mecab-ipadic-utf8 libmecab-dev
 ```bash
 # Pada Ubuntu/Debian
 sudo apt install php8.2-mysqli php8.2-pdo-mysql php8.2-gd php8.2-fileinfo \
-                 php8.2-mbstring php8.2-intl php8.2-zip php8.2-xml
+                 php8.2-mbstring php8.2-intl php8.2-zip php8.2-xml php8.2-curl
 
 # FFmpeg tidak perlu diinstall via apt — sudah bundled (tools/ffmpeg-lite)
 ```
@@ -97,11 +139,12 @@ extension=json
 extension=mbstring
 extension=intl
 extension=zip
+extension=curl
 ```
 
 > ⚠️ **Ekstensi `intl`** diperlukan untuk fitur transliterasi nama file (karakter Jepang/Kana → Romaji).
 > ⚠️ **Ekstensi `zip`** diperlukan untuk upload manga (ZIP/CBZ).
-> ⚠️ **Ekstensi `mecab`** diperlukan untuk translate yang lebih baik
+> 💡 **Ekstensi `mecab`** opsional — dipakai untuk hasil translate yang lebih baik.
 
 > 💡 `install.sh` menginstal dan memverifikasi semua ekstensi di atas otomatis (termasuk `pdo_mysql` dan `fileinfo`) — lihat [Instalasi Otomatis](#-instalasi-otomatis-installsh).
 
@@ -113,6 +156,15 @@ extension=zip
 - Case-sensitive path pada file PHP
 
 ---
+
+## Jalur Minimum vs Opsional
+
+Ikuti langkah wajib dulu. Langkah lain hanya menambah fitur dan boleh dilewati.
+
+- **Wajib:** 1 Web server · 2 Clone · 3 Database · 4 Konfigurasi · 5 Direktori runtime · 6 Media storage · 7 Apache · 10 Migration · 12 Verifikasi
+- **Hanya verifikasi:** 8 FFmpeg (`ffmpeg-lite` sudah bundled)
+- **Opsional:** 9 yt-dlp (unduh dari URL) · 9b AI (pencarian semantik) · 11 cookies.txt (unduhan yang butuh login) · mod_xsendfile (akselerasi streaming) · mecab (transliterasi lebih baik)
+- **Disarankan untuk production:** 13 Cron MEeLCoin
 
 ## Instalasi Langkah demi Langkah
 
@@ -178,7 +230,8 @@ SOURCE /path/ke/MEeL/database/schema.sql;
 ### 4. Konfigurasi Aplikasi
 
 ```bash
-cd /opt/lampp/htdocs/MEeL/auth
+PROJECT_ROOT=/opt/lampp/htdocs/MEeL   # ganti ke /var/www/html/MEeL untuk Apache manual
+cd "$PROJECT_ROOT/auth"
 cp settings.example.php settings.php
 cp config.example.php config.php
 ```
@@ -211,7 +264,8 @@ php database/migrate.php
 ### 5. Buat Direktori Runtime
 
 ```bash
-cd /opt/lampp/htdocs/MEeL
+PROJECT_ROOT=/opt/lampp/htdocs/MEeL   # ganti ke /var/www/html/MEeL untuk Apache manual
+cd "$PROJECT_ROOT"
 mkdir -p data_drive/public data_drive/private_admins temp profile/upload music/upload/file music/upload/thumbnail books/upload/manga books/upload/pdf books/upload/thumbnail
 
 # Deteksi user web server (Apache: www-data di Debian/Ubuntu, apache di RHEL/CentOS, _www di macOS)
@@ -242,15 +296,9 @@ Semua path media terpusat di `auth/settings.php` — ubah satu baris dan seluruh
 // auth/settings.php
 // WAJIB DIGANTI sebelum produksi — nilai default hanya placeholder!
 define('MEEL_HDD_BASE', '/media/CHANGE_ME/MEeL/media');
-
-// Path turunan (otomatis):
-//   MEEL_HDD_VIDEO_UPLOAD = MEEL_HDD_BASE . '/video/upload/'
-//   MEEL_HDD_VIDEO_DIR    = MEEL_HDD_BASE . '/video/upload/video/'
-//   MEEL_HDD_THUMB_DIR    = MEEL_HDD_BASE . '/video/upload/thumbnail/'
-//   MEEL_HDD_MUSIC_UPLOAD = MEEL_HDD_BASE . '/music/upload/'
-//   MEEL_HDD_BOOKS_UPLOAD = MEEL_HDD_BASE . '/books/upload/'
-//   MEEL_HDD_DRIVE        = MEEL_HDD_BASE . '/drive/'
 ```
+
+> Semua path turunan (`MEEL_HDD_VIDEO_UPLOAD`, `MEEL_HDD_MUSIC_UPLOAD`, `MEEL_HDD_BOOKS_UPLOAD`, `MEEL_HDD_DRIVE`, dst.) mengikuti `MEEL_HDD_BASE` otomatis dan didaftar di [Konfigurasi › Media Storage Paths](configuration.md#media-storage-paths-terpusat).
 
 #### Cara file media disajikan (tanpa perlu symlink)
 
@@ -261,8 +309,12 @@ Repositori men-track `books/upload`, `music/upload`, dan `video/upload` sebagai 
     RewriteRule ^video/upload/(.+)$ video/stream.php?f=$1 [END,QSA,B]
     RewriteRule ^music/upload/(.+)$ music/file.php?f=$1 [END,QSA,B]
     RewriteRule ^books/upload/(.+)$ books/file.php?f=$1 [END,QSA,B]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^data_drive/public/(.+)$ drive/public.php?f=$1 [END,QSA,B]
 </IfModule>
 ```
+
+> ℹ️ `data_drive/.htaccess` mendefinisikan `RewriteEngine On`, sehingga Apache memakai aturan dari file itu untuk subtree `data_drive/`. Rewrite `public/(.+)` → `../drive/public.php` karena itu juga ada di `data_drive/.htaccess`; aturan yang sama di `.htaccess` root tetap dipertahankan untuk deployment yang tidak memakai `.htaccess` subtree.
 
 URL di browser tetap `.../upload/...` (segmen HLS relatif seperti `.ts` tetap resolve dengan benar), tetapi Apache secara internal meneruskan request ke endpoint, yang me-resolve file asli via `meel_media_base_path()`. Rule-rule ini dibungkus `<IfModule mod_rewrite.c>` dan ditempatkan **sebelum** routing front controller (`router.php`) — pengecualian eksplisit agar request streaming/range langsung mengenai endpoint tanpa lewat router. Flag `END` menghentikan seluruh proses rewrite (bukan hanya ronde saat ini, beda dengan `L`), dan flag `B` meng-escape backreference sehingga nama file yang mengandung spasi atau karakter khusus tetap lolos rewrite tanpa merusak query string:
 
@@ -283,13 +335,9 @@ Endpoint menerapkan proteksi path traversal, whitelist ekstensi, dukungan Range 
 define('MEEL_HDD_DRIVE', MEEL_HDD_BASE . '/drive/'); // base = public/ + private_admins/
 ```
 
-- **Mode HDD (`MEEL_HDD_DRIVE` terdefinisi):** Drive membaca/menulis file langsung di bawah `<MEEL_HDD_DRIVE>/public/<type>` dan `<MEEL_HDD_DRIVE>/private_admins/<username>/<type>`; kedua sub-tree dibuat otomatis. File private hanya dilayani lewat endpoint ber-otorisasi `drive/stream.php` / `drive/download.php` (yang membaca `MEEL_HDD_DRIVE` langsung), jadi **tidak perlu** symlink untuk `private_admins`. Pratinjau publik memakai path web `data_drive/public/...` — agar pratinjau di browser tetap jalan di mode HDD, arahkan symlink **saat deploy** (jangan pernah di-commit) — **`install.sh` membuatnya otomatis**:
-  ```bash
-  rm -f data_drive/public && ln -s "$BASE/drive/public" data_drive/public
-  ```
-  `tools/check_deploy.php` menilai symlink deploy ini **PASS** (target di dalam `MEEL_HDD_DRIVE`) dan hanya memberi WARN bila target menunjuk ke luar storage Drive (mis. symlink ter-commit `/media/<user>/...`).
+- **Mode HDD (`MEEL_HDD_DRIVE` terdefinisi):** Drive membaca/menulis file langsung di bawah `<MEEL_HDD_DRIVE>/public/<type>` dan `<MEEL_HDD_DRIVE>/private_admins/<username>/<type>`; kedua sub-tree dibuat otomatis. File private hanya dilayani lewat endpoint ber-otorisasi `drive/stream.php` / `drive/download.php` (yang membaca `MEEL_HDD_DRIVE` langsung). Pratinjau publik dilayani endpoint `drive/public.php`; URL lama `data_drive/public/...` di-rewrite ke endpoint ini oleh `.htaccess` root, jadi **tidak ada symlink** yang diperlukan.
 - **Mode fallback (`MEEL_HDD_DRIVE` tidak terdefinisi):** Drive memakai folder ter-track `data_drive/public` & `data_drive/private_admins` (folder nyata, dibuat otomatis oleh `DriveStorage::ensureDirectoryExists()`). Ini perilaku bawaan pada clone baru
-- **Jangan pernah commit symlink di dalam `data_drive/`**: `.gitignore` memblokir `data_drive/public` / `data_drive/private_admins` sebagai symlink. `tools/check_deploy.php` hanya memperingatkan symlink yang menunjuk ke LUAR `MEEL_HDD_DRIVE` (mis. `/media/<user>/...`); symlink deploy ke dalam `MEEL_HDD_DRIVE` dinilai PASS. Symlink absolut yang ter-commit membocorkan username OS lewat repo publik dan membuat modul Drive crash di mesin lain (`RuntimeException: Folder penyimpanan gagal dibuat`)
+- **Kebijakan v2.6.1: tanpa symlink.** `install.sh` tidak membuat symlink untuk `data_drive/public` maupun `data_drive/private_admins`. `.gitignore` memblokir keduanya sebagai symlink. Symlink absolut yang ter-commit membocorkan username OS lewat repo publik dan membuat modul Drive crash di mesin lain (`RuntimeException: Folder penyimpanan gagal dibuat`). `tools/check_deploy.php` menilai folder nyata **PASS** dan symlink sisa sebagai **WARN** (rusak = **FAIL**)
 - Subtree private tetap di-deny oleh `data_drive/.htaccess` yang ter-track (`RewriteRule ^private_admins/ - [F,L]`) plus `data_drive/private_admins/.htaccess` (`Require all denied` — ter-track di folder fallback dan dibuat ulang saat deploy pada target storage eksternal)
 
 #### Mount / Buat Storage
@@ -315,22 +363,19 @@ touch "$BASE"/.meel_mount
 
 `.meel_mount` adalah **penanda volume ter-mount**: dibuat `install.sh`, diblokir `.gitignore`, dan dibaca `meel_storage_ready()` untuk membedakan volume yang benar-benar ter-mount dengan folder kosong sisa di mountpoint. Tanpa penanda, folder storage yang kosong dianggap *belum ter-mount* dan semua halaman Drive/media jatuh ke layar aman `err/?code=storage` (HTTP 503) alih-alih crash.
 
-#### Tidak Ada Symlink yang Perlu Dibuat
+#### Tidak Ada Symlink untuk Semua Direktori
 
-Folder upload books/music/video adalah folder nyata yang ter-track di repo dan **tidak perlu di-symlink**. Media disajikan lewat endpoint PHP yang membaca konstanta `MEEL_HDD_*`, sehingga `tools/check_deploy.php` menilai folder nyata sebagai **PASS** selama target storage terpusat (`$BASE/{m}/upload`) ada dan writable. `.htaccess` hardening tetap diverifikasi di folder repo yang ter-track.
+Folder upload books/music/video, `data_drive/public`, dan `data_drive/private_admins` adalah folder nyata. Media disajikan lewat endpoint PHP yang membaca konstanta `MEEL_HDD_*` / `MEEL_HDD_DRIVE`, sehingga `tools/check_deploy.php` menilai folder nyata sebagai **PASS** selama target storage terpusat ada dan writable. `.htaccess` hardening tetap diverifikasi di folder repo yang ter-track.
 
-Symlink deploy bersifat **opsional** — hanya bila Anda ingin Apache menyajikan file langsung (melewati PHP) demi performa. Jika dibuat, arahkan ke storage HDD **saat deploy**:
+`install.sh` **tidak pernah** membuat symlink dan tidak mengganti symlink yang sudah ada. Symlink sisa dari versi lama dilaporkan sebagai **WARN** oleh `tools/check_deploy.php`. Hapus manual bila ingin kembali ke layout murni folder nyata:
 
 ```bash
 cd /opt/lampp/htdocs/MEeL
-for d in books music video; do
-    rm -rf "$d/upload"
-    ln -s "$BASE/$d/upload" "$d/upload"
-done
-ls -la books/upload music/upload video/upload   # harus menunjuk ke BASE Anda
+for d in books music video; do [ -L "$d/upload" ] && rm "$d/upload" && mkdir -p "$d/upload"; done
+[ -L data_drive/public ] && rm data_drive/public && mkdir -p data_drive/public
 ```
 
-> ⚠️ Bila membuat symlink manual, pastikan `.htaccess` hardening (pola `data_drive/.htaccess`: `php_flag engine off` + `ForceType` + `Options -Indexes`) ada di **target** storage. `tools/check_deploy.php` tetap menilai symlink yang menunjuk ke `MEEL_HDD_BASE` sebagai PASS dan yang ke luar storage sebagai FAIL; folder nyata tanpa symlink juga PASS.
+> ⚠️ Pastikan `.htaccess` hardening (pola `data_drive/.htaccess`: `php_flag engine off` + `ForceType` + `Options -Indexes`) tetap ada di folder upload repo dan di target storage.
 
 #### Perizinan
 
@@ -404,7 +449,7 @@ sudo systemctl restart apache2
 
 Edit `/etc/apache2/apache2.conf` atau config site-specific di `/etc/apache2/sites-available/`:
 ```apache
-# Scoped ke MEeL saja — bukan seluruh /var/www/html
+# Scoped ke MEeL saja (sesuaikan path bila proyek ada di /var/www/html/MEeL)
 <Directory /opt/lampp/htdocs/MEeL>
     Options -Indexes +FollowSymLinks
     # Set minimal untuk .htaccess jalan (dev only):
@@ -485,7 +530,7 @@ EnableSendfile on
     # 1. Storage media terpusat (MEEL_HDD_BASE dari auth/settings.php)
     XSendFilePath "/media/<user>/MEeL/media"
     # 2. Upload profile (jika MEEL_HDD_BASE tidak dipakai untuk profile)
-    XSendFilePath "/opt/lampp/htdocs/MEeL/profile/upload"
+    XSendFilePath "/path/ke/MEeL/profile/upload"
     # 3. Output transcode sementara (segmen HLS, dll.)
     XSendFilePath "/dev/shm/meel"
     # 4. Drive public storage (jika pakai MEEL_HDD_DRIVE eksternal)
@@ -586,8 +631,8 @@ Installer hanya menyimpan file runtime (`llama-server`, library pendamping, `LIC
 
 Setelah semua setup selesai, jalankan migrasi database untuk mengoptimalkan skema:
 ```bash
-# Dari root proyek
-/opt/lampp/bin/php database/migrate.php
+# Dari root proyek (XAMPP/LAMPP: /opt/lampp/bin/php)
+php database/migrate.php
 ```
 
 Migration bersifat **idempotent** — aman dijalankan berulang kali. Mensync database ke skema terbaru (FULLTEXT, FK, UNIQUE KEY, MFA, MEeLCoin, index comments, interactions, user_notifications):
@@ -615,15 +660,13 @@ Untuk instalasi baru, `database/schema.sql` sudah diperbarui: kolom `encode_stat
 
 ### 11. Setup cookies.txt (untuk yt-dlp)
 
-Untuk download dari YouTube dan platform lain, ekspor cookie browser:
-1. Install ekstensi [Get cookies.txt LOCALLY](https://chrome.google.com/webstore/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc)
-2. Login ke YouTube di browser
-3. Ekspor cookies ke format Netscape
-4. Simpan sebagai `cookies.txt` di `temp/` (folder terproteksi `.htaccess`; file lama di root otomatis dimigrasikan):
+Cookie hanya dibutuhkan untuk unduhan yang memang butuh login. Langkah ekspor mengikuti [Konfigurasi › Cara Mendapatkan Cookies.txt](configuration.md#cara-mendapatkan-cookiestxt), lalu simpan di `temp/` (folder terproteksi `.htaccess`; file lama di root otomatis dimigrasikan):
 
 ```bash
 cp /path/to/cookies.txt /opt/lampp/htdocs/MEeL/temp/cookies.txt
 ```
+
+> Kebijakan `MEEL_YTDLP_COOKIES` (`auto`/`always`/`never`), pembuatan salinan sementara, dan rotasinya dijelaskan di [Konfigurasi › Cookies & yt-dlp Authentication](configuration.md#cookies--yt-dlp-authentication).
 
 #### ⚠️ Peringatan Keamanan
 
@@ -638,7 +681,7 @@ cp /path/to/cookies.txt /opt/lampp/htdocs/MEeL/temp/cookies.txt
 - **Rotasi cookies segera** jika pernah terekspos
 - Verifikasi proteksi: cek `.gitignore` mengandung `temp/cookies.txt` dan `temp/.htaccess` memblokir akses web
 
-> Lihat [Konfigurasi](configuration.md#cookies-management) untuk detail lebih lanjut tentang penanganan dan rotasi cookie.
+> Lihat [Konfigurasi](configuration.md#cookies--yt-dlp-authentication) untuk detail lebih lanjut tentang penanganan dan rotasi cookie.
 
 ---
 
@@ -693,9 +736,7 @@ Script memakai lock file di `temp/`, jadi dua proses cron tidak akan berjalan be
 
 ### ❌ "Koneksi ke database gagal"
 
-- Pastikan MySQL/MariaDB berjalan: `sudo systemctl status mysql`
-- Verifikasi kredensial di `auth/settings.php`
-- Coba: `mysql -u root -p -e "SHOW DATABASES;"`
+> Gejala, penyebab, dan solusi lengkap ada di [Troubleshooting › Masalah Database](troubleshooting.md#masalah-database). Saat instalasi, pastikan service DB menyala dan kredensial `auth/settings.php` cocok.
 
 ### ❌ "Penyimpanan Offline" / Redirect ke maintenance
 
@@ -715,7 +756,7 @@ Script memakai lock file di `temp/`, jadi dua proses cron tidak akan berjalan be
 ### ❌ Deployment Check melaporkan FAIL pada folder upload
 
 - **Gejala:** `php tools/check_deploy.php` → `FAIL` pada folder upload / `.htaccess` folder upload (storage tidak ter-mount atau `MEEL_HDD_BASE` salah)
-- **Penyebab:** storage HDD (`MEEL_HDD_BASE`) tidak ter-mount / salah di `auth/settings.php`. Folder upload adalah folder nyata di repo — tidak ada symlink yang perlu diperbaiki. Symlink saat deploy yang menunjuk ke target salah juga memicu peringatan
+- **Penyebab:** storage HDD (`MEEL_HDD_BASE`) tidak ter-mount / salah di `auth/settings.php`. Folder upload adalah folder nyata di repo — tidak ada symlink yang perlu diperbaiki. Symlink sisa yang targetnya hilang dilaporkan **FAIL**
 - **Perbaikan:** mount storage, set `MEEL_HDD_BASE` dengan benar, dan pastikan setiap folder upload punya `.htaccess` (lihat [6. Media Storage](#6-media-storage-meel_hdd_base--endpoint-php--rewrite-tanpa-symlink)). Jalankan ulang `php tools/check_deploy.php` sampai muncul `✅ Deployment sehat.`
 
 ### ❌ Redirect loop `…/MEeL-HUB-main/err/MEeL-HUB-main/err/…`

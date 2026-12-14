@@ -1015,16 +1015,21 @@ function generate_backup_codes(): array;      // 8 backup codes (6 digit, passwo
 function verify_backup_code(string $stored, string $code): array; // Verify + consume code
 ```
 
-### 21. Chess Multiplayer (`arcade/chess/`) — Ekstensi Arcade
+### 21. Chess (`arcade/chess/`) — Ekstensi Arcade
 
 > ⚠️ **Bagian dari ekstensi arcade** — tidak ada di MEeL-HUB core. Folder
 > `arcade/` diinstal secara terpisah. Lihat [§21a](#21a-ekstensi-arcade-arcade).
 
-Multiplayer catur real-time via LAN:
+Modul catur dengan tiga mode: **Lawan Rakan** (lokal, papan berbalik setiap
+langkah), **Lawan Komputer** (AI lokal), dan **Multiplayer LAN** (room + polling).
 
 | File | Fungsi |
 |---|---|
-| `index.php` | Board catur dengan drag-and-drop, timer, chat, sound effects |
+| `index.php` | Markup board 8×8, riwayat langkah, panel status/bidak tertangkap, modal (promosi, pilih warna, game over), dan tombol tiga mode |
+| `assets/js/engine.js` | Aturan catur + AI lokal: legal move generation (castling, en passant, promosi), deteksi check/checkmate/stalemate/draw (aturan 50 langkah, repetisi tiga kali, materi tidak cukup), negamax alpha-beta + quiescence, level kesulitan |
+| `assets/js/assets.js` | Satu set bidak SVG yang dipakai papan, modal promosi, dan panel bidak tertangkap |
+| `assets/js/main.js` | Render papan, input/keyboard, ganti mode, polling multiplayer, riwayat langkah, modal promosi/pilih warna/game over |
+| `assets/css/chess.css` | Tema papan lewat CSS variables, animasi bidak, dukungan reduced-motion |
 | `controller/create_room.php` | Buat ruang baru, return room code |
 | `controller/join_room.php` | Gabung ruang dengan kode |
 | `controller/get_move.php` | Ambil langkah lawan + flag `opponent_online` (polling) |
@@ -1032,6 +1037,21 @@ Multiplayer catur real-time via LAN:
 | `controller/check_room_status.php` | Cek status ruang (waiting/playing/ended) |
 | `controller/game_action.php` | Resign / tawaran seri / terima / tolak / `disconnect_win` / `game_over` (checkmate & stalemate) |
 | `controller/chess_helpers.php` | Helper bersama: `chess_opponent_online()` (deteksi offline) |
+
+**AI lokal** (`engine.js`):
+
+- **Mudah:** evaluasi satu ply dengan peluang blunder acak 35%.
+- **Normal:** pencarian dua ply dengan quiescence.
+- **Sukar:** iterative deepening sampai kedalaman 4 dengan batas waktu 900 ms dan quiescence.
+- AI sadar warna (`getBestMove(color)`), selalu mengembalikan langkah legal, dan pemain adalah Putih di UI saat ini.
+- Diukur di Node 22: langkah pembuka Sukar ~120 ms, Kiwipete Sukar ~254 ms.
+
+**Aksesibilitas papan:** setiap petak dapat dinavigasi keyboard dengan tombol
+panah + Enter/Space dan memiliki label ARIA; koordinat hanya digambar di sisi
+kiri dan bawah papan.
+
+**Panel bidak tertangkap:** memakai set SVG yang sama dengan papan dan diberi
+label **Putih**/**Hitam** (bidak yang tertangkap oleh sisi tersebut).
 
 **Alur multiplayer (color picker):**
 
@@ -1377,9 +1397,7 @@ Halaman profil pengguna dengan visibilitas berbasis role, theme toggle, dan grid
 - `profile/?u=X` → 301 → `profile/X`
 - `profile/<user>/<all|video|music>` → 301 → `profile/<user>?tab=<type>`
 
-**Akses profil guest:** Guest bisa melihat profil pengguna lain (termasuk profil Guest sintetis mereka sendiri). Profil Guest dibangun di-memory (tanpa query DB) dengan `id=0`, `role='guest'`.
-
-**Inisialisasi session:** Menggunakan `meel_boot_session()` (bukan `session_start()` mentah) untuk memastikan nama cookie session cocok dengan seluruh aplikasi (`meel`).
+**Akses profil guest & inisialisasi session:** Aturan akses dan alasan `meel_boot_session()` ada di [`security.md` › Akses Profil Guest](security.md#akses-profil-guest).
 
 ### 25. Notification Module (`modules/core/Notification.php` + `controllers/api/notification.php`)
 
@@ -1635,23 +1653,7 @@ Redirect ke index.php
 
 ### MFA Verification Flow
 
-```
-POST mfa_verify.php
-  ↓
-Rate limit: max 10 gagal, lock 5 menit
-  ↓
-Verifikasi TOTP 6 digit
-  ↓
-Gagal? → Increment fail count
-  ↓ Valid
-Set session lengkap (user_id, username, role)
-  ↓
-Set mfa_verified = true
-  ↓
-Hapus mfa_temp_uid dari session
-  ↓
-Redirect ke index.php
-```
+Alur lengkap login → verifikasi MFA ada di [`api.md` › MFA Verification Flow](api.md#mfa-verification-flow).
 
 ---
 

@@ -94,6 +94,7 @@ class InteractionsForeignKeyMigrationIntegrationTest extends TestCase
         $creds = self::creds();
         @mkdir($this->tmpRoot . '/auth', 0755, true);
         @mkdir($this->tmpRoot . '/database', 0755, true);
+        @mkdir($this->tmpRoot . '/lib/migrations', 0755, true);
         $stub = "<?php\n"
             . "\$conn = new mysqli(" . var_export($creds['host'], true) . ", "
             . var_export($creds['user'], true) . ", " . var_export($creds['pass'], true) . ", "
@@ -102,6 +103,7 @@ class InteractionsForeignKeyMigrationIntegrationTest extends TestCase
             . "\$conn->set_charset('utf8mb4');\n";
         file_put_contents($this->tmpRoot . '/auth/config.php', $stub);
         copy(MEEL_ROOT . '/database/migrate.php', $this->tmpRoot . '/database/migrate.php');
+        copy(MEEL_ROOT . '/lib/migrations/schema_helpers.php', $this->tmpRoot . '/lib/migrations/schema_helpers.php');
         return $this->tmpRoot . '/database/migrate.php';
     }
     private function runMigrate(string $script): array

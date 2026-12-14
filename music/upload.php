@@ -378,6 +378,7 @@ if (isset($_POST['upload'])) {
     </script>
     <script src="../assets/js/shared/upload-progress.js<?= meel_asset_version('assets/js/shared/upload-progress.js') ?>"></script>
     <script src="../assets/js/shared/upload-heartbeat.js<?= meel_asset_version('assets/js/shared/upload-heartbeat.js') ?>"></script>
+    <script src="../assets/js/shared/upload-preview.js<?= meel_asset_version('assets/js/shared/upload-preview.js') ?>"></script>
     <script src="../assets/js/music/upload/upload.js<?= meel_asset_version('assets/js/music/upload/upload.js') ?>"></script>
     <script>
         function handleLyricsFile(input) {

@@ -10,6 +10,40 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 > masalah, aturan yang berlaku, dan detail implementasi ada di
 > [docs/](docs/) — bukan di berkas ini.
 
+## [2.6.2] - 2026-12-14
+
+### Added
+
+- **Quick dan Advanced Install:** `./install.sh` kini default ke mode Quick (aman untuk pengguna baru), sedangkan `--advanced` dan `--mode=` memberi kendali teknis atas DB, storage, vhost, dan modul.
+- **Environment Inspection:** tabel status AVAILABLE/MISSING/INACTIVE/INCOMPATIBLE/WARNING/UNKNOWN untuk OS, PHP, ekstensi, Apache, MariaDB, FFmpeg, yt-dlp, Node, Composer, XAMPP, storage lama, dan port.
+- **Installation Plan:** daftar perubahan nyata ditampilkan sebelum sistem diubah, dengan opsi lihat detail, lanjut, atau batal; aksi berisiko meminta konfirmasi `yes` terpisah.
+- **Log dan laporan instalasi:** `logs/installation/` berisi log, environment report, plan, dan state resume dengan permission 750/640.
+- **Resume:** `./install.sh --resume` melanjutkan dari tahap terakhir yang sukses setelah preflight ulang.
+- **Layar selesai informatif:** status, runtime, database, storage, URL akses nyata, dan lokasi log; `SUCCESS` hanya saat verifikasi lolos.
+
+### Changed
+
+- **Phase 0/1/2 dijelaskan:** deteksi lingkungan, validasi dependency, lalu start dan verifikasi service sebelum setup database.
+- **Kebijakan cookie yt-dlp:** cookie tidak lagi dipaksakan pada setiap unduhan; `MEEL_YTDLP_COOKIES` (`auto`/`always`/`never`) menentukan kapan cookie dipakai, dan yt-dlp memakai salinan sementara `0600` sehingga sesi asli tidak dirotasi.
+- **Dry-run menyeluruh:** `./install.sh --dry-run` kini juga melewati hardening, migrasi, dan verifikasi tanpa mengubah sistem.
+
+### Fixed
+
+- **Isi metadata otomatis di halaman unggah musik dan video:** deskripsi kini dibaca juga dari XMP (`XMP-dc:Description`), `TIT3`, `synopsis`, `lyrics`, dan nama tag umum lainnya; baris kosong pada deskripsi dipertahankan; komentar sampah seperti `iTunNORM` diabaikan; isian yang sudah diketik pengguna tidak ditimpa; dan batas ukuran video tidak lagi 100 MB.
+
+## [2.6.1] - 2026-12-14
+
+### Changed
+
+- **Installer mandiri:** `install.sh` kini mendeteksi (Phase 0), memvalidasi (Phase 1), lalu menyalakan dan memverifikasi service (Phase 2) sebelum setup database dan deployment; kegagalan dependency menghentikan installer lebih awal.
+- **Tanpa symlink di semua folder upload/Drive:** `install.sh` tidak lagi membuat symlink untuk `video/upload`, `music/upload`, `books/upload`, maupun `data_drive/public`; folder nyata dipakai dan symlink lama dibiarkan apa adanya.
+- **Pratinjau Drive publik lewat endpoint PHP:** URL `data_drive/public/...` di-rewrite ke `drive/public.php`, sehingga pratinjau tetap jalan di mode HDD tanpa symlink.
+- **Verifikasi deploy sadar-symlink:** `tools/check_deploy.php` menilai folder nyata PASS, symlink sisa WARN, dan symlink rusak FAIL, serta memeriksa endpoint Drive dan rewrite `.htaccess`.
+
+### Fixed
+
+- **Migrasi berhenti pada kegagalan:** `database/migrate.php` dan `arcade/migrate.php` keluar dengan kode non-zero saat langkah atau penulisan versi gagal, dan versi hanya dicatat bila seluruh langkah sukses; verifikasi migrasi kini strict.
+
 ## [2.6.0] - 2026-12-14
 
 ### Added

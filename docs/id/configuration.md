@@ -570,8 +570,11 @@ $this->base_cmd = "export PATH=/usr/local/bin:/usr/bin:/bin; "
     . " " . escapeshellarg($this->ytdlp_bin) . " --js-runtime node:/usr/bin/node"
     . " --no-warnings --restrict-filenames"
     . " --user-agent " . escapeshellarg($this->user_agent)
-    . " --referer " . escapeshellarg("https://www.youtube.com/")
-    . " --cookies " . escapeshellarg($this->cookies_path) . " ";
+    . " --referer " . escapeshellarg("https://www.youtube.com/");
+
+// Cookie TIDAK dipaksa di sini. requireYtdlp(true) menambahkan
+// --cookies <salinan sementara> hanya sesuai MEEL_YTDLP_COOKIES
+// (auto: saat sumber butuh login · always · never).
 ```
 
 ### Video Format Resolution
@@ -722,6 +725,14 @@ pertama dibuka, dan chmod `0600` diterapkan best-effort oleh `TranscoderBase`:
 $this->cookies_path = $this->base_path . "/temp/cookies.txt";
 ```
 
+Sejak `MEEL_YTDLP_COOKIES` ada (default `auto`), cookie tidak lagi dikirim
+untuk setiap unduhan: `auto` mencoba anonim lebih dulu dan hanya memakai cookie
+bila sumber memang butuh login, `always` memakai cookie lebih dulu, `never`
+tidak pernah. Saat cookie dipakai, `TranscoderBase` membuat **salinan
+sementara** `0600` dari file ini untuk yt-dlp dan menghapusnya setelah request
+selesai, jadi yt-dlp tidak menulis balik ke `temp/cookies.txt` (sesi browser
+tidak ikut dirotasi).
+
 ### Cara Mendapatkan Cookies.txt
 
 1. Install ekstensi browser "Get cookies.txt LOCALLY"
@@ -744,6 +755,7 @@ $this->cookies_path = $this->base_path . "/temp/cookies.txt";
 | `MEEL_DEFAULT_BIO` | `Pengguna ini terlalu malas untuk membuat bio …` | Bio cadangan untuk profil baru/guest |
 | `MEEL_NODE_PATH` | kosong → `PATH` | Binary Node.js untuk `yt-dlp --js-runtime` |
 | `MEEL_YTDLP_PATH` | kosong → `tools/yt-dlp/yt-dlp` → `PATH` | Binary yt-dlp |
+| `MEEL_YTDLP_COOKIES` | `auto` | Kebijakan cookie yt-dlp: `auto` (hanya saat sumber butuh login), `always`, `never` |
 | `MEEL_MAX_BOOK_FILE_BYTES` | `500 * 1024 * 1024` (500 MB) | Batas ukuran file manga/ZIP |
 | `MEEL_MAX_THUMBNAIL_BYTES` | `25 * 1024 * 1024` (25 MB) | Batas ukuran thumbnail buku |
 | `MAX_ARCHIVE_ENTRIES` | `5000` | Jumlah entri maksimal per arsip |

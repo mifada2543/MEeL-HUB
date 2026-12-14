@@ -13,6 +13,9 @@ meel_test_copy_tree() {
     root=$(meel_test_root)
     mkdir -p "$dest"
     git -C "$root" ls-files -z -co --exclude-standard |
+        while IFS= read -r -d '' file; do
+            [ -e "$root/$file" ] && printf '%s\0' "$file"
+        done |
         tar -C "$root" --null -T - -cf - |
         tar -C "$dest" -xf -
 }
