@@ -1,11 +1,10 @@
+/* reference build: MEeL-C₄H₉NO₂ [89c6eafd25038129] */
 (function () {
   "use strict";
   if (!window.MEEL_UPSCALER) return;
-
   var TOTAL = 13163;
   var T = 512;
   var TS = T + 10;
-
   var OFF = {
     c1w: 0, c1b: 1800, c1p: 1824,
     sw: 1848, sb: 2232, sp: 2248,
@@ -14,16 +13,13 @@
     m3w: 6936, m3b: 9240, m3p: 9256,
     dw: 9272, db: 13160,
   };
-
   var weightBuf = null;
-
   var WEIGHTS_URL = (function () {
     var src = (document.currentScript && document.currentScript.src) || "";
     var m = src.match(/[?&]v=([^&]+)/);
     var qs = m ? "?v=" + encodeURIComponent(m[1]) : "";
     return src ? src.replace(/[^\/?]+(\?[^\/]*)?$/, "weights.js" + qs) : "weights.js";
   })();
-
   function injectScript(url) {
     return new Promise(function (resolve, reject) {
       var s = document.createElement("script");
@@ -39,7 +35,6 @@
       document.head.appendChild(s);
     });
   }
-
   function decodeWeights(b64) {
     var bin;
     try {
@@ -55,7 +50,6 @@
     for (var i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
     weightBuf = u8.buffer;
   }
-
   var VS = [
     "struct VSOut {",
     "  @builtin(position) pos : vec4<f32>,",
@@ -72,7 +66,6 @@
     "  return o;",
     "}",
   ].join("\n");
-
   function head(w, h) {
     return [
       "struct U { x0 : i32, y0 : i32, _p0 : i32, _p1 : i32 };",
@@ -84,7 +77,6 @@
       "fn prelu(v : f32, a : f32) -> f32 { return select(v * a, v, v > 0.0); }",
     ].join("\n");
   }
-
   function shaderP1(w, h) {
     return [
       VS,
@@ -137,7 +129,6 @@
       "}",
     ].join("\n");
   }
-
   function shaderMap(w, h, base, bias, pre) {
     return [
       VS,
@@ -197,7 +188,6 @@
       "}",
     ].join("\n");
   }
-
   function shaderP5(w, h) {
     return [
       VS,
@@ -237,7 +227,6 @@
       "}",
     ].join("\n");
   }
-
   window.MEEL_UPSCALER.registerModel({
     id: "meelvision",
     label: "MEeLVision",
@@ -274,21 +263,18 @@
         );
       }
       if (!weightBuf) throw new Error("Bobot MEeLVision belum dimuat (load() belum dipanggil)");
-
       var wbuf = device.createBuffer({
         label: "meel-vision-w",
         size: TOTAL * 4,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
       });
       device.queue.writeBuffer(wbuf, 0, weightBuf, 0, TOTAL * 4);
-
       var outTex = device.createTexture({
         label: "meel-vision-out",
         size: [ow, oh, 1],
         format: "rgba16float",
         usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
       });
-
       function tileTex(label) {
         return device.createTexture({
           label: label,
@@ -302,7 +288,6 @@
       var gM2 = [tileTex("meel-vision-m20"), tileTex("meel-vision-m21"), tileTex("meel-vision-m22"), tileTex("meel-vision-m23")];
       var gM3 = [tileTex("meel-vision-m30"), tileTex("meel-vision-m31"), tileTex("meel-vision-m32"), tileTex("meel-vision-m33")];
       var allTex = gShrink.concat(gM1, gM2, gM3);
-
       var txN = Math.ceil(w / T);
       var tyN = Math.ceil(h / T);
       var SLOT = 256;
@@ -332,7 +317,6 @@
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
       });
       device.queue.writeBuffer(ubuf, 0, udata);
-
       function makePass(name, code, readTexs, views, opts) {
         var module = device.createShaderModule({ label: "meel-vision-" + name, code: code });
         var entries = [
@@ -387,7 +371,6 @@
         }
         return P;
       }
-
       var outView = outTex.createView();
       var p1 = makePass("p1", shaderP1(w, h), [o.inputTexture], gShrink.map(function (t) { return t.createView(); }), null);
       var p2 = makePass("p2", shaderMap(w, h, OFF.m1w, OFF.m1b, OFF.m1p), gShrink, gM1.map(function (t) { return t.createView(); }), null);

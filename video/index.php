@@ -29,6 +29,8 @@ $totalPages = $meta['total_pages'];
     <?php meel_css_links('video', '../assets/css/video'); ?>
     <link rel="stylesheet" href="../assets/css/video/index/main.css<?= meel_asset_version('assets/css/video/index/main.css') ?>">
     <link rel="stylesheet" href="../assets/css/shared/media-preview.css<?= meel_asset_version('assets/css/shared/media-preview.css') ?>">
+    <script defer src="../assets/js/shared/state-keys.js<?= meel_asset_version('assets/js/shared/state-keys.js') ?>"></script>
+    <script defer src="../assets/js/shared/video-mini-state.js<?= meel_asset_version('assets/js/shared/video-mini-state.js') ?>"></script>
     <script defer src="../assets/js/shared/media-preview.js<?= meel_asset_version('assets/js/shared/media-preview.js') ?>"
         data-hls-src="../assets/js/compatibilitas/hls.js<?= meel_asset_version('assets/js/compatibilitas/hls.js') ?>"></script>
 </head>

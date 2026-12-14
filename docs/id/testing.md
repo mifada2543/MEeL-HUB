@@ -105,6 +105,7 @@ logs/tests/
 | `GarbageCollectorChessRoomsIntegrationTest.php` | 15 | Garbage collection room catur dengan DB real |
 | `MeelCoinIntegrationTest.php` | 18 | Spend/refund/refill, batas role, countdown yang tidak pernah mundur, jendela refill yang dimulai saat spend |
 | `SystemTest.php` | 2 | Class existence & utilitas System |
+| `MetadataBackfillIntegrationTest.php` | — | Backfill metadata Inggris via CLI — dry-run sebagai default, `--apply`, `--ids`/`--all`, transaksi per tabel, cache dibersihkan setelah update |
 
 **Prasyarat integration test (embedding / endpoint via PHP built-in server):**
 
@@ -303,8 +304,10 @@ php tools/check_deploy.php --no-color               # tanpa warna ANSI (untuk CI
 **Memverifikasi:**
 - `MEEL_HDD_BASE` — terdefinisi, bukan placeholder, storage ter-mount & writable
 - Folder upload + **subdirektori non-auto-create** — `{video,music,books}/upload`
-  resolve ke storage; `music/upload/{file,thumbnail}` & `books/upload/{pdf,thumbnail}`
-  wajib ada (modul music/books **tidak** membuatnya otomatis) — jika hilang: **FAIL**
+  boleh berupa folder nyata ter-track (symlink **tidak diperlukan**, media tetap
+  dibaca dari storage via endpoint PHP); `music/upload/{file,thumbnail}` &
+  `books/upload/{pdf,thumbnail}` wajib ada (modul music/books **tidak** membuatnya
+  otomatis) — jika hilang: **FAIL**
 - Hardening `.htaccess` folder upload — `php_flag engine off`, `ForceType`, `Options -Indexes`
 - Guard portabilitas `data_drive/` — symlink deploy ke dalam `MEEL_HDD_DRIVE` =
   **PASS**, menunjuk ke luar = **WARN**

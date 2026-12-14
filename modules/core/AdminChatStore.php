@@ -80,7 +80,6 @@ final class AdminChatStore
         if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
             throw new RuntimeException('Cannot create chat directory', 500);
         }
-        // Lock a stable sidecar, not the JSON inode replaced by rename.
         $lock = @fopen($dir . '/.lock', 'c');
         if ($lock === false) {
             throw new RuntimeException('Cannot open chat lock', 500);

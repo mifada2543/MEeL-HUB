@@ -8,6 +8,8 @@
  * @var \mysqli_result $pending_users
  * @var \mysqli_result $result_monitor
  * @var array<string,mixed> $stats
+ * @var int $needs_repair_count
+ * @var array<int,array<string,mixed>> $needs_repair_videos
  * @var array<string,mixed> $server_stats
  * @var array<string,mixed> $orphans
  * @var int $variants_kept
@@ -42,7 +44,7 @@ include __DIR__ . '/../controllers/admin/admin_actions.php';
 include __DIR__ . '/../controllers/admin/admin_data.php';
 require_once __DIR__ . '/../modules/core/MeelCoin.php';
 GarbageCollector::cleanGuests($conn);
-GarbageCollector::cleanChessRooms($conn);
+GarbageCollector::cleanChessRoomsIfEnabled($conn);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -342,6 +344,36 @@ GarbageCollector::cleanChessRooms($conn);
                     <div class="flex items-center justify-between"><span class="text-xl font-bold text-white"><?= $c['val'] ?></span><i data-lucide="<?= $c['icon'] ?>" class="w-4 h-4 <?= $c['color'] ?> opacity-50"></i></div>
                 </div>
             <?php endforeach; ?>
+        </div>
+        <div class="glass p-6 rounded-3xl mb-8" id="video_repair">
+            <div class="flex items-center gap-2 mb-4">
+                <i data-lucide="wrench" class="w-4 h-4 text-yellow-400"></i>
+                <h3 class="text-xs font-bold text-yellow-400 uppercase tracking-widest">Video Perlu Perbaikan</h3>
+                <span class="ml-auto text-[10px] font-black text-white bg-yellow-500/15 border border-yellow-500/25 px-2 py-1 rounded-lg"><?= (int)($needs_repair_count ?? 0) ?></span>
+            </div>
+            <?php if (!empty($needs_repair_videos)): ?>
+                <ul class="space-y-2">
+                    <?php foreach ($needs_repair_videos as $repair_video): ?>
+                        <?php $repair_id = (int)($repair_video['id'] ?? 0); ?>
+                        <li class="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/5">
+                            <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-yellow-500 shrink-0"></i>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-[11px] font-bold text-white truncate" title="<?= htmlspecialchars((string)($repair_video['title'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((string)($repair_video['title'] ?? ''), ENT_QUOTES, 'UTF-8') ?></p>
+                                <p class="text-[9px] text-gray-500">
+                                    Encode: <?= htmlspecialchars((string)($repair_video['encode_status'] ?? 'ok'), ENT_QUOTES, 'UTF-8') ?>
+                                    · Permintaan: <?= htmlspecialchars((string)($repair_video['repair_request_status'] ?? 'idle'), ENT_QUOTES, 'UTF-8') ?>
+                                </p>
+                                <?php if (!empty($repair_video['repair_note'])): ?>
+                                    <p class="text-[9px] text-gray-500 truncate" title="<?= htmlspecialchars((string)$repair_video['repair_note'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((string)$repair_video['repair_note'], ENT_QUOTES, 'UTF-8') ?></p>
+                                <?php endif; ?>
+                            </div>
+                            <a href="verify-video.php?id=<?= $repair_id ?>" class="text-[9px] font-bold uppercase tracking-wider text-yellow-400 hover:text-white border border-yellow-500/25 hover:bg-yellow-500/10 px-3 py-1.5 rounded-lg transition-all" title="Verifikasi dan perbaiki video ini">Verifikasi</a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php else: ?>
+                <p class="text-xs text-green-500 font-bold uppercase tracking-widest flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4"></i> Tidak ada video yang perlu diperbaiki.</p>
+            <?php endif; ?>
         </div>
         <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
             <a href="user-management" class="admin-shortcut-card border-blue-500/20 hover:border-blue-500/40" title="Kelola akun, verifikasi, pemantauan, dan keamanan IP">

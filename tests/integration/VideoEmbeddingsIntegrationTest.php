@@ -126,8 +126,6 @@ class VideoEmbeddingsIntegrationTest extends TestCase
         } else {
             unset($env['MEEL_STUB_OUTPUT_DIMENSIONS']);
         }
-        // Bentuk array menghindari wrapper `sh -c`, sehingga proc_terminate
-        // benar-benar menghentikan proses server PHP (bukan shell-nya saja).
         $command = ['/usr/bin/php', '-S', '127.0.0.1:' . self::STUB_PORT, $this->stubScript];
         $descriptors = [
             0 => ['file', '/dev/null', 'r'],
@@ -220,8 +218,6 @@ class VideoEmbeddingsIntegrationTest extends TestCase
         return $this->clientForDimensions(768);
     }
 
-    // Konstanta proses tidak bisa didefinisikan ulang, jadi kedua mode dibuat
-    // lewat reflection terhadap constructor private.
     private function clientForDimensions(int $outputDimensions): EmbeddingGemmaClient
     {
         $reflection = new ReflectionClass(EmbeddingGemmaClient::class);
@@ -326,7 +322,6 @@ class VideoEmbeddingsIntegrationTest extends TestCase
             [3, 'Kucing Tidur', 'A cat sleeping on a comfortable sofa.', 1],
             [4, 'Tari Tradisional', 'A traditional dance performance on stage.', 1],
             [5, 'Musik Indie', 'An indie music playlist for a quiet afternoon.', 1],
-            // FK video.user_id menolak user yang tidak ada, jadi dimasukkan dengan FK checks mati.
             [6, 'Kopi Yatim', 'A coffee clip with a missing uploader.', 999999],
         ];
         if ($withCluster) {
@@ -505,7 +500,7 @@ class VideoEmbeddingsIntegrationTest extends TestCase
         $this->assertStringContainsString('Migrasi v11', $output);
         $this->assertStringContainsString('Migrasi v12', $output);
         $version = $this->conn->query('SELECT MAX(version) AS v FROM db_version')->fetch_assoc();
-        $this->assertSame(12, (int) $version['v'], 'db_version harus mencapai v12');
+        $this->assertGreaterThanOrEqual(12, (int) $version['v'], 'db_version harus mencapai v12 atau lebih baru');
         $this->assertTrue($this->hasCascadeFk(), 'migrasi v11/v12 harus membuat FK ON DELETE CASCADE');
     }
 

@@ -5,7 +5,6 @@ function setupMusicItemClicks() {
     if (item.dataset.listenerAdded) return;
     item.dataset.listenerAdded = "true";
     item.addEventListener("click", function (e) {
-      if (e.target.closest(".no-player")) return;
       sessionStorage.setItem(MEEL_KEYS.SKIP_RESUME_ONCE, "true");
       const items = allItems();
       const idx = items.indexOf(this);

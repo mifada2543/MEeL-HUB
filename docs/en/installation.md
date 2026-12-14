@@ -24,6 +24,7 @@ An automatic installer that runs most steps of this guide in a single command (t
 ./install.sh --hdd=/path     # set MEEL_HDD_BASE directly
 ./install.sh --skip-apt      # skip system package installation (already present)
 ./install.sh --skip-ytdlp    # skip yt-dlp download (install manually)
+./install.sh --with-ai=cpu   # optional: download llama-server for semantic search
 ./install.sh --xsendfile     # enable MEEL_USE_XSENDFILE (requires Apache mod_xsendfile)
 ```
 
@@ -199,6 +200,8 @@ $db       = "MEeL";       // Database name
 
 > `auth/config.php` is the entry point that requires `auth/settings.php`.
 
+> 💡 The full list of `define(...)` values the app reads, with their defaults, is in [Define & Feature-Flag Reference](configuration.md#define--feature-flag-reference).
+
 After configuring `auth/config.php`, run the database migration:
 ```bash
 php database/migrate.php
@@ -314,9 +317,9 @@ touch "$BASE"/.meel_mount
 
 #### No Symlinks to Create
 
-The books/music/video upload folders are real directories in the repo — there is nothing to symlink for a manual install. **`install.sh` automatically creates deploy-time symlinks** `<root>/{video,music,books}/upload → $MEEL_HDD_BASE/{m}/upload` when `MEEL_HDD_BASE` differs from the repo folder, and **copies the `.htaccess` hardening to the target** so `check_deploy` keeps passing (symlinks are never committed — `.gitignore` blocks them).
+The books/music/video upload folders are real, repo-tracked directories and **do not need symlinks**. Media is served through PHP endpoints that read the `MEEL_HDD_*` constants, so `tools/check_deploy.php` rates a real folder as **PASS** as long as the centralized storage target (`$BASE/{m}/upload`) exists and is writable. The `.htaccess` hardening is still verified on the tracked repo folder.
 
-For a manual install, symlinks are optional — if you prefer Apache to serve files directly (bypassing PHP) for performance, you may point the folder at your HDD storage **at deploy time**:
+Deploy-time symlinks are **optional** — only if you prefer Apache to serve files directly (bypassing PHP) for performance. If you create one, point it at your HDD storage **at deploy time**:
 
 ```bash
 cd /opt/lampp/htdocs/MEeL
@@ -327,7 +330,7 @@ done
 ls -la books/upload music/upload video/upload   # should point to your BASE
 ```
 
-> ⚠️ If you create symlinks manually, make sure the `.htaccess` hardening (pattern of `data_drive/.htaccess`: `php_flag engine off` + `ForceType` + `Options -Indexes`) exists on the **target** storage — `install.sh` does this automatically. `tools/check_deploy.php` rates symlinks pointing at `MEEL_HDD_BASE` as PASS and anything else as FAIL.
+> ⚠️ If you create symlinks manually, make sure the `.htaccess` hardening (pattern of `data_drive/.htaccess`: `php_flag engine off` + `ForceType` + `Options -Indexes`) exists on the **target** storage. `tools/check_deploy.php` still rates symlinks pointing at `MEEL_HDD_BASE` as PASS and anything else as FAIL; a real folder without a symlink is also PASS.
 
 #### Permissions
 
@@ -566,6 +569,19 @@ sudo chmod +x /usr/local/bin/yt-dlp
 yt-dlp --version
 ```
 
+### 9b. AI Semantic Search (optional)
+
+> 🧠 Semantic search needs `llama-server` from [llama.cpp](https://github.com/ggml-org/llama.cpp). Its binaries are **not bundled** in the ZIP; the installer downloads them on demand and verifies the checksum from `tools/llama/manifest.json` (pinned to build `b12774`).
+
+```bash
+./install.sh --with-ai=cpu       # CPU only
+./install.sh --with-ai=vulkan    # Vulkan / iGPU (recommended when available)
+./install.sh --with-ai=none      # default: skip the add-on
+./install.sh --with-ai=cpu --ai-base=https://mirror.example/llama  # custom mirror
+```
+
+The installer stores only the runtime files (`llama-server`, its shared libraries, `LICENSE`) in `tools/llama/llama-b12774/` or `tools/llama-vulkan/llama-b12774/`, and skips the download when `llama-server` is already executable (idempotent). Models are **not** downloaded: place the GGUF and MMProj files yourself as described in [Semantic Media Search](configuration.md#semantic-media-search).
+
 ### 10. Migration System
 
 After all setup is complete, run the database migration to optimize the schema:
@@ -575,6 +591,21 @@ After all setup is complete, run the database migration to optimize the schema:
 ```
 
 The migration is **idempotent** — safe to run multiple times. It syncs the database to the latest schema (FULLTEXT, FK, UNIQUE KEY, MFA, MEeLCoin, comments indexes, interactions, user_notifications):
+
+`php database/migrate.php` now also applies two steps for the video-repair feature:
+
+- **v13 — "Video encode status & manual repair queue"** — adds the encode-status column, diagnostic note, and the `video_encode_jobs` queue table.
+- **v14 — "Video repair requests from uploaders + admin verification history"** — adds the repair-request columns (requester, time, admin comment, completion time) and the admin verification history.
+
+For fresh installs, `database/schema.sql` is already updated: the columns `encode_status`, `repair_note`, `repair_request_status`, `repair_requested_by`, `repair_requested_at`, `repair_admin_comment`, `repair_completed_at`, the `video_encode_jobs` table, and the indexes `idx_video_encode_status` / `idx_video_repair_request_status`. Run the migration **before** using the video verification/repair page — without those columns the panel is hidden and publishing redirects to `?msg=Invalid_Video`.
+
+#### Video repair prerequisites
+
+- **A system FFmpeg with the `libx264` encoder is only needed** for re-encoding / repair. HLS and ordinary transcoding still use the bundled `ffmpeg-lite`; the video-encode path deliberately does not use it (see [Video Repair Configuration](configuration.md#video-repair-configuration)).
+- **`encgpu-qsv` is optional** — used for the GPU (QSV) engine when available; otherwise the engine falls back to VAAPI → CPU.
+- **The repair worker requires PHP CLI** and an enabled `shell_exec` for auto-dispatch. When `shell_exec` is disabled, the job is still queued with status `queued_cli` and must be run manually: `php scripts/video_repair_worker.php [job-id]`.
+
+> ✅ This schema contract is pinned by `tests/unit/data-db/EncodeStatusVisibilityTest.php` — run it after migrating to confirm the columns, table, and indexes used by the repair panel actually exist.
 
 > 💡 **Arcade extension (MEeL!Mania, Chess, etc.) has its own DB migration** — the `rooms`, `moves`, `arcade_song` & `arcade_score` tables come from `arcade/migrate.php`, **not** part of `database/migrate.php`. Optional install:
 > ```bash

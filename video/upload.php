@@ -82,8 +82,6 @@ if (isset($_POST['upload'])) {
         $total_uploads = $upload_result['extra']['total_uploads'] ?? $total_uploads;
 
         if ($coin_active) {
-            // Form tetap di halaman setelah sukses/gagal; token lama sudah
-            // selesai, jadi siapkan sesi baru untuk upload berikutnya.
             $new_attempt = UploadAttempt::create($conn, (int)$user_id, 'video');
             $upload_attempt_token = $new_attempt !== null ? (string)$new_attempt['token'] : '';
         }

@@ -1,0 +1,47 @@
+{
+  "name": "llama-server",
+  "project": "llama.cpp",
+  "version": "b12774",
+  "release_url": "https://github.com/ggml-org/llama.cpp/releases/tag/b12774",
+  "license": "MIT",
+  "platform": "linux-x64",
+  "note": "Binary tidak di-commit. Installer mengunduh aset sesuai mode --with-ai lalu menyimpan hanya file keep-list di bawah ini. libggml-cpu-x64.so wajib ada: tanpa backend CPU, llama-server gagal memuat model ('no backends are loaded').",
+  "modes": {
+    "cpu": {
+      "asset": "llama-b12774-bin-ubuntu-x64.tar.gz",
+      "sha256": "ab5837cca2317cfb7ecb5f85b550934e7355cd9df74cdde6e106581457034dbb",
+      "size": 23454685,
+      "dest": "tools/llama/llama-b12774",
+      "files": [
+        "llama-server",
+        "libllama-server-impl.so",
+        "libllama-common.so.1",
+        "libmtmd.so.1",
+        "libllama.so.1",
+        "libggml.so.1",
+        "libggml-base.so.1",
+        "libggml-cpu-x64.so",
+        "LICENSE"
+      ]
+    },
+    "vulkan": {
+      "asset": "llama-b12774-bin-ubuntu-vulkan-x64.tar.gz",
+      "sha256": "75b7044df1232bd5bc78ffc753f14a5a44d9f3b5c67228b6103705c57084d02d",
+      "size": 37166104,
+      "dest": "tools/llama-vulkan/llama-b12774",
+      "files": [
+        "llama-server",
+        "libllama-server-impl.so",
+        "libllama-common.so.1",
+        "libmtmd.so.1",
+        "libllama.so.1",
+        "libggml.so.1",
+        "libggml-base.so.1",
+        "libggml-cpu-x64.so",
+        "libggml-vulkan.so",
+        "LICENSE"
+      ]
+    }
+  },
+  "__meel_marker": "reference build: MEeL-C₅H₉NO₂ [10be433825314db5]"
+}

@@ -1567,6 +1567,25 @@ the preview to the end clears that position, so the next preview starts from the
 beginning. Preview positions live in page memory and are separate from the
 Resume Modal on the Watch page.
 
+##### Now Playing Card
+
+`video/cards.php` gives every grid card a `data-video-id` and a **Sedang diputar**
+badge. `assets/js/shared/video-mini-state.js` stores the active video in
+`sessionStorage.meel_video_now_playing` (`MEEL_KEYS.VIDEO_NOW_PLAYING`) and marks
+the matching card with `data-now-playing`, which renders a persistent badge and a
+red ring around the card.
+
+While the mini-player is active, hover previews are disabled and focus stays on
+the mini-player. Clicking another card replaces the video in the mini-player;
+clicking the card that is already playing expands back to the full player
+(`video/watch.php?v=<id>`), the same result as pressing `i`. Closing the mini
+player clears the state and restores hover previews.
+
+The mini-player lives inside `video/watch.php` (`#mini-player-shell`, which
+loads the Collection grid into `#temp-index-content`). A hard-load of
+`video/index.php` without an active mini-player shell clears stale saved state,
+so refreshing the Collection page renders with the mini-player closed.
+
 ### Audio Pipeline
 
 ```
@@ -1577,34 +1596,6 @@ Upload/Download → FFmpeg Encode → Opus (.ogg)
                                       ↓
                                DB Insert
 ```
-
-##### Music Preview
-
-Music rows on the Music index page that carry a sample (`[data-sample]`) can be
-previewed without opening the Watch page. A preview runs only on the index page
-(`window.__meelCurrentView === "index"`), while no mini-player is active, no
-audio is active, no health alert is active, and the tab is visible. The sample
-comes from `music/stream.php?id=<id>&sample=1`, backed by files in
-`modules/media/music_preview.php` and built by `scripts/build-music-previews.php`.
-On the card, the hint reads "Arahkan kursor selama 3 detik" ("hover for 3 seconds").
-
-**Desktop (mouse).** On devices matching `(hover:hover) and (pointer:fine)` and
-`prefers-reduced-motion:no-preference`, hover a music row for 3000 ms to start
-the preview. There is no touch preview: tapping a music row still opens the
-Watch page.
-
-**Mini-player.** The preview appears in the index mini-player with the label
-`Preview · <artist>`, a play/pause button, progress, and volume. The loop,
-previous, and next buttons are hidden in preview mode (CSS
-`#mini-player-index[data-preview]`).
-
-**Automatic close.** The preview closes after 20 seconds while still waiting
-for the audio to be ready; that deadline resets to 15 seconds once playback
-starts. Audio that finishes or errors also closes the preview. Leaving the row
-or the mini-player with active audio closes it after 450 ms (without audio it
-closes immediately). It also stops when the row is clicked, `Esc` is pressed,
-the tab is hidden, the page is closed (`pagehide`), the hover mode changes, or
-the row/mini-player element is removed from the DOM.
 
 ### Download URL Pipeline
 
@@ -1750,7 +1741,7 @@ assets/
 │       ├── design-tokens.css # Design tokens
 │       ├── htmx-anim.css # htmx transition animations
 │       ├── light-theme.css  # Light mode overrides
-│       ├── media-preview.css # Video & music preview styles
+│       ├── media-preview.css # Video card preview styles
 │       ├── nav.css      # Navigation bar
 │       ├── notification.css # Notification styles
 │       ├── share-modal.css # Share modal
@@ -1781,7 +1772,8 @@ assets/
 │   │   ├── index-hub.js # Homepage hub
 │   │   ├── keyboard.js  # Keyboard shortcut guard
 │   │   ├── lang-dropdown.js # Language dropdown
-│   │   ├── media-preview.js # Video & music previews
+│   │   ├── media-preview.js # Video card previews
+│   │   ├── video-mini-state.js # Shared now-playing state for video mini-player
 │   │   ├── media-session.js # Media Session API: OS media controls artwork/metadata
 │   │   ├── mini-player-popstate.js # Mini-player popstate exit
 │   │   ├── nav.js       # Navigation behavior

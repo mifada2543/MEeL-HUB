@@ -1,22 +1,3 @@
--- =============================================================================
--- MEeL Arcade — Database Schema
--- Version: 1.0.0
--- Engine: MySQL 5.7+ / MariaDB 10.2+
--- Encoding: utf8mb4
--- =============================================================================
--- Tabel-tabel ini dijalankan terpisah dari schema.sql utama.
--- Jalankan: php arcade/migrate.php
---
--- Catatan: berkas ini SENGAJA tidak memuat `USE`. Dulu ada, dan itu
--- berarti skrip apa pun yang mengimpor berkas ini tanpa rewrite -- termasuk
--- tests/DbTestHelper.php -- akan berpindah ke database `MEeL` di tengah jalan
--- dan membuat tabel arcade di database yang tidak seharusnya disentuh.
--- =============================================================================
-
--- =============================================================================
--- TABEL: rooms
--- Ruang permainan catur online (multiplayer LAN).
--- =============================================================================
 CREATE TABLE IF NOT EXISTS `rooms` (
     `id` int(11) NOT NULL AUTO_INCREMENT,
     `room_code` varchar(10) NOT NULL,
@@ -30,10 +11,6 @@ CREATE TABLE IF NOT EXISTS `rooms` (
     KEY `idx_rooms_black_user` (`black_user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- =============================================================================
--- TABEL: moves
--- Riwayat langkah permainan catur.
--- =============================================================================
 CREATE TABLE IF NOT EXISTS `moves` (
     `id` int(11) NOT NULL AUTO_INCREMENT,
     `room_code` varchar(10) NOT NULL,
@@ -51,11 +28,6 @@ CREATE TABLE IF NOT EXISTS `moves` (
     KEY `idx_room_id` (`room_code`, `id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- =============================================================================
--- TABEL: arcade_song
--- Metadata lagu/beatmap custom untuk MEeL!Mania (rhythm game).
--- Beatmap disimpan sebagai file .json, DB hanya menyimpan path-nya.
--- =============================================================================
 CREATE TABLE IF NOT EXISTS `arcade_song` (
     `id` int(11) NOT NULL AUTO_INCREMENT,
     `user_id` int(11) NOT NULL,
@@ -83,10 +55,6 @@ CREATE TABLE IF NOT EXISTS `arcade_song` (
     CONSTRAINT `fk_arcade_song_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- =============================================================================
--- TABEL: arcade_score
--- Skor permainan untuk lagu custom.
--- =============================================================================
 CREATE TABLE IF NOT EXISTS `arcade_score` (
     `id` int(11) NOT NULL AUTO_INCREMENT,
     `user_id` int(11) NOT NULL,

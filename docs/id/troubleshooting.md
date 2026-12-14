@@ -18,7 +18,6 @@ Panduan pemecahan masalah umum di MEeL-HUB.
 - [Masalah Pencarian & Pratinjau Media](#masalah-pencarian--pratinjau-media)
   - [Pencarian semantik tidak muncul / embedding tidak aktif](#pencarian-semantik-tidak-muncul--embedding-tidak-aktif)
   - [Pratinjau video HLS tidak muncul / kontrol tidak tampil](#pratinjau-video-hls-tidak-muncul--kontrol-tidak-tampil)
-  - [Pratinjau musik tidak berjalan](#pratinjau-musik-tidak-berjalan)
 - [Error Codes](#error-codes)
 - [FAQ](#faq)
 - [Advanced Upload & Antrean](#advanced-upload--antrean)
@@ -198,6 +197,40 @@ sudo chown -R www-data:www-data data_drive/video/thumbnail/
     Require all granted
 </FilesMatch>
 ```
+
+### ❌ Video hasil upload tidak terlihat oleh pengunjung / ditandai perlu perbaikan
+
+**Gejala:** upload melaporkan `status: success` disertai `warning`, berkas di
+disk utuh, tetapi pengunjung mendapat `err?code=denied` dan kartu video tidak
+muncul di koleksi.
+
+**Penyebab:** segmen HLS tidak memenuhi pemeriksaan *self-contained*, sehingga
+diagnostiknya disimpan di `repair_note` dan video menunggu keputusan admin.
+`encode_status` selain `ok` (`needs_repair`, `repairing`, `failed`) yang
+mengunci halaman watch dan pratinjau. Video berstatus `pending`/`processing`
+juga disembunyikan dan hanya terlihat oleh owner/admin.
+
+**Solusi:**
+1. Buka `/admin` lalu panel **Video Perlu Perbaikan** (`#video_repair`), atau
+   `/admin/stats?type=needs_repair`.
+2. Klik **Verifikasi** pada baris tersebut → `/admin/verify-video?id=<id>`,
+pilih engine (`GPU`, `VAAPI`, `CPU`, atau `Auto`), lampirkan file asli bila
+perlu, lalu jalankan perbaikan.
+3. Bila validasi lolos, tekan **Tandai lolos & publikasikan** agar hasil
+perbaikan tayang — status job `completed` belum berarti publik.
+
+**Perbaikan tidak pernah berjalan sendiri.** Bila `shell_exec` dinonaktifkan
+atau dispatch latar gagal, halaman kembali dengan `?msg=queued_cli` dan job
+tetap antre sampai operator menjalankan worker:
+
+```bash
+php scripts/video_repair_worker.php [job-id]
+```
+
+Log ada di `temp/video_repair/job-N/repair.log` dan
+`temp/video_repair/dispatch.log`. Bila publish menjawab `?msg=Invalid_Video`
+dan panel perbaikan tidak tampil, skema masih v12 — jalankan
+`php database/migrate.php` (v13/v14).
 
 ---
 
@@ -490,7 +523,9 @@ sudo systemctl restart apache2
 **Gejala:** panel "media terkait" tidak menampilkan hasil, atau `/search?semantic=1` tidak memakai hasil semantik.
 
 **Penyebab & pengecekan:**
-- Server embedding belum berjalan. Jalankan `./scripts/searchai.sh --gpu` (Vulkan/iGPU, disarankan) atau `./scripts/searchai.sh --cpu`. Tanpa argumen, skrip meminta pilihan `--cpu`/`--gpu`.
+- Server embedding belum berjalan. Jalankan `./scripts/searchai.sh --gpu` (Vulkan/iGPU, disarankan) atau `./scripts/searchai.sh --cpu`. Tanpa argumen, skrip meminta pilihan `--cpu`/`--gpu` (atau membaca `AI_MODE`/`MEEL_AI_MODE`).
+- `llama-server` tidak ditemukan: add-on AI bersifat opsional dan tidak dibundel. Jalankan `./install.sh --with-ai=cpu` (atau `vulkan`); installer mengunduh build `b12774` dari `tools/llama/manifest.json` dan memverifikasi SHA256-nya. Untuk memakai binary lain, set `MEEL_LLAMA_BIN=/path/ke/llama-server`.
+- Muncul `no backends are loaded` saat memuat model: file runtime tidak lengkap. Pasang ulang add-on; `libggml-cpu-x64.so` harus ada di samping `llama-server`, termasuk pada mode Vulkan.
 - Endpoint yang dipakai harus `http://127.0.0.1:8081/v1/embeddings` dengan model/alias `embeddinggemma-2`. Alias di server harus sama dengan nilai model yang dikonfigurasi untuk embedding teks maupun thumbnail.
 - `--log` menjalankan server di background dan menulis `logs/<waktu>-searchai.log`; tanpa `--log`, output tetap tampil di terminal. `--stop` mematikan server yang berjalan (pakai tanpa `--cpu`/`--gpu`).
 - Indeks belum terisi: jalankan indexer setelah server dan konfigurasi siap.
@@ -519,19 +554,6 @@ php scripts/index-media-embeddings.php --type=thumbnail
 - Sentuh: gunakan tombol **Pratinjau** di kartu; tap area video saat kontrol tersembunyi untuk menampilkannya kembali.
 - Kontrol memudar setelah 1800 ms dan tetap tampil saat bar seek atau slider volume digeser.
 - Pratinjau berhenti ketika kartu keluar layar, kursor meninggalkan kartu, tautan Watch dibuka, `Esc` ditekan, tab tersembunyi, atau stream mengalami error. Ini perilaku normal. Bila stream error, periksa akses ke playlist `.m3u8` (lihat bagian Masalah HLS Streaming).
-
-### ❌ "Pratinjau musik tidak berjalan"
-
-**Penyebab & pengecekan:**
-- Pratinjau hanya tersedia pada indeks musik. Desktop memakai hover presisi (`hover:hover`, `pointer:fine`, tanpa `prefers-reduced-motion`) selama sekitar 3 detik pada baris musik; tidak tersedia lewat sentuh (tap tetap membuka halaman Watch).
-- Pratinjau tidak aktif bila mini-player/audio sudah aktif, health alert tampil, atau tab tersembunyi. Tutup mini-player, selesaikan alert, atau kembalikan ke tab tersebut sebelum mencoba lagi.
-- Cuplikan MP3 harus tersedia. Bangun cuplikan dengan skrip di bawah dan pastikan `music/stream.php?sample=1` (URL `data-sample` pada baris musik) menyajikan `audio/mpeg`.
-- Pratinjau ditutup otomatis 15 detik setelah playback dimulai — ini perilaku normal.
-
-**Solusi:**
-```bash
-php scripts/build-music-previews.php
-```
 
 ---
 

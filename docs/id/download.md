@@ -158,6 +158,26 @@ echo "<script>
 
 Format YouTube `bestvideo[height<=1080][vcodec^=avc1]` mensyaratkan H.264. Kalau yang tersedia hanya VP9/AV1, unduhan gagal. Longgarkan menjadi `bestvideo[height<=1080]+bestaudio/best[height<=1080]`, atau pakai `--format-sort` untuk fallback.
 
+### Retry 1080p → 720p sekali
+
+Bila unduhan 1080p gagal, `DownloadService` mencoba **sekali lagi** di 720p (`height<=1080` → `height<=720`). Format tetap `vcodec^=avc1` + `bestaudio[ext=m4a]` dengan `--merge-output-format mp4`, jadi fallback tidak berpindah ke VP9/AV1.
+
+### Tiga retry fragmen menghentikan unduhan
+
+Tiga event `Retrying fragment` berturut-turut menghentikan yt-dlp dengan pesan untuk pengguna:
+
+> Timeout: yt-dlp gagal mengunduh fragment berulang kali … Coba lagi nanti atau gunakan URL lain.
+
+Satu retry sesaat **tidak** membatalkan unduhan; hanya tiga retry berturut-turut yang memicu pesan itu.
+
+### Timeout parallel-ffmpeg untuk durasi pecahan
+
+Timeout parallel-ffmpeg dihitung `max(120, ceil($file_dur * 2))` dengan parameter `float`, sehingga durasi pecahan (mis. 12,5 detik) tidak lagi terpotong jadi bilangan bulat sebelum dihitung.
+
+### Segmen HLS tidak self-contained tidak lagi memicu encode ulang
+
+Bila validasi menemukan segmen yang tidak memenuhi pemeriksaan *self-contained*, `DownloadService`/`Uploader` **tidak lagi** melakukan encode ulang otomatis dan tidak menghapus media. Video tetap dipublikasikan dengan `encode_status='ok'`; diagnostik ditulis ke `repair_note`, respons upload menjadi `status: success` + `warning`, dan antrean tetap `completed`. Perbaikan dilakukan manual oleh admin lewat `/admin/verify-video` (lihat [Keamanan Perbaikan Video](security.md#keamanan-perbaikan-video)).
+
 ---
 
 ## 5. 🧪 Prosedur Pengujian

@@ -56,6 +56,8 @@ final class MeelRouter
 
         'admin' => ['handler' => 'admin/index.php', 'script' => '/admin/index.php'],
         'admin/beranda' => ['handler' => 'admin/index.php', 'script' => '/admin/index.php'],
+        'admin/verify-video' => ['handler' => 'admin/verify-video.php', 'script' => '/admin/verify-video.php'],
+        'admin/verify-video.php' => ['handler' => 'admin/verify-video.php', 'script' => '/admin/verify-video.php'],
         'admin/edit-video' => ['handler' => 'admin/edit-video.php', 'script' => '/admin/edit-video.php'],
         'admin/edit-music' => ['handler' => 'admin/edit-music.php', 'script' => '/admin/edit-music.php'],
         'admin/lrc-editor' => ['handler' => 'admin/lrc-editor.php', 'script' => '/admin/lrc-editor.php'],

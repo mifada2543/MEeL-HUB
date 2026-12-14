@@ -82,7 +82,6 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
                     </div>
                 </div>
             </div>
-
             <div class="w-full lg:w-1/4 min-w-0 relative z-10">
                 <label class="text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-2.5 block">
                     <i data-lucide="search" class="w-3 h-3 inline mr-1.5"></i> Cari Nama Pengguna / URL
@@ -93,7 +92,6 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
                         class="w-full bg-[#131720] border border-white/10 rounded-xl pl-4 pr-4 text-xs text-gray-300 outline-none focus:border-green-500 transition-all placeholder:text-gray-600 h-[42px]">
                 </div>
             </div>
-
             <div class="w-full lg:flex-1 min-w-0 relative z-10">
                 <label class="text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-2.5 block">
                     <i data-lucide="calendar" class="w-3 h-3 inline mr-1.5"></i> Rentang
@@ -111,7 +109,6 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
                 </div>
             </div>
         </div>
-
         <div class="flex items-center gap-4 mt-6 pt-5 border-t border-white/[.04]">
             <button type="button" onclick="submitUqFilters()"
                 class="bg-green-600 hover:bg-green-500 text-white text-[10px] font-bold px-6 py-3 rounded-xl transition-all uppercase tracking-wider inline-flex items-center gap-2">
@@ -125,7 +122,6 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
             </a>
         </div>
     </div>
-
     <div class="glass rounded-2xl overflow-hidden relative z-0">
         <div class="scroll-table" style="max-height:70vh;">
             <table class="w-full text-left text-[11px]">
@@ -196,7 +192,6 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
             </table>
         </div>
     </div>
-
     <?php if ($uq_total_pages > 1): ?>
         <div class="flex items-center justify-center gap-2 mt-6">
             <?php if ($uq_page > 1): ?>
@@ -223,7 +218,6 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
             <?php endif; ?>
         </div>
     <?php endif; ?>
-
     <div class="glass p-6 rounded-2xl mt-8 border border-red-500/20">
         <div class="flex items-center gap-3 mb-4">
             <div class="p-2 rounded-xl bg-red-500/10 border border-red-500/20">
@@ -234,7 +228,6 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
                 <p class="text-[9px] text-gray-400">Hapus record upload queue lama secara permanen untuk menghemat ruang database.</p>
             </div>
         </div>
-
         <div class="flex items-center gap-3 flex-wrap mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
             <i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0"></i>
             <p class="text-[10px] text-amber-300 flex-1">

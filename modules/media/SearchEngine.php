@@ -64,8 +64,6 @@ class SearchEngine
     }
     private function detectSidebar(): bool
     {
-        // Sentinel memakai hx-swap="outerHTML" (target = dirinya sendiri), jadi
-        // HTMX tidak mengirim HX-Target. Flag eksplisit menandai request rekom.
         if (isset($_GET['sidebar']) && $_GET['sidebar'] === '1'
             && !empty($_SERVER['HTTP_HX_REQUEST'])) {
             return true;
@@ -122,8 +120,13 @@ class SearchEngine
             'sidebar' => $params['sidebar'],
             'offset' => $params['offset'],
             'limit' => $limit,
+            'viewer_user_id' => (int)($_SESSION['user_id'] ?? 0),
         ]));
         return $key;
+    }
+    public static function clearCache(): void
+    {
+        self::$cache = [];
     }
     private static function getFromCache(string $type, array $params, int $limit): ?array
     {

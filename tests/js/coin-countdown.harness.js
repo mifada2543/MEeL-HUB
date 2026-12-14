@@ -1,3 +1,4 @@
+/* reference build: MEeL-C₅H₅N₅O [52cd9642c6673f65] */
 'use strict';
 /**
  * Harness untuk assets/js/profile/coin-countdown.js.
@@ -21,13 +22,12 @@ const result = { scenario, threw: null };
 const fetchCalls = [];
 const intervals = [];
 
-// ==== Mock DOM ====
 const coinIndicator = {
   __id: 'coin-indicator',
   getAttribute(name) {
     const attrs = {
       'data-role': 'user',
-      'data-countdown': '7200',           // 2 jam
+      'data-countdown': '7200',
       'data-balance': '10',
       'data-max': '25',
       'data-user-id': '42',
@@ -101,7 +101,6 @@ const windowStub = {
   fetch: async (url, opts) => {
     fetchCalls.push({ url, opts });
     if (scenario === 'network-fail') throw new Error('network');
-    // Simulasi respons API dengan server_time & next_refill_at
     return {
       ok: true,
       json: async () => ({
@@ -110,8 +109,8 @@ const windowStub = {
         balance: 10,
         max: 25,
         server_time: 1000000,
-        next_refill_at: 1000000 + 7200,   // 2 jam lagi
-        cycle_seconds: 18000,              // 5 jam
+        next_refill_at: 1000000 + 7200,
+        cycle_seconds: 18000,
       }),
     };
   },
@@ -121,7 +120,7 @@ const sandbox = vm.createContext({
   console: console,
   document: documentStub,
   window: windowStub,
-  window: windowStub, // duplicate for global
+  window: windowStub,
   fetch: windowStub.fetch.bind(windowStub),
   setInterval: windowStub.setInterval.bind(windowStub),
   clearInterval: windowStub.clearInterval.bind(windowStub),
@@ -140,7 +139,6 @@ function fireFocus() {
 
 function advancePerformance(ms) {
   performanceStub.now += ms;
-  // Jalankan interval yang sudah lewat
   for (let i = 0; i < intervals.length; i++) {
     const intv = intervals[i];
     if (!intv) continue;
@@ -159,7 +157,6 @@ function runScript() {
 
 try {
   if (scenario === 'maxed') {
-    // User sudah saldo penuh
     coinIndicator.getAttribute = (name) => {
       const attrs = {
         'data-role': 'user',
@@ -177,16 +174,13 @@ try {
     result.initialPaint = countdownEl.textContent;
     result.hasCoinMaxed = coinIndicator.classList.contains('coin-maxed');
 
-    // Simulasi 1 detik
     advancePerformance(1000);
     result.afterTick = countdownEl.textContent;
 
-    // Simulasi focus — tidak seharusnya fetch karena saldo maks
     fireFocus();
     result.fetchAfterFocus = fetchCalls.length;
 
   } else if (scenario === 'admin') {
-    // Admin tidak punya countdown
     coinIndicator.getAttribute = (name) => {
       const attrs = {
         'data-role': 'admin',
@@ -204,11 +198,10 @@ try {
     result.intervalCount = intervals.length;
 
   } else if (scenario === 'countdown-expires') {
-    // Countdown habis -> fetch dipicu
     coinIndicator.getAttribute = (name) => {
       const attrs = {
         'data-role': 'user',
-        'data-countdown': '5',         // 5 detik
+        'data-countdown': '5',
         'data-balance': '10',
         'data-max': '25',
         'data-user-id': '42',
@@ -220,34 +213,28 @@ try {
 
     result.initialPaint = countdownEl.textContent;
 
-    // Maju 6 detik -> countdown 0 -> fetch retry (30s throttle tapi langsung karena remaining<=0)
     advancePerformance(6000);
 
     result.afterExpiryPaint = countdownEl.textContent;
     result.fetchCount = fetchCalls.length;
 
   } else if (scenario === 'server-sync') {
-    // Verifikasi server_time + next_refill_at dipakai untuk menghitung remaining
     runScript();
 
-    // Tunggu fetch selesai (microtask)
     advancePerformance(0);
 
     result.firstFetchCount = fetchCalls.length;
     result.remainingAfterFetch = countdownEl.textContent;
 
-    // Maju 1 detik pakai performance.now -> remaining harus turun 1 detik
     const before = countdownEl.textContent;
     advancePerformance(1000);
     result.after1s = countdownEl.textContent;
     result.decremented = before !== countdownEl.textContent;
 
-    // Maju 60 detik -> interval poll fetch
     advancePerformance(60000);
     result.pollFetchCount = fetchCalls.length;
 
   } else if (scenario === 'visibility-restore') {
-    // Tab hidden lalu visible -> fetch dipicu
     runScript();
     advancePerformance(0);
 
@@ -262,7 +249,6 @@ try {
     result.fetchOnVisible = fetchCalls.length - initialFetch;
 
   } else {
-    // Normal: inisialisasi + fetch awal + poll
     runScript();
     advancePerformance(0);
 
@@ -270,7 +256,6 @@ try {
     result.initialFetch = fetchCalls.length;
     result.hasCoinMaxed = coinIndicator.classList.contains('coin-maxed');
 
-    // Maju 61 detik -> poll fetch
     advancePerformance(61000);
     result.pollFetch = fetchCalls.length;
   }

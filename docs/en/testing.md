@@ -105,6 +105,7 @@ logs/tests/
 | `GarbageCollectorChessRoomsIntegrationTest.php` | 15 | Chess room garbage collection with real DB |
 | `MeelCoinIntegrationTest.php` | 18 | Spend/refund/refill, role caps, countdown that never goes backwards, refill window that starts at the spend |
 | `SystemTest.php` | 2 | System class existence & utilities |
+| `MetadataBackfillIntegrationTest.php` | 3 | English metadata backfill via CLI — dry-run by default, `--apply`, `--ids`/`--all`, transaction per table, cache cleared after update |
 
 **Integration test prerequisites (embedding / endpoints served by the PHP built-in server):**
 
@@ -302,8 +303,10 @@ php tools/check_deploy.php --no-color               # no ANSI colors (for CI/log
 **Verifies:**
 - `MEEL_HDD_BASE` — defined, not a placeholder, storage mounted & writable
 - Upload dirs + **non-auto-created subdirectories** — `{video,music,books}/upload`
-  resolve to storage; `music/upload/{file,thumbnail}` & `books/upload/{pdf,thumbnail}`
-  must exist (the music/books modules do **not** create them) — missing ones are a **FAIL**
+  may be real tracked folders (symlinks are **not required**; media is still read
+  from storage through PHP endpoints); `music/upload/{file,thumbnail}` &
+  `books/upload/{pdf,thumbnail}` must exist (the music/books modules do **not**
+  create them) — missing ones are a **FAIL**
 - `.htaccess` hardening in upload dirs — `php_flag engine off`, `ForceType`, `Options -Indexes`
 - `data_drive/` portability guard — deploy-time symlinks inside `MEEL_HDD_DRIVE` =
   **PASS**, pointing outside = **WARN**

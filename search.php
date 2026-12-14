@@ -4,7 +4,6 @@
 require_once __DIR__ . '/auth/config.php';
 require_once __DIR__ . '/modules/core/proxy.php';
 require_once __DIR__ . '/modules/media/EmbeddingGemmaClient.php';
-// UnifiedSearch bisa didaftarkan lewat autoloader atau berkas modulnya.
 if (!class_exists('UnifiedSearch') && is_file(__DIR__ . '/modules/media/UnifiedSearch.php')) {
     require_once __DIR__ . '/modules/media/UnifiedSearch.php';
 }
@@ -28,8 +27,6 @@ if (!class_exists('UnifiedSearch')) {
     $cacheKey = md5((string)($params['query'] ?? '') . '|' . ($semantic ? '1' : '0'));
     $cacheHit = false;
 
-    // Permintaan lanjutan memakai result set yang sudah diurutkan, sehingga
-    // paging tidak mengulang model dan urutan relevansinya tetap sama.
     if ($partial && isset($_SESSION['meel_search_cache'][$cacheKey])
         && is_array($_SESSION['meel_search_cache'][$cacheKey])) {
         $cached = $_SESSION['meel_search_cache'][$cacheKey];
@@ -43,7 +40,6 @@ if (!class_exists('UnifiedSearch')) {
     }
 
     if (!$cacheHit) {
-        // Kueri kosong dan kueri pendek bukan pencarian: jangan panggil model.
         if (($params['query'] ?? '') === '') {
             $notice = 'Masukkan kata kunci…';
         } elseif (!($params['valid'] ?? false)) {
@@ -57,7 +53,6 @@ if (!class_exists('UnifiedSearch')) {
                 $model = EmbeddingGemmaClient::configured();
                 try {
                     if ($model !== null && $u->hasReadyIndex($model)) {
-                        // Simpan hasil teks lemah agar bisa dipakai bila thumbnail tidak cocok.
                         $items = $u->semantic($params, $model, PHP_INT_MAX, 0.0);
                     }
                     $textThreshold = defined('MEEL_EMBEDDING_MIN_SCORE')
@@ -98,7 +93,6 @@ $total = count($items);
 $batch = array_slice($items, $offset, $perPage);
 
 if ($partial) {
-    // Permintaan lanjutan: hanya potongan kartu, tanpa layout halaman.
     if ($u !== null) {
         $u->renderBatch($batch, $offset, $perPage, $total, $query);
     }

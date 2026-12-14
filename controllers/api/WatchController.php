@@ -24,8 +24,6 @@ abstract class AbstractWatchController
 
     public function handleRequest(): void
     {
-        $this->viewer->recordView();
-
         if ($this->isLoggedIn() && isset($_POST['send'])) {
             if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
                 $_SESSION['error'] = 'CSRF Token tidak valid.';
@@ -114,6 +112,7 @@ class VideoWatchController extends AbstractWatchController
             exit;
         }
         $this->mediaData = $v;
+        $this->viewer->recordView();
     }
 
     public function getViewData(): array
@@ -191,6 +190,7 @@ class MusicWatchController extends AbstractWatchController
             exit;
         }
         $this->mediaData = $v;
+        $this->viewer->recordView();
     }
 
     public function getViewData(): array

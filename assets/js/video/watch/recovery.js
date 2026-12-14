@@ -362,17 +362,16 @@ function stopStuckDetector() {
 function registerHlsErrorListener(hlsInstance) {
   hlsInstance.on(Hls.Events.ERROR, function (_event, data) {
     if (!data.fatal) return;
-    console.warn("Fatal HLS error encountered:", data.type);
-    switch (data.type) {
-      case Hls.ErrorTypes.NETWORK_ERROR:
-        triggerPlayerRecovery();
-        break;
-      case Hls.ErrorTypes.MEDIA_ERROR:
-        hlsInstance.recoverMediaError();
-        break;
-      default:
-        triggerPlayerRecovery();
+    console.warn(
+      "Fatal HLS error encountered:",
+      data.type,
+      data.details || "unknown",
+      data.reason || "",
+    );
+    if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+      if (trySelfHealMediaError(3)) return;
     }
+    triggerPlayerRecovery();
   });
 }
 function registerVideoErrorListener(videoEl) {

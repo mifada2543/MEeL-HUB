@@ -19,6 +19,8 @@ Panduan untuk pengembang yang ingin berkontribusi atau memahami standar koding d
 - [Kontrak Waktu](#kontrak-waktu)
 - [Housekeeping & Throttle](#housekeeping--throttle)
 - [Cache & Performa](#cache--performa)
+- [Video Repair Service & Worker](#video-repair-service--worker)
+- [Backfill Metadata Bahasa Inggris](#backfill-metadata-bahasa-inggris)
 - [Anotasi untuk Static Analyzer](#anotasi-untuk-static-analyzer)
 - [Notifikasi](#notifikasi)
 - [Resource untuk Developer](#resource-untuk-developer)
@@ -335,6 +337,24 @@ ALTER TABLE music ADD COLUMN description text DEFAULT NULL;
 -- Update di update.php
 -- Tambahkan entry di tabel updates
 ```
+
+#### Migrasi v13/v14 — status encode & antrean perbaikan video
+
+Migrasi ini menambah kolom pada `video` dan tabel antrean job. Jalankan
+`php database/migrate.php` **sebelum** memakai halaman perbaikan video; tanpa
+kolom tersebut panel disembunyikan dan publish mengarah ke `?msg=Invalid_Video`.
+Deteksi kolom admin memakai `information_schema` (`meel_admin_video_column_exists`)
+agar panel tidak error pada database yang belum termigrasi.
+
+| Versi | Nama migrasi | Sumber | Isi |
+|---|---|---|---|
+| v13 | Status encode video & antrean perbaikan manual | `database/migrate.php:765-812` | Kolom `encode_status`, `repair_note`, `repair_request_status`, `repair_requested_by`, `repair_requested_at`, `repair_admin_comment`, `repair_completed_at` pada `video`; tabel `video_encode_jobs`; indeks `idx_video_encode_status`, `idx_video_repair_request_status` |
+| v14 | Permintaan perbaikan video dari uploader + riwayat verifikasi admin | `database/migrate.php:813-852` | Lanjutan kolom/riwayat permintaan perbaikan dan verifikasi admin |
+
+Skema bersih (`database/schema.sql:148-176`) sudah memuat kolom, tabel
+`video_encode_jobs`, dan kedua indeks di atas — import schema tidak perlu
+menjalankan v13/v14 lagi. Seperti biasa, perubahan skema wajib disinkronkan
+antara `migrate.php` dan `schema.sql`.
 
 ---
 
@@ -954,6 +974,149 @@ Aturan yang harus dijaga:
 
 `meel_asset_dir_version()` sengaja memakai max-mtime **direktori**, bukan versi per-file. Alasannya: `assets/js/{video/watch,music/index,music/watch}/main.js` membaca `?v=` dari `document.currentScript.src` lalu meneruskannya ke seluruh modul anak yang dimuat dinamis — kalau versinya per-file, perubahan pada modul anak **tidak akan menginvalidasi cache browser sama sekali**, hanya file entry yang berubah. Closure penuhnya ada di build content-hash. Daftar pemanggil `meel_asset_dir_version()` dikunci di `AssetVersioningTest`.
 
+---
+
+## Video Repair Service & Worker
+
+Subsistem perbaikan video (commit `07ac232`) memisahkan antrean job, worker CLI,
+dan verifikasi admin. Rujukan utama: `modules/transcoder/VideoRepairService.php`,
+`scripts/video_repair_worker.php`, dan `controllers/admin/admin_actions.php`.
+
+> **Kontrak upload:** video selalu dipublikasikan dengan `encode_status='ok'`
+> disertai diagnostik di `repair_note`/warning. **Tidak ada** auto-repair saat
+> upload, encode ulang otomatis, atau penghapusan media. Nilai `needs_repair`
+> pada `encode_status` hanya data lama/manual; panel dan filter sengaja
+> mencocokkan keduanya.
+
+### Siklus job & status video
+
+Job `video_encode_jobs` mengikuti state machine:
+
+```
+pending → processing(5) → processing(90) → completed(100)
+```
+
+`processing(5)` menandai job diambil, `processing(90)` menandai encoding
+berjalan, dan `completed(100)` menandai output siap diperiksa. Status video
+berganti mengikuti tahap:
+
+```
+repairing/repair_queued → repairing/repair_encoding → repairing/encoded_pending_verification
+```
+
+`completed` **belum** berarti tayang: admin masih harus membuka
+`admin/verify-video?id=<id>` lalu **Tandai lolos & publikasikan**. Bila gagal,
+job menjadi `failed`, `repair_note` ditulis (maks 6000 karakter), dan
+`repair_request_status` di-reset ke `pending` agar bisa dicoba lagi.
+
+### Dedup, lock & log
+
+- Satu job aktif per video (dedup) — permintaan kedua tidak membuat job baru.
+- Lock per video: `temp/video_repair/video-<id>.lock`.
+- Log: `temp/video_repair/job-N/repair.log` dan `temp/video_repair/dispatch.log`.
+- Input pekerjaan disimpan sebagai `options.json` dan `concat.txt` di folder job.
+- Seluruh direktori berada di `temp/`, yang sudah ditolak akses webnya oleh
+  `temp/.htaccess`.
+
+### Engine fallback & output HEVC
+
+Pilihan engine di halaman verifikasi diterjemahkan menjadi rantai fallback:
+
+| Pilihan | Rantai |
+|---|---|
+| `gpu` / `auto` | `qsv, vaapi, cpu` |
+| `vaapi` | `vaapi, cpu` |
+| `cpu` | `cpu` |
+
+QSV memakai `encgpu-qsv` lalu `hevc_qsv` dengan GOP tertutup. Output yang
+dihasilkan: HEVC bertag `hvc1`, GOP 48 closed, segmen 10 detik,
+`independent_segments`, AAC 128k; berkas VTT dan `thumb_sprite.webp`
+dipertahankan. File asli dicadangkan ke `video/_repair_backups/` sebelum swap;
+staging memakai `.repair-<job>-<nonce>`, nama segmen diberi awalan `_repair_`,
+dan playlist tidak diubah.
+
+Resolver encoder: `MEEL_VIDEO_ENCODER_FFMPEG` → `/usr/bin/ffmpeg` →
+`/usr/local/bin/ffmpeg` → binary terkonfigurasi. Bundled `ffmpeg-lite`
+**sengaja tidak dipakai** untuk encode video. `encgpu-qsv` diambil dari
+`MEEL_ENCGPU_QSV_BIN` dengan fallback `command -v encgpu-qsv`; argumen dan input
+dilewatkan terpisah, dan output parsial dibersihkan saat gagal. Tanpa `ffprobe`,
+validasi output turun ke decode-only dan mencatat catatan LIMITATION di log.
+
+### Validasi playlist aman & rollback
+
+- Playlist harus berbentuk `video/<folder>/<file>.m3u8`, diverifikasi dengan
+  `realpath`, tanpa symlink, `..`, atau NUL; segmen `.ts` divalidasi.
+- Playlist terenkripsi maupun fragmented ditolak; sumber concat menolak newline.
+- Output diterima hanya bila ada satu playlist + `EXT-X-ENDLIST`, segmen
+  self-contained, dan `ffprobe` melaporkan `hevc` per segmen (decode-only bila
+  `ffprobe` tidak ada).
+- Kegagalan validasi atau DB memulihkan file asli dari backup dan mengembalikan
+  `repair_request_status` ke `pending`.
+- Penghapusan hasil verifikasi dibatasi `realpath` + `str_starts_with` ke root
+  media, sekaligus menghapus baris `video_encode_jobs` dan notifikasi terkait.
+
+### Auto-dispatch & worker CLI
+
+Admin memicu worker lewat `shell_exec` dengan `nohup … >> temp/video_repair/dispatch.log`.
+Path PHP CLI diambil dari `MEEL_PHP_PATH`, fallback `/usr/bin/php`. Bila
+dispatch gagal, halaman kembali dengan `?msg=queued_cli` — operator wajib
+menjalankan worker sendiri:
+
+```bash
+php scripts/video_repair_worker.php [job-id]
+```
+
+Perintah ini **CLI only**; tanpa argumen worker mengambil job `pending`
+teroldest. Semua POST repair dilindungi CSRF + `MEEL_ADMIN_CONTEXT`/`is_admin`.
+
+### Variabel lingkungan
+
+| Variabel | Peran |
+|---|---|
+| `MEEL_VIDEO_ENCODER_FFMPEG` | Path encoder video; fallback ke `/usr/bin/ffmpeg`, `/usr/local/bin/ffmpeg`, lalu binary terkonfigurasi |
+| `MEEL_ENCGPU_QSV_BIN` | Path binary `encgpu-qsv`; fallback `command -v encgpu-qsv` |
+| `MEEL_PHP_PATH` | Binary PHP CLI untuk auto-dispatch worker; fallback `/usr/bin/php` |
+
+> `auth/settings.example.php` **tidak** diubah oleh perubahan ini — ketiga
+> variabel di atas belum tersedia di berkas contoh tersebut.
+
+---
+
+## Backfill Metadata Bahasa Inggris
+
+`database/backfill_english_metadata.php` menambah token pencarian Bahasa
+Inggris ke `search_metadata` video dan musik dengan ID yang sama.
+
+```bash
+php database/backfill_english_metadata.php            # default: dry-run
+php database/backfill_english_metadata.php --ids=12,34 --apply
+php database/backfill_english_metadata.php --all --limit=100 --apply
+```
+
+| Opsi | Fungsi |
+|---|---|
+| `--ids=...` | Batasi ke daftar ID tertentu |
+| `--all` | Proses seluruh baris |
+| `--apply` | Tulis perubahan (tanpa ini berarti dry-run) |
+| `--dry-run` | Hitung perubahan tanpa menulis (default) |
+| `--limit=N` | Batasi jumlah baris per proses |
+
+- Defaultnya **dry-run**; `--apply` yang menyimpan hasil.
+- `--ids` vs `--all` saling eksklusif, demikian juga `--dry-run` vs `--apply`.
+  Tanpa `--ids`/`--all` skrip berhenti dengan error.
+- Proses `video` dan `music` dengan ID sama, batch 50, `usleep(100000)` untuk
+  `--all`, transaksi per tabel, lalu ringkasan `selected/changed/unchanged/
+  updated/skipped`. Cache dibersihkan setelah update.
+
+Helper di `modules/core/helpers/metadata.php`: `generate_english_search_terms()`
+dan `merge_search_metadata()` — menambah token Inggris **tanpa menghapus** yang
+lama, lowercase UTF-8, dan idempoten. Edit judul video di admin juga me-merge
+`search_metadata` lama + baru (`admin/edit-video.php:136`). Alias Jepang baru di
+`modules/core/japanese_aliases.php` mencakup `おどりゃんせ` → Odoryanse (Let's
+Dance), `ユリイ・カノン`/`YurryCanon` → YurryCanon, `MIKU&GUMI` → Hatsune Miku
+and GUMI, `Leo/need`, `KAITO`, dan `3DMV` → 3D Music Video. Cache pencarian
+per-viewer (`viewer_user_id`) dibersihkan lewat `SearchEngine::clearCache()`.
+
 ## Anotasi untuk Static Analyzer
 
 Halaman admin mewarisi variabel dari file yang di-`include` (`auth/config.php`, `controllers/admin/admin_data.php`) — sah saat runtime, tapi tidak terlihat oleh static analyzer karena analyzer tidak menelusuri variabel lintas `include`. Karena itu 12 halaman admin punya blok `@var` di awal file.
@@ -1051,6 +1214,7 @@ Indeks `idx_un_user_type_created (user_id, type, created_at)` menopang lookup co
 | `modules/core/bootstrap.php` | Bootstrap & environment |
 | `modules/exceptions/*.php` | Exception classes |
 | `modules/transcoder/FfmpegUtils.php` | FFmpeg utilities trait |
+| `modules/transcoder/VideoRepairService.php` | Service perbaikan video — state machine job, engine fallback, validasi playlist, backup/rollback, dan notifikasi |
 | `auth/mfa_setup.php` | MFA Setup (multi-step: secret → QR → verify → backup) |
 | `auth/mfa_verify.php` | MFA TOTP verification page (rate limited) |
 | `controllers/system/mfa.php` | MFA backend controller (generate/download backup codes) |
@@ -1079,15 +1243,17 @@ Indeks `idx_un_user_type_created (user_id, type, created_at)` menopang lookup co
 | `assets/js/music/watch/description-toggle.js` | Toggle "Selengkapnya" deskripsi music + deteksi overflow |
 | `assets/js/shared/recovery-manager.js` | Recovery factory — stuck detector, waiting timeout, reconnect overlay (shared video & music) |
 | `assets/js/shared/media-session.js` | Media Session API helper — memperbarui kontrol media OS dengan artwork/metadata |
-| `assets/js/shared/media-preview.js` | Kontrol pratinjau kartu video HLS (hover/tap lewat `data-video-preview`) — play/suara/progress, auto-hide kontrol 1800 ms, dan posisi putar pratinjau yang diingat per kartu |
-| `assets/js/shared/audio-engine.js` | Mesin audio bersama (`meelGetAudioEngine` / `window.__meelAudioEngine`) — audio + Plyr, EQ Web Audio 6 band & analyser, mount/loadTrack/unloadTrack; dipakai pemutar musik & pratinjau |
-| `assets/js/shared/view-router.js` | Navigasi tampilan SPA `meelNavigateView` — tukar body via fetch/DOMParser + pushState, script/style dimuat sekali, node `[data-meel-persist]` dipertahankan; skrip musik yang dimuat ulang menandai `window.__meelCurrentView` (`index`/`watch`) yang dipakai pratinjau musik |
+| `assets/js/shared/media-preview.js` | Kontrol pratinjau kartu video HLS (hover/tap lewat `data-video-preview`) — play/suara/progress, auto-hide kontrol 1800 ms, dan posisi putar pratinjau yang diingat per kartu; dimatikan saat mini-player video aktif |
+| `assets/js/shared/video-mini-state.js` | State bersama video yang sedang diputar di `sessionStorage` (`meel_video_now_playing`) — `write`/`clear`/`setActive`/`savePosition`/`syncCards`, menandai kartu dengan `data-now-playing`, siarkan `meel:videomini:change`; hard-load tanpa shell mini-player membersihkan state stale |
+| `assets/js/shared/audio-engine.js` | Mesin audio bersama (`meelGetAudioEngine` / `window.__meelAudioEngine`) — audio + Plyr, EQ Web Audio 6 band & analyser, mount/loadTrack/unloadTrack; dipakai pemutar musik |
+| `assets/js/shared/view-router.js` | Navigasi tampilan SPA `meelNavigateView` — tukar body via fetch/DOMParser + pushState, script/style dimuat sekali, node `[data-meel-persist]` dipertahankan; skrip musik yang dimuat ulang menandai `window.__meelCurrentView` (`index`/`watch`) |
 | `assets/js/music/watch/state.js` | Music player state, preset equalizer & marker sesi resume (`window.__meelResumeSessionActive`) |
 | `assets/js/profile/manage.js` | Profile management (edit, delete media) |
 | `assets/js/profile/avatar-crop.js` | Avatar cropping tool |
 | `assets/js/profile/coin-countdown.js` | MEeLCoin refill countdown |
 | `assets/js/profile/theme-init.js` | Theme initialization on profile page |
 | `assets/js/admin/activity_log.js` | Activity log viewer with 3 tabs |
+| `assets/js/admin/edit/video-repair-request.js` | Modal konfirmasi permintaan perbaikan video di editor (Iya/Batal + hitung mundur 5 detik, fallback `window.confirm`) |
 | `assets/js/shared/nav.js` | Navigation bar behavior |
 | `assets/js/shared/theme.js` | Theme toggle logic |
 | `assets/js/shared/notification.js` | Notification polling system |
@@ -1095,6 +1261,8 @@ Indeks `idx_un_user_type_created (user_id, type, created_at)` menopang lookup co
 | `assets/css/profile/*.css` | Profile module CSS (10 files: base, cards, coin, edit, manage, notification, stat, mfa-switch, type-badge, empty-state) |
 | `assets/js/video/watch/upscaler.js` | AI Upscale berbasis WebGPU (model/mode/scale, glow) — mengekspor `window.MEEL_UPSCALER` + `window.toggleUpscale()` untuk pintasan `S` |
 | `assets/css/video/resume-modal.css` | Modal resume video — z-index fullscreen + cincin fokus tombol navigasi keyboard |
+| `scripts/video_repair_worker.php` | Worker CLI perbaikan video — `php scripts/video_repair_worker.php [job-id]`, tanpa argumen ambil job `pending` teroldest |
+| `database/backfill_english_metadata.php` | CLI backfill token pencarian Bahasa Inggris — dry-run by default, opsi `--ids`/`--all`/`--apply`/`--dry-run`/`--limit=N` |
 
 ### Video — Perilaku Resume Modal & Keyboard Guard
 
@@ -1456,6 +1624,7 @@ catatan di bawah tetap berlaku untuk filenya.
 5. **MFA Flow** — Login password valid → Cek mfa_enabled → Redirect auth/mfa-verify → Verify TOTP → Set session penuh
 6. **Sesi Music Player & Resume** — Tap kartu/playlist → mini-player (set `skip_resume_once`) → expand → watch (konsumsi flag, aktifkan marker sesi) → auto-continue; kunjungan dingin menampilkan resume-modal
 7. **Video Upscale & Recovery** — toggle → lazy-load model → rebuild pipeline → satu submit in-flight (tunggu GPU, frame dilewati di-catch-up); ganti kualitas di-debounce 600 ms tanpa frame hitam; recovery & autoplay ditunda sampai tab aktif
+8. **Video Repair Pipeline** — permintaan uploader → job `pending` → worker CLI → encode + validasi (backup/rollback) → `encoded_pending_verification` → verifikasi & publikasi admin
 
 ---
 

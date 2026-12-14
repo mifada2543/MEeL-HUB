@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Regression test for bug 5: install logs must render actual values, not
-# literal \${...} placeholders, and the final summary must fall back to the
-# --hdd override when the config step did not run (for example --resume-from).
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

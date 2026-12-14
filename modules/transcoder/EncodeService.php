@@ -8,8 +8,8 @@ class EncodeService extends TranscoderBase
     private int $currentHoldId = 0;
     private int $currentAttemptId = 0;
     private int $currentQueueId = 0;
-    private const ENCODE_TIMEOUT = 7200; // 2 jam hard cap
-    private const ENCODE_KEEPALIVE_INTERVAL = 30; // detik
+    private const ENCODE_TIMEOUT = 7200;
+    private const ENCODE_KEEPALIVE_INTERVAL = 30;
     public function encodeMusic(
         string $temp_file,
         string $title,

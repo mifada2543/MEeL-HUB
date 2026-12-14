@@ -118,7 +118,7 @@ Every page below is reachable **without logging in** (guest mode). All images ar
   <tr>
     <td width="50%">
       <h3>🎬 Video</h3>
-      <p>HLS adaptive streaming player with subtitle support, resolution switching, picture-in-picture, auto-resume, thumbnail previews, auto-next countdown, ambient glow, and connection recovery.</p>
+      <p>HLS adaptive streaming player with subtitle support, resolution switching, picture-in-picture, auto-resume, thumbnail previews, HLS card previews from the video library, a <strong>Now Playing</strong> badge with a mini-player synced across cards, admin video repair and verification (HEVC, QSV/VAAPI/CPU chain, job queue), auto-next countdown, ambient glow, and connection recovery.</p>
     </td>
     <td width="50%">
       <h3>🎵 Music</h3>
@@ -146,7 +146,7 @@ Every page below is reachable **without logging in** (guest mode). All images ar
   </tr>
 </table>
 
-**Additional features:** Admin dashboard · Transcoder · Video download from URL (yt-dlp) · Comments & chat · Like/dislike · User profiles · Light/dark mode · PWA offline · MFA (TOTP) · Audit trail · MEeLCoin quota system · Rate limiting
+**Additional features:** Admin dashboard · Transcoder · Video download from URL (yt-dlp) · Search metadata backfill · Comments & chat · Like/dislike · User profiles · Light/dark mode · PWA offline · MFA (TOTP) · Audit trail · MEeLCoin quota system · Rate limiting
 
 > 🔒 **Built without frameworks** — the router, autoloader, and anti-SSRF validating proxy were all developed in-house. Refer to [docs/en/security.md](docs/en/security.md) for technical details.
 
@@ -160,6 +160,7 @@ Every page below is reachable **without logging in** (guest mode). All images ar
 | **Database**    | MySQL 5.7+ / MariaDB 10.2+ with `utf8mb4` encoding                                                                   |
 | **Web server**  | Apache 2.4+ with `mod_rewrite` and `mod_headers`                                                                     |
 | **Media**       | `ffmpeg-lite` 6.1.1 (bundled in `tools/ffmpeg-lite`) · `yt-dlp` for URL downloads                                    |
+| **AI (optional)** | `llama-server` b12774 via `./install.sh --with-ai=cpu\|vulkan` — the binary is downloaded from `tools/llama/manifest.json` and is not included in the ZIP |
 | **Resources**   | 2 GB RAM (4 GB+ for transcoding) · 10 GB+ storage                                                                    |
 
 > `install.sh` installs and verifies all of the dependencies above automatically.

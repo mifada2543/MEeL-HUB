@@ -198,7 +198,6 @@ final class EmbeddingGemmaClient
             CURLOPT_CONNECTTIMEOUT_MS => self::CONNECT_TIMEOUT_MS,
             CURLOPT_TIMEOUT_MS => $timeoutMs,
         ]);
-        // Bound the response even if the server omits Content-Length.
         curl_setopt($curl, CURLOPT_WRITEFUNCTION, static function ($curl, string $chunk) use (&$body): int {
             if (strlen($body) + strlen($chunk) > self::MAX_RESPONSE_BYTES) {
                 return 0;

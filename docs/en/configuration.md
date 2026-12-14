@@ -16,6 +16,7 @@ Reference guide for all configuration files and parameters in MEeL-HUB.
 - [Uploader Configuration](#uploader-configuration)
 - [System Configuration](#system-configuration)
 - [Cookies & yt-dlp Authentication](#cookies--yt-dlp-authentication)
+- [Define & Feature-Flag Reference](#define--feature-flag-reference)
 - [Environment Variables](#environment-variables)
 - [Rate Limiting](#rate-limiting)
 
@@ -112,6 +113,8 @@ One `llama-server` instance serves **both text and thumbnail embeddings** from t
 ```
 
 Without `--log`, the script runs the server in the foreground so its output stays in the terminal (press Ctrl+C or use `--stop` to stop it). With `--log`, it runs in the background and writes `logs/<time>-searchai.log`. Running it without an option prints `Gunakan --cpu atau --gpu untuk menjalankannya.` If another mode is already running, the script asks for confirmation, for example `GPU sudah berjalan, ingin matikan dan beralih ke CPU? [y/N]`; answer `y` to switch or `n` to cancel. `--stop` must be used without `--cpu`/`--gpu`. The manual command below is equivalent.
+
+> 🧠 `llama-server` is an **optional add-on**, not bundled in the ZIP. Install it with `./install.sh --with-ai=cpu` or `--with-ai=vulkan`; the installer reads `tools/llama/manifest.json` (llama.cpp `b12774`, SHA256 pinned) and keeps only the runtime files. To use a different binary, set `MEEL_LLAMA_BIN=/path/to/llama-server`. `searchai.sh` also takes its default mode from the `AI_MODE`/`MEEL_AI_MODE` environment variable when neither `--cpu` nor `--gpu` is passed.
 
 1. Download the text GGUF `embeddinggemma-2-Q8_0.gguf` and the MMProj `mmproj-embeddinggemma-2-Q8_0.gguf` from [ggml-org/embeddinggemma-2-GGUF](https://huggingface.co/ggml-org/embeddinggemma-2-GGUF), then run a single instance:
 
@@ -501,6 +504,26 @@ To explicitly allow system FFmpeg as fallback (not default):
 define('MEEL_FFMPEG_ALLOW_SYSTEM', true);
 ```
 
+### Video Repair Configuration
+
+Re-encoding / video repair uses a binary resolver separate from the one for HLS and ordinary transcoding:
+
+| Variable | Resolution / default | Notes |
+|---|---|---|
+| `MEEL_VIDEO_ENCODER_FFMPEG` | `MEEL_VIDEO_ENCODER_FFMPEG` → `/usr/bin/ffmpeg` → `/usr/local/bin/ffmpeg` → configured binary | **System** FFmpeg used for video encoding; the bundled `ffmpeg-lite` is deliberately NOT used on this path |
+| `MEEL_ENCGPU_QSV_BIN` | falls back to `command -v encgpu-qsv` | Optional, used by the QSV engine; arguments and input are passed separately |
+| `MEEL_PHP_PATH` | `/usr/bin/php` | Used when auto-dispatching the repair worker via `shell_exec` |
+
+Runtime directories used by the worker:
+
+- `temp/video_repair/` — `video-<id>.lock` locks, `job-N/repair.log`, `dispatch.log`, `options.json`, `concat.txt`
+- `temp/video_repair_uploads/` — staging area for source files uploaded by an admin
+- `video/_repair_backups/` — media backups taken before the swap, used to roll back when validation/DB fails
+
+`shell_exec` **must be enabled** for an admin to auto-dispatch the worker. When it is disabled, the job is still queued but with status `queued_cli`, and the operator must run it manually with `php scripts/video_repair_worker.php [job-id]`.
+
+> ⚠️ These variables have **not** been added to `auth/settings.example.php`. Define them in `auth/settings.php` (or the environment) if you want to override the defaults.
+
 ### yt-dlp Configuration
 
 ```php
@@ -617,7 +640,45 @@ $this->cookies_path = $this->base_path . "/temp/cookies.txt";
 
 ---
 
+## Define & Feature-Flag Reference
+
+The `define(...)` values below are knobs the app reads. Put them in **`auth/settings.php`** (a local, git-ignored file) or leave the defaults defined in code. `auth/settings.example.php` contains examples for most of them, and `auth/config.php` sets `MEEL_BASE_URL` automatically. For setup steps, see the [Installation Guide](installation.md#4-application-configuration).
+
+| Define | Default | Purpose |
+|---|---|---|
+| `MEEL_BASE_URL` | `meel_base_url_path()` | Absolute base URL for sitemap and redirects (set by `auth/config.php`) |
+| `MEEL_ENV` | `development` on localhost, `production` elsewhere | Application mode; enables `APP_DEBUG` in development |
+| `MEEL_TIMEZONE` | `Asia/Jakarta` | Default PHP timezone |
+| `MEEL_DEFAULT_ARTIST` | `By Uploader` | Fallback artist name when metadata is empty |
+| `MEEL_DEFAULT_BIO` | `Pengguna ini terlalu malas untuk membuat bio …` | Fallback bio for new/guest profiles |
+| `MEEL_NODE_PATH` | empty → `PATH` | Node.js binary for `yt-dlp --js-runtime` |
+| `MEEL_YTDLP_PATH` | empty → `tools/yt-dlp/yt-dlp` → `PATH` | yt-dlp binary |
+| `MEEL_MAX_BOOK_FILE_BYTES` | `500 * 1024 * 1024` (500 MB) | Size ceiling for manga/ZIP uploads |
+| `MEEL_MAX_THUMBNAIL_BYTES` | `25 * 1024 * 1024` (25 MB) | Size ceiling for book thumbnails |
+| `MAX_ARCHIVE_ENTRIES` | `5000` | Maximum entries per archive |
+| `MAX_ARCHIVE_ENTRY_BYTES` | `200 * 1024 * 1024` (200 MB) | Maximum size per archive entry |
+| `MAX_ARCHIVE_UNCOMPRESSED_BYTES` | `2 * 1024 * 1024 * 1024` (2 GB) | Total extracted size |
+| `MAX_ARCHIVE_COMPRESSION_RATIO` | `300` | Maximum compression ratio (zip-bomb guard) |
+| `MAX_ARCHIVE_PATH_DEPTH` | `16` | Maximum path depth inside an archive |
+| `MEEL_GUEST_OFFLINE_SECONDS` | `300` | Guest "offline" threshold in the admin area |
+| `CHESS_OPPONENT_OFFLINE_SECONDS` | `90` | Chess opponent offline threshold (optional, arcade) |
+
+Defines already covered elsewhere: DB credentials and environment overrides ([Environment Variables](#environment-variables)), host/proxy ([Session & Security](#session--security)), storage paths ([Media Storage Paths](#media-storage-paths-centralized)), download limits and queues ([Transcoder Configuration](#transcoder-configuration)), FFmpeg and repair ([Binary Path Resolution](#binary-path-resolution) and [Video Repair Configuration](#video-repair-configuration)), and embeddings ([Semantic Media Search](#semantic-media-search)).
+
+> ⚠️ Do not define `MEEL_ADMIN_CONTEXT`, `MEEL_API_CONTEXT`, `MEEL_MANAGE_ACCESS`, `ACCESS_GRANTED`, `MEEL_ROOT`, or `MEEL_HDD_CHECKED` yourself. They are internal markers set by the app (access guards and path initialization); setting them manually enables nothing.
+
 ## Environment Variables
+
+### Database Credential Overrides
+
+`auth/config.php` accepts the following environment variables in place of the values in `auth/settings.php`:
+
+| Environment variable | Replaces |
+|---|---|
+| `MEEL_DB_HOST` | `$server` |
+| `MEEL_DB_USER` | `$username` |
+| `MEEL_DB_PASS` | `$password` |
+| `MEEL_DB_NAME` | `$db` |
 
 ```php
 // In upload_advanced.php (override environment)

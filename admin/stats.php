@@ -129,6 +129,16 @@ $sort = $_GET['sort'] ?? 'views';
 $sort_dir = strtolower($_GET['dir'] ?? '');
 $type_filter = $_GET['type'] ?? 'all';
 if (empty($type_filter)) $type_filter = 'all';
+if (in_array($type_filter, [
+    'need-repair',
+    'need-repairs',
+    'need_repair',
+    'need_repairs',
+    'needs-repair',
+    'needs_repair',
+], true)) {
+    $type_filter = 'needs_repair';
+}
 $search = $_GET['search'] ?? '';
 $allowed_sort_columns = [
     'views' => 'views',
@@ -148,12 +158,18 @@ $query_media = "
     SELECT * FROM (
         SELECT id, title, thumbnail, search_metadata, 'video' AS media_type, views,
             (SELECT COUNT(*) FROM interactions WHERE video_id = video.id AND type = 'like')    AS likes,
-            (SELECT COUNT(*) FROM interactions WHERE video_id = video.id AND type = 'dislike') AS dislikes
+            (SELECT COUNT(*) FROM interactions WHERE video_id = video.id AND type = 'dislike') AS dislikes,
+            encode_status, repair_request_status,
+            (SELECT requested_user.username
+             FROM users requested_user
+             WHERE requested_user.id = video.repair_requested_by
+             LIMIT 1) AS repair_requested_by_name
         FROM video
         UNION ALL
         SELECT id, title, thumbnail, search_metadata, 'music' AS media_type, views,
             (SELECT COUNT(*) FROM interactions WHERE music_id = music.id AND type = 'like')    AS likes,
-            (SELECT COUNT(*) FROM interactions WHERE music_id = music.id AND type = 'dislike') AS dislikes
+            (SELECT COUNT(*) FROM interactions WHERE music_id = music.id AND type = 'dislike') AS dislikes,
+            'ok' AS encode_status, 'idle' AS repair_request_status, NULL AS repair_requested_by_name
         FROM music
     ) AS combined_media
     WHERE 1=1";
@@ -167,7 +183,12 @@ if (!empty($search)) {
     $params[] = $like_param;
     $types .= 'ss';
 }
-if ($type_filter !== 'all') {
+if ($type_filter === 'needs_repair') {
+    $conditions[] = "media_type = 'video' AND (
+        encode_status IN ('needs_repair', 'repairing', 'failed')
+        OR repair_request_status IN ('pending', 'processing', 'completed')
+    )";
+} elseif ($type_filter !== 'all') {
     $conditions[] = "media_type = ?";
     $params[] = $type_filter;
     $types .= 's';
@@ -188,11 +209,17 @@ if (!$stmt) {
     $result_media = $stmt->get_result();
     $stmt->close();
 }
-$total_counts = ['all' => 0, 'video' => 0, 'music' => 0];
+$total_counts = ['all' => 0, 'video' => 0, 'music' => 0, 'needs_repair' => 0];
 $r = $conn->query("SELECT 'video' as t, COUNT(*) as c FROM video UNION ALL SELECT 'music', COUNT(*) FROM music");
 while ($rc = $r->fetch_assoc()) {
     $total_counts[$rc['t']] = (int)$rc['c'];
     $total_counts['all'] += (int)$rc['c'];
+}
+$repair_count = $conn->query("SELECT COUNT(*) AS c FROM video WHERE
+    encode_status IN ('needs_repair', 'repairing', 'failed')
+    OR repair_request_status IN ('pending', 'processing', 'completed')");
+if ($repair_count) {
+    $total_counts['needs_repair'] = (int)($repair_count->fetch_assoc()['c'] ?? 0);
 }
 ?>
 <!DOCTYPE html>
@@ -248,6 +275,7 @@ while ($rc = $r->fetch_assoc()) {
                 'all' => ['label' => 'Semua Media', 'color' => '#2563eb', 'bg' => 'rgba(37,99,235,.1)', 'border' => 'rgba(37,99,235,.2)', 'icon' => 'layers'],
                 'video' => ['label' => 'Video', 'color' => '#ef4444', 'bg' => 'rgba(239,68,68,.1)', 'border' => 'rgba(239,68,68,.2)', 'icon' => 'film'],
                 'music' => ['label' => 'Musik', 'color' => '#f97316', 'bg' => 'rgba(249,115,22,.1)', 'border' => 'rgba(249,115,22,.2)', 'icon' => 'music'],
+                'needs_repair' => ['label' => 'Needs Repair', 'color' => '#facc15', 'bg' => 'rgba(250,204,21,.1)', 'border' => 'rgba(250,204,21,.2)', 'icon' => 'wrench'],
             ];
             foreach ($chips as $key => $chip): ?>
                 <a href="?sort=<?= urlencode($sort) ?>&dir=<?= urlencode($sort_dir) ?>&type=<?= urlencode($key) ?>&search=<?= urlencode($search) ?>"
@@ -278,7 +306,7 @@ while ($rc = $r->fetch_assoc()) {
                     </form>
                 </div>
                 <?php
-                $type_labels = ['all' => 'Semua', 'video' => 'Video', 'music' => 'Musik'];
+                $type_labels = ['all' => 'Semua', 'video' => 'Video', 'music' => 'Musik', 'needs_repair' => 'Needs Repair'];
                 $current_type_label = $type_labels[$type_filter] ?? 'Semua';
                 ?>
                 <div class="type-dropdown" id="type-dropdown">
@@ -400,6 +428,14 @@ while ($rc = $r->fetch_assoc()) {
                                         </td>
                                         <td class="th-right">
                                             <div class="row-actions inline-flex items-center gap-1.5">
+                                                <?php if ($is_video && (
+                                                    in_array($row['encode_status'] ?? 'ok', ['needs_repair', 'repairing', 'failed'], true)
+                                                    || in_array($row['repair_request_status'] ?? 'idle', ['pending', 'processing', 'completed'], true)
+                                                )): ?>
+                                                    <a href="<?= base_url('/admin/verify-video?id=' . (int)$row['id']) ?>" title="Verifikasi permintaan perbaikan" class="action-btn action-btn-edit">
+                                                        <i data-lucide="wrench" class="w-2.5 h-2.5"></i> Verify
+                                                    </a>
+                                                <?php endif; ?>
                                                 <a href="<?= $edit_url ?>" title="Edit" class="action-btn action-btn-edit">
                                                     <i data-lucide="edit-2" class="w-2.5 h-2.5"></i> Edit
                                                 </a>

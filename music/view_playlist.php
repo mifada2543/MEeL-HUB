@@ -128,8 +128,7 @@ function renderPlaylistContent(array $playlist, int $playlist_id, int $total_son
                     data-thumbnail-url="<?= htmlspecialchars(music_thumbnail_url($s['thumbnail'])) ?>"
                     data-filename="<?= htmlspecialchars($s['filename']) ?>"
                     data-watch-url="<?= htmlspecialchars($watch_url) ?>"
-                    data-playlist-id="<?= $playlist_id ?>"
-                    data-sample="<?= htmlspecialchars(base_url('/music/stream?id=' . (int)$s['id'] . '&sample=1'), ENT_QUOTES) ?>">
+                    data-playlist-id="<?= $playlist_id ?>">
 
                     <div class="flex items-center justify-center w-8 flex-shrink-0">
                         <span class="group-hover:hidden block text-[10px] font-mono text-gray-600"><?= $idx ?></span>

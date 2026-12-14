@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
-# Shared helpers for installer regression tests.
 set -euo pipefail
 
 meel_test_root() {
@@ -9,8 +8,6 @@ meel_test_root() {
     cd "$script_dir/../.." && pwd
 }
 
-# Copy the working tree (tracked + untracked, minus ignored files) so tests
-# exercise the code being edited, not only the last commit.
 meel_test_copy_tree() {
     local dest="$1" root
     root=$(meel_test_root)
@@ -70,8 +67,6 @@ meel_test_db_drop() {
         -e "DROP DATABASE IF EXISTS \`$db\`;"
 }
 
-# A deterministic "no php-fpm process" environment. The real installer must
-# fall back instead of aborting when this command returns no matching lines.
 meel_test_make_no_fpm_bin() {
     local bin="$1"
     mkdir -p "$bin"
@@ -82,10 +77,6 @@ EOF
     chmod +x "$bin/ps"
 }
 
-# The installer invokes sudo for file ownership and service restarts. Keep the
-# test runnable on a developer machine that has sudo but not passwordless sudo
-# by providing a no-op shim; file operations on the disposable tree are owned
-# by the current user anyway. CI uses its real passwordless sudo.
 meel_test_prepare_bin() {
     local bin="$1"
     meel_test_make_no_fpm_bin "$bin"

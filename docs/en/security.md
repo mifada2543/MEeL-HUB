@@ -15,6 +15,7 @@ Documentation about authentication, authorization, and protection systems in MEe
 - [Activity Logging](#activity-logging)
 - [API Rate Limiting](#api-rate-limiting)
 - [File Upload Security](#file-upload-security)
+- [Video Repair Security](#video-repair-security)
 - [Apache .htaccess Protection](#apache-htaccess-protection)
 - [SSRF Protection (Advanced Upload)](#ssrf-protection-advanced-upload)
 - [Private Drive Protection](#private-drive-protection)
@@ -734,6 +735,36 @@ The yt-dlp command uses `--max-filesize` and `--match-filter "duration < N"`, an
 `GarbageCollector::STALE_SECONDS` = **1200**, larger than `TRANSCODE_AUDIO_TIMEOUT` (600) and `DOWNLOAD_TIMEOUT` (900). The `.processing` marker is the only guard against two transcodes colliding on the same output, so it must never be below those two timeout values.
 
 The pending deletion queue and admin export limits are documented in the **[Configuration Guide](configuration.md#pending-deletion-queue)**.
+
+---
+
+## Video Repair Security
+
+The video-repair flow (uploader request → admin verification → worker) has its own gates on top of the general RBAC/CSRF layers.
+
+### Admin access and CSRF
+
+- `/admin/verify-video` (also `/admin/verify-video.php`) uses `require_admin()` — non-admins are redirected to `err?code=denied`.
+- Every POST — `repair_video_encode`, `publish_verified_video`, `delete_verified_video`, and `request_video_repair` / `cancel_video_repair` in the video editor — verifies `csrf_token` **and** `MEEL_ADMIN_CONTEXT` / `is_admin()`; the forms carry a `csrf_token` input.
+- Repair requests and cancellations are limited to the video owner or an admin; cancellation is only possible while the status is still `Menunggu antrean`.
+
+### Source uploads
+
+Repair source files are limited to `.mp4`/`.webm`/`.mkv`, validated with `is_uploaded_file()` and then moved with `move_uploaded_file()`; names are sanitized. The file is removed when a job already exists or scheduling fails.
+
+### HLS playlist validation
+
+The worker requires a playlist at `video/<folder>/<file>.m3u8`, resolved through `realpath()`, with no symlink, `..`, or null byte. `.ts` segments are validated one by one; encrypted and *fragmented* playlists are rejected, and the concat source rejects newlines. Output is verified as self-contained segments with an HEVC tag per segment — without `ffprobe`, validation drops to decode-only and is recorded as a LIMITATION.
+
+### Deletion, backup, and rollback
+
+Deletion on the verification page is confined with `realpath()` + `str_starts_with()` to the media roots and also removes the related `video_encode_jobs` row and notifications. Before the swap, the original media is copied to `video/_repair_backups/`; if validation or the DB transaction fails, the file is restored from backup and `repair_request_status` returns to `pending`.
+
+### Preview and watch gates
+
+A video whose `encode_status` is not `ok` is denied to visitors (`err?code=denied` on watch, HTTP 403 on preview); admins are sent to `/admin/verify-video?id=<id>`. Videos in `pending`/`processing` are visible only to the owner/admin. The HLS referer gate also allows `/admin/verify-video`.
+
+> ℹ️ Ordinary uploads are **always** published with `encode_status='ok'` plus `repair_note`/warning diagnostics — there is no automatic re-encode. The `needs_repair` value on `encode_status` is legacy/manual data only; the panel and filter intentionally match both.
 
 ---
 

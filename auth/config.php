@@ -130,7 +130,7 @@ if (!defined('MEEL_API_CONTEXT')) {
         require_once __DIR__ . '/../modules/core/activity_logger.php';
         ActivityLogger::onRequest($conn);
         require_once __DIR__ . '/../modules/core/GarbageCollector.php';
-        GarbageCollector::cleanChessRooms($conn);
+        GarbageCollector::cleanChessRoomsIfEnabled($conn);
         GarbageCollector::cleanStaleQueues($conn);
     }
 }

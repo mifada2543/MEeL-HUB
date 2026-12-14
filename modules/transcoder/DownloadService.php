@@ -4,6 +4,8 @@ require_once __DIR__ . '/../core/MeelCoin.php';
 require_once __DIR__ . '/../core/UploadAttempt.php';
 class DownloadService extends TranscoderBase
 {
+    protected const FRAGMENT_RETRY_LIMIT = 3;
+
     private int $currentHoldId = 0;
     private int $currentAttemptId = 0;
     private int $lastQueueId = 0;
@@ -161,6 +163,14 @@ class DownloadService extends TranscoderBase
             $output
         );
     }
+    private function fallbackVideoFormat(string $format): string
+    {
+        if (!str_contains($format, 'height<=1080')) {
+            return $format;
+        }
+        return str_replace('height<=1080', 'height<=720', $format);
+    }
+
     private function resolveVideoFormat(string $url): string
     {
         $host = strtolower(parse_url($url, PHP_URL_HOST) ?? '');
@@ -236,6 +246,8 @@ class DownloadService extends TranscoderBase
         try {
             $track = $this->resolveTrackMetadata($meta);
             $ctx = $this->buildDownloadContext($type, $track, $url, $dl_url, $dl_extra);
+            $originalFormat = $type === 'video' ? $this->resolveVideoFormat($url) : '';
+            $fallbackFormat = $originalFormat !== '' ? $this->fallbackVideoFormat($originalFormat) : '';
             $this->touchAccounting('downloading');
             $this->emit('download_start', ['url' => $url]);
             $outcome = $this->runDownloadProcess($ctx, $queue_id);
@@ -243,6 +255,30 @@ class DownloadService extends TranscoderBase
                 $this->failQueue($queue_id);
                 $this->emit('error', ['message' => 'Gagal menjalankan yt-dlp. Cek permission atau install yt-dlp.']);
                 return "";
+            }
+            if (
+                $outcome['status'] === 'download_failed'
+                && $type === 'video'
+                && empty($outcome['disconnected'])
+                && $fallbackFormat !== ''
+                && $fallbackFormat !== $originalFormat
+            ) {
+                $fallbackCtx = $ctx;
+                $fallbackCmd = str_replace(
+                    escapeshellarg($originalFormat),
+                    escapeshellarg($fallbackFormat),
+                    (string)$ctx['cmd']
+                );
+                if ($fallbackCmd !== $ctx['cmd']) {
+                    $originalErrorLog = (string)($outcome['error_log'] ?? '');
+                    error_log('[MEeL] DownloadService download gagal pada kualitas 1080p; retry sekali 720p: ' . $ctx['basename']);
+                    $this->emit('phase', ['phase' => 'download']);
+                    $this->cleanStagedArtifacts($ctx);
+                    $fallbackCtx['cmd'] = $fallbackCmd;
+                    $retryOutcome = $this->runDownloadProcess($fallbackCtx, $queue_id);
+                    $retryOutcome['error_log'] = $originalErrorLog . "\n--- FALLBACK 720P ---\n" . (string)($retryOutcome['error_log'] ?? '');
+                    $outcome = $retryOutcome;
+                }
             }
             if ($outcome['status'] !== 'ok') {
                 $this->failQueue($queue_id);
@@ -825,7 +861,7 @@ class DownloadService extends TranscoderBase
         $this->emit('sprite_progress', ['pct' => 0, 'label' => 'Memproses HLS & sprite...']);
         $paralel = $this->runParallelFfmpeg(
             $this->buildParallelJobs($folder_name, $queue_id, $work_folder, $staging_mp4, $work_m3u8, $sprite_data),
-            max(120, (int)($file_dur * 2)),
+            max(120, (int)ceil($file_dur * 2)),
             $file_dur
         );
         if (!empty($paralel['_timed_out']) || !empty($paralel['_client_disconnected'])) {
@@ -858,6 +894,14 @@ class DownloadService extends TranscoderBase
         if ($hls_exit !== null && $hls_exit !== 0) {
             error_log("[MEeL] finalizeVideo: ffmpeg HLS exit=$hls_exit — m3u8 tetap dipakai karena terbentuk dan tidak kosong");
         }
+        $needs_repair = false;
+        $repair_note = null;
+        if (!$this->hlsSegmentsAreSelfContained($work_folder, $folder_name, self::ENV_PREFIX)) {
+            $needs_repair = true;
+            $repair_note = 'Segmen HLS tidak dapat di-decode mandiri (tidak self-contained); perlu perbaikan manual.';
+            error_log("[MEeL] finalizeVideo: segmen HLS tidak self-contained untuk {$folder_name}; tetap dipublikasikan.");
+            $this->emit('phase', ['phase' => 'transcode']);
+        }
         if ($sprite_data && $sprite_exit !== 0) {
             error_log("[MEeL] finalizeVideo: sprite ffmpeg exit=$sprite_exit — video tetap lanjut tanpa sprite");
         }
@@ -888,7 +932,9 @@ class DownloadService extends TranscoderBase
             $duration,
             $queue_id,
             $artist,
-            $album
+            $album,
+            $needs_repair,
+            $repair_note
         )) {
             return "";
         }
@@ -989,24 +1035,48 @@ class DownloadService extends TranscoderBase
             'vtt' => $ram_folder . 'thumbnails.vtt',
         ];
     }
-    private function buildParallelJobs(
+    private function hlsJobEnv(): array
+    {
+        $lib_path = '/usr/lib/x86_64-linux-gnu:/usr/local/lib';
+        return [
+            'LD_LIBRARY_PATH' => $lib_path,
+            'PATH' => '/usr/local/bin:/usr/bin:/bin',
+            'LC_ALL' => 'en_US.UTF-8',
+        ];
+    }
+
+    /**
+     * @return string[]
+     */
+    private function buildHlsCommand(
         string $folder_name,
-        int $queue_id,
         string $work_folder,
         string $staging_mp4,
         string $work_m3u8,
-        ?array $sprite_data
+        bool $force_video_reencode = false
     ): array {
-        $lib_path = '/usr/lib/x86_64-linux-gnu:/usr/local/lib';
-        $hls_env = ['LD_LIBRARY_PATH' => $lib_path, 'PATH' => '/usr/local/bin:/usr/bin:/bin', 'LC_ALL' => 'en_US.UTF-8'];
         $hls_cmd = [
             $this->ffmpeg_bin,
             '-threads',
             (string)self::FFMPEG_THREADS,
             '-i',
             $staging_mp4,
-            '-codec',
-            'copy',
+        ];
+        if ($force_video_reencode) {
+            $hls_cmd[0] = $this->videoEncoderFfmpegBin();
+            array_push(
+                $hls_cmd,
+                '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22',
+                '-pix_fmt', 'yuv420p', '-g', '48', '-keyint_min', '48',
+                '-sc_threshold', '0', '-flags', '+cgop',
+                '-c:a', 'aac', '-b:a', '128k'
+            );
+        } else {
+            $hls_cmd[] = '-codec';
+            $hls_cmd[] = 'copy';
+        }
+        array_push(
+            $hls_cmd,
             '-start_number',
             '0',
             '-hls_time',
@@ -1017,8 +1087,21 @@ class DownloadService extends TranscoderBase
             $work_folder . $folder_name . '_%03d.ts',
             '-f',
             'hls',
-            $work_m3u8,
-        ];
+            $work_m3u8
+        );
+        return $hls_cmd;
+    }
+
+    private function buildParallelJobs(
+        string $folder_name,
+        int $queue_id,
+        string $work_folder,
+        string $staging_mp4,
+        string $work_m3u8,
+        ?array $sprite_data
+    ): array {
+        $hls_env = $this->hlsJobEnv();
+        $hls_cmd = $this->buildHlsCommand($folder_name, $work_folder, $staging_mp4, $work_m3u8);
         $jobs = [
             'hls' => [
                 'cmd' => $hls_cmd,
@@ -1093,11 +1176,11 @@ class DownloadService extends TranscoderBase
      *     max_pct: int                  // plafon persentase progres
      * }> $jobs
      * @param int $timeoutSeconds batas waktu total semua proses
-     * @param int $fileDur durasi media, untuk meng-hitung persen progres
+     * @param float $fileDur durasi media, untuk meng-hitung persen progres
      * @return array<string, array{started: bool, pid: int, exit: int|null}>
      * @see docs/{id,en}/modules.md — bagian "Video finalization in DownloadService"
      */
-    private function runParallelFfmpeg(array $jobs, int $timeoutSeconds, int $fileDur): array
+    private function runParallelFfmpeg(array $jobs, int $timeoutSeconds, float $fileDur): array
     {
         $desc = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
         $state = [];
@@ -1271,7 +1354,9 @@ class DownloadService extends TranscoderBase
         int $duration,
         int $queue_id = 0,
         string $artist = '',
-        string $album = ''
+        string $album = '',
+        bool $needs_repair = false,
+        ?string $repair_note = null
     ): bool {
         $this->touchAccounting('persisting');
         if (!$this->isClientConnected()) {
@@ -1323,14 +1408,19 @@ class DownloadService extends TranscoderBase
             }
             $metadata = generate_search_metadata($title, $artist, $album);
             $views = 0;
+            $encode_status = 'ok';
             $stmt = $this->conn->prepare(
-                "INSERT INTO video (title, description, filename, thumbnail, duration, views, user_id, search_metadata, upload_date)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())"
+                "INSERT INTO video (title, description, filename, thumbnail, duration, views, user_id, search_metadata, upload_date, encode_status, repair_note)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?, ?)"
             );
             if (!$stmt) {
                 throw new \RuntimeException("Database prepare error: " . $this->conn->error);
             }
-            $stmt->bind_param("ssssiiss", $title, $description, $db_filename, $db_thumb, $duration, $views, $this->user_id, $metadata);
+            $stmt->bind_param(
+                "ssssiissss",
+                $title, $description, $db_filename, $db_thumb, $duration, $views, $this->user_id, $metadata,
+                $encode_status, $repair_note
+            );
             if (!$stmt->execute()) {
                 throw new \RuntimeException("Database insert error: " . $stmt->error);
             }

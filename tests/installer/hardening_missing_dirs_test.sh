@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Regression test for bug 4: hardening must skip directories that are not on
-# disk (for example node_modules before `npm install`) instead of failing.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

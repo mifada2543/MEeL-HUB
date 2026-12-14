@@ -96,7 +96,6 @@ class VideoThumbnailFallbackTest extends TestCase
     private function buildShortClip(): string
     {
         $clip = $this->workDir . '/klip.mp4';
-        // image2 + MJPEG tersedia di bundled lite; lavfi/libx264 tidak.
         $cmd = escapeshellarg(meel_ffmpeg_bin())
             . ' -v error -y -f image2 -loop 1 -framerate 25 -i '
             . escapeshellarg(MEEL_ROOT . '/assets/img/video0.webp')

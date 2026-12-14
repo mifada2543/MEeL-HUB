@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/EmbeddingGemmaClient.php';
+require_once __DIR__ . '/MediaLibrary.php';
 
 final class VideoSemanticSearch
 {
@@ -50,9 +51,10 @@ final class VideoSemanticSearch
     {
         $hash = self::CONTENT_HASH;
         $version = $this->model->indexVersion();
+        $publicCondition = MediaLibrary::publicVideoCondition('v');
         $where = $onlyId !== null
-            ? "v.id = ? AND (e.video_id IS NULL OR e.index_version <> ? OR e.content_hash <> $hash)"
-            : "v.id > ? AND (e.video_id IS NULL OR e.index_version <> ? OR e.content_hash <> $hash)";
+            ? "v.id = ? AND (e.video_id IS NULL OR e.index_version <> ? OR e.content_hash <> $hash) AND $publicCondition"
+            : "v.id > ? AND (e.video_id IS NULL OR e.index_version <> ? OR e.content_hash <> $hash) AND $publicCondition";
         $pending = $this->conn->prepare(
             "SELECT v.id, v.title, v.description, $hash AS content_hash
              FROM video v JOIN users u ON u.id = v.user_id
@@ -60,10 +62,9 @@ final class VideoSemanticSearch
              WHERE $where
              ORDER BY v.id LIMIT " . self::BATCH_SIZE
         );
-        // Save only if the video still has the same content after inference.
         $save = $this->conn->prepare(
             "INSERT INTO media_embeddings (video_id, index_version, content_hash, embedding)
-             SELECT v.id, ?, ?, ? FROM video v WHERE v.id = ? AND $hash = ?
+             SELECT v.id, ?, ?, ? FROM video v WHERE v.id = ? AND $hash = ? AND $publicCondition
              ON DUPLICATE KEY UPDATE index_version = VALUES(index_version),
                  content_hash = VALUES(content_hash), embedding = VALUES(embedding)"
         );
@@ -175,16 +176,16 @@ final class VideoSemanticSearch
         $limit = max(0, $limit);
         $table = $this->embeddingTable();
         $fresh = $this->freshnessCondition();
+        $publicCondition = MediaLibrary::publicVideoCondition('v');
         $stmt = $this->conn->prepare(
             "SELECT v.id, e.embedding FROM $table e
              JOIN video v ON v.id = e.video_id JOIN users u ON u.id = v.user_id
-             WHERE e.index_version = ? AND v.id <> ? AND $fresh
+             WHERE e.index_version = ? AND v.id <> ? AND $fresh AND $publicCondition
              ORDER BY v.id"
         );
         $stmt->execute([$version, $exclude]);
         $stmt->bind_result($id, $packed);
         $top = [];
-        // Stream the vectors instead of buffering the entire collection in PHP.
         while ($stmt->fetch()) {
             if (strlen($packed) !== EmbeddingGemmaClient::DIMENSIONS * 4) {
                 continue;
@@ -197,7 +198,6 @@ final class VideoSemanticSearch
                 continue;
             }
             $top[(int)$id] = $score;
-            // Potong hanya jika batasnya finite; PHP_INT_MAX berarti semua hasil.
             if ($limit !== PHP_INT_MAX && count($top) > $limit) {
                 arsort($top, SORT_NUMERIC);
                 $top = array_slice($top, 0, $limit, true);
@@ -215,10 +215,11 @@ final class VideoSemanticSearch
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $table = $this->embeddingTable();
         $fresh = $this->freshnessCondition();
+        $publicCondition = MediaLibrary::publicVideoCondition('v');
         $stmt = $this->conn->prepare(
             "SELECT v.*, u.username AS uploader_name FROM video v
              JOIN users u ON u.id = v.user_id JOIN $table e ON e.video_id = v.id
-             WHERE e.index_version = ? AND $fresh AND v.id IN ($placeholders)
+             WHERE e.index_version = ? AND $fresh AND $publicCondition AND v.id IN ($placeholders)
              ORDER BY FIELD(v.id, $placeholders)"
         );
         $stmt->execute([$version, ...$ids, ...$ids]);

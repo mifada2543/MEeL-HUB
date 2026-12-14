@@ -620,6 +620,16 @@ class Uploader
             $codec['needs_audio_transcode']
         );
         $result = $transcode['result'];
+        $needs_repair = false;
+        $repair_note = null;
+        if (
+            $result === 0
+            && !$this->hlsSegmentsAreSelfContained($work_folder, $folder_name, $this->getEnvPrefix())
+        ) {
+            $needs_repair = true;
+            $repair_note = 'Segmen HLS tidak dapat di-decode mandiri (tidak self-contained); perlu perbaikan manual.';
+            error_log("[MEeL] Segmen HLS tidak self-contained untuk {$folder_name}; ditandai needs_repair untuk perbaikan manual.");
+        }
 
         if ($result === 0) {
             $this->generateSpriteAndVTT($staged_video, $work_folder);
@@ -663,7 +673,14 @@ class Uploader
         }
         $title = trim($post['title'] ?? 'Untitled Video');
         $description = trim($post['description'] ?? '');
-        $db_result = $this->insertVideoRecord($title, $description, $db_filename, $thumb_name);
+        $db_result = $this->insertVideoRecord(
+            $title,
+            $description,
+            $db_filename,
+            $thumb_name,
+            'ok',
+            $repair_note
+        );
         if ($db_result['status'] !== 'success') {
             $this->removeDir($hdd_target_folder);
             if ($thumb_name !== '' && !meel_is_default_thumbnail($thumb_name)) {
@@ -674,7 +691,11 @@ class Uploader
             }
             return $db_result;
         }
-        return ['status' => 'success', 'id' => (int)($db_result['id'] ?? 0)];
+        $response = ['status' => 'success', 'id' => (int)($db_result['id'] ?? 0)];
+        if ($needs_repair) {
+            $response['warning'] = $repair_note;
+        }
+        return $response;
     }
     private function assertVideoUploadAllowed(): ?array
     {
@@ -841,15 +862,25 @@ class Uploader
         string $folder_name,
         string $work_m3u8,
         bool $has_audio,
-        bool $needs_audio_transcode
+        bool $needs_audio_transcode,
+        bool $force_video_reencode = false
     ): array {
         $args = [$this->ffmpeg_bin, '-i', $staged_video, '-map', '0:v:0'];
         if ($has_audio) {
             $args[] = '-map';
             $args[] = '0:a:0';
         }
-        $args[] = '-c:v';
-        $args[] = 'copy';
+        if ($force_video_reencode) {
+            $args[0] = $this->videoEncoderFfmpegBin();
+            array_push(
+                $args,
+                '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22',
+                '-pix_fmt', 'yuv420p', '-g', '48', '-keyint_min', '48',
+                '-sc_threshold', '0', '-flags', '+cgop'
+            );
+        } else {
+            array_push($args, '-c:v', 'copy');
+        }
         if ($needs_audio_transcode) {
             array_push($args, '-c:a', 'aac', '-b:a', '128k');
         } else {
@@ -941,19 +972,28 @@ class Uploader
         $this->removeDir($work_folder);
         return !$move_failed;
     }
-    private function insertVideoRecord(string $title, string $description, string $db_filename, string $thumb_name): array
-    {
+    private function insertVideoRecord(
+        string $title,
+        string $description,
+        string $db_filename,
+        string $thumb_name,
+        string $encode_status = 'ok',
+        ?string $repair_note = null
+    ): array {
         $meta = generate_search_metadata($title);
         $this->conn->begin_transaction();
         try {
             $stmt = $this->conn->prepare(
-                "INSERT INTO video (title, description, filename, thumbnail, search_metadata, user_id, upload_date)
-                 VALUES (?, ?, ?, ?, ?, ?, NOW())"
+                "INSERT INTO video (title, description, filename, thumbnail, search_metadata, user_id, upload_date, encode_status, repair_note)
+                 VALUES (?, ?, ?, ?, ?, ?, NOW(), ?, ?)"
             );
             if (!$stmt) {
                 throw new \RuntimeException('Prepare gagal: ' . $this->conn->error);
             }
-            $stmt->bind_param("sssssi", $title, $description, $db_filename, $thumb_name, $meta, $this->user_id);
+            $stmt->bind_param(
+                "sssssiss",
+                $title, $description, $db_filename, $thumb_name, $meta, $this->user_id, $encode_status, $repair_note
+            );
 
             if (!$stmt->execute()) {
                 throw new \RuntimeException('Execute gagal: ' . $stmt->error);

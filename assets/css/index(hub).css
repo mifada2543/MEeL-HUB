@@ -185,7 +185,6 @@ body::before {
   border-color: rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.03);
 }
-
 .demo-banner {
   position: fixed;
   top: 0;
@@ -272,7 +271,6 @@ body::before {
 .demo-banner-close:active {
   transform: rotate(90deg) scale(0.9);
 }
-
 .demo-modal-popup {
   border-radius: 20px !important;
   border: 1px solid rgba(251, 191, 36, 0.2) !important;
@@ -307,15 +305,12 @@ body::before {
   backdrop-filter: blur(8px) !important;
   -webkit-backdrop-filter: blur(8px) !important;
 }
-
 .demo-banner-active nav {
   top: var(--demo-banner-h, 48px) !important;
 }
-
 nav {
   transition: top 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
-
 @media (max-width: 640px) {
   .demo-banner-inner {
     padding: 0.5rem 0.75rem;
@@ -334,8 +329,6 @@ nav {
     padding: 0.15rem 0.5rem;
   }
 }
-
-/* Pencarian bersama di beranda HUB */
 .hub-search-form :focus-visible {
   outline: 2px solid rgba(248, 113, 113, 0.6);
   outline-offset: 2px;
@@ -362,5 +355,4 @@ nav {
     transform: none;
   }
 }
-
 /* reference build: MEeL-C8H11NO2 [17da68918f2ad82d] */

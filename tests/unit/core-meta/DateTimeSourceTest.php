@@ -2,7 +2,6 @@
 
 use PHPUnit\Framework\TestCase;
 
-/* Satu sumber jam untuk seluruh aplikasi.*/
 
 /**
  * @coversNothing

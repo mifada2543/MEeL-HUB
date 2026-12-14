@@ -1,3 +1,4 @@
+/* reference build: MEeL-C₅H₉NO₂ [7e4f7449361b58e2] */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -173,12 +174,15 @@ const sandbox = {
   HLS_CONFIG: {},
   Hls: Object.assign(class {
     static isSupported() { return true; }
-    constructor(config) { this.config = config; }
-    on() {}
+    constructor(config) { this.config = config; this._handlers = {}; }
+    on(event, fn) { (this._handlers[event] = this._handlers[event] || []).push(fn); }
     loadSource() { hlsCalls.push("loadSource"); }
     attachMedia() { hlsCalls.push("attachMedia"); }
     destroy() { hlsCalls.push("destroy"); }
-  }, { Events: { MANIFEST_PARSED: "manifestParsed" } }),
+  }, {
+    Events: { MANIFEST_PARSED: "manifestParsed", ERROR: "hlsError" },
+    ErrorTypes: { MEDIA_ERROR: "mediaError", NETWORK_ERROR: "networkError" },
+  }),
   meelCreateStuckDetector: () => ({ start() {}, stop() {} }),
   meelCreateWaitingTimeout: () => ({ start() {}, stop() {} }),
   meelCreateReconnectOverlay: () => ({
@@ -458,6 +462,30 @@ function probeResponseFor(ok, status, contentType, body) {
     await flush();
     R.noSecondReload = reloadCount === 0;
     R.failedShown = overlayCalls.includes("showFailed");
+  }
+  if (scenario === "hls-fatal-media-bounded") {
+    sandbox.useHls();
+    const fakeHls = new sandbox.Hls({});
+    sandbox.registerHlsErrorListener(fakeHls);
+    const emit = (data) =>
+      (fakeHls._handlers.hlsError || []).forEach((fn) => fn("hlsError", data));
+    emit({ fatal: false, type: "mediaError", details: "fragParsingError" });
+    R.nonFatalIgnored = hlsCalls.length === 0 && fetchCount === 0;
+    emit({
+      fatal: true,
+      type: "mediaError",
+      details: "fragParsingError",
+      reason: "Found no media in msn 5",
+    });
+    const first = hlsCalls.filter((c) => c === "recoverMediaError").length;
+    R.firstRecover = first === 1;
+    emit({ fatal: true, type: "mediaError", details: "fragParsingError", reason: "again" });
+    R.noSecondRecover = hlsCalls.filter((c) => c === "recoverMediaError").length === first;
+    R.detailsLogged = logs.warn.some((l) => l.includes("fragParsingError"));
+    R.graceActive = sandbox.selfHealUntil > CLOCK;
+    R.noFullRecoveryDuringGrace = fetchCount === 0;
+    advance(8000);
+    R.escalatedAfterGrace = fetchCount > 0;
   }
   if (scenario === "clear-marker-call") {
     sandbox.sessionStorage.setItem(authKey, "1");

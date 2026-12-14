@@ -35,6 +35,8 @@ if (!function_exists('meel_render_video_card')) {
         ?>
         <div class="video-card htmx-added meel-card rounded-2xl overflow-hidden group"
              title="<?= htmlspecialchars($v['title']) ?>"
+             data-video-id="<?= $id ?>"
+             data-video-title="<?= htmlspecialchars($v['title'], ENT_QUOTES) ?>"
              <?php if ($has_preview): ?>data-video-preview="<?= htmlspecialchars(base_url('/video/stream?preview=' . $id), ENT_QUOTES) ?>"<?php endif; ?>>
 
             <div class="aspect-video relative overflow-hidden" style="background:#000"<?php if ($has_preview): ?> data-video-preview-frame<?php endif; ?>>
@@ -75,6 +77,10 @@ if (!function_exists('meel_render_video_card')) {
                         Pratinjau
                     </button>
                 <?php endif; ?>
+                <span class="meel-now-playing-badge" aria-hidden="true">
+                    <i data-lucide="audio-lines" class="w-3 h-3"></i>
+                    <span>Sedang diputar</span>
+                </span>
                 <div class="meel-video-views absolute bottom-2 <?= $has_preview ? 'left-2' : 'right-2' ?> backdrop-blur-sm px-2 py-0.5 rounded text-[9px] font-bold"
                      style="background:rgba(0,0,0,0.6); color:var(--meel-text-secondary)">
                     <?= number_format($v['views'] ?? 0) ?> tayangan

@@ -31,7 +31,6 @@ if (!function_exists('is_stream_authorized')) {
             return false;
         }
 
-        // Perpanjang otomatis selama segmen masih diminta (playback aktif).
         if ($age > 300) {
             $_SESSION['stream_ok'][$id] = time();
         }

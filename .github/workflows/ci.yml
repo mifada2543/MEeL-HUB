@@ -24,7 +24,6 @@ defaults:
 jobs:
   php-syntax:
     name: PHP Syntax (php -l)
-    # Runtime web saat ini XAMPP PHP 8.2+; runner 22.04 memastikan PHP 8.2 tersedia.
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
@@ -66,12 +65,8 @@ jobs:
       - name: Run Functional Tests
         run: |
           if [ -f tests/functional_test.php ]; then
-            # `|| rc=$?` (bukan baris terpisah) karena `run:` berjalan dengan
-            # `bash -e` — exit 1 akan menghentikan shell sebelum rc=$? sempat
-            # dieksekusi; `||` membuatnya exempt dari set -e.
             rc=0
             php tests/functional_test.php || rc=$?
-            # 1 = lulus dengan peringatan (storage/HDD belum ter-mount) → hijau
             if [ "$rc" -gt 1 ]; then exit "$rc"; fi
             if [ "$rc" -eq 1 ]; then echo "⚠️  Functional test passed with warnings (exit 1)"; fi
           else
@@ -100,13 +95,8 @@ jobs:
       - name: Run Security Tests
         run: |
           if [ -f tests/security_test.php ]; then
-            # `|| rc=$?` (bukan baris terpisah) karena `run:` berjalan dengan
-            # `bash -e` — exit 1 akan menghentikan shell sebelum rc=$? sempat
-            # dieksekusi; `||` membuatnya exempt dari set -e.
             rc=0
             php tests/security_test.php || rc=$?
-            # Semua rc non-nol = merah: peringatan berarti "perlu review" dan
-            # membiarkan CI hijau membuatnya tak pernah ditindaklanjuti.
             if [ "$rc" -ne 0 ]; then exit "$rc"; fi
           else
             echo "⚠️  Security test not found, skipping."
@@ -139,7 +129,6 @@ jobs:
         id: composer-cache
         run: |
           echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
-
       - name: Cache Composer Dependencies
         uses: actions/cache@v4
         with:
@@ -158,16 +147,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y mecab
-          # Nama paket kamus berbeda antar versi Ubuntu:
-          #   < 20.04: mecab-ipadic-utf8 ; >= 20.04: mecab-ipadic
           sudo apt-get install -y mecab-ipadic-utf8 || sudo apt-get install -y mecab-ipadic || true
           echo "テスト" | mecab || echo "⚠️  mecab gagal diuji — Japanese tests akan skip"
       - name: Verify JS harness prerequisites
         run: |
-          # Guard anti-skip-senyap: tanpa Node, test JS akan markTestSkipped()
-          # dan suite tetap hijau tanpa benar-benar menguji apa pun. Langkah ini
-          # hanya memastikan keadaan itu, dan GAGAL kalau langkah setup-node
-          # suatu saat hilang.
           shopt -s nullglob
           harnesses=(tests/js/*.harness.js)
           if [ ${#harnesses[@]} -eq 0 ]; then
@@ -184,7 +167,6 @@ jobs:
       - name: Run PHPUnit Tests
         run: |
           if [ -f vendor/bin/phpunit ]; then
-            # Hanya suite unit: integration test butuh MySQL + data nyata.
             php vendor/bin/phpunit --no-coverage --verbose --testsuite='MEeL Core Unit Tests'
           else
             echo "⚠️  PHPUnit not installed, skipping."
@@ -210,13 +192,11 @@ jobs:
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
-
       - name: Setup PHP ${{ matrix.php-version }}
         uses: shivammathur/setup-php@v2
         with:
@@ -224,7 +204,6 @@ jobs:
           coverage: none
           extensions: mysqli, curl, mbstring, fileinfo
           tools: composer
-
       - name: Install Composer Dependencies
         run: |
           if [ -f composer.json ]; then
@@ -232,14 +211,12 @@ jobs:
           else
             echo "⚠️  composer.json not found, skipping."
           fi
-
       - name: Prepare auth/settings.php for integration tests
         run: |
           if [ ! -f auth/settings.php ]; then
             cp auth/settings.example.php auth/settings.php
             echo "auth/settings.php dibuat dari contoh untuk keperluan integration test."
           fi
-
       - name: Run PHPUnit Integration Tests
         env:
           MEEL_TEST_DB_HOST: 127.0.0.1
@@ -313,37 +290,26 @@ jobs:
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
-
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.2"
           coverage: none
           extensions: mysqli
-
       - name: Import schema.sql (fresh install path)
         run: |
           set -euo pipefail
-          # schema.sql tidak boleh memuat CREATE DATABASE / USE: `USE` di dalam
-          # berkas menang atas nama database di baris perintah, jadi impor bisa
-          # mendarat di database yang salah dan langkah berikutnya menguji
-          # database kosong. Polanya sengaja hanya menyebut kata kuncinya —
-          # pola yang menyebut nama bisa diam-diam gagal cocok.
           if grep -qiE '^[[:space:]]*(CREATE[[:space:]]+DATABASE|USE[[:space:]])' database/schema.sql; then
             echo "❌ schema.sql memuat CREATE DATABASE / USE — impor bisa mendarat di database yang salah."
             grep -niE '^[[:space:]]*(CREATE[[:space:]]+DATABASE|USE[[:space:]])' database/schema.sql
             exit 1
           fi
-
           mysql -h 127.0.0.1 -u root -proot meel_migration_check < database/schema.sql
-
-          # Buktikan impor benar-benar mendarat di database yang dimaksud.
           N=$(mysql -h 127.0.0.1 -u root -proot -N -B \
               -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='meel_migration_check';")
           echo "  tabel di meel_migration_check: $N"
@@ -351,8 +317,6 @@ jobs:
             echo "❌ Impor hanya menghasilkan $N tabel — hampir pasti mendarat di tempat lain."
             exit 1
           fi
-
-          # Dan buktikan database `MEeL` benar-benar TIDAK ikut tercipta.
           M=$(mysql -h 127.0.0.1 -u root -proot -N -B \
               -e "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='MEeL';")
           if [ "$M" != "0" ]; then
@@ -364,14 +328,10 @@ jobs:
       - name: Run migrate.php on top of existing schema (upgrade path)
         run: |
           set -euo pipefail
-          # Set variabel lingkungan, yang dibaca settings.example.php. Tidak ada
-          # penulisan teks ke berkas konfigurasi, jadi tidak ada pola regex
-          # yang bisa gagal diam-diam.
           export MEEL_DB_HOST=127.0.0.1
           export MEEL_DB_NAME=meel_migration_check
           export MEEL_DB_USER=root
           export MEEL_DB_PASS=root
-
           if [ -f auth/settings.php ]; then
             echo "⚠️  auth/settings.php ada di repo — TIDAK ditimpa, dan bisa saja"
             echo "    menimpa kredensial di atas lewat nilai literalnya."
@@ -379,9 +339,6 @@ jobs:
             cp auth/settings.example.php auth/settings.php
           fi
 
-          # Pastikan runner benar-benar memakai kredensial yang dimaksud.
-          # Tanpa ini, salah konfigurasi hanya muncul sebagai "uji migrasi
-          # lolos" padahal tidak menyentuh database sama sekali.
           php -r '
             require "auth/config.php";
             $nama = $conn->query("SELECT DATABASE() AS d")->fetch_assoc()["d"];
@@ -391,10 +348,8 @@ jobs:
             }
             echo "✅ Terhubung ke database: $nama\n";
           '
-
           echo "── migrate.php run #1 ──"
           php database/migrate.php
-
           echo "── migrate.php run #2 (harus idempoten) ──"
           OUT=$(php database/migrate.php)
           echo "$OUT"
@@ -403,33 +358,13 @@ jobs:
             exit 1
           fi
           echo "✅ migrate.php idempoten"
-
       - name: Verify schema parity (upgrade path vs fresh install path)
         run: |
-          # Konvensi T9: hasil upgrade (migrate.php di atas skema LAMA) harus
-          # identik dengan instalasi baru (import schema.sql).
-          #
-          # Penting: DB pertama dibangun dari schema.sql, jadi keduanya akan
-          # selalu sama — itu tidak membuktikan apa pun. Yang diuji di sini
-          # adalah jalur UPGRADE: mulai dari skema versi LAMA (tanpa kolom v6+),
-          # lalu jalankan migrate.php. Kalau ada migrasi yang lupa ditulis
-          # balik ke schema.sql, hasil upgrade akan punya kolom yang tidak ada
-          # di instalasi baru.
-          #
-          # Kredensial dideklarasikan ULANG di sini, bukan mengandalkan `export`
-          # dari langkah sebelumnya: setiap `run:` adalah shell BARU, jadi
-          # `export` tidak bertahan antar langkah.
-          #
-          # Skripnya sendiri sudah bisa membaca CI_PARITY_* maupun MEEL_DB_*,
-          # dan menolak jalan bila host-nya "localhost".
           set -euo pipefail
           export CI_PARITY_HOST=127.0.0.1
           export CI_PARITY_USER=root
           export CI_PARITY_PASS=root
-
           php scripts/ci/schema-parity-check.php
-
-  # ─── Job 5: HTACCESS & Integrity Check ───
   htaccess-check:
     name: HTACCESS & Integrity
     runs-on: ubuntu-latest
@@ -528,40 +463,19 @@ jobs:
           tools: none
       - name: Simulate storage layout (temp HDD + upload dirs)
         run: |
-          # check_deploy memverifikasi MEEL_HDD_BASE, upload symlinks dan
-          # .htaccess upload dirs. Runner tidak punya /media storage, jadi kita
-          # buat layout tiruan yang valid di $RUNNER_TEMP lalu arahkan upload
-          # dir ke sana (check_deploy memeriksa target symlink).
-          #
-          # books/music/video/upload adalah folder NYATA ter-track di repo
-          # (placeholder .gitkeep/.htaccess), bukan symlink. Di sini folder-nya
-          # di-remove lalu diganti symlink ke storage temp — mensimulasikan
-          # layout deploy produksi (symlink dibuat saat deploy, tidak di-commit).
-          #
-          # data_drive/public & data_drive/private_admins juga folder nyata
-          # ter-track — modul Drive membaca storage langsung dari
-          # MEEL_HDD_DRIVE (disimulasikan lewat --hdd), jadi tidak ada symlink
-          # yang perlu diarahkan ke temp untuk Drive.
           HDD="$RUNNER_TEMP/meel_storage/media"
-          # check_deploy menganggap subdirektori non-auto-create (music/books)
-          # sebagai FAIL jika hilang — buat struktur lengkap seperti install.sh.
           mkdir -p "$HDD/video/upload/video" "$HDD/video/upload/thumbnail" \
                    "$HDD/music/upload/file" "$HDD/music/upload/thumbnail" \
                    "$HDD/books/upload/pdf" "$HDD/books/upload/thumbnail" \
                    "$HDD/drive/private_admins"
-          # .htaccess hardening untuk tiap upload dir (pola sama dengan deploy)
           for m in video music books; do
             cp "${{ github.workspace }}/data_drive/.htaccess" "$HDD/$m/upload/.htaccess" 2>/dev/null || true
-            # Upload dir di repo adalah folder nyata → ganti dengan symlink ke storage temp
             rm -rf "${{ github.workspace }}/$m/upload"
             ln -s "$HDD/$m/upload" "${{ github.workspace }}/$m/upload"
           done
-
-          # settings.php dibutuhkan check_deploy (di-copy dari contoh)
           cp "${{ github.workspace }}/auth/settings.example.php" "${{ github.workspace }}/auth/settings.php" 2>/dev/null || true
 
           echo "HDD=$HDD" >> "$GITHUB_ENV"
-
       - name: Run Deployment Check
         run: |
           if [ -f tools/check_deploy.php ]; then
@@ -569,7 +483,6 @@ jobs:
           else
             echo "⚠️  Deployment check not found, skipping."
           fi
-
       - name: Verify Private Drive 403 (staging)
         if: env.STAGING_URL != ''
         run: |
@@ -584,34 +497,15 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-
       - name: Install build toolchain
-        # Versi tailwindcss DIPIN di package.json, bukan latest: artefak
-        # ter-commit dibangun dengan versi tertentu, dan versi berbeda bisa
-        # menghasilkan CSS berbeda tanpa error sama sekali.
         run: npm install --no-audit --no-fund
-
       - name: Rebuild to a temp file and audit against the committed artifact
         run: |
           set -e
-          # PENTING: jangan `npm run css:build` di sini. Perintah itu MENULIS
-          # assets/css/tailwind.min.css, jadi artefak ter-commit tertimpa dan
-          # perbandingan dengan dirinya sendiri selalu lolos — gerbang hampa.
-          # --rebuild membangun ke file sementara lalu membandingkannya tanpa
-          # menyentuh isi repo.
-          #
-          # Gate-nya sengaja di tingkat class + deklarasi, bukan byte.
-          # package-lock.json tidak di-commit, jadi dependensi transitif bisa
-          # naik versi dan mengubah urutan atau format output tanpa mengubah
-          # isinya. Perbandingan byte akan gagalkan semua orang karena patch
-          # bump yang tak ada kaitannya dengan kode mereka. Yang benar-benar
-          # berbahaya — class hilang, atau deklarasi yang berubah nilainya —
-          # tetap tertangkap di sini.
           npm run css:check
   drive-storage-check:
     name: Drive Storage Integrity
@@ -621,13 +515,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
-
       - name: Reject symlinks inside data_drive/
         run: |
           echo "🔍 Memeriksa data_drive/public & data_drive/private_admins (harus folder nyata)..."
-          # 1) Index check: mode 120000 = symlink ter-track. Git index adalah
-          #    sumber kebenaran apa yang akan ter-commit — bukan sekadar
-          #    working tree.
           tracked=$(git ls-files -s data_drive/ | awk '$1 == "120000" {print $4}')
           if [ -n "$tracked" ]; then
             echo "❌ Symlink ter-track di data_drive/ (dilarang):"
@@ -637,8 +527,6 @@ jobs:
             echo "di auth/settings.php (modul Drive membaca langsung, tanpa symlink)."
             exit 1
           fi
-          # 2) Working-tree check: symlink yang muncul di filesystem (mis. hasil
-          #    deploy lokal yang keliru di-commit via -f).
           found=0
           while IFS= read -r -d '' link; do
             echo "❌ Symlink di data_drive/: $link -> $(readlink "$link")"

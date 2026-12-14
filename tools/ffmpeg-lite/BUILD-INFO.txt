@@ -4,6 +4,7 @@ Dibangun   : 2026-11-02, gcc 13 (Ubuntu 13.3.0-6ubuntu2~24.04.1)
 Platform   : Linux x86_64 (dibangun di Ubuntu 24.04), glibc >= 2.35
 Lisensi    : LGPL 2.1 atau lebih baru (lihat COPYING.LGPLv2.1)
 Binary     : dynamic, runtime libraries dibundel di lib/
+Kompresi   : UPX 4.2.2 --best (ffmpeg.bin 6.904.080 -> 2.586.604 byte; ffprobe.bin 6.798.536 -> 2.539.896 byte)
 Library dibundel:
   libdav1d.so.7     (dari Ubuntu 24.04 libdav1d7, GLIBC 2.34 max)
   libopus.so.0      (dari Ubuntu 24.04 libopus0, GLIBC 2.29 max)

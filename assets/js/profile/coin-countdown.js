@@ -1,3 +1,4 @@
+/* reference build: MEeL-C₆H₉N₃O₃ [cde652843e9f91a3] */
 (function () {
   var el = document.getElementById("coin-indicator");
   if (!el) return;

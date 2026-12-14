@@ -32,6 +32,21 @@ $stats = [
     'pending' => (int)($stats_row['pending'] ?? 0),
 ];
 
+$needs_repair_videos = [];
+$needs_repair_count = 0;
+if (function_exists('meel_admin_video_column_exists') && meel_admin_video_column_exists($conn, 'encode_status')) {
+    $repair_columns = 'id, title, filename, encode_status'
+        . (meel_admin_video_column_exists($conn, 'repair_note') ? ', repair_note' : '')
+        . (meel_admin_video_column_exists($conn, 'repair_request_status') ? ', repair_request_status' : '');
+    $repair_result = $conn->query("SELECT {$repair_columns} FROM video WHERE encode_status IN ('needs_repair','repairing','failed') ORDER BY id DESC");
+    if ($repair_result) {
+        while ($repair_row = $repair_result->fetch_assoc()) {
+            $needs_repair_videos[] = $repair_row;
+        }
+        $needs_repair_count = count($needs_repair_videos);
+    }
+}
+
 $top_media = $conn->query("
     (SELECT id, title, views, 'video' AS type FROM video ORDER BY views DESC LIMIT 1)
     UNION ALL
@@ -81,7 +96,6 @@ if ($cached !== null) {
     $variants_kept = (int) ($cached['variant_count'] ?? 0);
     $variants_bytes = (int) ($cached['variant_bytes'] ?? 0);
 }
-
 if ($orphan_checked_at === null) {
 $check_map = [
     'video/upload/video/' => 'video',
@@ -92,7 +106,6 @@ $check_map = [
     'books/upload/pdf/' => 'books',
     'books/upload/thumbnail/' => 'books_thumb',
 ];
-
 $db_data = [
     'video_folders' => [],
     'video_thumbs' => [],
@@ -101,7 +114,6 @@ $db_data = [
     'books_folders' => [],
     'books_thumbs' => [],
 ];
-
 $res = $conn->query("SELECT filename, thumbnail FROM video");
 while ($row = $res->fetch_assoc()) {
     $fn = $row['filename'];
@@ -113,7 +125,6 @@ while ($row = $res->fetch_assoc()) {
         $db_data['video_thumbs'][$row['thumbnail']] = true;
     }
 }
-
 $res = $conn->query("SELECT filename, thumbnail FROM music");
 while ($row = $res->fetch_assoc()) {
     if (!empty($row['filename'])) {
@@ -123,7 +134,6 @@ while ($row = $res->fetch_assoc()) {
         $db_data['music_thumbs'][$row['thumbnail']] = true;
     }
 }
-
 $res = $conn->query("SELECT path_folder, thumbnail FROM books");
 while ($row = $res->fetch_assoc()) {
     if (!empty($row['path_folder'])) {
@@ -133,7 +143,6 @@ while ($row = $res->fetch_assoc()) {
         $db_data['books_thumbs'][$row['thumbnail']] = true;
     }
 }
-
 if (!function_exists('__admin_scan_files')) {
     function __admin_scan_files(string $dir): array
     {
@@ -151,10 +160,8 @@ if (!function_exists('__admin_scan_files')) {
         return $result;
     }
 }
-
 $ignored_files = ['.htaccess', 'default_video.png', 'music_default.png', 'default_cover.jpg', 'default.thumb.webp'];
 $__ignored_flip = array_flip($ignored_files);
-
 $base_dirs = [
     'video/upload/video/' => meel_media_base_path('video') . '/video/',
     'music/upload/file/' => meel_media_base_path('music') . '/file/',
@@ -164,12 +171,10 @@ $base_dirs = [
     'books/upload/pdf/' => meel_media_base_path('books') . '/pdf/',
     'books/upload/thumbnail/' => meel_media_base_path('books') . '/thumbnail/',
 ];
-
 foreach ($check_map as $rel_path => $table) {
     $abs_path = $base_dirs[$rel_path];
     $all_files = __admin_scan_files($abs_path);
     $is_thumb_table = ($table === 'video_thumb' || $table === 'music_thumb' || $table === 'books_thumb');
-
     foreach ($all_files as $full_path) {
         $fname = basename($full_path);
         if (isset($__ignored_flip[$fname])) continue;
@@ -179,7 +184,6 @@ foreach ($check_map as $rel_path => $table) {
             $variants_kept++;
             $variants_bytes += (int) @filesize($full_path);
         }
-
         $is_orphan = true;
 
         if ($table === 'video') {
@@ -232,7 +236,6 @@ foreach ($check_map as $rel_path => $table) {
         if ($is_orphan) $orphans[] = $full_path;
     }
 }
-
     $orphan_checked_at = time();
     if (function_exists('meel_write_cache_file')) {
         meel_write_cache_file($orphan_cache_file, json_encode([
@@ -243,22 +246,17 @@ foreach ($check_map as $rel_path => $table) {
         ], JSON_UNESCAPED_UNICODE));
     }
 }
-
 $pending_users = $conn->query("SELECT id, username, created_at FROM users WHERE is_active = 2");
-
 $result_monitor = $conn->query(
     "SELECT username, role, last_activity, last_page, user_agent, access_via, ip_address
      FROM users ORDER BY last_activity DESC LIMIT 10"
 );
-
 $chart_from = date('Y-m-d', strtotime('-6 days'));
-
 $chart_views = [];
 $res = $conn->query("SELECT DATE(upload_date) AS d, COALESCE(SUM(views), 0) AS v FROM video WHERE upload_date >= '$chart_from' GROUP BY DATE(upload_date)");
 while ($row = $res->fetch_assoc()) $chart_views[$row['d']] = (int) $row['v'];
 $res = $conn->query("SELECT DATE(upload_date) AS d, COALESCE(SUM(views), 0) AS v FROM music WHERE upload_date >= '$chart_from' GROUP BY DATE(upload_date)");
 while ($row = $res->fetch_assoc()) $chart_views[$row['d']] = ($chart_views[$row['d']] ?? 0) + (int) $row['v'];
-
 $chart_uploads = [];
 $res = $conn->query("SELECT DATE(upload_date) AS d, COUNT(*) AS c FROM (
     SELECT upload_date FROM video
@@ -266,15 +264,12 @@ $res = $conn->query("SELECT DATE(upload_date) AS d, COUNT(*) AS c FROM (
     UNION ALL SELECT upload_date FROM books
 ) AS u WHERE upload_date >= '$chart_from' GROUP BY DATE(upload_date)");
 while ($row = $res->fetch_assoc()) $chart_uploads[$row['d']] = (int) $row['c'];
-
 $chart_active = [];
 $res = $conn->query("SELECT DATE(created_at) AS d, COUNT(DISTINCT user_id) AS c FROM activity_log WHERE created_at >= '$chart_from' GROUP BY DATE(created_at)");
 while ($row = $res->fetch_assoc()) $chart_active[$row['d']] = (int) $row['c'];
-
 $chart_new = [];
 $res = $conn->query("SELECT DATE(created_at) AS d, COUNT(*) AS c FROM users WHERE created_at >= '$chart_from' AND role != 'guest' GROUP BY DATE(created_at)");
 while ($row = $res->fetch_assoc()) $chart_new[$row['d']] = (int) $row['c'];
-
 $chart_activity = [];
 for ($i = 6; $i >= 0; $i--) {
     $date = date('Y-m-d', strtotime("-$i days"));
@@ -287,5 +282,4 @@ for ($i = 6; $i >= 0; $i--) {
         'new_users' => $chart_new[$date] ?? 0,
     ];
 }
-
 /* reference build: MEeL-C6H9N3O3 [cc342f7db77d12aa] */

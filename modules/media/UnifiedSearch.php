@@ -35,8 +35,6 @@ final class UnifiedSearch
     /** @return array<int, array<string, mixed>> */
     public function keyword(array $params, int $limit): array
     {
-        // Urutan global harus dihitung dari awal kedua sumber; offset dipakai
-        // pemanggil setelah penggabungan, bukan di dalam tiap mesin pencarian.
         $source = $params;
         $source['offset'] = 0;
         $items = [];
@@ -63,7 +61,6 @@ final class UnifiedSearch
     public function semantic(array $params, EmbeddingGemmaClient $model, int $limit, float $minScore): array
     {
         try {
-            // Satu embed untuk kedua pencarian.
             $vector = $model->embedQuery((string)($params['query'] ?? ''));
         } catch (Throwable $exception) {
             error_log('[MEeL] Embed kueri terpadu gagal: ' . $exception->getMessage());
@@ -129,7 +126,6 @@ final class UnifiedSearch
         } elseif (!$isMusic && function_exists('video_thumbnail_url')) {
             $thumb = video_thumbnail_url((string)($item['thumbnail'] ?? ''), $prefix);
         }
-        // Helper lama mengembalikan path relatif '../assets/...' — tidak valid di HUB.
         if ($thumb === '' || str_starts_with($thumb, '../')) {
             $thumb = $fallback;
         }

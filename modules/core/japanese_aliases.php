@@ -94,6 +94,14 @@ return [
 
     '君が飛び降りるのならば' => "In case you're gonna jump",
 
+    'おどりゃんせ' => "Odoryanse (Let's Dance)",
+    'ユリイ・カノン' => 'YurryCanon',
+    'YurryCanon' => 'YurryCanon',
+    'MIKU&GUMI' => 'Hatsune Miku and GUMI',
+    'Leo/need' => 'Leo/need',
+    'KAITO' => 'KAITO',
+    '3DMV' => '3D Music Video',
+
 ];
 
 /* reference build: MEeL-C5H5N5O [56ef967ee6215679] */

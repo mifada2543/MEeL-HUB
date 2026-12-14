@@ -126,8 +126,6 @@ class MusicEmbeddingsIntegrationTest extends TestCase
         } else {
             unset($env['MEEL_STUB_OUTPUT_DIMENSIONS']);
         }
-        // Array menghindari wrapper `sh -c` agar proc_terminate menghentikan
-        // proses server PHP, bukan shell-nya saja.
         $command = ['/usr/bin/php', '-S', '127.0.0.1:' . self::STUB_PORT, $this->stubScript];
         $descriptors = [
             0 => ['file', '/dev/null', 'r'],
@@ -281,13 +279,11 @@ class MusicEmbeddingsIntegrationTest extends TestCase
             "INSERT INTO users (id, username, role, password, is_active) VALUES (1, 'mus_user', 'user', 'x', 1)"
         );
         $tracks = [
-            // Judul/artist/album/deskripsi Inggris; sumbu konsep stub: kopi, tari, resep, musik.
             [1, 'Coffee at Dawn', 'Morning Brew', 'Slow Mornings', 'A soft acoustic tune to start the day.', 1],
             [2, 'Home Brew', 'Recipe Notes', 'Coffee Kitchen', 'Follow the recipe to brew coffee at home.', 1],
             [3, 'Dance in the Rain', 'Stage Lights', 'Live Performance', 'An energetic dance track recorded on stage.', 1],
             [4, 'Guitar Lullaby', 'Quiet Strings', 'Evening Songs', 'A calm instrumental guitar piece for relaxation.', 1],
             [5, 'Melody Box', 'Piano House', 'Soft Keys', 'A piano melody for a quiet afternoon.', 1],
-            // FK music.user_id menolak user yang tidak ada, jadi dimasukkan dengan FK checks mati.
             [6, 'Coffee with Stranger', 'Lost Coffee', 'Unknown Album', 'A coffee song with a missing uploader.', 999999],
         ];
         if ($withCluster) {
@@ -534,7 +530,6 @@ class MusicEmbeddingsIntegrationTest extends TestCase
         $this->assertCount(5, $this->embeddingRowsForVersion($musicVersion));
         $this->assertSame([], $this->embeddingRowsForVersion($videoVersion), 'versi video tidak boleh dipakai musik');
 
-        // Kedua versi boleh hidup berdampingan di tabel yang sama.
         $this->conn->query(
             "INSERT INTO video (id, title, filename, user_id) VALUES (1, 'Seed Clip', 'seed.mp4', 1)"
         );

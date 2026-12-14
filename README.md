@@ -119,11 +119,11 @@ Semua halaman di bawah ini dapat dibuka **tanpa login** (mode tamu). Gambar diam
   <tr>
     <td width="50%">
       <h3>🎬 Video</h3>
-      <p>Pemain video berbasis HLS adaptive streaming. Mendukung subtitle, pemilihan resolusi, picture-in-picture, resume otomatis, pratinjau thumbnail, pratinjau video HLS dari kartu koleksi, countdown auto-next, ambient glow, dan pemulihan koneksi.</p>
+      <p>Pemain video berbasis HLS adaptive streaming. Mendukung subtitle, pemilihan resolusi, picture-in-picture, resume otomatis, pratinjau thumbnail, pratinjau video HLS dari kartu koleksi, penanda <strong>Sedang diputar</strong> dengan mini-player yang sinkron antarkartu, permintaan &amp; verifikasi perbaikan video (HEVC, rantai QSV/VAAPI/CPU, antrean job), countdown auto-next, ambient glow, dan pemulihan koneksi.</p>
     </td>
     <td width="50%">
       <h3>🎵 Musik</h3>
-      <p>Pemutar audio untuk MP3, FLAC, OGG, M4A dengan visualizer WebAudio. Lirik karaoke real-time dengan sinkronisasi timestamp (LRC). Pembuatan playlist, antrean cerdas, mini-player persisten di bagian bawah layar, dan pratinjau cuplikan audio dari daftar musik.</p>
+      <p>Pemutar audio untuk MP3, FLAC, OGG, M4A dengan visualizer WebAudio. Lirik karaoke real-time dengan sinkronisasi timestamp (LRC). Pembuatan playlist, antrean cerdas, mini-player persisten di bagian bawah layar.</p>
     </td>
   </tr>
   <tr>
@@ -147,7 +147,7 @@ Semua halaman di bawah ini dapat dibuka **tanpa login** (mode tamu). Gambar diam
   </tr>
 </table>
 
-**Fitur tambahan:** Dashboard admin · Transcoder · Pengunduh video dari URL (yt-dlp) · Komentar & obrolan · Like/dislike · Profil pengguna · Mode terang/gelap · PWA offline · MFA (TOTP) · Jejak audit · Sistem kuota MEeLCoin · Pembatasan laju
+**Fitur tambahan:** Dashboard admin · Transcoder · Pengunduh video dari URL (yt-dlp) · Backfill metadata pencarian · Komentar & obrolan · Like/dislike · Profil pengguna · Mode terang/gelap · PWA offline · MFA (TOTP) · Jejak audit · Sistem kuota MEeLCoin · Pembatasan laju
 
 > 🔒 **Tanpa framework** — router, autoloader, dan proxy validasi anti-SSRF semuanya dikembangkan secara mandiri. Lihat [docs/id/security.md](docs/id/security.md) untuk informasi lebih lanjut.
 
@@ -161,6 +161,7 @@ Semua halaman di bawah ini dapat dibuka **tanpa login** (mode tamu). Gambar diam
 | **Database**   | MySQL 5.7+ / MariaDB 10.2+ dengan encoding `utf8mb4`                                                                 |
 | **Web server** | Apache 2.4+ dengan `mod_rewrite` dan `mod_headers`                                                                   |
 | **Media**      | `ffmpeg-lite` 6.1.1 (bundled di `tools/ffmpeg-lite`) · `yt-dlp` untuk pengunduhan dari URL                           |
+| **AI (opsional)** | `llama-server` b12774 via `./install.sh --with-ai=cpu\|vulkan` — binary diunduh dari `tools/llama/manifest.json`, tidak ikut ZIP |
 | **Sumber daya** | RAM 2 GB (4 GB+ untuk transcoding) · ruang penyimpanan 10 GB+                                                        |
 
 > `install.sh` memasang dan memverifikasi seluruh dependensi di atas secara otomatis.

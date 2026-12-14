@@ -18,7 +18,6 @@ Solutions for common issues encountered while using MEeL-HUB.
 - [Search & Media Preview Issues](#search--media-preview-issues)
   - [Semantic search missing / embeddings inactive](#semantic-search-missing--embeddings-inactive)
   - [HLS video preview missing / controls not showing](#hls-video-preview-missing--controls-not-showing)
-  - [Music preview does not play](#music-preview-does-not-play)
 - [Error Codes](#error-codes)
 - [FAQ](#faq)
 - [Advanced Upload & Queue](#advanced-upload--queue)
@@ -279,6 +278,41 @@ moving to another video.
 Auto Next and Loop cancel each other out in both directions: enabling Auto Next
 clears the loop key, enabling Loop turns Auto Next off, and stale state while
 both are active is cleaned at boot.
+
+---
+
+### ❌ Uploaded video is invisible to visitors / admin says it needs repair
+
+**Symptom:** an upload reports `status: success` together with a `warning`, the
+file on disk is fine, but visitors get `err?code=denied` and the video card is
+missing from the library.
+
+**Cause:** the HLS segments failed the *self-contained* check, so diagnostics
+went into `repair_note` and the video is waiting for an admin decision. An
+`encode_status` other than `ok` (`needs_repair`, `repairing`, `failed`) is what
+gates the watch page and previews. Videos still in `pending`/`processing` are
+hidden for the same reason and are visible only to the owner/admin.
+
+**Fix:**
+1. Open `/admin` and look at the **Video Perlu Perbaikan** panel (`#video_repair`),
+   or `/admin/stats?type=needs_repair`.
+2. Open **Verify** on the row → `/admin/verify-video?id=<id>`, pick an engine
+   (`GPU`, `VAAPI`, `CPU`, or `Auto`), optionally attach the original file, and
+   run the repair.
+3. When validation passes, choose **Tandai lolos & publikasikan** to publish the
+   repaired output — a `completed` job is not public by itself.
+
+**Repair never starts by itself.** When `shell_exec` is disabled or the
+background dispatch fails, the page answers `?msg=queued_cli` and the job stays
+queued until an operator runs the worker:
+
+```bash
+php scripts/video_repair_worker.php [job-id]
+```
+
+Logs live in `temp/video_repair/job-N/repair.log` and `temp/video_repair/dispatch.log`.
+If publishing answers `?msg=Invalid_Video` and the repair panel is hidden, the
+schema is still at v12 — run `php database/migrate.php` (v13/v14).
 
 ---
 
@@ -612,7 +646,9 @@ icons unrendered.
 **Symptoms:** the "related media" panel shows no results, or `/search?semantic=1` does not use semantic results.
 
 **Causes & checks:**
-- The embedding server is not running. Start it with `./scripts/searchai.sh --gpu` (Vulkan/iGPU, recommended) or `./scripts/searchai.sh --cpu`. With no argument, the script asks you to choose `--cpu`/`--gpu`.
+- The embedding server is not running. Start it with `./scripts/searchai.sh --gpu` (Vulkan/iGPU, recommended) or `./scripts/searchai.sh --cpu`. With no argument, the script asks you to choose `--cpu`/`--gpu` (or reads `AI_MODE`/`MEEL_AI_MODE`).
+- `llama-server` is missing: the AI add-on is optional and not bundled. Run `./install.sh --with-ai=cpu` (or `vulkan`); the installer downloads build `b12774` from `tools/llama/manifest.json` and verifies its SHA256. To use a binary elsewhere, set `MEEL_LLAMA_BIN=/path/to/llama-server`.
+- `no backends are loaded` when the model loads: the runtime files are incomplete. Reinstall the add-on; `libggml-cpu-x64.so` must be next to `llama-server` even in Vulkan mode.
 - The endpoint must be `http://127.0.0.1:8081/v1/embeddings` with model/alias `embeddinggemma-2`. The server alias must match the configured model for both text and thumbnail embeddings.
 - `--log` runs the server in the background and writes `logs/<time>-searchai.log`; without `--log`, output stays in the terminal. `--stop` stops a running server (use it without `--cpu`/`--gpu`).
 - The index has not been built: run the indexer once the server and configuration are ready.
@@ -641,19 +677,6 @@ php scripts/index-media-embeddings.php --type=thumbnail
 - Touch: tap the **Preview** button on the card; tap the preview area while controls are hidden to show them again.
 - Controls fade after 1800 ms and stay visible while the seek bar or volume slider is being dragged.
 - The preview stops when the card scrolls out of view, the pointer leaves the card, the Watch link is opened, `Esc` is pressed, the tab becomes hidden, or the stream errors. This is expected behavior. For stream errors, check access to the `.m3u8` playlist (see HLS Streaming Issues above).
-
-### ❌ "Music preview does not play"
-
-**Causes & checks:**
-- Previews only run on the music index. On desktop they start after about 3 seconds of precise hover (`hover:hover`, `pointer:fine`, no `prefers-reduced-motion`) over a music row; touch does not trigger a preview (a tap still opens the Watch page).
-- Previews are inactive when the mini-player/audio is already active, a health alert is displayed, or the tab is hidden. Close the mini-player, dismiss the alert, or return to the tab before trying again.
-- MP3 samples must be available: build them with the script below and verify that `music/stream.php?sample=1` (the `data-sample` URL on the row) serves `audio/mpeg`.
-- The preview auto-closes 15 seconds after playback starts — this is expected.
-
-**Solution:**
-```bash
-php scripts/build-music-previews.php
-```
 
 ---
 

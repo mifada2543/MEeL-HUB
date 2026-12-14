@@ -65,6 +65,47 @@ if (!function_exists('meel_japanese_clean_gloss')) {
         return trim((string) preg_replace('/\s*\([^)]*\)/u', '', $first));
     }
 }
+if (!function_exists('meel_japanese_decode_recipe')) {
+    /**
+     * Decode kolom `entries.recipe` (skema v3) menjadi string gloss.
+     *
+     * Format: deretan varint LEB128. 0 = baris baru ("\n"), 1 = titik koma
+     * (";"), 2 = spasi, dan nilai >= 3 adalah id pada tabel `words`.
+     * Mengembalikan null bila recipe rusak atau kata tidak ditemukan.
+     *
+     * @param callable(int):?string $word pencari teks kata berdasarkan id
+     */
+    function meel_japanese_decode_recipe(string $recipe, callable $word): ?string
+    {
+        $out = '';
+        $length = strlen($recipe);
+        $offset = 0;
+        while ($offset < $length) {
+            $value = 0;
+            $shift = 0;
+            do {
+                if ($offset >= $length || $shift > 28) return null;
+                $byte = ord($recipe[$offset]);
+                $offset++;
+                $value |= ($byte & 0x7F) << $shift;
+                $shift += 7;
+            } while ($byte & 0x80);
+
+            if ($value === 0) {
+                $out .= "\n";
+            } elseif ($value === 1) {
+                $out .= ';';
+            } elseif ($value === 2) {
+                $out .= ' ';
+            } else {
+                $resolved = $word($value);
+                if ($resolved === null) return null;
+                $out .= $resolved;
+            }
+        }
+        return $out;
+    }
+}
 if (!function_exists('meel_japanese_gloss_is_usable')) {
     function meel_japanese_gloss_is_usable(string $gloss): bool
     {
@@ -232,19 +273,30 @@ if (!function_exists('analyzeJapaneseText')) {
         $output = stream_get_contents($pipes[1]);
         fclose($pipes[1]);
         proc_close($process);
-        static $pdo = null, $dict_ready = null, $dict_stmt = null;
+        static $pdo = null, $dict_ready = null, $dict_stmt = null, $dict_word_stmt = null, $dict_recipes = false;
         if ($dict_ready === null) {
             $dict_path = __DIR__ . '/../../assets/dict/jmdict.sqlite3';
             if (file_exists($dict_path)) {
                 try {
                     $pdo = new PDO('sqlite:' . $dict_path);
                     $schema_version = (int) $pdo->query('PRAGMA user_version')->fetchColumn();
-                    $dict_stmt = $pdo->prepare(
-                        $schema_version >= 2
-                            ? "SELECT e.glosses FROM keys k JOIN entries e ON e.id = k.entry_id"
-                                . " WHERE k.reading = :w ORDER BY k.pos LIMIT 1"
-                            : "SELECT glosses FROM entries WHERE reading = :w ORDER BY rowid LIMIT 1"
-                    );
+                    if ($schema_version >= 3) {
+                        $dict_recipes = true;
+                        $dict_stmt = $pdo->prepare(
+                            'SELECT e.recipe AS payload FROM keys k JOIN entries e ON e.id = k.entry_id'
+                                . ' WHERE k.reading = :w'
+                        );
+                        $dict_word_stmt = $pdo->prepare('SELECT w FROM words WHERE id = :id');
+                    } elseif ($schema_version >= 2) {
+                        $dict_stmt = $pdo->prepare(
+                            'SELECT e.glosses AS payload FROM keys k JOIN entries e ON e.id = k.entry_id'
+                                . ' WHERE k.reading = :w ORDER BY k.pos LIMIT 1'
+                        );
+                    } else {
+                        $dict_stmt = $pdo->prepare(
+                            'SELECT glosses AS payload FROM entries WHERE reading = :w ORDER BY rowid LIMIT 1'
+                        );
+                    }
                     $dict_ready = true;
                 } catch (RuntimeException $e) {
                     $dict_ready = false;
@@ -255,12 +307,26 @@ if (!function_exists('analyzeJapaneseText')) {
                 error_log('[japanese.php] Dictionary tidak ditemukan di: ' . $dict_path);
             }
         }
-        $dict_lookup = function (string $word) use ($dict_ready, $dict_stmt): ?string {
+        $dict_word = function (int $id) use ($dict_word_stmt): ?string {
+            static $cache = [];
+            if (array_key_exists($id, $cache)) return $cache[$id];
+            if ($dict_word_stmt === null) return null;
+            $dict_word_stmt->execute([':id' => $id]);
+            $value = $dict_word_stmt->fetchColumn();
+            return $cache[$id] = $value === false ? null : (string) $value;
+        };
+        $dict_lookup = function (string $word) use ($dict_ready, $dict_stmt, $dict_recipes, $dict_word): ?string {
             if (!$dict_ready || $dict_stmt === null || $word === '' || $word === '*') return null;
             $dict_stmt->execute([':w' => $word]);
             $row = $dict_stmt->fetch(PDO::FETCH_ASSOC);
-            if (!$row || empty($row['glosses'])) return null;
-            $gloss = meel_japanese_clean_gloss((string) $row['glosses']);
+            if (!$row || !isset($row['payload']) || $row['payload'] === '') return null;
+            $raw = (string) $row['payload'];
+            if ($dict_recipes) {
+                $decoded = meel_japanese_decode_recipe($raw, $dict_word);
+                if ($decoded === null) return null;
+                $raw = $decoded;
+            }
+            $gloss = meel_japanese_clean_gloss($raw);
             return $gloss !== '' ? $gloss : null;
         };
         $parsed_romaji = '';

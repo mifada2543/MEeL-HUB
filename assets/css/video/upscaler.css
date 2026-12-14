@@ -1,3 +1,4 @@
+/* reference build: MEeL-C₁₀H₁₂N₂O [2b1ad0329ab05bbf] */
 #meel-upscale-canvas {
   position: absolute;
   inset: 0;
@@ -9,15 +10,12 @@
   z-index: 1;
   background: transparent;
 }
-
 .plyr.meel-upscale-active #meel-upscale-canvas {
   display: block;
 }
-
 .plyr.meel-upscale-active video {
   opacity: 0;
 }
-
 .meel-upscale-spin {
   display: inline-block;
   width: 10px;
@@ -29,48 +27,39 @@
   animation: meel-upscale-spin 0.7s linear infinite;
   vertical-align: -1px;
 }
-
 @keyframes meel-upscale-spin {
   to {
     transform: rotate(360deg);
   }
 }
-
 .plyr__menu__container .meel-upscale-item[aria-disabled="true"] {
   opacity: 0.45;
   pointer-events: none;
 }
-
 .plyr__menu__container .meel-upscale-unavail[aria-disabled="true"] {
   opacity: 0.45;
 }
-
 .meel-upscale-why {
   padding: 10px 4px 14px;
   font-size: 13px;
   line-height: 1.5;
 }
-
 .meel-upscale-why-title {
   margin: 0 0 6px;
   font-weight: 600;
 }
-
 .meel-upscale-why-body {
   margin: 0 0 10px;
   opacity: 0.8;
 }
-
 .meel-upscale-why-req {
   margin: 0 0 12px;
   padding-left: 18px;
   opacity: 0.7;
 }
-
 .meel-upscale-why-req li {
   margin-bottom: 4px;
 }
-
 .meel-upscale-scale-info {
   display: block;
   padding: 4px 4px 14px;
@@ -78,16 +67,13 @@
   line-height: 1.5;
   opacity: 0.85;
 }
-
 .meel-upscale-scale-size,
 .meel-upscale-scale-hint {
   display: block;
 }
-
 .meel-upscale-scale-size {
   font-variant-numeric: tabular-nums;
 }
-
 .meel-upscale-scale-hint {
   margin-top: 4px;
   font-size: 12px;

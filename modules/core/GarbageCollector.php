@@ -331,6 +331,14 @@ class GarbageCollector
         MediaViewer::syncViewsFromLogs($conn);
         self::writeThrottleFile($throttleFile);
     }
+    public static function cleanChessRoomsIfEnabled(\mysqli $conn): int
+    {
+        require_once __DIR__ . '/Modules.php';
+        if (!Modules::enabled('arcade')) {
+            return 0;
+        }
+        return self::cleanChessRooms($conn);
+    }
     public static function cleanChessRooms(\mysqli $conn): int
     {
         require_once __DIR__ . '/ChessRoomPurge.php';

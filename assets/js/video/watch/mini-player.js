@@ -8,6 +8,36 @@ let isMiniPlayerActive = !1,
 const MINI_POS_KEY = MEEL_KEYS.MINI_PLAYER_POS,
   MINI_DRAG_SCALE = 1.02;
 window.__meelWatchUrl = watchUrl;
+function syncVideoNowPlaying(id, title) {
+  if (!window.meelVideoMiniState || !id) return;
+  const prev = window.meelVideoMiniState.read() || {};
+  const nextId = Number(id);
+  window.meelVideoMiniState.write({
+    id: id,
+    title: title || "",
+    position: Number(prev.id) === nextId ? prev.position || 0 : 0,
+  });
+  window.meelVideoMiniState.syncCards(document);
+  bindSharedPosition();
+}
+let lastSharedPositionSave = 0;
+function persistSharedPosition(force) {
+  if (!window.meelVideoMiniState || !videoElement) return;
+  if (!Number.isFinite(videoElement.currentTime)) return;
+  const saved = window.meelVideoMiniState.read();
+  if (!saved || String(saved.id) !== String(videoId)) return;
+  const now = Date.now();
+  if (!force && now - lastSharedPositionSave < 5000) return;
+  lastSharedPositionSave = now;
+  window.meelVideoMiniState.savePosition(videoElement.currentTime);
+}
+function bindSharedPosition() {
+  if (!videoElement || videoElement.__meelSharedPosBound) return;
+  videoElement.__meelSharedPosBound = true;
+  videoElement.addEventListener("timeupdate", () => persistSharedPosition(!1));
+  videoElement.addEventListener("pause", () => persistSharedPosition(!0));
+  window.addEventListener("pagehide", () => persistSharedPosition(!0));
+}
 const MINI_ICON_EXPAND =
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h7v2H5v5H3V3zm11 0h7v7h-2V5h-5V3zM3 14h2v5h5v2H3v-7zm16 5h-5v2h7v-7h-2v5z"/></svg>',
   MINI_ICON_CLOSE =
@@ -316,6 +346,7 @@ function getMiniShell() {
   return e;
 }
 function closeMiniPlayer() {
+  window.meelVideoMiniState && window.meelVideoMiniState.clear();
   if (!isMiniPlayerActive) return;
   isMiniPlayerActive = false;
   /* reference build: MEeL-C4H9NO2 [edca1e6fcbd54a93] */
@@ -362,6 +393,19 @@ function attachMiniPlayerVideoCardListeners(e) {
           e.addEventListener("click", async (t) => {
             if (!isMiniPlayerActive) return;
             if (window.meelHealthAlertActive) return;
+            const sourceCard = t.target.closest("[data-video-id]");
+            const playing = window.meelVideoMiniState
+              ? window.meelVideoMiniState.read()
+              : null;
+            if (
+              sourceCard &&
+              playing &&
+              String(sourceCard.dataset.videoId) === String(playing.id)
+            ) {
+              t.preventDefault();
+              toggleMiniPlayer();
+              return;
+            }
             t.preventDefault();
             clearVideoLoop();
             autoNextEnabled = false;
@@ -444,6 +488,7 @@ function attachMiniPlayerVideoCardListeners(e) {
                 }),
                 initPlayer(),
                 updateMiniPlayerInfo(r, i),
+                syncVideoNowPlaying(p, r),
                 (document.title = o.title),
                 window.meelUpdateHeadMeta && meelUpdateHeadMeta(o),
                 ["watch-details-wrapper", "recommendation-column"].forEach(
@@ -476,7 +521,11 @@ function attachMiniPlayerVideoCardListeners(e) {
                 (watchUrl = window.__meelWatchUrl = n),
                 window.history.pushState({ miniPlayer: !0 }, "", n));
               const y = document.getElementById("temp-index-content");
-              y && attachMiniPlayerVideoCardListeners(y);
+              if (y) {
+                attachMiniPlayerVideoCardListeners(y);
+                window.meelVideoMiniState &&
+                  window.meelVideoMiniState.syncCards(y);
+              }
             } catch (e) {
               (console.error("Gagal ganti video di mini-player:", e),
                 (window.location.href = n));
@@ -502,6 +551,7 @@ function attachMiniPlayerVideoCardListeners(e) {
       isCheckingStatus = !1;
     } catch (e) {}
     ((isMiniPlayerActive = !1),
+      window.meelVideoMiniState && window.meelVideoMiniState.setActive(!1),
       window.__meelSetBufferMode && window.__meelSetBufferMode(!1),
       setNavbarSearchTarget("#recommendation-column"));
     const e = document.getElementById("main-video-wrapper");
@@ -573,6 +623,8 @@ function attachMiniPlayerVideoCardListeners(e) {
     const videoWrapper = e;
     try {
       ((isMiniPlayerActive = !0),
+        syncVideoNowPlaying(videoId, videoTitle),
+        window.meelVideoMiniState && window.meelVideoMiniState.setActive(!0),
         window.__meelSetBufferMode && window.__meelSetBufferMode(!0),
         setNavbarSearchTarget("#video-container"),
         (savedWatchScrollY = window.scrollY),
@@ -609,7 +661,11 @@ function attachMiniPlayerVideoCardListeners(e) {
         updateMiniMuteBtn());
       await window.meelLoadTempIndex({
         useOuterHTML: true,
-        onLoad: (el) => attachMiniPlayerVideoCardListeners(el),
+        onLoad: (el) => {
+          attachMiniPlayerVideoCardListeners(el);
+          window.meelVideoMiniState &&
+            window.meelVideoMiniState.syncCards(el);
+        },
       });
     } catch (err) {
       console.error(
@@ -617,6 +673,7 @@ function attachMiniPlayerVideoCardListeners(e) {
         err,
       );
       isMiniPlayerActive = !1;
+      window.meelVideoMiniState && window.meelVideoMiniState.clear();
       setNavbarSearchTarget("#recommendation-column");
       if (videoWrapper) {
         videoWrapper.classList.remove("mini-player-mode");

@@ -11,9 +11,7 @@
  *          ->apply();
  *   $patcher->verify();
  */
-
 namespace MEeL\Install;
-
 class ConfigPatcher
 {
     private string $settingsPath;
@@ -21,14 +19,11 @@ class ConfigPatcher
     private string $content;
     private bool $loaded = false;
     private array $changes = [];
-
     public function __construct(string $settingsPath, bool $dryRun = false)
     {
         $this->settingsPath = $settingsPath;
         $this->dryRun = $dryRun;
     }
-
-    /** Load settings.php content */
     private function load(): self
     {
         if ($this->loaded) {
@@ -47,8 +42,6 @@ class ConfigPatcher
         $this->loaded = true;
         return $this;
     }
-
-    /** Record a change for reporting */
     private function recordChange(string $key, string $oldValue, string $newValue): self
     {
         $this->changes[] = [
@@ -58,19 +51,14 @@ class ConfigPatcher
         ];
         return $this;
     }
-
-    /** Escape value for PHP single-quoted string */
     private function phpStr(string $value): string
     {
         return "'" . str_replace(["\\", "'"], ["\\\\", "\\'"], $value) . "'";
     }
-
-    /** Patch a define() constant - handles string, bare values (true/false/null), and numeric */
     private function patchDefine(string $name, string $value, bool $quote = true): self
     {
         $this->load();
         $escapedValue = $quote ? $this->phpStr($value) : $value;
-        // Match string values, bare values (true/false/null), and numeric literals
         $pattern = "/define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null|[0-9]+)\s*\)/";
 
         if (preg_match($pattern, $this->content)) {
@@ -78,7 +66,6 @@ class ConfigPatcher
             $this->content = preg_replace($pattern, $replacement, $this->content, 1);
             $this->recordChange("define('{$name}')", "placeholder", $escapedValue);
         } else {
-            // Try to find commented version
             $commentedPattern = "/\/\/\s*define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null|[0-9]+)\s*\)/";
             if (preg_match($commentedPattern, $this->content)) {
                 $this->content = preg_replace($commentedPattern, "define('{$name}', {$escapedValue})", $this->content, 1);
@@ -89,14 +76,11 @@ class ConfigPatcher
         }
         return $this;
     }
-
-    /** Patch a define() whose current value may be an expression (arithmetic, guarded defines) */
     private function patchDefineExpression(string $name, string $value): self
     {
         $this->load();
         $escapedValue = $this->phpStr($value);
         $pattern = "/^([ \t]*)define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*[^;]+?\)\s*;/m";
-
         if (preg_match($pattern, $this->content)) {
             $replacement = '${1}' . "define('{$name}', {$escapedValue});";
             $this->content = preg_replace($pattern, $replacement, $this->content, 1);
@@ -106,15 +90,11 @@ class ConfigPatcher
         }
         return $this;
     }
-
-    /** Patch a variable assignment: $var = 'value'; or $var = "value"; */
     private function patchVariable(string $name, string $value): self
     {
         $this->load();
         $escapedValue = $this->phpStr($value);
-        // Match both single and double quoted strings
         $pattern = "/^\\$" . preg_quote($name, '/') . "\\s*=\\s*[\"']([^\"']*)[\"']\\s*;/m";
-
         if (preg_match($pattern, $this->content)) {
             $replacement = "\${$name} = {$escapedValue};";
             $this->content = preg_replace($pattern, $replacement, $this->content, 1);
@@ -124,32 +104,35 @@ class ConfigPatcher
         }
         return $this;
     }
-
-    /** Patch a commented define to uncomment and set value */
     private function patchDefineUncomment(string $name, string $value, bool $quote = true): self
     {
         $this->load();
         $escapedValue = $quote ? $this->phpStr($value) : $value;
-        // Match commented define with either quoted string or bare value (true/false/null)
         $pattern = "/^\/\/\s*define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null)\s*\)\s*;/m";
-
         if (preg_match($pattern, $this->content)) {
             $replacement = "define('{$name}', {$escapedValue});";
             $this->content = preg_replace($pattern, $replacement, $this->content, 1);
             $this->recordChange("define('{$name}') [uncommented]", "commented", $escapedValue);
         } else {
-            // Try non-commented
-            return $this->patchDefine($name, $value, $quote);
+            try {
+                return $this->patchDefine($name, $value, $quote);
+            } catch (\RuntimeException) {
+                $insertPattern = "/\/\/\s*───\s*End of settings\s*───/";
+                $defineLine = "define('{$name}', {$escapedValue});";
+                if (preg_match($insertPattern, $this->content)) {
+                    $this->content = preg_replace($insertPattern, $defineLine . "\n\$0", $this->content, 1);
+                } else {
+                    $this->content = rtrim($this->content) . "\n" . $defineLine . "\n";
+                }
+                $this->recordChange("define('{$name}') [inserted]", "absent", $escapedValue);
+            }
         }
         return $this;
     }
-
-    /** Patch a commented variable to uncomment and set value */
     private function patchVariableUncomment(string $name, string $value): self
     {
         $this->load();
         $escapedValue = $this->phpStr($value);
-        // Match both single and double quoted strings
         $pattern = "/^\/\/\s*\\$" . preg_quote($name, '/') . "\\s*=\\s*[\"']([^\"']*)[\"']\\s*;/m";
 
         if (preg_match($pattern, $this->content)) {
@@ -161,24 +144,19 @@ class ConfigPatcher
         }
         return $this;
     }
-
-    /** Remove any existing "Written by install.sh" block and append new one */
     private function patchOverrideBlock(array $variables): self
     {
         $this->load();
 
-        // Remove old override block
         $lines = explode("\n", $this->content);
         $newLines = [];
         $inOverrideBlock = false;
-
         foreach ($lines as $line) {
             if (str_contains($line, '// Written by install.sh') || str_contains($line, '// Ditulis install.sh')) {
                 $inOverrideBlock = true;
                 continue;
             }
             if ($inOverrideBlock && (str_starts_with(trim($line), '$') || trim($line) === '}')) {
-                // Continue skipping until we hit a non-variable line
                 if (!str_starts_with(trim($line), '$')) {
                     $inOverrideBlock = false;
                 } else {
@@ -189,11 +167,8 @@ class ConfigPatcher
                 $newLines[] = $line;
             }
         }
-
         $this->content = implode("\n", $newLines);
         $this->content = rtrim($this->content) . "\n";
-
-        // Append new override block
         $this->content .= "\n// Written by install.sh — do not edit manually.\n";
         foreach ($variables as $name => $value) {
             $this->content .= "\${$name} = {$this->phpStr($value)};\n";
@@ -203,10 +178,6 @@ class ConfigPatcher
 
         return $this;
     }
-
-    /* ─── Public API ─── */
-
-    /** Patch database credentials: $server, $username, $password, $db */
     public function patchDatabase(array $db): self
     {
         $this->patchVariable('server', $db['host'] ?? 'localhost')
@@ -215,17 +186,11 @@ class ConfigPatcher
              ->patchVariable('db', $db['name'] ?? 'MEeL');
         return $this;
     }
-
-    /** Patch MEEL_HDD_BASE and derived constants */
     public function patchHddBase(string $hddBase): self
     {
         $hddBase = rtrim($hddBase, '/');
         $this->patchDefine('MEEL_HDD_BASE', $hddBase);
 
-        // Note: Derived constants (MEEL_HDD_VIDEO_UPLOAD, etc.) in the template
-        // use concatenation: MEEL_HDD_BASE . '/video/upload/'
-        // These are computed at runtime, so we don't patch them directly.
-        // If they exist as simple string defines, patch them; otherwise skip.
         $derived = [
             'MEEL_HDD_VIDEO_UPLOAD' => $hddBase . '/video/upload/',
             'MEEL_HDD_VIDEO_DIR'    => $hddBase . '/video/upload/video/',
@@ -237,21 +202,16 @@ class ConfigPatcher
 
         foreach ($derived as $const => $value) {
             try {
-                // Only patch if it's a simple string define (not concatenation)
                 $this->patchSimpleDefine($const, $value);
             } catch (\RuntimeException) {
-                // Constant might not exist as simple string (e.g., uses concatenation) — that's OK
             }
         }
         return $this;
     }
-
-    /** Patch a define only if it has a simple string value (not concatenation) */
     private function patchSimpleDefine(string $name, string $value): self
     {
         $this->load();
         $escapedValue = $this->phpStr($value);
-        // Match only simple string values, not concatenation
         $pattern = "/define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*'[^']*'\s*\)/";
 
         if (preg_match($pattern, $this->content)) {
@@ -263,23 +223,17 @@ class ConfigPatcher
         }
         return $this;
     }
-
-    /** Patch MEEL_ENV and APP_DEBUG */
     public function patchEnvironment(string $env, bool $debug): self
     {
         $this->patchDefineUncomment('MEEL_ENV', $env);
         $this->patchDefineUncomment('APP_DEBUG', $debug ? 'true' : 'false', quote: false);
         return $this;
     }
-
-    /** Patch the explicit system-FFmpeg policy flag */
     public function patchFfmpegPolicy(bool $allowSystem): self
     {
         $this->patchDefineUncomment('MEEL_FFMPEG_ALLOW_SYSTEM', $allowSystem ? 'true' : 'false', quote: false);
         return $this;
     }
-
-    /** Patch binary paths */
     public function patchBinaries(array $binaries): self
     {
         $map = [
@@ -288,7 +242,6 @@ class ConfigPatcher
             'MEEL_NODE_PATH' => $binaries['node'] ?? '',
             'MEEL_YTDLP_PATH' => $binaries['ytdlp'] ?? '',
         ];
-
         foreach ($map as $const => $value) {
             if ($value !== '') {
                 $this->patchDefine($const, $value);
@@ -296,8 +249,6 @@ class ConfigPatcher
         }
         return $this;
     }
-
-    /** Patch proxy settings */
     public function patchProxy(bool $trust, array $trustedProxies = []): self
     {
         $this->patchDefineUncomment('MEEL_TRUST_PROXY_HEADERS', $trust ? 'true' : 'false', quote: false);
@@ -306,15 +257,11 @@ class ConfigPatcher
         }
         return $this;
     }
-
-    /** Patch X-Sendfile setting */
     public function patchXSendfile(bool $enable): self
     {
         $this->patchDefine('MEEL_USE_XSENDFILE', $enable ? 'true' : 'false', quote: false);
         return $this;
     }
-
-    /** Patch canonical host settings */
     public function patchCanonicalHost(string $host, string $trustedHosts): self
     {
         if ($host !== '') {
@@ -325,8 +272,6 @@ class ConfigPatcher
         }
         return $this;
     }
-
-    /** Patch rate limit constants */
     public function patchRateLimits(array $limits): self
     {
         $map = [
@@ -334,7 +279,6 @@ class ConfigPatcher
             'MEEL_MAX_DOWNLOAD_SECONDS' => $limits['max_download_seconds'] ?? '',
             'MEEL_MAX_CONCURRENT_QUEUES' => $limits['max_concurrent_queues'] ?? '',
         ];
-
         foreach ($map as $const => $value) {
             if ($value !== '') {
                 $this->patchDefineExpression($const, (string)$value);
@@ -342,8 +286,37 @@ class ConfigPatcher
         }
         return $this;
     }
+    public function patchAi(string $mode): self
+    {
+        $enabled = $mode !== 'none';
+        if ($enabled) {
+            $this->patchDefineUncomment('MEEL_EMBEDDING_URL', 'http://127.0.0.1:8081/v1/embeddings');
+            $this->patchDefineUncomment('MEEL_EMBEDDING_MODEL', 'embeddinggemma-2');
+            $this->patchDefineUncomment('MEEL_THUMBNAIL_EMBEDDING_URL', 'http://127.0.0.1:8081/v1/embeddings');
+            $this->patchDefineUncomment('MEEL_THUMBNAIL_EMBEDDING_MODEL', 'embeddinggemma-2');
+            $this->patchDefineUncomment('MEEL_THUMBNAIL_EMBEDDING_API_KEY', '');
+            $this->patchDefineUncomment('MEEL_THUMBNAIL_EMBEDDING_MIN_SCORE', '0.70', quote: false);
+        } else {
+            $this->commentDefine('MEEL_EMBEDDING_URL');
+            $this->commentDefine('MEEL_EMBEDDING_MODEL');
+            $this->commentDefine('MEEL_THUMBNAIL_EMBEDDING_URL');
+            $this->commentDefine('MEEL_THUMBNAIL_EMBEDDING_MODEL');
+            $this->commentDefine('MEEL_THUMBNAIL_EMBEDDING_API_KEY');
+            $this->commentDefine('MEEL_THUMBNAIL_EMBEDDING_MIN_SCORE');
+        }
+        return $this;
+    }
+    private function commentDefine(string $name): self
+    {
+        $this->load();
+        $pattern = "/^([ \t]*)define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null|[0-9]+)\s*\)\s*;/m";
 
-    /** Write the patched content to file */
+        if (preg_match($pattern, $this->content)) {
+            $this->content = preg_replace($pattern, '${1}// define(\'' . $name . '\', ...);', $this->content, 1);
+            $this->recordChange("define('{$name}') [commented]", "defined", 'commented');
+        }
+        return $this;
+    }
     public function apply(): bool
     {
         if ($this->dryRun) {
@@ -361,22 +334,16 @@ class ConfigPatcher
         }
         return true;
     }
-
-    /** Verify the patched file can be loaded and has expected values */
     public function verify(array $expected = []): bool
     {
         if ($this->dryRun) {
             echo "[DRY-RUN] Would verify {$this->settingsPath}\n";
             return true;
         }
-
-        // Load and check syntax
         $result = @include $this->settingsPath;
         if ($result === false) {
             throw new \RuntimeException("Settings file has syntax errors or cannot be loaded");
         }
-
-        // Check expected constants/variables
         foreach ($expected as $key => $value) {
             $actual = null;
             if (defined($key)) {
@@ -391,17 +358,12 @@ class ConfigPatcher
                 throw new \RuntimeException("Verification failed: {$key} expected '{$value}', got '{$actual}'");
             }
         }
-
         return true;
     }
-
-    /** Get list of changes made */
     public function getChanges(): array
     {
         return $this->changes;
     }
-
-    /** Static factory: create from template */
     public static function fromTemplate(string $templatePath, string $targetPath, bool $dryRun = false): self
     {
         if (!is_file($templatePath)) {
@@ -415,16 +377,12 @@ class ConfigPatcher
         return new self($targetPath, $dryRun);
     }
 }
-
-/** Convenience function for CLI usage */
 function patch_settings_cli(array $args): int
 {
     $settingsPath = $args['settings'] ?? 'auth/settings.php';
     $dryRun = $args['dry-run'] ?? false;
-
     try {
         $patcher = new ConfigPatcher($settingsPath, $dryRun);
-
         if (!empty($args['db'])) {
             $patcher->patchDatabase($args['db']);
         }
@@ -449,10 +407,8 @@ function patch_settings_cli(array $args): int
         if (!empty($args['canonical_host'])) {
             $patcher->patchCanonicalHost($args['canonical_host'], $args['trusted_hosts'] ?? '');
         }
-
         $patcher->apply();
         $patcher->verify();
-
         if (!$dryRun) {
             echo "✅ Settings patched and verified: {$settingsPath}\n";
         }
@@ -462,10 +418,7 @@ function patch_settings_cli(array $args): int
         return 1;
     }
 }
-
-// CLI entry point
 if (php_sapi_name() === 'cli' && isset($argv[0]) && basename($argv[0]) === 'ConfigPatcher.php') {
-    // Show help if no args or --help
     if (count($argv) === 1 || in_array($argv[1], ['--help', '-h'])) {
         echo "Usage: php ConfigPatcher.php [options]\n\n";
         echo "Options:\n";
@@ -489,12 +442,12 @@ if (php_sapi_name() === 'cli' && isset($argv[0]) && basename($argv[0]) === 'Conf
         echo "  --ffmpeg-allow-system=true|false  Allow system FFmpeg fallback\n";
         echo "  --node=PATH           Node binary path\n";
         echo "  --ytdlp=PATH          yt-dlp binary path\n";
+        echo "  --ai=cpu|vulkan|none  AI semantic search mode (default: none)\n";
         echo "  --settings=PATH       Settings file path (default: auth/settings.php)\n";
         echo "  --dry-run             Preview changes without writing\n";
         echo "  --help, -h            Show this help\n";
         exit(0);
     }
-
     /** @var array<string, string|bool> $args */
     $args = [];
     for ($i = 1; $i < count($argv); $i++) {
@@ -503,13 +456,11 @@ if (php_sapi_name() === 'cli' && isset($argv[0]) && basename($argv[0]) === 'Conf
             $key = substr($arg, 2);
             if (str_contains($key, '=')) {
                 [$key, $value] = explode('=', $key, 2);
-                // Normalize documented boolean options (--debug=false, --trust-proxy=false, ...)
                 if (in_array($key, ['debug', 'trust-proxy', 'xsendfile', 'ffmpeg-allow-system'], true)) {
                     $value = (bool) filter_var($value, FILTER_VALIDATE_BOOL);
                 }
                 $args[$key] = $value;
             } else {
-                // Handle boolean flags
                 if ($key === 'trust-proxy' || $key === 'xsendfile') {
                     $args[$key] = true;
                 } elseif ($key === 'no-trust-proxy') {
@@ -522,24 +473,18 @@ if (php_sapi_name() === 'cli' && isset($argv[0]) && basename($argv[0]) === 'Conf
             }
         }
     }
-
-    // Group database credentials
     $db = [];
     foreach (['host' => 'db-host', 'user' => 'db-user', 'pass' => 'db-pass', 'name' => 'db-name'] as $field => $option) {
         if (isset($args[$option])) {
             $db[$field] = (string) $args[$option];
         }
     }
-
-    // Group binary paths
     $binaries = [];
     foreach (['ffmpeg', 'ffprobe', 'node', 'ytdlp'] as $binary) {
         if (isset($args[$binary])) {
             $binaries[$binary] = (string) $args[$binary];
         }
     }
-
-    // Parse rate limits: --rate-limits=max_download_bytes=5368709120,max_download_seconds=14400
     $rateLimits = [];
     if (isset($args['rate-limits'])) {
         foreach (explode(',', (string) $args['rate-limits']) as $pair) {
@@ -549,23 +494,14 @@ if (php_sapi_name() === 'cli' && isset($argv[0]) && basename($argv[0]) === 'Conf
             }
         }
     }
-
-    // Parse settings file
     $settingsPath = isset($args['settings']) ? (string) $args['settings'] : 'auth/settings.php';
-
-    // Parse dry-run
     $dryRun = isset($args['dry-run']);
 
-    // Parse trusted proxies string to array
     $trustedProxies = [];
     if (isset($args['trusted-proxies'])) {
         $trustedProxies = array_map('trim', explode(',', (string) $args['trusted-proxies']));
     }
-
-    // Create patcher with settings path
     $patcher = new ConfigPatcher($settingsPath, $dryRun);
-
-    // Apply patches based on args
     try {
         if ($db !== []) {
             $patcher->patchDatabase($db);
@@ -597,10 +533,11 @@ if (php_sapi_name() === 'cli' && isset($argv[0]) && basename($argv[0]) === 'Conf
         if ($rateLimits !== []) {
             $patcher->patchRateLimits($rateLimits);
         }
-
+        if (isset($args['ai'])) {
+            $patcher->patchAi((string) $args['ai']);
+        }
         $patcher->apply();
         $patcher->verify();
-
         if (!$dryRun) {
             echo "✅ Settings patched and verified: {$settingsPath}\n";
         }

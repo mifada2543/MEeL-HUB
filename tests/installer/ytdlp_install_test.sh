@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Regression test: yt-dlp is no longer bundled, so the installer must be able
-# to download it, verify its checksum, and refuse a tampered download.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -28,7 +26,6 @@ ASSET="$(deps_ytdlp_asset)" || {
     exit 0
 }
 
-# Dry-run must not touch the network or create a binary.
 DRY_ROOT="$TMP/dry-project"
 mkdir -p "$DRY_ROOT"
 DRY_RUN=true PROJECT_ROOT="$DRY_ROOT" deps_install_ytdlp >/dev/null
@@ -47,7 +44,6 @@ deps_install_ytdlp
 [ -x "$DEST" ] || { echo "yt-dlp tidak terpasang" >&2; exit 1; }
 [ "$("$DEST" --version)" = "2099.01.01" ] || { echo "versi yt-dlp salah" >&2; exit 1; }
 
-# Tampered binary must be rejected and must not replace the destination.
 cat > "$ASSET_DIR/$ASSET" <<'EOF'
 #!/usr/bin/env bash
 echo "tampered"

@@ -2,16 +2,11 @@
 # shellcheck shell=bash
 set -euo pipefail
 
-# ─── MEeL Installer — Modular Orchestrator ───
-# This is the main entry point. It sources modules from lib/install/ and
-# executes them in sequence. Each module is independent and testable.
-# ─── Load core modules ───
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$SCRIPT_DIR"
 export PROJECT_ROOT
 source "$SCRIPT_DIR/lib/install/common.sh"
 source "$SCRIPT_DIR/lib/install/detect.sh"
-# ─── Parse command line arguments ───
 parse_args() {
     ASSUME_YES=false
     SKIP_APT=false
@@ -40,6 +35,8 @@ parse_args() {
     USE_SYSTEM_FFMPEG=false
     FFMPEG_PATH=""
     FFPROBE_PATH=""
+    AI_MODE="none"
+    AI_DOWNLOAD_BASE="${AI_DOWNLOAD_BASE:-https://github.com/ggml-org/llama.cpp/releases/download/b12774}"
     while [ $# -gt 0 ]; do
         case "$1" in
             --yes|-y) ASSUME_YES=true ;;
@@ -73,6 +70,8 @@ parse_args() {
             --use-system-ffmpeg) USE_SYSTEM_FFMPEG=true ;;
             --ffmpeg=*) FFMPEG_PATH="${1#--ffmpeg=}" ;;
             --ffprobe=*) FFPROBE_PATH="${1#--ffprobe=}" ;;
+            --with-ai=*) AI_MODE="${1#--with-ai=}" ;;
+            --ai-base=*) AI_DOWNLOAD_BASE="${1#--ai-base=}" ;;
             --help|-h)
                 show_help
                 exit 0
@@ -83,7 +82,6 @@ parse_args() {
         esac
         shift
     done
-    # Export for modules
     export ASSUME_YES SKIP_APT SKIP_YTDLP DRY_RUN VERBOSE STEP RESUME_FROM
     export HDD_OVERRIDE XSENDFILE_OVERRIDE ENV_OVERRIDE TRUST_PROXY_OVERRIDE
     export VHOST_OVERRIDE WEB_USER_OVERRIDE DB_HOST_OVERRIDE DB_NAME_OVERRIDE
@@ -91,8 +89,8 @@ parse_args() {
     export CREATE_APP_USER_OVERRIDE ENABLE_REWRITE_OVERRIDE
     export VERIFY_URL_OVERRIDE VERIFY_HDD_OVERRIDE VERIFY_NO_COLOR_OVERRIDE
     export USE_SYSTEM_FFMPEG FFMPEG_PATH FFPROBE_PATH
+    export AI_MODE AI_DOWNLOAD_BASE
 }
-# ─── Help text ───
 show_help() {
     cat <<'HELP'
 MEeL Installer — Modular, idempotent, testable
@@ -132,6 +130,8 @@ Options:
   --use-system-ffmpeg          Use system ffmpeg/ffprobe (explicit opt-in, skips bundled)
   --ffmpeg=PATH                Custom ffmpeg binary path
   --ffprobe=PATH               Custom ffprobe binary path
+  --with-ai=cpu|vulkan|none    Enable AI semantic search: download llama-server (default: none)
+  --ai-base=URL                Override AI download base URL (default: GitHub b12774)
   --help, -h                   Show this help
 
 Steps:
@@ -154,13 +154,10 @@ Examples:
 
 HELP
 }
-# ─── Step runner ───
-# Usage: run_step STEP_NUMBER STEP_NAME MODULE_FUNCTION
 run_step() {
     local step_num="$1"
     local step_name="$2"
     local module_func="$3"
-    # Skip if not in range
     if [ "$STEP" -gt 0 ] && [ "$STEP" -ne "$step_num" ]; then
         log_info "Skipping step $step_num: $step_name (--step=$STEP)"
         return 0
@@ -170,7 +167,6 @@ run_step() {
         return 0
     fi
     log_step "$step_num/8 — $step_name"
-    # Source the module on demand
     local module_file="$SCRIPT_DIR/lib/install/${module_func%%_*}.sh"
     if [ -f "$module_file" ]; then
         # shellcheck source=/dev/null
@@ -183,7 +179,6 @@ run_step() {
         log_fail "Function $module_func not found after sourcing $module_file"
         return 1
     fi
-    # Debug: show function definition
     if [ "${VERBOSE:-false}" = "true" ]; then
         log_verbose "Calling $module_func..."
     fi
@@ -195,22 +190,15 @@ run_step() {
         log_fail "Step $step_num ($step_name) failed with exit code $?"
         return 1
     fi
-
-    log_ok "Step $step_num ($step_name) completed"
-    return 0
 }
 
-# ─── Main orchestration ───
 main() {
     parse_args "$@"
 
-    # Banner
     print_banner
 
-    # Detect environment (required for all steps)
     detect_environment
 
-    # Resolve system ffmpeg/ffprobe if --use-system-ffmpeg given without explicit paths
     if [ "$USE_SYSTEM_FFMPEG" = "true" ]; then
         [ -z "$FFMPEG_PATH" ] && FFMPEG_PATH="$(command -v ffmpeg 2>/dev/null || true)"
         [ -z "$FFPROBE_PATH" ] && FFPROBE_PATH="$(command -v ffprobe 2>/dev/null || true)"
@@ -218,24 +206,22 @@ main() {
             log_die "--use-system-ffmpeg requires ffmpeg and ffprobe in PATH"
         fi
         export FFMPEG_PATH FFPROBE_PATH
+        export FFMPEG_ALLOW_SYSTEM=true
         log_info "Using system FFmpeg: $FFMPEG_PATH"
         log_info "Using system FFprobe: $FFPROBE_PATH"
     fi
 
-    # Apply web user override if provided
     if [ -n "$WEB_USER_OVERRIDE" ]; then
         WEB_USER="$WEB_USER_OVERRIDE"
         log_verbose "Web user override: $WEB_USER"
     fi
 
-    # Apply DB overrides
     [ -n "$DB_HOST_OVERRIDE" ] && export DB_HOST="$DB_HOST_OVERRIDE"
     [ -n "$DB_NAME_OVERRIDE" ] && export DB_NAME="$DB_NAME_OVERRIDE"
     [ -n "$DB_USER_OVERRIDE" ] && export DB_USER="$DB_USER_OVERRIDE"
     [ -n "$DB_PASS_OVERRIDE" ] && export DB_PASS="$DB_PASS_OVERRIDE"
     [ -n "$ADMIN_USER_OVERRIDE" ] && export ADMIN_USER="$ADMIN_USER_OVERRIDE"
     [ -n "$ADMIN_PASS_OVERRIDE" ] && export ADMIN_PASS="$ADMIN_PASS_OVERRIDE"
-    # Modul membandingkan dengan string "true"; flag CLI memakai 1/0 → normalisasi.
     if [ -n "$CREATE_APP_USER_OVERRIDE" ]; then
         if [ "$CREATE_APP_USER_OVERRIDE" = "1" ]; then
             CREATE_APP_USER=true
@@ -256,11 +242,15 @@ main() {
     [ -n "$VERIFY_HDD_OVERRIDE" ] && export VERIFY_HDD_OVERRIDE="$VERIFY_HDD_OVERRIDE"
     [ -n "$VERIFY_NO_COLOR_OVERRIDE" ] && export VERIFY_NO_COLOR="$VERIFY_NO_COLOR_OVERRIDE"
 
-    # Set verbose mode
+    case "$AI_MODE" in
+        cpu|vulkan|none) ;;
+        *) log_die "--with-ai must be cpu, vulkan, or none (got: $AI_MODE)" ;;
+    esac
+    export AI_MODE
+
     [ "$VERBOSE" = "true" ] && export VERBOSE=true
     [ "$DRY_RUN" = "true" ] && export DRY_RUN=true
 
-    # Execute steps
     run_step 1 "System Dependencies" "deps_run" || exit 1
     run_step 2 "Database Setup" "database_run" || exit 1
     run_step 3 "Application Config" "config_run" || exit 1
@@ -272,5 +262,4 @@ main() {
     run_step 8 "Deployment Verification" "verify_run" || exit 1
 }
 
-# ─── Run ───
 main "$@"

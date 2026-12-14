@@ -11,6 +11,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !verify_csrf_token($_POST['csrf_tok
     header("Location: .?msg=CSRF_Token_Invalid");
     exit();
 }
+if (!function_exists('meel_dispatch_video_repair_worker')) {
+    function meel_dispatch_video_repair_worker(int $jobId): bool
+    {
+        if ($jobId < 1 || !function_exists('shell_exec')) {
+            return false;
+        }
+        $root = dirname(__DIR__, 2);
+        $worker = $root . '/scripts/video_repair_worker.php';
+        if (!is_file($worker)) {
+            return false;
+        }
+        $php = (string)(getenv('MEEL_PHP_PATH') ?: '');
+        if ($php === '') {
+            $php = PHP_SAPI === 'cli' ? PHP_BINARY : '/usr/bin/php';
+        }
+        if (!is_executable($php)) {
+            $php = '/usr/bin/php';
+        }
+        if (!is_executable($php)) {
+            return false;
+        }
+        $logDir = $root . '/temp/video_repair';
+        if (!is_dir($logDir)) {
+            @mkdir($logDir, 0777, true);
+        }
+        $command = 'nohup ' . escapeshellarg($php)
+            . ' ' . escapeshellarg($worker)
+            . ' ' . (string)$jobId
+            . ' >> ' . escapeshellarg($logDir . '/dispatch.log')
+            . ' 2>&1 < /dev/null &';
+        @shell_exec($command);
+        return true;
+    }
+}
+
+if (!function_exists('meel_admin_video_column_exists')) {
+    function meel_admin_video_column_exists(mysqli $conn, string $column): bool
+    {
+        static $cache = [];
+        if (array_key_exists($column, $cache)) {
+            return $cache[$column];
+        }
+        $stmt = $conn->prepare(
+            'SELECT 1 FROM information_schema.COLUMNS '
+            . 'WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = \'video\' AND COLUMN_NAME = ? LIMIT 1'
+        );
+        if (!$stmt) {
+            $cache[$column] = false;
+            return false;
+        }
+        $stmt->bind_param('s', $column);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $cache[$column] = $result && $result->num_rows > 0;
+        $stmt->close();
+        return $cache[$column];
+    }
+}
 require_once __DIR__ . '/../../modules/auth/helpers/user.php';
 require_once __DIR__ . '/../../modules/core/activity_logger.php';
 if (isset($_POST['ban_ip'])) {
@@ -320,7 +378,6 @@ if (isset($_POST['adjust_meelcoin_user'])) {
                 $new = min($current + $amount, $coin_max);
                 $actual = max(0, $new - $current);
             } else {
-                // Coin yang sedang ditahan upload belum boleh dianggap tersedia.
                 $new = max($held, $current - $amount);
                 $actual = max(0, $current - $new);
             }
@@ -357,7 +414,6 @@ if (isset($_POST['adjust_meelcoin_user'])) {
             header("Location: meelcoin.php?msg=Adjust_Error#manual-coin");
             exit();
         }
-
         MeelCoin::clearCache();
         $admin_id = (int)($_SESSION['user_id'] ?? 0);
         $action_label = $action === 'add' ? 'tambah' : 'kurang';
@@ -382,7 +438,6 @@ if (isset($_POST['adjust_meelcoin_user'])) {
     header("Location: meelcoin.php?msg=Coin_Adjusted#manual-coin");
     exit();
 }
-
 if (isset($_POST['reset_mfa']) && isset($_POST['user_id'])) {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
         header("Location: " . meel_base_url_path() . "/admin/mfa-reset?msg=csrf_invalid");
@@ -428,5 +483,200 @@ if (isset($_POST['toggle_module'])) {
     header("Location: " . meel_base_url_path() . "/admin/modules?msg=Module_Updated");
     exit();
 }
+if (isset($_POST['repair_video_encode'])) {
+    $video_id = (int)($_POST['video_id'] ?? 0);
+    $return = meel_base_url_path() . '/admin/verify-video?id=' . $video_id;
+    $adminIndex = meel_base_url_path() . '/admin';
+    if ($video_id <= 0) {
+        header('Location: ' . $return . '&msg=invalid');
+        exit();
+    }
+    require_once __DIR__ . '/../../modules/transcoder/VideoRepairService.php';
+    $engine = (string)($_POST['engine_requested'] ?? 'gpu');
+    if (!in_array($engine, ['gpu', 'vaapi', 'cpu', 'auto'], true)) {
+        $engine = 'gpu';
+    }
+    $source_upload = '';
+    $file = $_FILES['source_upload_file'] ?? null;
+    if (is_array($file) && (int)($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        if ((int)($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($file['tmp_name'])) {
+            header('Location: ' . $return . '&msg=upload_error');
+            exit();
+        }
+        $ext = strtolower(pathinfo((string)($file['name'] ?? ''), PATHINFO_EXTENSION));
+        if (!in_array($ext, ['mp4', 'webm', 'mkv'], true)) {
+            header('Location: ' . $return . '&msg=bad_source');
+            exit();
+        }
+        $upload_dir = dirname(__DIR__, 2) . '/temp/video_repair_uploads/';
+        if (!is_dir($upload_dir)) {
+            @mkdir($upload_dir, 0777, true);
+        }
+        $safe_base = preg_replace('/[^a-zA-Z0-9._-]/', '_', pathinfo((string)$file['name'], PATHINFO_FILENAME));
+        $target = $upload_dir . time() . '_' . bin2hex(random_bytes(4)) . '_' . ($safe_base ?: 'source') . '.' . $ext;
+        if (!is_uploaded_file((string)$file['tmp_name']) || !@move_uploaded_file((string)$file['tmp_name'], $target)) {
+            header('Location: ' . $return . '&msg=upload_error');
+            exit();
+        }
+        $source_upload = $target;
+    }
+    $resultOk = false;
+    try {
+        $service = new VideoRepairService($conn);
+        $result = $service->schedule([
+            'video_id' => $video_id,
+            'created_by' => (int)($_SESSION['user_id'] ?? 0),
+            'user_id' => (int)($_SESSION['user_id'] ?? 0),
+            'engine_requested' => $engine,
+            'engine' => $engine,
+            'source_upload' => $source_upload,
+            'original_file' => $source_upload,
+        ]);
+        $resultOk = !is_array($result)
+            || (($result['ok'] ?? true) !== false && !isset($result['error']));
+        $msg = $resultOk ? 'queued' : 'schedule_error';
+        $jobId = 0;
+        if (is_array($result)) {
+            $jobId = (int)($result['job_id'] ?? $result['id'] ?? 0);
+        } elseif (is_int($result) || (is_string($result) && ctype_digit($result))) {
+            $jobId = (int)$result;
+        }
+        $reusingExisting = $resultOk && is_array($result) && !empty($result['existing']);
+        if ($reusingExisting && $source_upload !== '' && is_file($source_upload)) {
+            @unlink($source_upload);
+            $source_upload = '';
+        }
+        if ($resultOk && $jobId > 0 && meel_dispatch_video_repair_worker($jobId)) {
+        } elseif ($resultOk && $jobId > 0) {
+            $msg = 'queued_cli';
+        }
+    } catch (\Throwable $e) {
+        error_log('[MEeL] repair_video_encode schedule failed: ' . $e->getMessage());
+        $msg = 'schedule_error';
+    }
+    if (!$resultOk && $source_upload !== '' && is_file($source_upload)) {
+        @unlink($source_upload);
+    }
+    log_activity($conn, (int)($_SESSION['user_id'] ?? 0), 'schedule_video_repair_encode', 'video', $video_id);
+    if ($resultOk) {
+        header('Location: ' . $adminIndex . '?msg=' . rawurlencode($msg) . '#video_repair');
+    } else {
+        header('Location: ' . $return . '&msg=' . rawurlencode($msg));
+    }
+    exit();
+}
+if (isset($_POST['publish_verified_video'])) {
+    $video_id = (int)($_POST['video_id'] ?? 0);
+    if ($video_id <= 0 || !meel_admin_video_column_exists($conn, 'encode_status')) {
+        header('Location: ' . meel_base_url_path() . '/admin?msg=Invalid_Video#video_repair');
+        exit();
+    }
+    $set_clause = "encode_status = 'ok'";
+    if (meel_admin_video_column_exists($conn, 'repair_note')) {
+        $set_clause .= ', repair_note = NULL';
+    }
+    $stmt = $conn->prepare("UPDATE video SET {$set_clause} WHERE id = ?");
+    $stmt->bind_param('i', $video_id);
+    $stmt->execute();
+    $changed = $stmt->affected_rows > 0;
+    $stmt->close();
+    $adminReason = trim((string)($_POST['admin_reason'] ?? ''));
+    if (function_exists('mb_substr')) {
+        $adminReason = mb_substr($adminReason, 0, 4000);
+    } else {
+        $adminReason = substr($adminReason, 0, 4000);
+    }
+    require_once __DIR__ . '/../../modules/transcoder/VideoRepairService.php';
+    $repairRequests = new VideoRepairService($conn);
+    $repairRequests->markRepairRequestCompleted($video_id, (int)($_SESSION['user_id'] ?? 0), $adminReason);
 
+    if (function_exists('meel_invalidate_media_stats_cache')) {
+        meel_invalidate_media_stats_cache('video');
+    }
+    if (class_exists('MediaLibrary')) {
+        MediaLibrary::clearCountsCache();
+    }
+    log_activity($conn, (int)($_SESSION['user_id'] ?? 0), 'publish_verified_video', 'video', $video_id);
+    header('Location: ' . meel_base_url_path() . '/admin?msg=' . ($changed ? 'published' : 'no_change') . '#video_repair');
+    exit();
+}
+if (isset($_POST['delete_verified_video'])) {
+    $video_id = (int)($_POST['video_id'] ?? 0);
+    if ($video_id <= 0) {
+        header('Location: ' . meel_base_url_path() . '/admin?msg=Invalid_Video#video_repair');
+        exit();
+    }
+    $stmt = $conn->prepare('SELECT filename, thumbnail FROM video WHERE id = ?');
+    $stmt->bind_param('i', $video_id);
+    $stmt->execute();
+    $video_row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    $base = realpath(meel_media_base_path('video'));
+    if ($video_row && $base !== false) {
+        $targets = [];
+        $rel = ltrim(str_replace('\\', '/', (string)($video_row['filename'] ?? '')), '/');
+        if ($rel !== '') {
+            $targets[] = $base . '/' . $rel;
+            $rel_dir = dirname($rel);
+            if ($rel_dir !== '' && $rel_dir !== '.') {
+                $targets[] = $base . '/' . $rel_dir;
+            }
+        }
+        $thumb = basename((string)($video_row['thumbnail'] ?? ''));
+        if ($thumb !== '') {
+            $thumb_dir = $base . '/thumbnail/';
+            $targets[] = $thumb_dir . $thumb;
+            $stem = preg_replace('/\.[^.]+$/', '', $thumb);
+            foreach ((array) glob($thumb_dir . $stem . '_sm.*') as $variant) {
+                $targets[] = $variant;
+            }
+        }
+        $deleted_dirs = [];
+        $deleted_files = 0;
+        $failed_files = 0;
+        foreach ($targets as $target) {
+            $real = realpath($target);
+            if ($real === false || !str_starts_with($real, $base . DIRECTORY_SEPARATOR)) {
+                continue;
+            }
+            if (is_dir($real)) {
+                meel_admin_remove_dir($real, $deleted_files, $failed_files);
+                $deleted_dirs[] = $real;
+            } elseif (is_file($real) || is_link($real)) {
+                if (@unlink($real)) {
+                    $deleted_files++;
+                } else {
+                    $failed_files++;
+                }
+            }
+        }
+        foreach ($deleted_dirs as $deleted_dir) {
+            meel_admin_clean_empty_parents($deleted_dir, [$base]);
+        }
+        $stmt = $conn->prepare('DELETE FROM video WHERE id = ?');
+        $stmt->bind_param('i', $video_id);
+        $stmt->execute();
+        $stmt->close();
+        error_log("[MEeL] Video repair delete: id={$video_id}, files={$deleted_files}, failed={$failed_files}");
+    }
+    if (function_exists('meel_invalidate_media_stats_cache')) {
+        meel_invalidate_media_stats_cache('video');
+    } else {
+        @unlink(dirname(__DIR__, 2) . '/temp/cache/admin_orphans.json');
+    }
+    $stmt = $conn->prepare('DELETE FROM video_encode_jobs WHERE video_id = ?');
+    $stmt->bind_param('i', $video_id);
+    $stmt->execute();
+    $stmt->close();
+    $stmt = $conn->prepare("DELETE FROM user_notifications WHERE related_id = ? AND related_slug = 'video'");
+    $stmt->bind_param('i', $video_id);
+    $stmt->execute();
+    $stmt->close();
+    if (class_exists('MediaLibrary')) {
+        MediaLibrary::clearCountsCache();
+    }
+    log_activity($conn, (int)($_SESSION['user_id'] ?? 0), 'delete_video_repair', 'video', $video_id);
+    header('Location: ' . meel_base_url_path() . '/admin?msg=Video_Repair_Deleted#video_repair');
+    exit();
+}
 /* reference build: MEeL-C9H11NO2 [ffd332a] */

@@ -1,3 +1,4 @@
+/* reference build: MEeL-C₅H₅N₅O [988db91281fc509f] */
 'use strict';
 /**
  * Harness untuk assets/js/shared/htmx-lucide.js.
@@ -75,7 +76,6 @@ function run() {
 
 try {
   if (scenario === 'no-body') {
-    // Skrip ada di <head>: document.body belum ada saat file ini jalan.
     documentStub.body = null;
     sandbox.lucide = {
       createIcons: function () {
@@ -89,7 +89,6 @@ try {
     result.listenerRegisteredOnDocument = (docListeners['htmx:afterOnLoad'] || []).length;
     result.callsOnLoad = calls.length;
 
-    // Tubuh baru ada setelah dokumen selesai di-parse.
     documentStub.body = body;
     fireHtmxAfterOnLoad({ target: 'swapped-node' });
 
@@ -121,7 +120,7 @@ try {
     result.argsOnLoad = calls.length ? calls[0].length : null;
 
     if (scenario === 'with-stub-blank') {
-      fireHtmxAfterOnLoad(); // tanpa detail sama sekali
+      fireHtmxAfterOnLoad();
     } else {
       fireHtmxAfterOnLoad({ target: 'swapped-node' });
     }

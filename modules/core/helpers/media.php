@@ -134,7 +134,6 @@ function meel_invalidate_media_stats_cache(?string $table = null): void
         @unlink($orphan_cache);
     }
 
-    // Ukuran direktori ikut dihitung ulang agar dashboard tidak menampilkan angka lama.
     if (function_exists('invalidate_dir_size_cache_path') && function_exists('meel_media_base_path')) {
         $tables = $validTable ? [(string) $table] : meel_media_table_whitelist();
         foreach ($tables as $mediaTable) {

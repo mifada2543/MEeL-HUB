@@ -1547,6 +1547,24 @@ halaman atau memutar pratinjau sampai selesai menghapus posisi tersebut,
 sehingga pratinjau berikutnya dimulai dari awal. Posisi pratinjau disimpan di
 memori halaman dan terpisah dari Resume Modal di halaman Watch.
 
+##### Kartu Sedang Diputar
+
+`video/cards.php` memberi setiap kartu grid atribut `data-video-id` dan badge
+**Sedang diputar**. `assets/js/shared/video-mini-state.js` menyimpan video aktif
+di `sessionStorage.meel_video_now_playing` (`MEEL_KEYS.VIDEO_NOW_PLAYING`) dan
+menandai kartu yang cocok dengan `data-now-playing`, yang menampilkan badge tetap
+dan ring merah di sekeliling kartu.
+
+Saat mini-player aktif, pratinjau hover dimatikan dan fokus tetap di mini-player.
+Klik kartu lain mengganti video di mini-player; klik kartu yang sedang diputar
+memulihkan player penuh (`video/watch.php?v=<id>`), sama seperti menekan `i`.
+Menutup mini-player menghapus state dan mengaktifkan kembali pratinjau hover.
+
+Mini-player berada di dalam `video/watch.php` (`#mini-player-shell`, yang
+memuat grid Koleksi ke `#temp-index-content`). Hard-load `video/index.php` tanpa
+shell mini-player aktif akan membersihkan state tersimpan; refresh halaman
+Koleksi dimuat dengan mini-player tertutup.
+
 ### Audio Pipeline
 
 ```
@@ -1557,35 +1575,6 @@ Upload/Download → FFmpeg Encode → Opus (.ogg)
                                       ↓
                                DB Insert
 ```
-
-##### Pratinjau Musik
-
-Baris musik pada halaman indeks Music yang memiliki cuplikan (`[data-sample]`)
-dapat dipratinjau tanpa membuka halaman Watch. Pratinjau hanya berjalan di
-halaman indeks (`window.__meelCurrentView === "index"`), ketika tidak ada
-mini-player aktif, tidak ada audio aktif, tidak ada health alert, dan tab tidak
-tersembunyi. Cuplikan diambil dari `music/stream.php?id=<id>&sample=1` dari
-berkas di `modules/media/music_preview.php` yang dibangun oleh
-`scripts/build-music-previews.php`. Di Kartu, petunjuknya berbunyi "Arahkan
-kursor selama 3 detik".
-
-**Desktop (mouse).** Pada perangkat dengan `(hover:hover) and (pointer:fine)`
-serta `prefers-reduced-motion:no-preference`, arahkan kursor ke baris musik
-selama 3000 ms, lalu pratinjau mulai. Tidak ada pratinjau lewat sentuh: mengetuk
-baris musik tetap membuka halaman Watch.
-
-**Mini-player.** Pratinjau tampil di mini-player indeks dengan label
-`Preview · <artist>`, tombol play/jeda, progress, dan volume. Tombol loop,
-sebelumnya, dan berikutnya disembunyikan dalam mode pratinjau
-(CSS `#mini-player-index[data-preview]`).
-
-**Penutupan otomatis.** Pratinjau ditutup setelah 20 detik selagi menunggu audio
-siap; tenggat itu di-reset menjadi 15 detik setelah audio mulai diputar. Audio
-yang selesai atau mengalami galat juga menutup pratinjau. Meninggalkan baris atau
-mini-player dengan audio aktif menutup pratinjau setelah 450 ms (tanpa audio,
-pratinjau langsung ditutup). Pratinjau juga berhenti saat baris diklik, `Esc`
-ditekan, tab disembunyikan, halaman ditutup (`pagehide`), mode hover berubah,
-atau elemen baris/mini-player dihapus dari DOM.
 
 ### Download URL Pipeline
 
@@ -1731,7 +1720,7 @@ assets/
 │       ├── design-tokens.css # Design tokens
 │       ├── htmx-anim.css # Animasi transisi htmx
 │       ├── light-theme.css  # Light mode overrides
-│       ├── media-preview.css # Gaya pratinjau video & musik
+│       ├── media-preview.css # Gaya pratinjau kartu video
 │       ├── nav.css      # Navigation bar
 │       ├── notification.css # Notification styles
 │       ├── share-modal.css # Modal berbagi
@@ -1762,7 +1751,8 @@ assets/
 │   │   ├── index-hub.js # Homepage hub
 │   │   ├── keyboard.js  # Guard shortcut keyboard
 │   │   ├── lang-dropdown.js # Dropdown bahasa
-│   │   ├── media-preview.js # Pratinjau video & musik
+│   │   ├── media-preview.js # Pratinjau kartu video
+│   │   ├── video-mini-state.js # State bersama video yang sedang diputar di mini-player
 │   │   ├── media-session.js # Media Session API: artwork/metadata kontrol media OS
 │   │   ├── mini-player-popstate.js # Keluar mini-player lewat popstate
 │   │   ├── nav.js       # Navigation behavior

@@ -117,7 +117,10 @@
     }
     if (isMiniPlayerActive) {
       const t = document.getElementById("temp-index-content");
-      t && attachMiniPlayerVideoCardListeners(t);
+      if (t) {
+        attachMiniPlayerVideoCardListeners(t);
+        window.meelVideoMiniState && window.meelVideoMiniState.syncCards(t);
+      }
     }
   }),
 

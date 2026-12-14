@@ -115,9 +115,8 @@ if (!function_exists('meel_apply_hls_gate')) {
             $hostNorm = strtolower(parse_url('http://' . $host, PHP_URL_HOST) ?: $host);
             if ($parts && isset($parts['host']) && strtolower($parts['host']) === $hostNorm) {
                 $refPath = $parts['path'] ?? '';
-                if (preg_match('#/video(?:/(?:watch(?:\.php)?|index(?:\.php)?|beranda))?(?:[?\#]|/?$)#i', $refPath)) {
-                    $refOk = true;
-                }
+                $refOk = preg_match('#/video(?:/(?:watch(?:\.php)?|index(?:\.php)?|beranda))?(?:[?\#]|/?$)#i', $refPath) === 1
+                    || preg_match('#/admin/verify-video(?:\.php)?(?:[?\#]|/?$)#i', $refPath) === 1;
             }
         }
         if ($refOk) {
@@ -216,12 +215,8 @@ if (!function_exists('meel_serve_media_file')) {
         }
         $etag = meel_media_etag($realFull, $size, $mtime);
         $lastModified = gmdate('D, d M Y H:i:s', $mtime) . ' GMT';
-        // Books memerlukan login; jangan izinkan cache bersama (proxy/CDN)
-        // menyimpan cover yang hanya boleh dilihat pengguna terautentikasi.
         $cacheControl = meel_media_cache_control($ext, $module !== 'books');
 
-        // session_start() mengirim Pragma/Expires no-cache; buang agar tidak
-        // bertabrakan dengan Cache-Control milik media (terutama thumbnail).
         if (!headers_sent()) {
             header_remove('Pragma');
             header_remove('Expires');

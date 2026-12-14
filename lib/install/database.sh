@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 # shellcheck disable=SC2034
-#
-# Database setup for MEeL installer
-# Source: source "$(dirname "$0")/lib/install/database.sh"
-# Requires: common.sh, detect.sh
 
-# ─── Test database connection ───
 db_test_connection() {
     local host="$1" user="$2" pass="$3" db="${4:-}"
 
@@ -21,8 +16,6 @@ db_test_connection() {
 
     "${mysql_cmd[@]}" -e "SELECT 1;" >/dev/null 2>&1
 }
-
-# ─── Create database if not exists ───
 db_create_if_missing() {
     local host="$1" user="$2" pass="$3" db="$4"
 
@@ -30,10 +23,8 @@ db_create_if_missing() {
         log_verbose "[DRY-RUN] Would create database: $db"
         return 0
     fi
-
     local mysql_cmd=("$MYSQL_BIN" -h "$host" -u "$user")
     [ -n "$pass" ] && mysql_cmd+=(-p"$pass")
-
     local mysql_err
     if mysql_err=$("${mysql_cmd[@]}" -e "CREATE DATABASE IF NOT EXISTS \`${db}\` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;" 2>&1); then
         log_ok "Database '$db' ready"
@@ -43,29 +34,22 @@ db_create_if_missing() {
         return 1
     fi
 }
-
-# ─── Import schema.sql ───
 db_import_schema() {
     local host="$1" user="$2" pass="$3" db="$4"
     local schema_file="${5:-database/schema.sql}"
-
     if [ "${DRY_RUN:-false}" = "true" ]; then
         log_verbose "[DRY-RUN] Would import schema to: $db"
         return 0
     fi
-
     local mysql_cmd=("$MYSQL_BIN" -h "$host" -u "$user")
     [ -n "$pass" ] && mysql_cmd+=(-p"$pass")
-
     if [ ! -f "$schema_file" ]; then
         log_fail "Schema file not found: $schema_file"
         return 1
     fi
-
     if grep -qiE '^[[:space:]]*(CREATE[[:space:]]+DATABASE|USE[[:space:]])' "$schema_file"; then
         log_warn "schema.sql contains CREATE DATABASE / USE -- this may cause import issues"
     fi
-
     local mysql_err
     if mysql_err=$("${mysql_cmd[@]}" "$db" < "$schema_file" 2>&1); then
         log_ok "Schema imported to '$db'"
@@ -75,36 +59,25 @@ db_import_schema() {
         return 1
     fi
 }
-
-# ─── Check if database exists and has tables ───
 db_exists_and_populated() {
     local host="$1" user="$2" pass="$3" db="$4"
-
     if [ "${DRY_RUN:-false}" = "true" ]; then
         return 1  # Pretend DB doesn't exist in dry-run
     fi
-
     local mysql_cmd=("$MYSQL_BIN" -h "$host" -u "$user")
     [ -n "$pass" ] && mysql_cmd+=(-p"$pass")
-
     local count
     count=$("${mysql_cmd[@]}" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${db}';" 2>/dev/null || echo "0")
     [ "$count" -gt 0 ]
 }
-
-# ─── Create dedicated app database user ───
 db_create_app_user() {
     local host="$1" root_user="$2" root_pass="$3" db="$4" app_user="$5" app_pass="$6"
-
     if [ "${DRY_RUN:-false}" = "true" ]; then
         log_verbose "[DRY-RUN] Would create app user: $app_user@$host"
         return 0
     fi
-
     local mysql_cmd=("$MYSQL_BIN" -h "$host" -u "$root_user")
     [ -n "$root_pass" ] && mysql_cmd+=(-p"$root_pass")
-
-    # Execute each statement separately to avoid quoting issues
     local mysql_err
     if ! mysql_err=$("${mysql_cmd[@]}" -e "CREATE USER IF NOT EXISTS '${app_user}'@'${host}' IDENTIFIED BY '${app_pass}';" 2>&1); then
         log_fail "Failed to create app user '$app_user'@'$host': ${mysql_err:-unknown error}"
@@ -118,23 +91,17 @@ db_create_app_user() {
         log_fail "Failed to flush database privileges: ${mysql_err:-unknown error}"
         return 1
     fi
-
     log_ok "App database user '$app_user'@'$host' created"
     return 0
 }
-
-# ─── Create admin user ───
 db_create_admin_user() {
     local host="$1" user="$2" pass="$3" db="$4" admin_user="$5" admin_pass="$6"
-
     if [ "${DRY_RUN:-false}" = "true" ]; then
         log_verbose "[DRY-RUN] Would create admin user: $admin_user"
         return 0
     fi
-
     local mysql_cmd=("$MYSQL_BIN" -h "$host" -u "$user")
     [ -n "$pass" ] && mysql_cmd+=(-p"$pass")
-
     local existing
     existing=$("${mysql_cmd[@]}" "$db" -N -e "SELECT COUNT(*) FROM users WHERE role='admin';" 2>/dev/null || echo "0")
     if [ "$existing" -gt 0 ]; then
@@ -143,7 +110,6 @@ db_create_admin_user() {
         log_warn "Admin user already exists: $existing_user"
         return 0
     fi
-
     local admin_hash
     if ! admin_hash=$(MEEL_ADMIN_PASS="$admin_pass" "$PHP_BIN" -r 'echo password_hash((string) getenv("MEEL_ADMIN_PASS"), PASSWORD_DEFAULT);' 2>&1); then
         log_fail "Failed to generate password hash: ${admin_hash:-unknown error}"
@@ -153,12 +119,9 @@ db_create_admin_user() {
         log_fail "Failed to generate password hash"
         return 1
     fi
-
     local admin_user_esc
     admin_user_esc=$(printf '%s' "$admin_user" | sed "s/'/''/g")
-
     local sql="INSERT INTO \`users\` (\`username\`, \`role\`, \`password\`, \`is_active\`) VALUES ('${admin_user_esc}', 'admin', '${admin_hash}', 1);"
-
     local mysql_err
     if mysql_err=$("${mysql_cmd[@]}" "$db" -e "$sql" 2>&1); then
         log_ok "Admin user '$admin_user' created"
@@ -168,18 +131,12 @@ db_create_admin_user() {
         return 1
     fi
 }
-
-# ─── Verify migration table exists ───
 db_verify_migration_ready() {
     local host="$1" user="$2" pass="$3" db="$4"
-
     local mysql_cmd=("$MYSQL_BIN" -h "$host" -u "$user")
     [ -n "$pass" ] && mysql_cmd+=(-p"$pass")
-
     "${mysql_cmd[@]}" "$db" -e "DESCRIBE \`db_version\`;" >/dev/null 2>&1
 }
-
-# ─── Main database step ───
 database_run() {
     local db_host="${DB_HOST:-localhost}"
     local db_name="${DB_NAME:-MEeL}"
@@ -188,9 +145,7 @@ database_run() {
     local admin_user="${ADMIN_USER:-}"
     local admin_pass="${ADMIN_PASS:-}"
     local create_app_user="${CREATE_APP_USER:-true}"
-
     log_step "Setting up database"
-
     if ! db_test_connection "$db_host" "$db_user" "$db_pass"; then
         log_fail "Cannot connect to MySQL/MariaDB at $db_host with user $db_user"
         log_info "Check: service running? credentials correct? host reachable?"
@@ -272,7 +227,6 @@ database_run() {
     export ADMIN_PASS="$admin_pass"
 }
 
-# Export functions
 if [ -n "${BASH_VERSION:-}" ]; then
     export -f db_test_connection db_create_if_missing db_import_schema 2>/dev/null || true
     export -f db_exists_and_populated db_create_app_user db_create_admin_user 2>/dev/null || true

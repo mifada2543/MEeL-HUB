@@ -24,6 +24,7 @@ Installer otomatis yang menjalankan sebagian besar langkah panduan ini dalam sat
 ./install.sh --hdd=/path     # set MEEL_HDD_BASE langsung
 ./install.sh --skip-apt      # lewati instalasi paket sistem (sudah ada)
 ./install.sh --skip-ytdlp    # lewati unduhan yt-dlp (pasang manual)
+./install.sh --with-ai=cpu   # opsional: unduh llama-server untuk pencarian semantik
 ./install.sh --xsendfile     # aktifkan MEEL_USE_XSENDFILE (wajib mod_xsendfile Apache)
 ```
 
@@ -198,6 +199,8 @@ $db       = "MEeL";       // Nama database
 
 > `auth/config.php` adalah entry point yang me-require `auth/settings.php`.
 
+> 💡 Daftar lengkap `define(...)` yang dibaca aplikasi beserta nilai default-nya ada di [Daftar Define & Flag Fitur](configuration.md#daftar-define--flag-fitur).
+
 Setelah `auth/config.php` sudah diisi, jalankan migrasi database:
 ```bash
 php database/migrate.php
@@ -314,9 +317,9 @@ touch "$BASE"/.meel_mount
 
 #### Tidak Ada Symlink yang Perlu Dibuat
 
-Folder upload books/music/video adalah folder nyata di repo — tidak ada yang perlu di-symlink untuk instalasi manual. **`install.sh` otomatis membuat symlink deploy** `<root>/{video,music,books}/upload → $MEEL_HDD_BASE/{m}/upload` saat `MEEL_HDD_BASE` berbeda dari folder repo, dan **menyalin `.htaccess` hardening ke target** agar `check_deploy` tetap PASS (symlink tidak pernah ter-commit — `.gitignore` memblokirnya).
+Folder upload books/music/video adalah folder nyata yang ter-track di repo dan **tidak perlu di-symlink**. Media disajikan lewat endpoint PHP yang membaca konstanta `MEEL_HDD_*`, sehingga `tools/check_deploy.php` menilai folder nyata sebagai **PASS** selama target storage terpusat (`$BASE/{m}/upload`) ada dan writable. `.htaccess` hardening tetap diverifikasi di folder repo yang ter-track.
 
-Untuk instalasi manual, symlink bersifat opsional — jika ingin Apache menyajikan file langsung (melewati PHP) demi performa, Anda boleh mengarahkan folder ke storage HDD **saat deploy**:
+Symlink deploy bersifat **opsional** — hanya bila Anda ingin Apache menyajikan file langsung (melewati PHP) demi performa. Jika dibuat, arahkan ke storage HDD **saat deploy**:
 
 ```bash
 cd /opt/lampp/htdocs/MEeL
@@ -327,7 +330,7 @@ done
 ls -la books/upload music/upload video/upload   # harus menunjuk ke BASE Anda
 ```
 
-> ⚠️ Jika membuat symlink manual, pastikan `.htaccess` hardening (pola `data_drive/.htaccess`: `php_flag engine off` + `ForceType` + `Options -Indexes`) ada di **target** storage — `install.sh` melakukannya otomatis. `tools/check_deploy.php` menilai symlink yang menunjuk ke `MEEL_HDD_BASE` sebagai PASS, yang menunjuk ke tempat lain sebagai FAIL.
+> ⚠️ Bila membuat symlink manual, pastikan `.htaccess` hardening (pola `data_drive/.htaccess`: `php_flag engine off` + `ForceType` + `Options -Indexes`) ada di **target** storage. `tools/check_deploy.php` tetap menilai symlink yang menunjuk ke `MEEL_HDD_BASE` sebagai PASS dan yang ke luar storage sebagai FAIL; folder nyata tanpa symlink juga PASS.
 
 #### Perizinan
 
@@ -566,6 +569,19 @@ sudo chmod +x /usr/local/bin/yt-dlp
 yt-dlp --version
 ```
 
+### 9b. Pencarian Semantik AI (opsional)
+
+> 🧠 Pencarian semantik memerlukan `llama-server` dari [llama.cpp](https://github.com/ggml-org/llama.cpp). Binary-nya **tidak dibundel** di ZIP; installer mengunduhnya saat diminta dan memverifikasi checksum dari `tools/llama/manifest.json` (versi `b12774`).
+
+```bash
+./install.sh --with-ai=cpu       # CPU saja
+./install.sh --with-ai=vulkan    # Vulkan / iGPU (disarankan bila tersedia)
+./install.sh --with-ai=none      # default: lewati add-on
+./install.sh --with-ai=cpu --ai-base=https://mirror.example/llama  # mirror khusus
+```
+
+Installer hanya menyimpan file runtime (`llama-server`, library pendamping, `LICENSE`) di `tools/llama/llama-b12774/` atau `tools/llama-vulkan/llama-b12774/`, dan melewati unduhan bila `llama-server` sudah bisa dieksekusi (idempoten). Model **tidak** diunduh: letakkan sendiri file GGUF dan MMProj seperti di [Pencarian Media Semantik](configuration.md#pencarian-media-semantik).
+
 ### 10. Migration System
 
 Setelah semua setup selesai, jalankan migrasi database untuk mengoptimalkan skema:
@@ -575,6 +591,21 @@ Setelah semua setup selesai, jalankan migrasi database untuk mengoptimalkan skem
 ```
 
 Migration bersifat **idempotent** — aman dijalankan berulang kali. Mensync database ke skema terbaru (FULLTEXT, FK, UNIQUE KEY, MFA, MEeLCoin, index comments, interactions, user_notifications):
+
+`php database/migrate.php` kini juga menerapkan dua langkah untuk fitur perbaikan video:
+
+- **v13 — "Status encode video & antrean perbaikan manual"** — menambah kolom status encode, catatan diagnostik, dan tabel antrean `video_encode_jobs`.
+- **v14 — "Permintaan perbaikan video dari uploader + riwayat verifikasi admin"** — menambah kolom permintaan perbaikan (peminta, waktu, komentar admin, waktu selesai) serta riwayat verifikasi admin.
+
+Untuk instalasi baru, `database/schema.sql` sudah diperbarui: kolom `encode_status`, `repair_note`, `repair_request_status`, `repair_requested_by`, `repair_requested_at`, `repair_admin_comment`, `repair_completed_at`, tabel `video_encode_jobs`, dan indeks `idx_video_encode_status` / `idx_video_repair_request_status`. Jalankan migrasi **sebelum** memakai halaman verifikasi/perbaikan video — tanpa kolom tersebut panel disembunyikan dan publish di-redirect ke `?msg=Invalid_Video`.
+
+#### Prasyarat perbaikan video
+
+- **FFmpeg sistem dengan encoder `libx264` hanya diperlukan** untuk encode ulang / perbaikan video. HLS & transcoding biasa tetap memakai `ffmpeg-lite` yang dibundel; jalur encoder video sengaja tidak memakainya (lihat [Konfigurasi Perbaikan Video](configuration.md#konfigurasi-perbaikan-video-video-repair-configuration)).
+- **`encgpu-qsv` opsional** — dipakai untuk engine GPU (QSV) bila tersedia; tanpa itu engine fallback ke VAAPI → CPU.
+- **Worker perbaikan memerlukan PHP CLI** dan `shell_exec` yang aktif untuk auto-dispatch. Bila `shell_exec` dinonaktifkan, job tetap masuk antrean dengan status `queued_cli` dan harus dijalankan manual: `php scripts/video_repair_worker.php [job-id]`.
+
+> ✅ Kontrak skema ini dijaga oleh `tests/unit/data-db/EncodeStatusVisibilityTest.php` — jalankan setelah migrasi untuk memastikan kolom, tabel, dan indeks yang dipakai panel repair benar-benar ada.
 
 > 💡 **Ekstensi Arcade (MEeL!Mania, Chess, dll.) punya migrasi DB sendiri** — tabel `rooms`, `moves`, `arcade_song` & `arcade_score` dibuat lewat `arcade/migrate.php`, **bukan** bagian dari `database/migrate.php`. Install opsional:
 > ```bash

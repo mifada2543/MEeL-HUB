@@ -324,7 +324,6 @@ class JapaneseTest extends TestCase
     {
         $this->skipIfNoMecab();
 
-        // Kata gabungan tidak ada di kamus, tapi kedua bagiannya ada.
         $this->assertStringContainsString('unicorn girl', analyzeJapaneseText('ユニコーンガール')['english']);
         $this->assertStringContainsString('liar dancer', analyzeJapaneseText('ライアーダンサー')['english']);
         $this->assertStringContainsString('anniversary song', analyzeJapaneseText('3周年アニバーサリーソング')['english']);
@@ -334,8 +333,6 @@ class JapaneseTest extends TestCase
     {
         $this->skipIfNoMecab();
 
-        // Satu bagian tidak ada di kamus: lebih baik tanpa gloss daripada
-        // menebak ("モノシリメガネ" -> glasses, "ドリーマーズビート" -> "dolly MERS beet").
         $this->assertSame('', trim(analyzeJapaneseText('モノシリメガネ')['english']));
         $this->assertSame('', trim(analyzeJapaneseText('ドリーマーズビート')['english']));
     }
@@ -362,9 +359,21 @@ class JapaneseTest extends TestCase
     {
         $this->skipIfNoMecab();
 
-        // "銀狼" berdiri sendiri walau bersebelahan dengan nama penyanyi.
         $this->assertStringContainsString('silver wolf', analyzeJapaneseText('初音ミク×銀狼LV.999')['english']);
         $this->assertStringNotContainsString('again', analyzeJapaneseText('又三郎')['english']);
+    }
+
+    public function testAnalyzeJapaneseTextOdoryanseAlias(): void
+    {
+        $english = mb_strtolower(analyzeJapaneseText('おどりゃんせ')['english'], 'UTF-8');
+        $this->assertStringContainsString('odoryanse', $english);
+        $this->assertStringContainsString("let's dance", $english);
+    }
+
+    public function testAnalyzeJapaneseTextYurryCanonAlias(): void
+    {
+        $english = mb_strtolower(analyzeJapaneseText('ユリイ・カノン')['english'], 'UTF-8');
+        $this->assertStringContainsString('yurrycanon', $english);
     }
 }
 

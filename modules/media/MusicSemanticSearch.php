@@ -42,7 +42,6 @@ final class MusicSemanticSearch
              WHERE $where
              ORDER BY m.id LIMIT " . self::BATCH_SIZE
         );
-        // Save only if the music metadata is still the same after inference.
         $save = $this->conn->prepare(
             "INSERT INTO media_embeddings (music_id, index_version, content_hash, embedding)
              SELECT m.id, ?, ?, ? FROM music m WHERE m.id = ? AND $hash = ?
@@ -167,7 +166,6 @@ final class MusicSemanticSearch
                 continue;
             }
             $top[(int)$id] = $score;
-            // Potong hanya jika batasnya finite; PHP_INT_MAX berarti semua hasil.
             if ($limit !== PHP_INT_MAX && count($top) > $limit) {
                 arsort($top, SORT_NUMERIC);
                 $top = array_slice($top, 0, $limit, true);

@@ -123,7 +123,6 @@ class DefaultThumbnailSeedTest extends TestCase
             @mkdir($dir, 0755, true);
         }
 
-        // Simulasikan file rusak: byte JPEG di bawah nama .webp.
         file_put_contents($path, "\xFF\xD8\xFF\xE0" . str_repeat("\x00", 64));
         $this->assertFalse(meel_is_valid_webp($path));
 
@@ -144,7 +143,6 @@ class DefaultThumbnailSeedTest extends TestCase
 
     public function testMissingPackagedSourceReturnsEmptyWithoutWritingStorage(): void
     {
-        // Proses terpisah mengisolasi konstanta root/storage dari bootstrap suite.
         $root = MEEL_ROOT . '/temp/missing-thumbnail-source-' . uniqid();
         $script = 'define("MEEL_ROOT", ' . var_export($root, true) . ');'
             . 'define("MEEL_HDD_VIDEO_UPLOAD", ' . var_export($root . '/storage', true) . ');';

@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Regression test for bug 2: creating the first admin must select the target
-# database. Before the fix MySQL returned "No database selected" and the
-# installer aborted, with stderr hidden.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -44,7 +41,6 @@ NAME=$(meel_test_mysql "$HOST" "$USER" "$PASS" -N -B \
 [ "$COUNT" = "1" ]
 [ "$NAME" = "installer-admin" ]
 
-# Re-running must be idempotent, not insert a second admin.
 db_create_admin_user "$HOST" "$USER" "$PASS" "$DB" "installer-admin" "InstallerPass123!" >/dev/null
 COUNT=$(meel_test_mysql "$HOST" "$USER" "$PASS" -N -B \
     -e "SELECT COUNT(*) FROM \`$DB\`.users WHERE role='admin';")

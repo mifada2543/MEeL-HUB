@@ -260,5 +260,50 @@ class HelpersTest extends TestCase
         $this->assertSame(lang_label('ja'), subtitle_lang_label('ja'));
         $this->assertSame(lang_label('pt-br'), subtitle_lang_label('pt-br'));
     }
+
+    public function testGenerateSearchMetadataOdoryanseTitleIncludesEnglishAliases(): void
+    {
+        $result = generate_search_metadata('おどりゃんせ / Leo/need × KAITO【3DMV】');
+        $this->assertStringContainsString('3d music video', $result);
+        $this->assertStringContainsString('dance', $result);
+        $this->assertSame(mb_strtolower($result, 'UTF-8'), $result);
+    }
+
+    public function testGenerateSearchMetadataIncludesArtistAlbumEnglishGlosses(): void
+    {
+        $result = generate_search_metadata('Test Song', 'プロジェクトセカイ カラフルステージ!');
+        $this->assertStringContainsString('project sekai', $result);
+        $this->assertStringContainsString('colorful stage', $result);
+        $this->assertSame(mb_strtolower($result, 'UTF-8'), $result);
+    }
+
+    public function testGenerateEnglishSearchTermsReturnsTrimmedEnglishGloss(): void
+    {
+        $terms = generate_english_search_terms('おどりゃんせ');
+        $this->assertSame("Odoryanse (Let's Dance)", $terms);
+        $this->assertSame(trim($terms), $terms);
+    }
+
+    public function testMergeSearchMetadataPreservesCurrentAndAppendsEnglish(): void
+    {
+        $current = 'current token tsukuyomi yurrycanon single original dance';
+        $result = merge_search_metadata(
+            $current,
+            '【オリジナル】 おどりゃんせ - Odoryanse / YurryCanon feat.MIKU&GUMI'
+        );
+        foreach (explode(' ', $current) as $token) {
+            $this->assertStringContainsString($token, $result);
+        }
+        $this->assertStringContainsString('hatsune miku and gumi', $result);
+        $this->assertSame(mb_strtolower($result, 'UTF-8'), $result);
+    }
+
+    public function testMergeSearchMetadataDoesNotDuplicateExistingEnglishPhrase(): void
+    {
+        $current = "odoryanse (let's dance)";
+        $result = merge_search_metadata($current, 'おどりゃんせ');
+        $this->assertSame(1, substr_count($result, 'odoryanse'));
+        $this->assertSame($current, $result);
+    }
     }
 /* reference build: MEeL-C4H9NO2 [8ace15947c86ea7b] */

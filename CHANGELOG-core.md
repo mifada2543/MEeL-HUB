@@ -10,6 +10,59 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 > masalah, aturan yang berlaku, dan detail implementasi ada di
 > [docs/](docs/) — bukan di berkas ini.
 
+## [2.6.0] - 2026-12-14
+
+### Added
+
+- **Permintaan perbaikan video oleh uploader:** uploader dapat mengajukan perbaikan dari editor video (admin & profil), membatalkan selama status masih **Menunggu antrean**, dan menerima notifikasi **Permintaan perbaikan video**, **Sedang diproses**, **Permintaan perbaikan dibatalkan**, atau **Selesai**; notifikasi Selesai menaut langsung ke halaman tonton.
+- **Halaman verifikasi perbaikan video:** admin dapat memulai proses dengan pilihan engine **GPU (QSV → VAAPI → CPU)**, **VAAPI → CPU**, **CPU**, atau **Auto** disertai file asli opsional (`.mp4/.webm/.mkv`), lalu **Tandai lolos & publikasikan** dengan alasan atau **Hapus** video.
+- **Panel perbaikan di dasbor admin:** panel `#video_repair` merangkum jumlah video, judul, status encode, status permintaan, catatan perbaikan, dan tautan ke halaman verifikasi.
+- **Filter statistik video perlu perbaikan:** statistik admin kini menyaring lewat `?type=needs_repair` (berbagai alias) dengan tombol **Verify** per baris; filter dan panel sengaja mencocokkan baik data baru (`ok` + catatan) maupun status `needs_repair` lama.
+- **Worker perbaikan lewat CLI:** `php scripts/video_repair_worker.php [job-id]` memproses antrean (tanpa argumen mengambil job pending teroldest); auto-dispatch bersifat best-effort dengan fallback `queued_cli` bila penjadwalan gagal.
+- **Backfill metadata pencarian lewat CLI:** `php database/backfill_english_metadata.php` mengisi metadata video dan musik; default dry-run, `--apply` untuk menulis, dengan opsi `--ids`, `--all`, dan `--limit=N`.
+- **Helper & alias metadata baru:** `generate_english_search_terms()` dan `merge_search_metadata()` menambah token Inggris tanpa menghapus yang lama, disertai alias untuk Odoryanse, YurryCanon, Hatsune Miku & GUMI, Leo/need, KAITO, dan 3DMV.
+- **Kolom & migrasi perbaikan video:** migrasi v13/v14 menambahkan kolom status encode, catatan, dan riwayat permintaan perbaikan pada video serta tabel antrean `video_encode_jobs`.
+- **Penanda "Sedang diputar" & mini-player tersinkron:** kartu koleksi kini menampilkan penanda **Sedang diputar** dan mini-player tetap sinkron antarkartu saat berpindah video.
+
+### Changed
+
+- **Video pending/processing disembunyikan:** video dalam status `pending`/`processing` tidak lagi tampil di daftar, pencarian, profil/feed, pencarian semantik, indeks thumbnail, pratinjau, maupun stream; owner dan admin tetap melihatnya.
+- **Cache pencarian per-pengunjung:** hasil pencarian kini di-cache per `viewer_user_id` dan dibersihkan setelah pembaruan metadata, sehingga tidak tercampur antarviewer.
+- **Edit judul menggabungkan metadata:** mengubah judul video di admin kini me-MERGE `search_metadata` lama dan baru alih-alih menimpanya.
+- **Akses tonton & pratinjau mengikuti status encode:** video bukan `ok` mengarahkan pengunjung ke halaman denied (admin ke halaman verifikasi), video `pending`/`processing` hanya dapat diakses owner/admin, dan pratinjau serta referer HLS mengikuti aturan yang sama.
+- **Upload dipublikasikan dengan catatan, tanpa auto-repair:** video tetap dipublikasikan (`encode_status='ok'`) walau segmen tidak self-contained; diagnostik disimpan di `repair_note` sebagai warning, tanpa encode ulang atau penghapusan media otomatis.
+- **Validasi output repair:** ffprobe memeriksa segmen HEVC; tanpa ffprobe validasi turun ke decode-only dengan catatan keterbatasan.
+- **Unduhan 1080p gagal mencoba 720p:** kegagalan unduhan 1080p kini dicoba ulang sekali pada resolusi 720p sebelum dianggap gagal.
+- **Retry fragmen dibatasi:** yt-dlp berhenti setelah 3 kali retry fragmen berturut-turut dengan pesan untuk mencoba lagi nanti atau memakai URL lain; satu retry sesaat tidak membatalkan unduhan.
+- **Encoder video memakai FFmpeg sistem:** urutan resolusi `MEEL_VIDEO_ENCODER_FFMPEG` → `/usr/bin/ffmpeg` → `/usr/local/bin/ffmpeg` → binary terkonfigurasi; `ffmpeg-lite` bundled tidak dipakai untuk encode video.
+- **Rantai perbaikan GPU → CPU:** perbaikan mencoba `encgpu-qsv` (lewat `MEEL_ENCGPU_QSV_BIN`, fallback `command -v`) lalu VAAPI lalu CPU dengan output HEVC `hvc1`, GOP 48 tertutup, segmen 10 detik `independent_segments`, dan AAC 128k; VTT serta `thumb_sprite.webp` dipertahankan. Jalur PHP worker dapat diatur lewat `MEEL_PHP_PATH`.
+- **Pratinjau hover dikunci saat mini-player aktif:** pratinjau kartu saat hover tidak lagi muncul bila mini-player aktif, termasuk saat dijeda; kontrol pratinjau kembali setelah mini-player ditutup.
+- **Pemulihan HLS lebih sabar:** `recovery.js` melakukan self-heal hingga 3 kali pada `MEDIA_ERROR` sebelum recovery penuh, dengan detail kesalahan di log.
+- **Kamus JMdict dipadatkan (skema v3):** gloss disimpan sebagai token varint ke tabel `words`, dan `keys` menyimpan satu baris per reading karena pemenang `ORDER BY pos LIMIT 1` lama sudah dimaterialisasi saat build; `assets/dict/jmdict.sqlite3` turun dari 22 MB ke 18 MB dengan hasil lookup yang sama (diverifikasi untuk seluruh 462.933 reading).
+
+### Removed
+
+- **Pratinjau cuplikan musik dihapus:** fitur pratinjau cuplikan audio dari daftar musik yang ditambahkan di **2.5.3** tidak lagi tersedia; lihat entri 2.5.3 di atas untuk sejarahnya.
+- **Endpoint & skrip pratinjau musik:** `music/stream.php?sample=1` dan `build-music-previews.php` tidak lagi dipakai.
+
+### Fixed
+
+- **Tayangan hantu hilang:** `recordView()` kini dipanggil setelah keberadaan media diverifikasi, sehingga video/musik yang tidak ada tidak lagi menambah jumlah tayangan.
+- **Durasi pecahan tidak terpotong:** timeout parallel-ffmpeg memakai durasi `float` dengan batas `max(120, ceil(durasi*2))`, sehingga angka desimal tidak dibulatkan.
+- **Backfill metadata lebih aman:** mode tulis hanya berjalan dengan `--apply`, opsi `--ids`/`--all` serta `--dry-run`/`--apply` saling eksklusif, dan tiap tabel diperbarui dalam transaksi tersendiri.
+- **Deteksi kolom admin lebih tangguh:** panel kini memeriksa kolom lewat `information_schema` sehingga tidak error pada database yang belum termigrasi.
+- **State usang dibersihkan saat hard-load:** halaman Koleksi kini membersihkan state lama saat dimuat ulang penuh.
+- **Penanda kartu yang tepat:** penanda **Sedang diputar** kini jatuh pada kartu yang benar saat berpindah video.
+
+### Security
+
+- **Verifikasi perbaikan hanya untuk admin:** seluruh POST perbaikan mewajibkan `require_admin()`, token CSRF, dan konteks `MEEL_ADMIN_CONTEXT`/`is_admin`.
+- **Akses dibatasi owner/admin:** video `pending`/`processing` serta aksi permintaan dan verifikasi perbaikan hanya tersedia untuk pemilik atau admin.
+- **Unggahan sumber dibatasi:** file asli hanya menerima `.mp4/.webm/.mkv` lewat `is_uploaded_file()`/`move_uploaded_file()` dengan nama disanitasi, dan dihapus bila job sudah ada atau gagal.
+- **Playlist & segmen divalidasi ketat:** path harus `video/<folder>/<file>.m3u8`, diverifikasi lewat `realpath` tanpa symlink, `..`, atau NUL; segmen `.ts` divalidasi, playlist terenkripsi/fragmented ditolak, dan concat source menolak newline.
+- **Penghapusan dibatasi root media:** hapus verifikasi memakai `realpath` + prefiks root media dan turut menghapus baris job serta notifikasi terkait.
+- **Rollback dari backup:** kegagalan validasi atau database memulihkan file asli dari backup dan mengembalikan status permintaan ke `pending`.
+
 ## [2.5.3] - 2026-11-30
 
 ### Added

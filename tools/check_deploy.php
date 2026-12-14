@@ -24,7 +24,7 @@ foreach (array_slice($argv, 1) as $a) {
     } elseif ($a === '--help' || $a === '-h') {
         fwrite(STDOUT, <<<HELP
 MEeL Deployment Health Check
-  Verifikasi: MEEL_HDD_BASE, upload dirs (folder nyata / symlink deploy), .htaccess upload dirs, mod_rewrite.
+  Verifikasi: MEEL_HDD_BASE, upload dirs (folder nyata ter-track; symlink opsional), .htaccess upload dirs, mod_rewrite.
 
 Contoh:
   php tools/check_deploy.php
@@ -199,13 +199,16 @@ foreach (['books', 'music', 'video'] as $m) {
             report('PASS', $label, "→ {$target}");
         }
     } elseif (is_dir($path)) {
-        $hint = $hdd !== ''
-            ? 'folder nyata (fallback) — untuk storage terpusat buat symlink saat deploy: ln -s ' . rtrim($hdd, '/') . "/{$m}/upload " . $path
-            : 'folder nyata (fallback ter-track repo) — storage lokal OK';
-        report('WARN', $label, $hint);
+        $target = $hdd !== '' ? rtrim($hdd, '/') . "/{$m}/upload" : '';
+        if ($target === '') {
+            report('PASS', $label, 'folder nyata ter-track repo — storage lokal OK');
+        } elseif (is_dir($target) && is_writable($target)) {
+            report('PASS', $label, 'folder nyata ter-track — storage terpusat dipakai lewat endpoint PHP: ' . $target);
+        } else {
+            report('WARN', $label, 'folder nyata ada, tetapi storage terpusat tidak tersedia/tidak writable: ' . $target);
+        }
     } else {
-        $hintTarget = $hdd !== '' ? rtrim($hdd, '/') . "/{$m}/upload" : '<MEEL_HDD_BASE>';
-        report('FAIL', $label, 'tidak ada — buat symlink: ln -s ' . $hintTarget . " " . $path);
+        report('FAIL', $label, 'tidak ada — buat folder: mkdir -p ' . $path . ' (atau jalankan install.sh)');
     }
 }
 
@@ -416,7 +419,6 @@ if ($ff['runnable']) {
         report('PASS', 'FFmpeg memuat komponen wajib (encoder/decoder/muxer/filter)');
     }
 
-    // Check bundled runtime libs if source is bundled
     if ($ff['source'] === 'bundled') {
         $missing = meel_media_binary_missing_libs($ff['path']);
         if ($missing) {

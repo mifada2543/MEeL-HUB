@@ -34,7 +34,6 @@ if ($apply && $restore) {
     fwrite(STDERR, "Pilih --apply atau --restore, bukan keduanya.\n");
     exit(2);
 }
-// Direktori eksplisit tidak memerlukan konfigurasi produksi atau koneksi DB.
 if (!$dirs && is_file(__DIR__ . '/../auth/settings.php')) {
     require_once __DIR__ . '/../auth/settings.php';
 }

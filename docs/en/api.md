@@ -755,7 +755,6 @@ All media bytes are served through PHP endpoints that delegate to one shared fun
 | `video/stream.php?preview=<id>` | HLS playlist URL for card previews (JSON `{"url": ...}`) | Card session token (`video_previews`, 12 hours) + `authorize_stream()` |
 | `music/file.php` | Audio files, thumbnails (raw `upload/...` paths) | Public |
 | `music/stream.php` | Audio by media ID (`?id=`) with referer gate + `is_stream_authorized()` | Public (referer-gated) |
-| `music/stream.php?id=<id>&sample=1` | MP3 sample from `storage/music-previews/` | Public (referer-gated) + `is_stream_authorized()` |
 | `books/file.php` | Manga images, PDFs | **Login required** (`auth/auth.php`) |
 
 ### Common Behavior (`meel_serve_media_file()`)
@@ -790,10 +789,6 @@ One-off backfill for pre-existing media:
 ### Music Stream by ID
 
 `music/stream.php?id=<music_id>` — referer must be same-host and from `/music`, `/admin`, or `/profile`; then `is_stream_authorized($id)` runs before the file is resolved via `MediaViewer` and served as `file/<filename>`. Both `video/stream.php` and `music/stream.php` call `session_write_close()` before streaming so parallel segment/audio requests don't block each other on the PHP session file lock.
-
-### Music Sample by ID
-
-`music/stream.php?id=<id>&sample=1` is called by music rows (`music/cards.php`) through the `data-sample` attribute. It still passes through the referer gate and `is_stream_authorized($id)` just like the full stream, then serves the MP3 sample from `modules/media/music_preview.php` (`storage/music-previews/<id>-<revision>.mp3`); a missing sample returns `404`. The response uses `Content-Type: audio/mpeg` and `Cache-Control: private, no-store`.
 
 ### Error Responses
 

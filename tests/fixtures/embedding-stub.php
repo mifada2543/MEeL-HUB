@@ -1,18 +1,10 @@
 <?php
 
-// Router untuk PHP built-in server:
-//   php -S 127.0.0.1:8091 tests/fixtures/embedding-stub.php
-//
-// Hanya melayani POST /v1/embeddings, GET /__count dan GET /__reset.
 
 declare(strict_types=1);
 
 const MEEL_STUB_DIMENSIONS = 768;
 
-// Jumlah angka yang dikembalikan stub. Default 768; mode 512 diaktifkan
-// lewat env MEEL_STUB_OUTPUT_DIMENSIONS saat server stub dijalankan.
-// Sumbu konsep (indeks 0-3) dan sidik jari hash selalu berada di 256
-// dimensi pertama, sehingga pemotongan oleh klien tidak mengubah makna.
 function meel_stub_dimensions(): int
 {
     $configured = getenv('MEEL_STUB_OUTPUT_DIMENSIONS');
@@ -87,10 +79,6 @@ function meel_stub_vector(string $input): array
         }
     }
     if (!$matched) {
-        // Teks tanpa konsep memakai sidik jari 64 dimensi dari SHA-256.
-        // Indeks hash maksimal 15 * 16 + 15 = 255, jadi sidik jari selalu
-        // berada di 256 dimensi pertama (keluaran 512/768 tetap dipotong
-        // klien menjadi 256). Dua teks berbeda hampir selalu ortogonal.
         $hash = hash('sha256', $text);
         for ($i = 0; $i < 64; $i++) {
             $vector[hexdec($hash[$i]) * 16 + ($i % 16)] = 1.0;

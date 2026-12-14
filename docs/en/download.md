@@ -158,6 +158,26 @@ echo "<script>
 
 The YouTube format `bestvideo[height<=1080][vcodec^=avc1]` requires H.264. If only VP9/AV1 is available, the download fails. Relax it to `bestvideo[height<=1080]+bestaudio/best[height<=1080]`, or use `--format-sort` for a fallback.
 
+### One retry from 1080p down to 720p
+
+When a 1080p download fails, `DownloadService` retries **once** at 720p (`height<=1080` → `height<=720`). The format keeps `vcodec^=avc1` + `bestaudio[ext=m4a]` with `--merge-output-format mp4`, so the fallback does not switch to VP9/AV1.
+
+### Three fragment retries stop the download
+
+Three consecutive `Retrying fragment` events stop yt-dlp with this user-facing message:
+
+> Timeout: yt-dlp gagal mengunduh fragment berulang kali … Coba lagi nanti atau gunakan URL lain.
+
+A single brief retry does **not** cancel the download; only three consecutive retries trigger the message.
+
+### Parallel-ffmpeg timeout for fractional durations
+
+The parallel-ffmpeg timeout is computed as `max(120, ceil($file_dur * 2))` with a `float` parameter, so a fractional duration (e.g. 12.5 seconds) is no longer truncated to an integer before the calculation.
+
+### Non-self-contained HLS segments no longer trigger re-encoding
+
+When validation finds segments that fail the *self-contained* check, `DownloadService`/`Uploader` no longer re-encode automatically and no longer delete the media. The video is still published with `encode_status='ok'`; diagnostics go into `repair_note`, the upload response becomes `status: success` + `warning`, and the queue row stays `completed`. Repair is a manual admin action via `/admin/verify-video` (see [Video Repair Security](security.md#video-repair-security)).
+
 ---
 
 ## 5. 🧪 Testing Procedure

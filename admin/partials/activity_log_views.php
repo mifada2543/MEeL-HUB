@@ -16,14 +16,12 @@ $view_stats = MediaViewer::getViewStats($conn);
             <p class="text-[10px] font-bold uppercase tracking-widest text-gray-400 mt-1.5">Pemantauan Log Tayangan</p>
         </div>
     </div>
-
     <?php if ($sync_msg): ?>
         <div class="mb-6 p-5 rounded-2xl text-sm flex items-center gap-3 bg-green-500/10 text-green-400 border border-green-500/20">
             <i data-lucide="check-circle" class="w-5 h-5 shrink-0"></i>
             <?= htmlspecialchars($sync_msg) ?>
         </div>
     <?php endif; ?>
-
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-5 mb-8">
         <div class="glass p-5 rounded-2xl border-l-4 border-purple-500">
             <p class="text-[9px] font-bold text-gray-400 uppercase mb-1.5">Total Baris Log</p>
@@ -65,7 +63,6 @@ $view_stats = MediaViewer::getViewStats($conn);
             <span class="text-[10px] text-gray-400 ml-1.5">tayangan</span>
         </div>
     </div>
-
     <div class="glass p-6 rounded-2xl mb-8 border border-purple-500/20">
         <div class="flex items-center gap-3 mb-5">
             <div class="p-2 rounded-xl bg-purple-500/10 border border-purple-500/20">

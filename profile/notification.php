@@ -77,6 +77,13 @@ $ICONS = [
                     } elseif ($n['type'] === 'reply' && $n['related_slug'] && str_contains($n['related_slug'], ':')) {
                         [$rType, $rId] = explode(':', $n['related_slug'], 2);
                         $href = $root . '/' . $rType . '/watch?v=' . (int)$rId;
+                    } elseif (
+                        $n['type'] === 'system'
+                        && $n['title'] === 'Selesai'
+                        && $n['related_id']
+                        && $n['related_slug'] === 'video'
+                    ) {
+                        $href = $root . '/video/watch?v=' . (int)$n['related_id'];
                     }
                 ?>
                     <?php if ($href): ?>

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Cek sintaks semua berkas PHP dengan `php -l`.
-# Dipakai oleh CI matrix dan test gate rilis agar aturannya identik.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

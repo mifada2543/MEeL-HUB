@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 # shellcheck disable=SC2034
-#
-# Database migration for MEeL installer
-# Source: source "$(dirname "$0")/lib/install/migrate.sh"
-# Requires: common.sh
 
-# ─── Run core migrations ───
 migrate_run_core() {
     log_step "Running database migrations (core)"
 
@@ -30,7 +25,6 @@ migrate_run_core() {
     fi
 }
 
-# ─── Run arcade migrations ───
 migrate_run_arcade() {
     if [ ! -d "arcade" ] || [ ! -f "arcade/migrate.php" ]; then
         log_info "Arcade module not found — skipping"
@@ -59,7 +53,6 @@ migrate_run_arcade() {
     fi
 }
 
-# ─── Verify migrations table ───
 migrate_verify() {
     log_step "Verifying migrations"
 
@@ -89,14 +82,12 @@ migrate_verify() {
     fi
 }
 
-# ─── Main migration step ───
 migrate_run() {
     migrate_run_core || return 1
     migrate_run_arcade
     migrate_verify
 }
 
-# Export functions
 if [ -n "${BASH_VERSION:-}" ]; then
     export -f migrate_run_core migrate_run_arcade migrate_verify migrate_run 2>/dev/null || true
 fi

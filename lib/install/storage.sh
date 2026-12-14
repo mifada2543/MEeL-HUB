@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 # shellcheck disable=SC2034
-#
-# Storage directories & symlinks for MEeL installer
-# Source: source "$(dirname "$0")/lib/install/storage.sh"
-# Requires: common.sh, detect.sh
 
-# ─── Create storage directory structure ───
 storage_create_dirs() {
     local base="${HDD_BASE:-}"
     [ -z "$base" ] && { log_fail "HDD_BASE not set"; return 1; }
@@ -30,7 +25,6 @@ storage_create_dirs() {
     log_ok "Storage directories created at: $base"
 }
 
-# ─── Seed default video thumbnail ───
 storage_seed_default_thumbnail() {
     local base="${HDD_BASE:-}"
     local project_root="${PROJECT_ROOT:-}"
@@ -72,7 +66,6 @@ storage_seed_default_thumbnail() {
     log_ok "Default thumbnail seeded: $thumb_file"
     return 0
 }
-# ─── Create mount marker ───
 storage_create_mount_marker() {
     local base="${HDD_BASE:-}"
     [ -z "$base" ] && return 1
@@ -121,7 +114,6 @@ HTEOF
     fi
     return 0
 }
-# ─── Create symlinks ───
 storage_create_symlinks() {
     local base="${HDD_BASE:-}"
     local project_root="${PROJECT_ROOT:-}"
@@ -163,7 +155,6 @@ storage_create_symlinks() {
         log_ok "Symlink: data_drive/public → $drive_target"
     fi
 }
-# ─── Create local runtime directories ───
 storage_create_local_dirs() {
     local project_root="${PROJECT_ROOT:-}"
 
@@ -178,7 +169,6 @@ storage_create_local_dirs() {
         "$project_root/profile/upload"
     log_ok "Local runtime directories created"
 }
-# ─── Set ownership & permissions ───
 storage_set_permissions() {
     local base="${HDD_BASE:-}"
     local project_root="${PROJECT_ROOT:-}"
@@ -214,7 +204,6 @@ storage_set_permissions() {
     fi
     return 0
 }
-# ─── Verify storage ───
 storage_verify() {
     local base="${HDD_BASE:-}"
     local project_root="${PROJECT_ROOT:-}"
@@ -243,7 +232,6 @@ storage_verify() {
         "books/upload/thumbnail"; do
         [ ! -d "$base/$subdir" ] && { log_fail "Required subdir missing: $base/$subdir"; failed=1; }
     done
-    # Fallback thumbnail boleh hilang — runtime akan men-seed-nya secara lazy.
     local default_thumb="$base/video/upload/thumbnail/default_thumb.webp"
     if [ ! -f "$default_thumb" ]; then
         log_warn "Default thumbnail missing: $default_thumb (will be seeded at runtime)"
@@ -277,7 +265,6 @@ storage_verify() {
     done
     return $failed
 }
-# ─── Main storage step ───
 storage_run() {
     storage_create_dirs || { log_fail "storage_create_dirs failed"; return 1; }
     storage_seed_default_thumbnail || { log_fail "storage_seed_default_thumbnail failed"; return 1; }
@@ -288,7 +275,6 @@ storage_run() {
     storage_set_permissions || { log_fail "storage_set_permissions failed"; return 1; }
     storage_verify || { log_fail "storage_verify failed"; return 1; }
 }
-# Export functions
 if [ -n "${BASH_VERSION:-}" ]; then
     export -f storage_create_dirs storage_create_mount_marker storage_copy_htaccess 2>/dev/null || true
     export -f storage_create_symlinks storage_create_local_dirs storage_set_permissions 2>/dev/null || true

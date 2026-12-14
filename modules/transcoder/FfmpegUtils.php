@@ -1,6 +1,10 @@
 <?php
 require_once __DIR__ . '/../core/helpers.php';
 
+/**
+ * @property string $ffmpeg_bin
+ * @property string $ffprobe_bin
+ */
 trait FfmpegUtils
 {
     protected function getEnvPrefix(): string
@@ -15,6 +19,158 @@ trait FfmpegUtils
             . " -of default=noprint_wrappers=1:nokey=1 "
             . escapeshellarg($file_path);
         return (float)trim((string)shell_exec($cmd));
+    }
+
+    /**
+     * Cek dukungan encoder pada sebuah binary ffmpeg.
+     */
+    protected function ffmpegSupportsEncoder(string $bin, string $encoder): bool
+    {
+        if ($bin === '' || !is_executable($bin)) {
+            return false;
+        }
+        $lines = [];
+        $code = -1;
+        @exec(
+            $this->getEnvPrefix() . escapeshellarg($bin) . ' -hide_banner -encoders 2>&1',
+            $lines,
+            $code
+        );
+        if ($code !== 0) {
+            return false;
+        }
+        $pattern = '/\b' . preg_quote($encoder, '/') . '\b/';
+        foreach ($lines as $line) {
+            if (preg_match($pattern, (string) $line)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Binary ffmpeg yang benar-benar bisa encode video (libx264).
+     *
+     * Bundled ffmpeg sengaja dibangun tanpa encoder video, jadi jalur
+     * re-encode terpaksa tidak boleh memakainya meskipun tersedia.
+     */
+    protected function videoEncoderFfmpegBin(): string
+    {
+        $configured = '';
+        if (defined('MEEL_VIDEO_ENCODER_FFMPEG')) {
+            $configured = trim((string) constant('MEEL_VIDEO_ENCODER_FFMPEG'));
+        }
+        if ($configured === '') {
+            $configured = trim((string)(getenv('MEEL_VIDEO_ENCODER_FFMPEG') ?: ''));
+        }
+        $candidates = array_values(array_unique(array_filter([
+            $configured,
+            '/usr/bin/ffmpeg',
+            '/usr/local/bin/ffmpeg',
+            $this->ffmpeg_bin,
+        ])));
+        foreach ($candidates as $bin) {
+            if ($this->ffmpegSupportsEncoder($bin, 'libx264')) {
+                return $bin;
+            }
+        }
+        return $this->ffmpeg_bin;
+    }
+
+    /**
+     * Cek apakah setiap segmen HLS bisa di-decode secara mandiri.
+     *
+     * Segmen hasil `-c:v copy` bisa diawali frame non-IDR tanpa SPS/PPS.
+     * hls.js mem-transmux tiap segmen secara terpisah, sehingga segmen
+     * seperti itu memicu mediaError fatal dan playback macet. Mendekode
+     * tiap segmen tanpa state sebelumnya akan mengungkap masalah tersebut.
+     *
+     * @param string $folder folder berisi segmen
+     * @param string $basename prefix nama file segmen (tanpa _NNN.ts)
+     * @param string $envPrefix prefix environment untuk binary ffmpeg
+     */
+    protected function hlsSegmentsAreSelfContained(
+        string $folder,
+        string $basename,
+        string $envPrefix = ''
+    ): bool {
+        $segments = glob(rtrim($folder, '/') . '/' . $basename . '_*.ts') ?: [];
+        if ($segments === []) {
+            return false;
+        }
+        $badPattern = '/non-existing (PPS|SPS)|no frame!|decode_slice_header error|'
+            . 'Invalid data found|Error while decoding|Could not find parameter set/i';
+        foreach ($segments as $segment) {
+            if (!is_file($segment) || filesize($segment) < 1) {
+                return false;
+            }
+            $lines = [];
+            $code = -1;
+            @exec(
+                $envPrefix . escapeshellarg($this->ffmpeg_bin)
+                . ' -v error -i ' . escapeshellarg($segment)
+                . ' -map 0:v:0 -f null - 2>&1',
+                $lines,
+                $code
+            );
+            if ($code !== 0) {
+                return false;
+            }
+            foreach ($lines as $line) {
+                if (preg_match($badPattern, (string) $line)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Path binary encgpu-qsv. Bisa ditimpa lewat konstanta/env; fallback ke
+     * path hasil `which encgpu-qsv` di host ini.
+     */
+    protected function encgpuQsvBin(): string
+    {
+        if (defined('MEEL_ENCGPU_QSV_BIN')) {
+            $configured = trim((string) constant('MEEL_ENCGPU_QSV_BIN'));
+            if ($configured !== '') {
+                return $configured;
+            }
+        }
+        $env = trim((string)(getenv('MEEL_ENCGPU_QSV_BIN') ?: ''));
+        if ($env !== '') {
+            return $env;
+        }
+        $detected = trim((string)@shell_exec('command -v encgpu-qsv 2>/dev/null'));
+        return $detected !== ''
+            ? $detected
+            : '/home/muhammaddaffa/.local/bin/encgpu-qsv';
+    }
+
+    /**
+     * Jalankan encgpu-qsv untuk input video. Skrip ini menghasilkan
+     * <nama tanpa ekstensi>_gpu-qsv.mp4 di folder yang sama.
+     * Runner menggunakan timeout/heartbeat milik pipeline pemanggil.
+     *
+     * @return string path MP4 hasil encode, atau '' bila gagal
+     */
+    protected function runEncGpuQsv(string $input, callable $run): string
+    {
+        $bin = $this->encgpuQsvBin();
+        if (!is_file($bin) || !is_executable($bin)) {
+            error_log("[MEeL] encgpu-qsv tidak ditemukan/tidak executable: {$bin}");
+            return '';
+        }
+        $output = preg_replace('/\.[^.\/]+$/', '', $input) . '_gpu-qsv.mp4';
+        $this->removeFile($output);
+        $code = $run([$bin, $input]);
+        clearstatcache(true, $output);
+        if ($code !== 0 || !is_file($output) || filesize($output) < 1) {
+            $this->removeFile($output);
+            error_log('[MEeL] encgpu-qsv gagal (exit=' . $code . ').');
+            return '';
+        }
+        return $output;
     }
 
     protected function ensureDir(string $dir, int $perms = 0755): bool
@@ -211,6 +367,37 @@ trait FfmpegUtils
             $data['w'],
             $data['cols']
         );
+    }
+
+    protected function repairHevcHlsCommand(array $input, string $engine, string $playlist, string $segments): array
+    {
+        if (!in_array($engine, ['qsv', 'vaapi', 'cpu'], true)) {
+            throw new InvalidArgumentException('Unsupported HEVC repair engine.');
+        }
+        $command = ['/usr/bin/ffmpeg', '-hide_banner', '-nostdin', '-y'];
+        if ($engine === 'vaapi') {
+            $command = array_merge($command, ['-vaapi_device', '/dev/dri/renderD128']);
+        } elseif ($engine === 'qsv') {
+            $command = array_merge($command, ['-init_hw_device', 'qsv=qs:hw,child_device=/dev/dri/renderD128']);
+        }
+        $command = array_merge($command, $input, ['-map', '0:v:0', '-map', '0:a?']);
+        if ($engine === 'vaapi') {
+            $command = array_merge($command, ['-vf', 'format=nv12,hwupload', '-c:v', 'hevc_vaapi', '-qp', '25']);
+        } elseif ($engine === 'qsv') {
+            $command = array_merge($command, ['-c:v', 'hevc_qsv', '-global_quality', '25', '-forced_idr', '1']);
+        } else {
+            $command = array_merge($command, [
+                '-c:v', 'libx265', '-preset', 'medium', '-crf', '25',
+                '-x265-params', 'open-gop=0:repeat-headers=1:keyint=48:min-keyint=48:scenecut=0:pools=4',
+            ]);
+        }
+        return array_merge($command, [
+            '-tag:v', 'hvc1', '-g', '48', '-keyint_min', '48', '-sc_threshold', '0', '-flags', '+cgop',
+            '-force_key_frames', 'expr:gte(t,n_forced*10)', '-c:a', 'aac', '-b:a', '128k',
+            '-f', 'hls', '-hls_time', '10', '-hls_list_size', '0',
+            '-hls_flags', 'independent_segments+temp_file', '-hls_segment_type', 'mpegts',
+            '-hls_segment_filename', $segments, $playlist,
+        ]);
     }
 }
 

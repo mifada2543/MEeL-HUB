@@ -2,6 +2,9 @@
 require_once __DIR__ . '/SearchQuery.php';
 class MediaLibrary
 {
+    /** Request states which temporarily hide an otherwise public video from other viewers. */
+    private const REPAIR_HIDDEN_REQUEST_STATUSES = ['pending', 'processing'];
+
     private \mysqli $conn;
     public function __construct(\mysqli $db_connection)
     {
@@ -14,11 +17,27 @@ class MediaLibrary
         foreach ($counts as $table => $_) {
             $counts[$table] = $all[$table]['total'] ?? 0;
         }
+        $counts['video'] = $this->countVideos();
         return $counts;
     }
     public static function clearCountsCache(): void
     {
         meel_invalidate_media_stats_cache();
+    }
+
+    public static function publicVideoCondition(string $alias = '', ?int $viewerUserId = null): string
+    {
+        $prefix = $alias === '' ? '' : rtrim($alias, '.') . '.';
+        $viewer = $viewerUserId ?? (int)($_SESSION['user_id'] ?? 0);
+        $statuses = implode(',', array_map(
+            static fn(string $status): string => "'" . $status . "'",
+            self::REPAIR_HIDDEN_REQUEST_STATUSES
+        ));
+        $repairStatus = "COALESCE({$prefix}repair_request_status, 'idle')";
+        return "{$prefix}encode_status = 'ok' AND ("
+            . "{$repairStatus} NOT IN ({$statuses})"
+            . " OR {$prefix}user_id = {$viewer}"
+            . ')';
     }
     protected function paginateResult(\mysqli_result|null $result, int $total, int $page, int $perPage): array
     {
@@ -43,14 +62,20 @@ class MediaLibrary
     }
     public function getVideos(int $limit = 15, int $offset = 0)
     {
-        $stmt = $this->conn->prepare("SELECT * FROM video ORDER BY upload_date DESC LIMIT ? OFFSET ?");
+        $stmt = $this->conn->prepare("SELECT * FROM video WHERE " . self::publicVideoCondition() . " ORDER BY upload_date DESC LIMIT ? OFFSET ?");
         $stmt->bind_param("ii", $limit, $offset);
         $stmt->execute();
         return $stmt->get_result();
     }
     public function countVideos(): int
     {
-        return meel_media_stats($this->conn, 'video')['total'];
+        $stmt = $this->conn->prepare("SELECT COUNT(*) FROM video WHERE " . self::publicVideoCondition());
+        if (!$stmt) {
+            return 0;
+        }
+        $stmt->execute();
+        $res = $stmt->get_result();
+        return $res ? (int)$res->fetch_row()[0] : 0;
     }
     private function searchMedia(array $cfg): ?\mysqli_result
     {
@@ -69,6 +94,9 @@ class MediaLibrary
         $likeOnly = $cfg['likeOnly'] ?? false;
         $a = $alias;
         $ua = $cfg['uploaderAlias'] ?? 'uploader_name';
+        $publicFilter = !empty($cfg['publicOnly'])
+            ? ($table === 'video' ? ' AND ' . self::publicVideoCondition($a) : '')
+            : '';
         if (empty($q)) {
             if ($sidebar) {
                 $sidebar_limit = 15;
@@ -82,14 +110,14 @@ class MediaLibrary
                 if (empty($picked_ids)) {
                     $stmt = $this->conn->prepare(
                         "SELECT {$selectCols} FROM {$table} {$a}
-                         JOIN users u ON {$a}.user_id = u.id WHERE 1 = 0"
+                         JOIN users u ON {$a}.user_id = u.id WHERE 1 = 0{$publicFilter}"
                     );
                 } else {
                     $placeholders = implode(',', array_fill(0, count($picked_ids), '?'));
                     $types = str_repeat('i', count($picked_ids));
                     $sql = "SELECT {$selectCols} FROM {$table} {$a}
                             JOIN users u ON {$a}.user_id = u.id
-                            WHERE {$a}.id IN ({$placeholders}) ORDER BY FIELD({$a}.id, {$placeholders})";
+                            WHERE {$a}.id IN ({$placeholders}){$publicFilter} ORDER BY FIELD({$a}.id, {$placeholders})";
                     $all_params = array_merge($picked_ids, $picked_ids);
                     $stmt = $this->conn->prepare($sql);
                     $stmt->bind_param($types . $types, ...$all_params);
@@ -98,7 +126,7 @@ class MediaLibrary
                 $stmt = $this->conn->prepare(
                     "SELECT {$selectCols} FROM {$table} {$a}
                      JOIN users u ON {$a}.user_id = u.id
-                     WHERE {$a}.id != ? ORDER BY {$orderBy} LIMIT ? OFFSET ?"
+                     WHERE {$a}.id != ?{$publicFilter} ORDER BY {$orderBy} LIMIT ? OFFSET ?"
                 );
                 $stmt->bind_param("iii", $exclude, $limit, $offset);
             }
@@ -129,7 +157,7 @@ class MediaLibrary
                 $sql = "SELECT {$selectCols}, 0 AS `rank`, {$relevance} AS `relevance`
                         FROM {$table} {$a}
                         JOIN users u ON {$a}.user_id = u.id
-                        WHERE {$a}.id != ? AND ({$likeSql})
+                        WHERE {$a}.id != ? AND ({$likeSql}){$publicFilter}
                         ORDER BY {$orderSql} LIMIT ? OFFSET ?";
                 $stmt = $this->conn->prepare($sql);
                 $params = array_merge($relevanceParams, [$exclude], $likeParams, [$limit, $offset]);
@@ -140,7 +168,7 @@ class MediaLibrary
                         {$relevance} AS `relevance`
                         FROM {$table} {$a}
                         JOIN users u ON {$a}.user_id = u.id
-                        WHERE MATCH({$matchStr}) AGAINST (? IN BOOLEAN MODE) AND {$a}.id != ?
+                        WHERE MATCH({$matchStr}) AGAINST (? IN BOOLEAN MODE) AND {$a}.id != ?{$publicFilter}
                         ORDER BY {$orderSql} LIMIT ? OFFSET ?";
                 $stmt = $this->conn->prepare($sql);
                 $params = array_merge([SearchQuery::boolean($q)], $relevanceParams, [SearchQuery::boolean($q), $exclude, $limit, $offset]);
@@ -166,11 +194,14 @@ class MediaLibrary
         $artistCol = $cfg['artistCol'] ?? null;
         $likeOnly = $cfg['likeOnly'] ?? false;
         $a = $alias;
+        $publicFilter = !empty($cfg['publicOnly'])
+            ? ($table === 'video' ? ' AND ' . self::publicVideoCondition($a) : '')
+            : '';
         if (empty($q)) {
             $stmt = $this->conn->prepare(
                 "SELECT COUNT(*) AS total FROM {$table} {$a}
                  JOIN users u ON {$a}.user_id = u.id
-                 WHERE {$a}.id != ?"
+                 WHERE {$a}.id != ?{$publicFilter}"
             );
             $stmt->bind_param("i", $exclude);
         } elseif ($likeOnly) {
@@ -187,7 +218,7 @@ class MediaLibrary
             $stmt = $this->conn->prepare(
                 "SELECT COUNT(*) AS total FROM {$table} {$a}
                  JOIN users u ON {$a}.user_id = u.id
-                 WHERE {$a}.id != ? AND ({$likeSql})"
+                 WHERE {$a}.id != ? AND ({$likeSql}){$publicFilter}"
             );
             $params = array_merge([$exclude], $likeParams);
             $stmt->bind_param('i' . str_repeat('s', count($likeParams)), ...$params);
@@ -197,7 +228,7 @@ class MediaLibrary
                 "SELECT COUNT(*) AS total FROM {$table} {$a}
                  JOIN users u ON {$a}.user_id = u.id
                  WHERE MATCH({$matchStr}) AGAINST (? IN BOOLEAN MODE)
-                   AND {$a}.id != ?"
+                   AND {$a}.id != ?{$publicFilter}"
             );
             $boolean = SearchQuery::boolean($q);
             $stmt->bind_param("si", $boolean, $exclude);
@@ -215,6 +246,7 @@ class MediaLibrary
         return $this->searchMedia([
             'table' => 'video',
             'alias' => 'v',
+            'publicOnly' => true,
             'selectCols' => 'v.*, u.username AS uploader_name',
             'uploaderAlias' => 'uploader_name',
             'matchCols' => ['v.title', 'v.search_metadata'],
@@ -234,6 +266,7 @@ class MediaLibrary
         return $this->countSearchMedia([
             'table' => 'video',
             'alias' => 'v',
+            'publicOnly' => true,
             'matchCols' => ['v.title', 'v.search_metadata'],
             'artistCol' => null,
             'q' => $q,
