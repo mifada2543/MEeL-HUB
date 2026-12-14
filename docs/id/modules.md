@@ -1720,7 +1720,7 @@ assets/
 │       ├── design-tokens.css # Design tokens
 │       ├── htmx-anim.css # Animasi transisi htmx
 │       ├── light-theme.css  # Light mode overrides
-│       ├── media-preview.css # Gaya pratinjau video & musik
+│       ├── media-preview.css # Gaya pratinjau kartu video
 │       ├── nav.css      # Navigation bar
 │       ├── notification.css # Notification styles
 │       ├── share-modal.css # Modal berbagi

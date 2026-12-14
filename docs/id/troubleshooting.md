@@ -18,7 +18,6 @@ Panduan pemecahan masalah umum di MEeL-HUB.
 - [Masalah Pencarian & Pratinjau Media](#masalah-pencarian--pratinjau-media)
   - [Pencarian semantik tidak muncul / embedding tidak aktif](#pencarian-semantik-tidak-muncul--embedding-tidak-aktif)
   - [Pratinjau video HLS tidak muncul / kontrol tidak tampil](#pratinjau-video-hls-tidak-muncul--kontrol-tidak-tampil)
-  - [Pratinjau musik tidak berjalan](#pratinjau-musik-tidak-berjalan)
 - [Error Codes](#error-codes)
 - [FAQ](#faq)
 - [Advanced Upload & Antrean](#advanced-upload--antrean)
@@ -198,6 +197,40 @@ sudo chown -R www-data:www-data data_drive/video/thumbnail/
     Require all granted
 </FilesMatch>
 ```
+
+### ❌ Video hasil upload tidak terlihat oleh pengunjung / ditandai perlu perbaikan
+
+**Gejala:** upload melaporkan `status: success` disertai `warning`, berkas di
+disk utuh, tetapi pengunjung mendapat `err?code=denied` dan kartu video tidak
+muncul di koleksi.
+
+**Penyebab:** segmen HLS tidak memenuhi pemeriksaan *self-contained*, sehingga
+diagnostiknya disimpan di `repair_note` dan video menunggu keputusan admin.
+`encode_status` selain `ok` (`needs_repair`, `repairing`, `failed`) yang
+mengunci halaman watch dan pratinjau. Video berstatus `pending`/`processing`
+juga disembunyikan dan hanya terlihat oleh owner/admin.
+
+**Solusi:**
+1. Buka `/admin` lalu panel **Video Perlu Perbaikan** (`#video_repair`), atau
+   `/admin/stats?type=needs_repair`.
+2. Klik **Verifikasi** pada baris tersebut → `/admin/verify-video?id=<id>`,
+pilih engine (`GPU`, `VAAPI`, `CPU`, atau `Auto`), lampirkan file asli bila
+perlu, lalu jalankan perbaikan.
+3. Bila validasi lolos, tekan **Tandai lolos & publikasikan** agar hasil
+perbaikan tayang — status job `completed` belum berarti publik.
+
+**Perbaikan tidak pernah berjalan sendiri.** Bila `shell_exec` dinonaktifkan
+atau dispatch latar gagal, halaman kembali dengan `?msg=queued_cli` dan job
+tetap antre sampai operator menjalankan worker:
+
+```bash
+php scripts/video_repair_worker.php [job-id]
+```
+
+Log ada di `temp/video_repair/job-N/repair.log` dan
+`temp/video_repair/dispatch.log`. Bila publish menjawab `?msg=Invalid_Video`
+dan panel perbaikan tidak tampil, skema masih v12 — jalankan
+`php database/migrate.php` (v13/v14).
 
 ---
 

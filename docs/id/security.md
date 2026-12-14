@@ -15,6 +15,7 @@ Dokumentasi tentang sistem keamanan, autentikasi, otorisasi, dan proteksi yang a
 - [Activity Logging](#activity-logging)
 - [API Rate Limiting](#api-rate-limiting)
 - [File Upload Security](#file-upload-security)
+- [Keamanan Perbaikan Video](#keamanan-perbaikan-video)
 - [Apache .htaccess Protection](#apache-htaccess-protection)
 - [Proteksi SSRF (Advanced Upload)](#proteksi-ssrf-advanced-upload)
 - [Proteksi Private Drive](#proteksi-private-drive)
@@ -897,6 +898,36 @@ Perintah yt-dlp memakai `--max-filesize` dan `--match-filter "duration < N"`, da
 `GarbageCollector::STALE_SECONDS` = **1200**, lebih besar dari `TRANSCODE_AUDIO_TIMEOUT` (600) dan `DOWNLOAD_TIMEOUT` (900). Marker `.processing` adalah satu-satunya pelindung tabrakan dua transcode atas output yang sama, jadi nilainya tidak boleh di bawah kedua batas timeout itu.
 
 Antrean hapus tertunda dan batas ekspor admin didokumentasikan di **[Panduan Konfigurasi](configuration.md#antrean-hapus-tertunda)**.
+
+---
+
+## Keamanan Perbaikan Video
+
+Alur perbaikan video (permintaan uploader → verifikasi admin → worker) punya gate tersendiri di atas lapisan RBAC/CSRF umum.
+
+### Akses admin dan CSRF
+
+- `/admin/verify-video` (juga `/admin/verify-video.php`) memakai `require_admin()` — non-admin di-redirect ke `err?code=denied`.
+- Setiap POST — `repair_video_encode`, `publish_verified_video`, `delete_verified_video`, dan `request_video_repair` / `cancel_video_repair` di editor video — memverifikasi `csrf_token` **dan** `MEEL_ADMIN_CONTEXT` / `is_admin()`; form memuat input `csrf_token`.
+- Permintaan dan pembatalan perbaikan hanya bisa dilakukan owner video atau admin; pembatalan hanya saat status masih `Menunggu antrean`.
+
+### Upload file asli
+
+File asli untuk perbaikan dibatasi `.mp4`/`.webm`/`.mkv`, divalidasi dengan `is_uploaded_file()` lalu dipindahkan memakai `move_uploaded_file()`; nama disanitasi. File dihapus bila job sudah ada atau gagal dijadwalkan.
+
+### Validasi playlist HLS
+
+Worker mensyaratkan playlist berada di `video/<folder>/<file>.m3u8`, melewati `realpath()`, tanpa symlink, `..`, atau null byte. Segmen `.ts` divalidasi satu per satu; playlist terenkripsi maupun *fragmented* ditolak, dan source concat menolak newline. Output diverifikasi sebagai segmen self-contained dengan tag HEVC per segmen — tanpa `ffprobe`, validasi turun ke decode-only dan dicatat sebagai LIMITATION.
+
+### Penghapusan, backup, dan rollback
+
+Aksi hapus di halaman verifikasi dibatasi `realpath()` + `str_starts_with()` ke root media, dan ikut menghapus baris `video_encode_jobs` serta notifikasi terkait. Sebelum swap, media asli disalin ke `video/_repair_backups/`; bila validasi atau transaksi DB gagal, file dipulihkan dari backup dan `repair_request_status` dikembalikan ke `pending`.
+
+### Gerbang preview dan watch
+
+Video dengan `encode_status` bukan `ok` ditolak untuk pengunjung (`err?code=denied` di halaman watch, HTTP 403 di preview); admin diarahkan ke `/admin/verify-video?id=<id>`. Video `pending`/`processing` hanya bisa diakses owner/admin. Referer HLS juga mengizinkan `/admin/verify-video`.
+
+> ℹ️ Upload biasa **selalu** dipublikasikan dengan `encode_status='ok'` plus diagnostik `repair_note`/warning — tidak ada encode ulang otomatis. Nilai `needs_repair` pada `encode_status` hanya data lama/manual; panel dan filter sengaja mencocokkan keduanya.
 
 ---
 

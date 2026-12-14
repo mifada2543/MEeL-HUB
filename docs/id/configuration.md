@@ -540,6 +540,26 @@ Untuk secara eksplisit mengizinkan system FFmpeg sebagai fallback (bukan default
 define('MEEL_FFMPEG_ALLOW_SYSTEM', true);
 ```
 
+### Konfigurasi Perbaikan Video (Video Repair Configuration)
+
+Encode ulang / perbaikan video memakai resolver binary terpisah dari HLS & transcoding biasa:
+
+| Variabel | Resolusi / default | Catatan |
+|---|---|---|
+| `MEEL_VIDEO_ENCODER_FFMPEG` | `MEEL_VIDEO_ENCODER_FFMPEG` → `/usr/bin/ffmpeg` → `/usr/local/bin/ffmpeg` → binary terkonfigurasi | FFmpeg **sistem** yang dipakai untuk encode video; bundled `ffmpeg-lite` sengaja TIDAK dipakai di jalur ini |
+| `MEEL_ENCGPU_QSV_BIN` | fallback `command -v encgpu-qsv` | Opsional, dipakai engine QSV; argumen dan input dilewatkan terpisah |
+| `MEEL_PHP_PATH` | `/usr/bin/php` | Dipakai saat auto-dispatch worker perbaikan lewat `shell_exec` |
+
+Direktori runtime yang dipakai worker:
+
+- `temp/video_repair/` — lock `video-<id>.lock`, log `job-N/repair.log`, `dispatch.log`, `options.json`, `concat.txt`
+- `temp/video_repair_uploads/` — staging file asli yang diunggah admin
+- `video/_repair_backups/` — backup media sebelum swap, dipakai untuk rollback bila validasi/DB gagal
+
+`shell_exec` **harus aktif** agar admin bisa auto-dispatch worker. Bila dinonaktifkan, job tetap masuk antrean tetapi berstatus `queued_cli` dan operator harus menjalankannya manual dengan `php scripts/video_repair_worker.php [job-id]`.
+
+> ⚠️ Variabel di atas **belum** ditambahkan ke `auth/settings.example.php`. Definisikan di `auth/settings.php` (atau environment) bila ingin mengganti nilai default.
+
 ### yt-dlp Configuration
 
 ```php

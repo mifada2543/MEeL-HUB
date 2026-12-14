@@ -501,6 +501,26 @@ To explicitly allow system FFmpeg as fallback (not default):
 define('MEEL_FFMPEG_ALLOW_SYSTEM', true);
 ```
 
+### Video Repair Configuration
+
+Re-encoding / video repair uses a binary resolver separate from the one for HLS and ordinary transcoding:
+
+| Variable | Resolution / default | Notes |
+|---|---|---|
+| `MEEL_VIDEO_ENCODER_FFMPEG` | `MEEL_VIDEO_ENCODER_FFMPEG` → `/usr/bin/ffmpeg` → `/usr/local/bin/ffmpeg` → configured binary | **System** FFmpeg used for video encoding; the bundled `ffmpeg-lite` is deliberately NOT used on this path |
+| `MEEL_ENCGPU_QSV_BIN` | falls back to `command -v encgpu-qsv` | Optional, used by the QSV engine; arguments and input are passed separately |
+| `MEEL_PHP_PATH` | `/usr/bin/php` | Used when auto-dispatching the repair worker via `shell_exec` |
+
+Runtime directories used by the worker:
+
+- `temp/video_repair/` — `video-<id>.lock` locks, `job-N/repair.log`, `dispatch.log`, `options.json`, `concat.txt`
+- `temp/video_repair_uploads/` — staging area for source files uploaded by an admin
+- `video/_repair_backups/` — media backups taken before the swap, used to roll back when validation/DB fails
+
+`shell_exec` **must be enabled** for an admin to auto-dispatch the worker. When it is disabled, the job is still queued but with status `queued_cli`, and the operator must run it manually with `php scripts/video_repair_worker.php [job-id]`.
+
+> ⚠️ These variables have **not** been added to `auth/settings.example.php`. Define them in `auth/settings.php` (or the environment) if you want to override the defaults.
+
 ### yt-dlp Configuration
 
 ```php

@@ -1741,7 +1741,7 @@ assets/
 │       ├── design-tokens.css # Design tokens
 │       ├── htmx-anim.css # htmx transition animations
 │       ├── light-theme.css  # Light mode overrides
-│       ├── media-preview.css # Video & music preview styles
+│       ├── media-preview.css # Video card preview styles
 │       ├── nav.css      # Navigation bar
 │       ├── notification.css # Notification styles
 │       ├── share-modal.css # Share modal

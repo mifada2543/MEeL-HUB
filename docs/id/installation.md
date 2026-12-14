@@ -576,6 +576,21 @@ Setelah semua setup selesai, jalankan migrasi database untuk mengoptimalkan skem
 
 Migration bersifat **idempotent** — aman dijalankan berulang kali. Mensync database ke skema terbaru (FULLTEXT, FK, UNIQUE KEY, MFA, MEeLCoin, index comments, interactions, user_notifications):
 
+`php database/migrate.php` kini juga menerapkan dua langkah untuk fitur perbaikan video:
+
+- **v13 — "Status encode video & antrean perbaikan manual"** — menambah kolom status encode, catatan diagnostik, dan tabel antrean `video_encode_jobs`.
+- **v14 — "Permintaan perbaikan video dari uploader + riwayat verifikasi admin"** — menambah kolom permintaan perbaikan (peminta, waktu, komentar admin, waktu selesai) serta riwayat verifikasi admin.
+
+Untuk instalasi baru, `database/schema.sql` sudah diperbarui: kolom `encode_status`, `repair_note`, `repair_request_status`, `repair_requested_by`, `repair_requested_at`, `repair_admin_comment`, `repair_completed_at`, tabel `video_encode_jobs`, dan indeks `idx_video_encode_status` / `idx_video_repair_request_status`. Jalankan migrasi **sebelum** memakai halaman verifikasi/perbaikan video — tanpa kolom tersebut panel disembunyikan dan publish di-redirect ke `?msg=Invalid_Video`.
+
+#### Prasyarat perbaikan video
+
+- **FFmpeg sistem dengan encoder `libx264` hanya diperlukan** untuk encode ulang / perbaikan video. HLS & transcoding biasa tetap memakai `ffmpeg-lite` yang dibundel; jalur encoder video sengaja tidak memakainya (lihat [Konfigurasi Perbaikan Video](configuration.md#konfigurasi-perbaikan-video-video-repair-configuration)).
+- **`encgpu-qsv` opsional** — dipakai untuk engine GPU (QSV) bila tersedia; tanpa itu engine fallback ke VAAPI → CPU.
+- **Worker perbaikan memerlukan PHP CLI** dan `shell_exec` yang aktif untuk auto-dispatch. Bila `shell_exec` dinonaktifkan, job tetap masuk antrean dengan status `queued_cli` dan harus dijalankan manual: `php scripts/video_repair_worker.php [job-id]`.
+
+> ✅ Kontrak skema ini dijaga oleh `tests/unit/data-db/EncodeStatusVisibilityTest.php` — jalankan setelah migrasi untuk memastikan kolom, tabel, dan indeks yang dipakai panel repair benar-benar ada.
+
 > 💡 **Ekstensi Arcade (MEeL!Mania, Chess, dll.) punya migrasi DB sendiri** — tabel `rooms`, `moves`, `arcade_song` & `arcade_score` dibuat lewat `arcade/migrate.php`, **bukan** bagian dari `database/migrate.php`. Install opsional:
 > ```bash
 > php arcade/migrate.php

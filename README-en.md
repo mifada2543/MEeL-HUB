@@ -118,7 +118,7 @@ Every page below is reachable **without logging in** (guest mode). All images ar
   <tr>
     <td width="50%">
       <h3>🎬 Video</h3>
-      <p>HLS adaptive streaming player with subtitle support, resolution switching, picture-in-picture, auto-resume, thumbnail previews, auto-next countdown, ambient glow, and connection recovery.</p>
+      <p>HLS adaptive streaming player with subtitle support, resolution switching, picture-in-picture, auto-resume, thumbnail previews, HLS card previews from the video library, a <strong>Now Playing</strong> badge with a mini-player synced across cards, admin video repair and verification (HEVC, QSV/VAAPI/CPU chain, job queue), auto-next countdown, ambient glow, and connection recovery.</p>
     </td>
     <td width="50%">
       <h3>🎵 Music</h3>

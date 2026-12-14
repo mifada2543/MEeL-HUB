@@ -18,7 +18,6 @@ Solutions for common issues encountered while using MEeL-HUB.
 - [Search & Media Preview Issues](#search--media-preview-issues)
   - [Semantic search missing / embeddings inactive](#semantic-search-missing--embeddings-inactive)
   - [HLS video preview missing / controls not showing](#hls-video-preview-missing--controls-not-showing)
-  - [Music preview does not play](#music-preview-does-not-play)
 - [Error Codes](#error-codes)
 - [FAQ](#faq)
 - [Advanced Upload & Queue](#advanced-upload--queue)
@@ -279,6 +278,41 @@ moving to another video.
 Auto Next and Loop cancel each other out in both directions: enabling Auto Next
 clears the loop key, enabling Loop turns Auto Next off, and stale state while
 both are active is cleaned at boot.
+
+---
+
+### ❌ Uploaded video is invisible to visitors / admin says it needs repair
+
+**Symptom:** an upload reports `status: success` together with a `warning`, the
+file on disk is fine, but visitors get `err?code=denied` and the video card is
+missing from the library.
+
+**Cause:** the HLS segments failed the *self-contained* check, so diagnostics
+went into `repair_note` and the video is waiting for an admin decision. An
+`encode_status` other than `ok` (`needs_repair`, `repairing`, `failed`) is what
+gates the watch page and previews. Videos still in `pending`/`processing` are
+hidden for the same reason and are visible only to the owner/admin.
+
+**Fix:**
+1. Open `/admin` and look at the **Video Perlu Perbaikan** panel (`#video_repair`),
+   or `/admin/stats?type=needs_repair`.
+2. Open **Verify** on the row → `/admin/verify-video?id=<id>`, pick an engine
+   (`GPU`, `VAAPI`, `CPU`, or `Auto`), optionally attach the original file, and
+   run the repair.
+3. When validation passes, choose **Tandai lolos & publikasikan** to publish the
+   repaired output — a `completed` job is not public by itself.
+
+**Repair never starts by itself.** When `shell_exec` is disabled or the
+background dispatch fails, the page answers `?msg=queued_cli` and the job stays
+queued until an operator runs the worker:
+
+```bash
+php scripts/video_repair_worker.php [job-id]
+```
+
+Logs live in `temp/video_repair/job-N/repair.log` and `temp/video_repair/dispatch.log`.
+If publishing answers `?msg=Invalid_Video` and the repair panel is hidden, the
+schema is still at v12 — run `php database/migrate.php` (v13/v14).
 
 ---
 

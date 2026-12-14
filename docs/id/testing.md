@@ -105,6 +105,7 @@ logs/tests/
 | `GarbageCollectorChessRoomsIntegrationTest.php` | 15 | Garbage collection room catur dengan DB real |
 | `MeelCoinIntegrationTest.php` | 18 | Spend/refund/refill, batas role, countdown yang tidak pernah mundur, jendela refill yang dimulai saat spend |
 | `SystemTest.php` | 2 | Class existence & utilitas System |
+| `MetadataBackfillIntegrationTest.php` | — | Backfill metadata Inggris via CLI — dry-run sebagai default, `--apply`, `--ids`/`--all`, transaksi per tabel, cache dibersihkan setelah update |
 
 **Prasyarat integration test (embedding / endpoint via PHP built-in server):**
 

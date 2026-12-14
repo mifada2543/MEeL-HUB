@@ -576,6 +576,21 @@ After all setup is complete, run the database migration to optimize the schema:
 
 The migration is **idempotent** — safe to run multiple times. It syncs the database to the latest schema (FULLTEXT, FK, UNIQUE KEY, MFA, MEeLCoin, comments indexes, interactions, user_notifications):
 
+`php database/migrate.php` now also applies two steps for the video-repair feature:
+
+- **v13 — "Video encode status & manual repair queue"** — adds the encode-status column, diagnostic note, and the `video_encode_jobs` queue table.
+- **v14 — "Video repair requests from uploaders + admin verification history"** — adds the repair-request columns (requester, time, admin comment, completion time) and the admin verification history.
+
+For fresh installs, `database/schema.sql` is already updated: the columns `encode_status`, `repair_note`, `repair_request_status`, `repair_requested_by`, `repair_requested_at`, `repair_admin_comment`, `repair_completed_at`, the `video_encode_jobs` table, and the indexes `idx_video_encode_status` / `idx_video_repair_request_status`. Run the migration **before** using the video verification/repair page — without those columns the panel is hidden and publishing redirects to `?msg=Invalid_Video`.
+
+#### Video repair prerequisites
+
+- **A system FFmpeg with the `libx264` encoder is only needed** for re-encoding / repair. HLS and ordinary transcoding still use the bundled `ffmpeg-lite`; the video-encode path deliberately does not use it (see [Video Repair Configuration](configuration.md#video-repair-configuration)).
+- **`encgpu-qsv` is optional** — used for the GPU (QSV) engine when available; otherwise the engine falls back to VAAPI → CPU.
+- **The repair worker requires PHP CLI** and an enabled `shell_exec` for auto-dispatch. When `shell_exec` is disabled, the job is still queued with status `queued_cli` and must be run manually: `php scripts/video_repair_worker.php [job-id]`.
+
+> ✅ This schema contract is pinned by `tests/unit/data-db/EncodeStatusVisibilityTest.php` — run it after migrating to confirm the columns, table, and indexes used by the repair panel actually exist.
+
 > 💡 **Arcade extension (MEeL!Mania, Chess, etc.) has its own DB migration** — the `rooms`, `moves`, `arcade_song` & `arcade_score` tables come from `arcade/migrate.php`, **not** part of `database/migrate.php`. Optional install:
 > ```bash
 > php arcade/migrate.php

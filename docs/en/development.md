@@ -19,6 +19,8 @@ Guide for developers who want to contribute or understand coding standards in ME
 - [Time Contract](#time-contract)
 - [Housekeeping & Throttle](#housekeeping--throttle)
 - [Cache & Performance](#cache--performance)
+- [Video Repair Service and Worker](#video-repair-service-and-worker)
+- [English Metadata Backfill](#english-metadata-backfill)
 - [Annotations for the Static Analyzer](#annotations-for-the-static-analyzer)
 - [Notifications](#notifications)
 - [Resource for Developers](#resource-for-developers)
@@ -284,6 +286,24 @@ ALTER TABLE music ADD COLUMN description text DEFAULT NULL;
 -- Update in update.php
 -- Add entry to updates table
 ```
+
+### Migrations v13/v14 — video encode status & repair queue
+
+These migrations add columns to `video` and the job queue table. Run
+`php database/migrate.php` **before** using the video repair page; without the
+columns the panel is hidden and publishing redirects to `?msg=Invalid_Video`.
+Admin column detection uses `information_schema` (`meel_admin_video_column_exists`)
+so the panel does not error on an unmigrated database.
+
+| Version | Migration name | Source | Contents |
+|---|---|---|---|
+| v13 | Video encode status & manual repair queue | `database/migrate.php:765-812` | Columns `encode_status`, `repair_note`, `repair_request_status`, `repair_requested_by`, `repair_requested_at`, `repair_admin_comment`, `repair_completed_at` on `video`; table `video_encode_jobs`; indexes `idx_video_encode_status`, `idx_video_repair_request_status` |
+| v14 | Video repair request from uploader + admin verification history | `database/migrate.php:813-852` | Follow-up columns / history for repair requests and admin verification |
+
+A clean schema (`database/schema.sql:148-176`) already contains those columns,
+the `video_encode_jobs` table, and both indexes — importing the schema does not
+require running v13/v14. As usual, schema changes must stay in sync between
+`migrate.php` and `schema.sql`.
 
 ### Entity Relationship Diagram
 
@@ -881,6 +901,156 @@ Rules that must hold:
 ### Asset versioning
 
 `meel_asset_dir_version()` deliberately uses the max mtime of the **directory**, not a per-file version. The reason: `assets/js/{video/watch,music/index,music/watch}/main.js` reads `?v=` from `document.currentScript.src` and forwards it to every dynamically loaded child module — with a per-file version, a change in a child module would **not invalidate the browser cache at all**, only the entry file would. The full closure lives in the content-hash build. The list of `meel_asset_dir_version()` callers is pinned by `AssetVersioningTest`.
+
+---
+
+## Video Repair Service and Worker
+
+The video repair subsystem (commit `07ac232`) separates the job queue, the CLI
+worker, and admin verification. Primary references:
+`modules/transcoder/VideoRepairService.php`,
+`scripts/video_repair_worker.php`, and `controllers/admin/admin_actions.php`.
+
+> **Upload contract:** videos are always published with `encode_status='ok'`
+> plus diagnostics in `repair_note`/a warning. There is **no** automatic repair
+> on upload, no automatic re-encode, and no media deletion. The `needs_repair`
+> value on `encode_status` is only legacy/manual data; panels and filters
+> deliberately match both.
+
+### Job lifecycle & video statuses
+
+The `video_encode_jobs` job follows this state machine:
+
+```
+pending → processing(5) → processing(90) → completed(100)
+```
+
+`processing(5)` marks the job as picked up, `processing(90)` marks encoding as
+in progress, and `completed(100)` means the output is ready for inspection.
+The video status advances along:
+
+```
+repairing/repair_queued → repairing/repair_encoding → repairing/encoded_pending_verification
+```
+
+`completed` does **not** mean public yet: an admin still has to open
+`admin/verify-video?id=<id>` and choose **Tandai lolos & publikasikan**. On
+failure the job becomes `failed`, `repair_note` is written (max 6000 characters),
+and `repair_request_status` is reset to `pending` so it can be retried.
+
+### Dedup, lock & logs
+
+- One active job per video (dedup) — a second request does not create another job.
+- Per-video lock: `temp/video_repair/video-<id>.lock`.
+- Logs: `temp/video_repair/job-N/repair.log` and `temp/video_repair/dispatch.log`.
+- Job inputs are stored as `options.json` and `concat.txt` in the job folder.
+- Everything lives under `temp/`, whose web access is already denied by
+  `temp/.htaccess`.
+
+### Engine fallback & HEVC output
+
+The engine choice on the verification page translates into a fallback chain:
+
+| Choice | Chain |
+|---|---|
+| `gpu` / `auto` | `qsv, vaapi, cpu` |
+| `vaapi` | `vaapi, cpu` |
+| `cpu` | `cpu` |
+
+QSV uses `encgpu-qsv` and then `hevc_qsv` with closed GOP. The output is HEVC
+tagged `hvc1`, GOP 48 closed, 10-second segments, `independent_segments`, AAC
+128k; VTT files and `thumb_sprite.webp` are preserved. The original files are
+backed up to `video/_repair_backups/` before the swap; staging uses
+`.repair-<job>-<nonce>`, segment names get an `_repair_` prefix, and the
+playlist name is unchanged.
+
+Encoder resolution: `MEEL_VIDEO_ENCODER_FFMPEG` → `/usr/bin/ffmpeg` →
+`/usr/local/bin/ffmpeg` → the configured binary. Bundled `ffmpeg-lite` is
+**deliberately not used** for video encoding. `encgpu-qsv` comes from
+`MEEL_ENCGPU_QSV_BIN` with a `command -v encgpu-qsv` fallback; arguments and
+input are passed separately and partial output is cleaned up on failure.
+Without `ffprobe`, output validation drops to decode-only and records a
+LIMITATION note in the log.
+
+### Safe playlist validation & rollback
+
+- A playlist must be `video/<folder>/<file>.m3u8`, verified with `realpath`,
+  with no symlink, `..`, or NUL; `.ts` segments are validated.
+- Encrypted and fragmented playlists are rejected; the concat source rejects
+  newlines.
+- Output is accepted only with a single playlist + `EXT-X-ENDLIST`,
+  self-contained segments, and `hevc` reported per segment by `ffprobe`
+  (decode-only when `ffprobe` is unavailable).
+- A validation or DB failure restores the originals from backup and returns
+  `repair_request_status` to `pending`.
+- Deleting a verification result is restricted with `realpath` +
+  `str_starts_with` to the media root, and also removes the related
+  `video_encode_jobs` row and notifications.
+
+### Auto-dispatch & worker CLI
+
+Admins trigger the worker through `shell_exec` with
+`nohup … >> temp/video_repair/dispatch.log`. The PHP CLI path comes from
+`MEEL_PHP_PATH`, falling back to `/usr/bin/php`. If dispatch fails the page
+returns `?msg=queued_cli` — the operator must run the worker manually:
+
+```bash
+php scripts/video_repair_worker.php [job-id]
+```
+
+This command is **CLI only**; with no argument the worker takes the oldest
+`pending` job. All repair POSTs are protected by CSRF plus
+`MEEL_ADMIN_CONTEXT`/`is_admin`.
+
+### Environment variables
+
+| Variable | Role |
+|---|---|
+| `MEEL_VIDEO_ENCODER_FFMPEG` | Video encoder path; falls back to `/usr/bin/ffmpeg`, `/usr/local/bin/ffmpeg`, then the configured binary |
+| `MEEL_ENCGPU_QSV_BIN` | Path to the `encgpu-qsv` binary; falls back to `command -v encgpu-qsv` |
+| `MEEL_PHP_PATH` | PHP CLI binary used for worker auto-dispatch; falls back to `/usr/bin/php` |
+
+> `auth/settings.example.php` was **not** changed by this work — none of the
+> three variables above is present in that example file.
+
+---
+
+## English Metadata Backfill
+
+`database/backfill_english_metadata.php` adds English search tokens to the
+`search_metadata` of videos and music with the same IDs.
+
+```bash
+php database/backfill_english_metadata.php            # default: dry-run
+php database/backfill_english_metadata.php --ids=12,34 --apply
+php database/backfill_english_metadata.php --all --limit=100 --apply
+```
+
+| Option | Function |
+|---|---|
+| `--ids=...` | Limit to a list of IDs |
+| `--all` | Process every row |
+| `--apply` | Write changes (without it this is a dry-run) |
+| `--dry-run` | Count changes without writing (default) |
+| `--limit=N` | Cap the number of rows processed |
+
+- The default is **dry-run**; only `--apply` writes.
+- `--ids` vs `--all` are mutually exclusive, as are `--dry-run` vs `--apply`.
+  Without `--ids`/`--all` the script exits with an error.
+- It processes `video` and `music` rows with the same ID in batches of 50,
+  uses `usleep(100000)` for `--all`, a transaction per table, and prints a
+  `selected/changed/unchanged/updated/skipped` summary. Caches are cleared
+  after updates.
+
+The helpers in `modules/core/helpers/metadata.php` are
+`generate_english_search_terms()` and `merge_search_metadata()` — they add
+English tokens **without removing** existing ones, lowercase UTF-8, and are
+idempotent. Admin video title edits also merge old + new `search_metadata`
+(`admin/edit-video.php:136`). New Japanese aliases in
+`modules/core/japanese_aliases.php` include `おどりゃんせ` → Odoryanse (Let's
+Dance), `ユリイ・カノン`/`YurryCanon` → YurryCanon, `MIKU&GUMI` → Hatsune Miku
+and GUMI, `Leo/need`, `KAITO`, and `3DMV` → 3D Music Video. Per-viewer search
+cache (`viewer_user_id`) is cleared through `SearchEngine::clearCache()`.
 
 ## Annotations for the Static Analyzer
 

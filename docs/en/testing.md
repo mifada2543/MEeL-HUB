@@ -105,6 +105,7 @@ logs/tests/
 | `GarbageCollectorChessRoomsIntegrationTest.php` | 15 | Chess room garbage collection with real DB |
 | `MeelCoinIntegrationTest.php` | 18 | Spend/refund/refill, role caps, countdown that never goes backwards, refill window that starts at the spend |
 | `SystemTest.php` | 2 | System class existence & utilities |
+| `MetadataBackfillIntegrationTest.php` | 3 | English metadata backfill via CLI — dry-run by default, `--apply`, `--ids`/`--all`, transaction per table, cache cleared after update |
 
 **Integration test prerequisites (embedding / endpoints served by the PHP built-in server):**
 
