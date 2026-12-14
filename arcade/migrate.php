@@ -11,21 +11,7 @@ if (!isset($conn) || !$conn instanceof \mysqli || $conn->connect_error) {
     exit(1);
 }
 
-function meel_arc_mig_has_column(\mysqli $conn, string $table, string $col): bool
-{
-    $sql = "SHOW COLUMNS FROM `" . $conn->real_escape_string($table)
-         . "` LIKE '" . $conn->real_escape_string($col) . "'";
-    $r = $conn->query($sql);
-    return $r && $r->num_rows > 0;
-}
-
-function meel_arc_mig_has_index(\mysqli $conn, string $table, string $index): bool
-{
-    $sql = "SHOW INDEX FROM `" . $conn->real_escape_string($table)
-         . "` WHERE Key_name = '" . $conn->real_escape_string($index) . "'";
-    $r = $conn->query($sql);
-    return $r && $r->num_rows > 0;
-}
+require_once __DIR__ . '/../lib/migrations/schema_helpers.php';
 
 $migrations = [
     1 => [
