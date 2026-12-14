@@ -167,6 +167,9 @@ class EncodeStatusVisibilityTest extends TestCase
 
     public function testSitemapOnlyListsPublicVideos(): void
     {
+        if (!is_file(MEEL_ROOT . '/sitemap.php')) {
+            $this->markTestSkipped('sitemap.php tidak disertakan dalam paket rilis (berkas gitignored).');
+        }
         $src = $this->source('sitemap.php');
         $this->assertStringContainsString('MediaLibrary::publicVideoCondition(\'\', 0)', $src);
         $this->assertStringContainsString('ORDER BY id ASC', $src);

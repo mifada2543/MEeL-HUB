@@ -23,6 +23,25 @@ class DbTestHelper
             'pass' => getenv('MEEL_TEST_DB_PASS') ?: '',
         ];
     }
+    public static function skipIfUnavailable(): void
+    {
+        $creds = self::serverCreds();
+        try {
+            $admin = @new mysqli($creds['host'], $creds['user'], $creds['pass']);
+        } catch (\Throwable $e) {
+            throw new \PHPUnit\Framework\SkippedTestError(
+                'DB uji tidak tersedia — test dilewati: ' . $e->getMessage()
+            );
+        }
+        if ($admin->connect_error) {
+            $error = $admin->connect_error;
+            @$admin->close();
+            throw new \PHPUnit\Framework\SkippedTestError(
+                'DB uji tidak tersedia — test dilewati: ' . $error
+            );
+        }
+        @$admin->close();
+    }
     private static function ensureTestDatabase(): void
     {
         if (self::$testDbName !== null) {

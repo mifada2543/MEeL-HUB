@@ -17,6 +17,7 @@ final class ConditionalRepairVisibilityTest extends TestCase
 
     protected function setUp(): void
     {
+        DbTestHelper::skipIfUnavailable();
         $this->db = new DbTestHelper();
         $conn = $this->db->getConnection();
         $this->library = new MediaLibrary($conn);
@@ -35,7 +36,9 @@ final class ConditionalRepairVisibilityTest extends TestCase
     protected function tearDown(): void
     {
         unset($_SESSION['user_id']);
-        $this->db->rollback();
+        if (isset($this->db)) {
+            $this->db->rollback();
+        }
     }
 
     private function setRequestStatus(string $status): void

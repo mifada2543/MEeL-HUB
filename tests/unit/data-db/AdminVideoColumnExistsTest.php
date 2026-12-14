@@ -7,6 +7,7 @@ final class AdminVideoColumnExistsTest extends TestCase
 {
     public function testColumnCheckUsesStatementsSupportedByMariaDb(): void
     {
+        DbTestHelper::skipIfUnavailable();
         if (!defined('MEEL_ADMIN_CONTEXT')) {
             define('MEEL_ADMIN_CONTEXT', true);
         }

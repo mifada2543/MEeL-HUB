@@ -11,6 +11,7 @@ final class VideoRepairRequestTest extends TestCase
 
     protected function setUp(): void
     {
+        DbTestHelper::skipIfUnavailable();
         require_once MEEL_ROOT . '/modules/transcoder/VideoRepairService.php';
         require_once MEEL_ROOT . '/modules/core/Notification.php';
         $this->dbHelper = new DbTestHelper();
@@ -20,7 +21,9 @@ final class VideoRepairRequestTest extends TestCase
 
     protected function tearDown(): void
     {
-        $this->dbHelper->rollback();
+        if (isset($this->dbHelper)) {
+            $this->dbHelper->rollback();
+        }
     }
 
     private function insertVideo(int $ownerId = DbTestHelper::MEMBER_USER_ID): int
