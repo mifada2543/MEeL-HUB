@@ -165,23 +165,35 @@ function autoFillMetadata() {
     method: "POST",
     body: formData,
   })
-    .then((res) => res.json())
+    .then((res) =>
+      res.json().catch(() => ({
+        status: "error",
+        message: "Respons server tidak valid (" + res.status + ").",
+      })),
+    )
     .then((data) => {
       if (data.status === "success") {
-        const hasTitle = data.title && data.title.trim() !== "";
-        const hasArtist = data.artist && data.artist.trim() !== "";
-        const hasAlbum = data.album && data.album.trim() !== "";
-        const hasDesc =
-          data.description && data.description.trim() !== "";
-        if (hasTitle)
-          document.getElementById("f-title").value = data.title.trim();
-        if (hasArtist)
-          document.getElementById("f-artist").value = data.artist.trim();
-        if (hasAlbum)
-          document.getElementById("f-album").value = data.album.trim();
-        if (hasDesc)
-          document.getElementById("f-desc").value = data.description.trim();
-        if (data.cover && data.cover.length > 0 && !coverManual) {
+        const values = {
+          title: String(data.title || "").trim(),
+          artist: String(data.artist || "").trim(),
+          album: String(data.album || "").trim(),
+          description: String(data.description || "").trim(),
+        };
+        const targets = {
+          title: "f-title",
+          artist: "f-artist",
+          album: "f-album",
+          description: "f-desc",
+        };
+        const filled = [];
+        Object.keys(targets).forEach((key) => {
+          const el = document.getElementById(targets[key]);
+          if (!el || el.value.trim() !== "" || values[key] === "") return;
+          el.value = values[key];
+          filled.push(key);
+        });
+        const hasCover = Boolean(data.cover && data.cover.length > 0);
+        if (hasCover && !coverManual) {
           const preview = document.getElementById("cover-preview");
           const iconWrap = document.getElementById("cover-icon-wrap");
           const label = document.getElementById("cover-label");
@@ -196,10 +208,10 @@ function autoFillMetadata() {
           const coverInput = document.getElementById("cover-input");
           coverInput.files = coverFromBase64(data.cover);
         }
-        if (!hasTitle && !hasArtist && !hasAlbum && !hasDesc && !data.cover) {
+        if (filled.length === 0 && !hasCover) {
           Swal.fire({
             title: "Metadata tidak ditemukan",
-            text: "File ini tidak memiliki metadata ID3/FLAC yang bisa dibaca.",
+            text: "File ini tidak memiliki metadata ID3/FLAC/XMP yang bisa dibaca.",
             icon: "info",
             confirmButtonText: "Mengerti",
             confirmButtonColor: "#c2410c",
@@ -208,8 +220,10 @@ function autoFillMetadata() {
           });
         } else {
           Swal.fire({
-            title: "Metadata ditemukan!",
-            text: "Formulir telah diisi otomatis dari metadata file audio.",
+            title: filled.length > 0 ? "Metadata ditemukan!" : "Cover ditemukan!",
+            text: filled.length > 0
+              ? "Formulir telah diisi otomatis dari metadata file audio."
+              : "Cover art diambil dari metadata file audio.",
             icon: "success",
             confirmButtonColor: "#c2410c",
             background: "#0e1118",

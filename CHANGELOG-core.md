@@ -27,6 +27,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 - **Kebijakan cookie yt-dlp:** cookie tidak lagi dipaksakan pada setiap unduhan; `MEEL_YTDLP_COOKIES` (`auto`/`always`/`never`) menentukan kapan cookie dipakai, dan yt-dlp memakai salinan sementara `0600` sehingga sesi asli tidak dirotasi.
 - **Dry-run menyeluruh:** `./install.sh --dry-run` kini juga melewati hardening, migrasi, dan verifikasi tanpa mengubah sistem.
 
+### Fixed
+
+- **Isi metadata otomatis di halaman unggah musik dan video:** deskripsi kini dibaca juga dari XMP (`XMP-dc:Description`), `TIT3`, `synopsis`, `lyrics`, dan nama tag umum lainnya; baris kosong pada deskripsi dipertahankan; komentar sampah seperti `iTunNORM` diabaikan; isian yang sudah diketik pengguna tidak ditimpa; dan batas ukuran video tidak lagi 100 MB.
+
 ## [2.6.1] - 2026-12-14
 
 ### Changed

@@ -211,16 +211,31 @@ function autoFillMetadata() {
     method: "POST",
     body: formData,
   })
-    .then((res) => res.json())
+    .then((res) =>
+      res.json().catch(() => ({
+        status: "error",
+        message: "Respons server tidak valid (" + res.status + ").",
+      })),
+    )
     .then((data) => {
       if (data.status === "success") {
-        const hasTitle = data.title && data.title.trim() !== "";
-        const hasDesc = data.description && data.description.trim() !== "";
-        if (hasTitle)
-          document.getElementById("f-title").value = data.title.trim();
-        if (hasDesc)
-          document.getElementById("f-desc").value = data.description.trim();
-        if (data.cover && data.cover.length > 0 && !thumbManual) {
+        const values = {
+          title: String(data.title || "").trim(),
+          description: String(data.description || "").trim(),
+        };
+        const targets = {
+          title: "f-title",
+          description: "f-desc",
+        };
+        const filled = [];
+        Object.keys(targets).forEach((key) => {
+          const el = document.getElementById(targets[key]);
+          if (!el || el.value.trim() !== "" || values[key] === "") return;
+          el.value = values[key];
+          filled.push(key);
+        });
+        const hasCover = Boolean(data.cover && data.cover.length > 0);
+        if (hasCover && !thumbManual) {
           const preview = document.getElementById("thumb-preview");
           const iconWrap = document.getElementById("thumb-icon-wrap");
           const label = document.getElementById("thumb-label");
@@ -240,7 +255,7 @@ function autoFillMetadata() {
           dt.items.add(file);
           document.getElementById("thumb-input").files = dt.files;
         }
-        if (!hasTitle && !hasDesc && !data.cover) {
+        if (filled.length === 0 && !hasCover) {
           Swal.fire({
             title: "Metadata tidak ditemukan",
             text: "File ini tidak memiliki metadata yang bisa dibaca.",
@@ -252,8 +267,10 @@ function autoFillMetadata() {
           });
         } else {
           Swal.fire({
-            title: "Metadata ditemukan!",
-            text: "Formulir telah diisi otomatis dari metadata file video.",
+            title: filled.length > 0 ? "Metadata ditemukan!" : "Thumbnail ditemukan!",
+            text: filled.length > 0
+              ? "Formulir telah diisi otomatis dari metadata file video."
+              : "Thumbnail diambil dari frame video.",
             icon: "success",
             confirmButtonColor: "#b91c1c",
             background: "#0e1118",
