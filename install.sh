@@ -7,7 +7,17 @@ PROJECT_ROOT="$SCRIPT_DIR"
 export PROJECT_ROOT
 source "$SCRIPT_DIR/lib/install/common.sh"
 source "$SCRIPT_DIR/lib/install/detect.sh"
+source "$SCRIPT_DIR/lib/install/runtime.sh"
+source "$SCRIPT_DIR/lib/install/ui.sh"
+source "$SCRIPT_DIR/lib/install/log.sh"
+source "$SCRIPT_DIR/lib/install/preflight.sh"
+source "$SCRIPT_DIR/lib/install/plan.sh"
+source "$SCRIPT_DIR/lib/install/state.sh"
 parse_args() {
+    MODE="quick"
+    MODE_SET=false
+    RESUME=false
+    UI_NO_COLOR=0
     ASSUME_YES=false
     SKIP_APT=false
     SKIP_YTDLP=false
@@ -40,6 +50,11 @@ parse_args() {
     while [ $# -gt 0 ]; do
         case "$1" in
             --yes|-y) ASSUME_YES=true ;;
+            --quick) MODE="quick"; MODE_SET=true ;;
+            --advanced) MODE="advanced"; MODE_SET=true ;;
+            --mode=*) MODE="${1#--mode=}"; MODE_SET=true ;;
+            --resume) RESUME=true ;;
+            --no-color) UI_NO_COLOR=1 ;;
             --skip-apt) SKIP_APT=true ;;
             --skip-ytdlp) SKIP_YTDLP=true ;;
             --dry-run) DRY_RUN=true; VERBOSE=true ;;
@@ -82,6 +97,11 @@ parse_args() {
         esac
         shift
     done
+    case "$MODE" in
+        quick|advanced) ;;
+        *) log_die "--mode must be quick or advanced (got: $MODE)" ;;
+    esac
+    export MODE MODE_SET RESUME UI_NO_COLOR
     export ASSUME_YES SKIP_APT SKIP_YTDLP DRY_RUN VERBOSE STEP RESUME_FROM
     export HDD_OVERRIDE XSENDFILE_OVERRIDE ENV_OVERRIDE TRUST_PROXY_OVERRIDE
     export VHOST_OVERRIDE WEB_USER_OVERRIDE DB_HOST_OVERRIDE DB_NAME_OVERRIDE
@@ -98,7 +118,12 @@ MEeL Installer — Modular, idempotent, testable
 Usage: ./install.sh [OPTIONS]
 
 Options:
-  --yes, -y                    Non-interactive, accept all defaults
+  --quick                      Beginner mode with safe defaults (default)
+  --advanced                   Show technical options before install
+  --mode=quick|advanced        Select install mode explicitly
+  --resume                     Continue from the last successful stage
+  --no-color                   Plain output without ANSI colors
+  --yes, -y                    Non-interactive, accept plan and defaults
   --skip-apt                   Skip system package installation
   --skip-ytdlp                 Skip automatic yt-dlp download
   --dry-run                    Print actions without executing (implies --verbose)
@@ -138,7 +163,7 @@ Steps:
   1. deps       — System dependencies (PHP, extensions, MariaDB, optional tools)
   2. database   — Database setup, schema import, admin user creation
   3. config     — auth/settings.php & auth/config.php configuration
-  4. storage    — Storage directories, symlinks, permissions, .htaccess
+  4. storage    — Storage directories, permissions, .htaccess (no symlinks)
   5. apache     — mod_rewrite, VirtualHost, mod_xsendfile hints
   6. hardening  — Security hardening (.htaccess deny for sensitive dirs)
   7. migrate    — Core + Arcade database migrations
@@ -166,8 +191,11 @@ run_step() {
         log_info "Skipping step $step_num: $step_name (--resume-from=$RESUME_FROM)"
         return 0
     fi
+    ui_stage "$step_num" "8" "$step_name" "RUNNING"
     log_step "$step_num/8 — $step_name"
-    local module_file="$SCRIPT_DIR/lib/install/${module_func%%_*}.sh"
+    local started module_file
+    started=$(date +%s)
+    module_file="$SCRIPT_DIR/lib/install/${module_func%%_*}.sh"
     if [ -f "$module_file" ]; then
         # shellcheck source=/dev/null
         source "$module_file"
@@ -185,15 +213,47 @@ run_step() {
 
     if $module_func; then
         log_ok "Step $step_num ($step_name) completed"
+        ui_stage "$step_num" "8" "$step_name" "DONE" "$(( $(date +%s) - started ))s"
+        state_mark_done "$step_num" "$step_name"
         return 0
     else
-        log_fail "Step $step_num ($step_name) failed with exit code $?"
+        local rc=$?
+        log_fail "Step $step_num ($step_name) failed with exit code $rc"
+        ui_stage "$step_num" "8" "$step_name" "FAILED" "$(( $(date +%s) - started ))s"
+        state_mark_failed "$step_num" "$step_name" "exit code $rc"
         return 1
     fi
+}
+print_completion() {
+    local url="${VERIFY_URL:-}"
+    if [ -z "$url" ] && [ -n "${PHP_BIN:-}" ] && [ -x "${PHP_BIN}" ]; then
+        url=$("$PHP_BIN" -r '
+            $helpers = getcwd() . "/modules/core/helpers.php";
+            if (!is_file($helpers)) { exit(1); }
+            require_once $helpers;
+            echo function_exists("meel_base_url_path") ? meel_base_url_path() : "";
+        ' 2>/dev/null || true)
+        [ -n "$url" ] && url="http://localhost$url"
+    fi
+    [ -n "$url" ] || url="http://localhost/"
+    ui_box "MEeL INSTALLATION COMPLETE" "Terima kasih sudah mencoba MEeL"
+    ui_kv "Status" "SUCCESS"
+    ui_kv "Mode" "${MODE:-quick}"
+    ui_kv "PHP" "${PHP_VERSION:-ready}"
+    ui_kv "Database" "${DB_NAME:-MEeL}@${DB_HOST:-localhost}"
+    ui_kv "Storage" "${HDD_BASE:-tidak diketahui}"
+    ui_kv "Akses MEeL" "$url"
+    ui_kv "Log instalasi" "${INSTALL_LOG_FILE:-tidak tersedia}"
+    printf '\n'
+    ui_note "Warning non-fatal ada di ringkasan verifikasi di atas."
+    ui_note "Untuk melanjutkan setelah gagal: ./install.sh --resume"
 }
 
 main() {
     parse_args "$@"
+
+    install_log_init
+    install_log_attach
 
     print_banner
 
@@ -251,15 +311,54 @@ main() {
     [ "$VERBOSE" = "true" ] && export VERBOSE=true
     [ "$DRY_RUN" = "true" ] && export DRY_RUN=true
 
-    run_step 1 "System Dependencies" "deps_run" || exit 1
-    run_step 2 "Database Setup" "database_run" || exit 1
-    run_step 3 "Application Config" "config_run" || exit 1
+    preflight_run
+
+    if [ "$RESUME" = "true" ]; then
+        local resume_step
+        if ! resume_step=$(state_resume_step); then
+            log_die "Tidak ada checkpoint instalasi. Jalankan ./install.sh tanpa --resume."
+        fi
+        RESUME_FROM="$resume_step"
+        export RESUME_FROM
+        log_info "Melanjutkan dari tahap $RESUME_FROM (checkpoint terakhir)"
+        state_show_failure
+    else
+        plan_build
+        plan_render
+        if ! plan_confirm; then
+            log_info "Instalasi dibatalkan oleh pengguna"
+            exit 0
+        fi
+        plan_review_risks || log_die "Persetujuan risiko tidak diberikan"
+        plan_write
+        state_init
+        if [ "$MODE" = "quick" ] && [ "${ASSUME_YES:-false}" != "true" ]; then
+            ASSUME_YES=true
+            export ASSUME_YES
+            log_info "Quick mode: plan disetujui, langkah rutin memakai default aman"
+        fi
+    fi
+
+    runtime_preflight
+
+    run_step 1 "System Dependencies" "deps_run" || { state_show_failure; exit 1; }
+
+    log_step "Phase 1 — Dependency Validation"
+    runtime_validate_required || { state_show_failure; log_die "Required runtime dependencies are missing"; }
+
+    runtime_bootstrap_services || { state_show_failure; log_die "Runtime service bootstrap failed"; }
+
+    run_step 2 "Database Setup" "database_run" || { state_show_failure; exit 1; }
+    run_step 3 "Application Config" "config_run" || { state_show_failure; exit 1; }
     log_verbose "DEBUG: HDD_BASE after config = ${HDD_BASE:-not set}"
-    run_step 4 "Storage & Symlinks" "storage_run" || exit 1
-    run_step 5 "Apache Configuration" "apache_run" || exit 1
-    run_step 6 "Security Hardening" "hardening_run" || exit 1
-    run_step 7 "Database Migrations" "migrate_run" || exit 1
-    run_step 8 "Deployment Verification" "verify_run" || exit 1
+    run_step 4 "Storage & Upload Dirs" "storage_run" || { state_show_failure; exit 1; }
+    run_step 5 "Apache Configuration" "apache_run" || { state_show_failure; exit 1; }
+    run_step 6 "Security Hardening" "hardening_run" || { state_show_failure; exit 1; }
+    run_step 7 "Database Migrations" "migrate_run" || { state_show_failure; exit 1; }
+    run_step 8 "Deployment Verification" "verify_run" || { state_show_failure; exit 1; }
+
+    state_clear_failure
+    print_completion
 }
 
 main "$@"

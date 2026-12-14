@@ -21,9 +21,16 @@ Kompatibilitas minimum versi core HUB dicatat di setiap entri (mis. "Membutuhkan
 
 ### Changed
 - **Resolusi path tidak lagi bergantung pada working directory:** seluruh `require`/`include` di `arcade/` memakai `__DIR__`, jadi controller yang di-`include` dari tempat lain tidak lagi bisa memuat berkas yang salah.
+- **AI catur ditulis ulang:** level Mudah/Normal/Sukar kini benar-benar berbeda, AI mengevaluasi balasan lawan, dan dapat memainkan kedua warna.
+- **Aset catur disatukan:** papan, modal promosi, dan panel bidak tertangkap memakai satu set SVG; tema papan dipusatkan di CSS.
 
 ### Fixed
 - **`bind_param` merusak data saat unggah rhythm:** kolom string di `arcade/rhythm/api/upload.php` di-bind dengan tipe integer, sehingga nilainya tersimpan `'0'`. Tipe bindnya dikoreksi dan sekarang diuji terhadap skema.
+- **AI Sukar hanya memilih langkah pertama atau check:** pencarian tidak memperbarui giliran sehingga langkah lawan tidak pernah dievaluasi.
+- **Bidak hitam tenggelam di petak gelap:** ukuran bidak dinormalisasi dan diberi rim/shadow.
+- **Panel bidak tertangkap ambigu:** label dan warna bidak kini sesuai pemiliknya; glyph Unicode yang bergantung font diganti SVG.
+- **Status seri dilaporkan sebagai stalemate:** aturan 50 langkah, repetisi tiga kali, dan materi tidak cukup kini mengembalikan status draw dengan alasan benar.
+- **Castling dan notasi:** castling memerlukan benteng hadir dan jalur aman; notasi aljabar didisambiguasi.
 
 ## [1.0.0] - 2026-09-19
 

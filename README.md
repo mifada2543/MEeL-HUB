@@ -179,6 +179,12 @@ chmod +x install.sh
 
 Satu perintah untuk menyiapkan semuanya — basis data, konfigurasi, folder penyimpanan, Apache, migrasi, dan verifikasi.
 
+> 🖥️ Target utama Linux (diuji di Ubuntu/Debian). Windows/macOS didukung lewat XAMPP/LAMPP dengan keterbatasan — lihat [OS yang Direkomendasikan](docs/id/installation.md#os-yang-direkomendasikan).
+
+Installer menampilkan **pemeriksaan lingkungan** dan **rencana instalasi** sebelum mengubah sistem. Setelah disetujui, setiap tahap berjalan dengan status `RUNNING`/`DONE`/`FAILED` dan durasi. Log tersimpan di `logs/installation/`. Jika gagal, lanjutkan dengan `./install.sh --resume`.
+
+Mode lain: `./install.sh --advanced` (kontrol teknis), `--dry-run` (tanpa perubahan), `--no-color`.
+
 <details>
 <summary><strong>Instalasi manual (7 langkah)</strong></summary>
 

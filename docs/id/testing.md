@@ -79,6 +79,7 @@ logs/tests/
 | `BootstrapTest.php` | 9 | Env detection, konfigurasi error reporting, timezone |
 | `CssManifestTest.php` | 18 | Manifest CSS modul — semua entri ada, **semua** folder ter-precache oleh `SwPrecache`, entri precache resolve, versi SW deterministik |
 | `SharedJsTest.php` | 7 | Shared JS harness — alur download-backup-codes |
+| `ChessEngineJsTest.php` | 1 | Chess engine JS harness (`tests/js/chess-engine.harness.js`) — perft (posisi awal + Kiwipete), AI mate-in-1, tangkap queen bebas, legalitas per level dengan warna benar, castling melewati check, en passant, promosi, status draw; skip bila ekstensi arcade tidak terpasang |
 | `LikeDislikePartialTest.php` | 7 | **Tombol like/dislike** — markup kontainer hanya ada di satu berkas, semua pemakai memakai partial bersama, dan varian musik & video hanya berbeda pada warna aksen, label, dan tombol simpan |
 | `LucideLoadOrderTest.php` | 6 | **Lucide + HTMX** — helper render termuat, stub antrean di `partials/link.php` bersifat sinkron, dan listener swap tetap terdaftar walau `document.body` belum ada (skrip dimuat di `<head>`) |
 | `StreamAuthTest.php` | 8 | Guard otorisasi endpoint stream |
@@ -304,13 +305,13 @@ php tools/check_deploy.php --no-color               # tanpa warna ANSI (untuk CI
 **Memverifikasi:**
 - `MEEL_HDD_BASE` — terdefinisi, bukan placeholder, storage ter-mount & writable
 - Folder upload + **subdirektori non-auto-create** — `{video,music,books}/upload`
-  boleh berupa folder nyata ter-track (symlink **tidak diperlukan**, media tetap
-  dibaca dari storage via endpoint PHP); `music/upload/{file,thumbnail}` &
+  wajib berupa folder nyata (symlink **tidak dipakai** di v2.6.1, media dibaca
+  dari storage via endpoint PHP); `music/upload/{file,thumbnail}` &
   `books/upload/{pdf,thumbnail}` wajib ada (modul music/books **tidak** membuatnya
   otomatis) — jika hilang: **FAIL**
 - Hardening `.htaccess` folder upload — `php_flag engine off`, `ForceType`, `Options -Indexes`
-- Guard portabilitas `data_drive/` — symlink deploy ke dalam `MEEL_HDD_DRIVE` =
-  **PASS**, menunjuk ke luar = **WARN**
+- Guard `data_drive/` — folder nyata = **PASS**, endpoint `drive/public.php` +
+  rewrite `.htaccess` wajib ada, symlink sisa = **WARN** (rusak = **FAIL**)
 - PWA `mod_rewrite` — aturan `.htaccess` root + probe HTTP nyata ke `/sw.js`
 
 Exit code `0` = sehat, `1` = minimal satu FAIL (ramah CI). Panduan storage
@@ -337,6 +338,21 @@ PHP Syntax (8.0–8.3)
     └── Drive Storage Integrity   → verifikasi path storage
             └── CI Summary
 ```
+
+**Installer regression tests** (`tests/installer/run_all.sh`) memakai MariaDB
+lewat `MEEL_TEST_DB_HOST` / `MEEL_TEST_DB_USER` / `MEEL_TEST_DB_PASS`. Di
+lingkungan tanpa Apache/service manager (mis. runner CI), set
+`MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true` agar verifikasi modul Apache pada
+langkah System Dependencies, Phase 1/2, konfigurasi Apache, start service, dan
+probe HTTP dilewati; validasi PHP + ekstensi tetap berjalan.
+
+Test installer v2.6.2: `plan_test.sh` (isi plan sesuai fakta, tanpa teks
+penghapusan), `preflight_test.sh` (deteksi ekstensi dan port),
+`runtime_skip_apache_test.sh` (flag skip melewati cek Apache),
+`runtime_skip_database_test.sh` (flag skip melewati start database lokal),
+`state_resume_test.sh` (checkpoint, resume, failure state), dan
+`secret_redaction_test.sh` (password tidak masuk log, permission 640).
+Persetujuan risiko non-interaktif hanya lewat `MEEL_NONINTERACTIVE_RISK_OK=true`.
 
 ### Build paket: snapshot vs release
 

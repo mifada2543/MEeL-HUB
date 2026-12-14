@@ -31,4 +31,6 @@ Options -Indexes
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteRule ^private_admins/ - [F,L]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^public/(.+)$ ../drive/public.php?f=$1 [END,QSA,B]
 </IfModule>

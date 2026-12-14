@@ -98,6 +98,10 @@ hardening_verify() {
 }
 
 hardening_run() {
+    if [ "${DRY_RUN:-false}" = "true" ]; then
+        log_info "[DRY-RUN] Would write deny .htaccess for vendor, node_modules, tools, storage, assets/dict"
+        return 0
+    fi
     hardening_deny_dirs
     hardening_verify
 }

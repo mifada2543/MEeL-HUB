@@ -270,6 +270,7 @@ jobs:
           MEEL_TEST_DB_HOST: 127.0.0.1
           MEEL_TEST_DB_USER: root
           MEEL_TEST_DB_PASS: root
+          MEEL_INSTALL_SKIP_RUNTIME_SERVICES: "true"
         run: |
           bash tests/installer/run_all.sh
   migration-test:

@@ -29,6 +29,7 @@ define('MEEL_FFPROBE_PATH', '');
 define('MEEL_FFMPEG_ALLOW_SYSTEM', false);
 define('MEEL_NODE_PATH', '');
 define('MEEL_YTDLP_PATH', '');
+define('MEEL_YTDLP_COOKIES', 'auto');
 define('MEEL_USE_XSENDFILE', false);
 if (!defined('MEEL_MAX_DOWNLOAD_BYTES')) {
     define('MEEL_MAX_DOWNLOAD_BYTES', 2 * 1024 * 1024 * 1024);   

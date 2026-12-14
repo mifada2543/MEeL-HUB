@@ -2,6 +2,7 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034
 apache_enable_rewrite() {
+    [ "$(runtime_service_manager)" != "xampp" ] || { log_info "mod_rewrite provided by XAMPP stack"; return 0; }
     if [ "${HAS_A2ENMOD:-false}" = "true" ] && [ "${CAN_ELEVATE:-true}" = "true" ]; then
         if sudo_cmd "a2enmod rewrite" "Enable mod_rewrite"; then
             log_ok "mod_rewrite enabled"
@@ -13,6 +14,7 @@ apache_enable_rewrite() {
     fi
 }
 apache_enable_headers() {
+    [ "$(runtime_service_manager)" != "xampp" ] || { log_info "mod_headers provided by XAMPP stack"; return 0; }
     if [ "${HAS_A2ENMOD:-false}" = "true" ] && [ "${CAN_ELEVATE:-true}" = "true" ]; then
         if sudo_cmd "a2enmod headers" "Enable mod_headers"; then
             log_ok "mod_headers enabled"
@@ -36,17 +38,46 @@ apache_check_project_location() {
     log_info "Place/clone it inside DocumentRoot (e.g. /var/www/html/MEeL) or use --vhost=DOMAIN."
     log_info "Do NOT symlink the project into the web root."
 }
-apache_restart() {
-    if [ "${HAS_SYSTEMD:-false}" = "true" ] && [ "${CAN_ELEVATE:-true}" = "true" ]; then
-        sudo_cmd "systemctl restart apache2 2>/dev/null || systemctl restart httpd 2>/dev/null || true" "Restart Apache (systemd)"
-    elif command -v service >/dev/null 2>&1 && [ "${CAN_ELEVATE:-true}" = "true" ]; then
-        sudo_cmd "service apache2 restart 2>/dev/null || service httpd restart 2>/dev/null || true" "Restart Apache (service)"
-    elif [ -x "/opt/lampp/lampp" ] && [ "${CAN_ELEVATE:-true}" = "true" ]; then
-        sudo_cmd "/opt/lampp/lampp restart" "Restart XAMPP"
-    else
-        log_warn "Cannot restart Apache automatically — restart manually"
+apache_configtest() {
+    local bin="${APACHE_BIN:-}"
+    [ -n "$bin" ] && [ -x "$bin" ] || {
+        log_fail "Apache binary not found — cannot validate configuration"
+        return 1
+    }
+    if "$bin" -t >/dev/null 2>&1; then
+        log_ok "Apache configuration syntax valid"
+        return 0
+    fi
+    log_fail "Apache configtest failed: $bin -t"
+    return 1
+}
+apache_verify_modules() {
+    if [ "$(runtime_service_manager)" = "xampp" ]; then
+        log_info "Apache modules managed by XAMPP"
+        return 0
+    fi
+    local modules="${APACHE_MODULES:-}"
+    local missing=""
+    printf '%s\n' "$modules" | grep -qi 'rewrite' || missing="mod_rewrite"
+    printf '%s\n' "$modules" | grep -qi 'headers' || missing="$missing mod_headers"
+    printf '%s\n' "$modules" | grep -qiE 'php|fpm|proxy_fcgi' || missing="$missing php-handler"
+    if [ -n "$missing" ]; then
+        if [ "${DRY_RUN:-false}" = "true" ]; then
+            log_warn "Apache modules incomplete:$missing (dry-run: configuration unchanged)"
+            return 0
+        fi
+        log_fail "Apache modules missing:$missing"
         return 1
     fi
+    log_ok "Apache modules verified: rewrite, headers, PHP handler"
+    return 0
+}
+apache_restart() {
+    if runtime_service_restart apache; then
+        return 0
+    fi
+    log_fail "Apache restart failed"
+    return 1
 }
 apache_generate_vhost() {
     local domain="${VHOST_DOMAIN:-}"
@@ -201,31 +232,48 @@ apache_default_probe_url() {
 apache_run() {
     local vhost_domain="${VHOST_OVERRIDE:-}"
     local enable_rewrite="${ENABLE_REWRITE:-true}"
+    local changed=false
     log_step "Configuring Apache"
+    if runtime_services_skipped; then
+        log_warn "MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true — Apache configuration, reload, and HTTP probe skipped"
+        return 0
+    fi
+    apache_verify_modules || return 1
     if [ "$enable_rewrite" = "true" ]; then
         if [ "${ASSUME_YES:-false}" = "true" ] || confirm "Enable mod_rewrite and restart Apache?" Y; then
-            apache_enable_rewrite
-            apache_enable_headers
-            apache_restart
+            apache_enable_rewrite || return 1
+            apache_enable_headers || return 1
+            changed=true
         fi
     fi
     if [ -z "$vhost_domain" ]; then
         apache_check_project_location
     fi
     if [ -n "$vhost_domain" ]; then
-        apache_create_vhost "$vhost_domain"
-        apache_restart
+        apache_create_vhost "$vhost_domain" || return 1
+        changed=true
         log_info "Add to /etc/hosts: 127.0.0.1 $vhost_domain"
     else
         log_info "VirtualHost skipped — access via DocumentRoot/subfolder (e.g., http://host/MEeL)"
     fi
     if [ "${USE_XSENDFILE:-false}" = "true" ]; then
-        apache_check_xsendfile
+        apache_check_xsendfile || return 1
+    fi
+    if [ "$changed" = "true" ]; then
+        apache_configtest || return 1
+        apache_restart || return 1
+    elif [ "${DRY_RUN:-false}" != "true" ] && ! runtime_service_status apache; then
+        runtime_service_start apache || return 1
+    fi
+    if [ "${DRY_RUN:-false}" != "true" ] && ! runtime_http_probe; then
+        log_fail "Apache HTTP probe failed"
+        return 1
     fi
     apache_verify_pwa "${VERIFY_URL:-$(apache_default_probe_url)}"
+    return 0
 }
 if [ -n "${BASH_VERSION:-}" ]; then
-    export -f apache_default_probe_url apache_enable_rewrite apache_enable_headers apache_check_project_location apache_restart apache_generate_vhost 2>/dev/null || true
+    export -f apache_default_probe_url apache_enable_rewrite apache_enable_headers apache_configtest apache_verify_modules apache_check_project_location apache_restart apache_generate_vhost 2>/dev/null || true
     export -f apache_create_vhost apache_check_xsendfile apache_get_modules 2>/dev/null || true
     export -f apache_verify_pwa apache_run 2>/dev/null || true
 fi

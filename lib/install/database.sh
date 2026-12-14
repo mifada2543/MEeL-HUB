@@ -137,6 +137,19 @@ db_verify_migration_ready() {
     [ -n "$pass" ] && mysql_cmd+=(-p"$pass")
     "${mysql_cmd[@]}" "$db" -e "DESCRIBE \`db_version\`;" >/dev/null 2>&1
 }
+database_connection_hint() {
+    local host="$1" user="$2" pass="$3" db="$4"
+    if ! runtime_is_db_remote "$host" && ! runtime_service_status db; then
+        log_info "Cause: local database service is not active"
+        return 0
+    fi
+    if ! runtime_db_ping "$host" "${DB_PORT:-3306}" "$user" "$pass" "$db"; then
+        log_info "Cause: host/port unreachable or database not ready"
+        return 0
+    fi
+    log_info "Cause: authentication failed or database '$db' is missing"
+}
+
 database_run() {
     local db_host="${DB_HOST:-localhost}"
     local db_name="${DB_NAME:-MEeL}"
@@ -146,19 +159,27 @@ database_run() {
     local admin_pass="${ADMIN_PASS:-}"
     local create_app_user="${CREATE_APP_USER:-true}"
     log_step "Setting up database"
+    if runtime_is_db_remote "$db_host"; then
+        log_info "Remote database configured — local database service will not be started"
+    elif runtime_services_skipped; then
+        log_warn "MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true — local database service start skipped"
+    else
+        runtime_service_start db || {
+            log_fail "Local database service could not be started"
+            return 1
+        }
+    fi
+    runtime_db_wait_ready "$db_host" "${DB_PORT:-3306}" "$db_user" "$db_pass" "$db_name" || {
+        log_fail "Database at $db_host:${DB_PORT:-3306} did not become ready"
+        database_connection_hint "$db_host" "$db_user" "$db_pass" "$db_name"
+        return 1
+    }
     if ! db_test_connection "$db_host" "$db_user" "$db_pass"; then
         log_fail "Cannot connect to MySQL/MariaDB at $db_host with user $db_user"
-        log_info "Check: service running? credentials correct? host reachable?"
+        database_connection_hint "$db_host" "$db_user" "$db_pass" "$db_name"
         return 1
     fi
     log_ok "Database connection successful"
-
-    if [ "${HAS_SYSTEMD:-false}" = "true" ]; then
-        sudo_cmd "systemctl start mariadb 2>/dev/null || systemctl start mysql 2>/dev/null || true" "Start MariaDB service"
-    elif command -v service >/dev/null 2>&1; then
-        sudo_cmd "service mariadb start 2>/dev/null || service mysql start 2>/dev/null || true" "Start MariaDB service"
-    fi
-    sleep 1
 
     if db_exists_and_populated "$db_host" "$db_user" "$db_pass" "$db_name"; then
         log_warn "Database '$db_name' already exists with tables"
@@ -168,7 +189,10 @@ database_run() {
             log_info "Import is skipped unless you confirm. To start clean: DROP DATABASE \`${db_name}\`; then re-run installer"
         fi
         if [ "${ASSUME_YES:-false}" = "true" ] || confirm "Re-run schema.sql now? (idempotent; existing data kept)" N; then
-            db_import_schema "$db_host" "$db_user" "$db_pass" "$db_name" || log_warn "Reimport failed -- continuing with existing data"
+            db_import_schema "$db_host" "$db_user" "$db_pass" "$db_name" || {
+                log_fail "Schema re-import failed"
+                return 1
+            }
         fi
     else
         db_create_if_missing "$db_host" "$db_user" "$db_pass" "$db_name" || return 1
@@ -230,5 +254,5 @@ database_run() {
 if [ -n "${BASH_VERSION:-}" ]; then
     export -f db_test_connection db_create_if_missing db_import_schema 2>/dev/null || true
     export -f db_exists_and_populated db_create_app_user db_create_admin_user 2>/dev/null || true
-    export -f db_verify_migration_ready database_run 2>/dev/null || true
+    export -f db_verify_migration_ready database_connection_hint database_run 2>/dev/null || true
 fi

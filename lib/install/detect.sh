@@ -218,9 +218,13 @@ detect_fpm_user() {
 }
 detect_systemd() {
     HAS_SYSTEMD=false
-    if command -v systemctl >/dev/null 2>&1 && systemctl --version >/dev/null 2>&1; then
-        HAS_SYSTEMD=true
-    fi
+    command -v systemctl >/dev/null 2>&1 || { export HAS_SYSTEMD; return 0; }
+    [ "$(ps -p 1 -o comm= 2>/dev/null | tr -d '[:space:]')" = "systemd" ] || { export HAS_SYSTEMD; return 0; }
+    local state
+    state=$(systemctl is-system-running 2>/dev/null || true)
+    case "$state" in
+        running|degraded) HAS_SYSTEMD=true ;;
+    esac
     export HAS_SYSTEMD
 }
 detect_apache_tools() {

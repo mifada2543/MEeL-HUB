@@ -209,7 +209,7 @@ touch "$(php -r "require 'auth/settings.php'; echo MEEL_HDD_BASE;")/.meel_mount"
 > `tools/check_deploy.php` only warns about symlinks pointing OUTSIDE
 > `MEEL_HDD_DRIVE` (e.g. `/media/<user>/...`); deploy-time symlinks pointing
 > inside `MEEL_HDD_DRIVE` are rated PASS. See
-> [Installation §5a](installation.md#5a-media-storage-meel_hdd_base--php-endpoint--rewrite-no-symlinks)
+> [Installation §5a](installation.md#6-media-storage-meel_hdd_base--php-endpoint--rewrite-no-symlinks)
 > for the Drive storage layout (`MEEL_HDD_DRIVE` vs the `data_drive/` fallback).
 
 ---

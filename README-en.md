@@ -178,6 +178,12 @@ chmod +x install.sh
 
 A single command to set up everything — database, configuration, storage directories, Apache, migrations, and verification.
 
+> 🖥️ Primary target is Linux (tested on Ubuntu/Debian). Windows/macOS are supported via XAMPP/LAMPP with limitations — see [Recommended OS](docs/en/installation.md#recommended-os).
+
+The installer shows an **environment inspection** and an **installation plan** before it changes anything. After you approve, each stage reports `RUNNING`/`DONE`/`FAILED` with its duration. Logs are written to `logs/installation/`. If a stage fails, continue with `./install.sh --resume`.
+
+Other modes: `./install.sh --advanced` (technical control), `--dry-run` (no changes), `--no-color`.
+
 <details>
 <summary><strong>Manual installation (7 steps)</strong></summary>
 

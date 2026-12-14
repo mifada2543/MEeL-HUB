@@ -79,6 +79,7 @@ logs/tests/
 | `BootstrapTest.php` | 9 | Env detection, error reporting config, timezone |
 | `CssManifestTest.php` | 18 | CSS module manifests — every entry exists, **all** folders pre-cached by `SwPrecache`, precache entries resolve, deterministic SW version |
 | `SharedJsTest.php` | 7 | Shared JS harness — download-backup-codes flow |
+| `ChessEngineJsTest.php` | 1 | Chess engine JS harness (`tests/js/chess-engine.harness.js`) — perft (start + Kiwipete), AI mate-in-1, free-queen capture, color-aware legality per level, castling through check, en passant, promotion, draw statuses; skips when the arcade extension is not installed |
 | `LikeDislikePartialTest.php` | 7 | **Like/dislike buttons** — the container markup lives in exactly one file, every caller uses the shared partial, and the music and video variants differ only in the accent colour, the label and the save button |
 | `LucideLoadOrderTest.php` | 6 | **Lucide + HTMX** — the render helper is loaded, the queue stub in `partials/link.php` is synchronous, and the swap listener is registered even when `document.body` does not exist yet (script loaded in `<head>`) |
 | `StreamAuthTest.php` | 8 | Stream endpoint authorization guards |
@@ -303,13 +304,14 @@ php tools/check_deploy.php --no-color               # no ANSI colors (for CI/log
 **Verifies:**
 - `MEEL_HDD_BASE` — defined, not a placeholder, storage mounted & writable
 - Upload dirs + **non-auto-created subdirectories** — `{video,music,books}/upload`
-  may be real tracked folders (symlinks are **not required**; media is still read
-  from storage through PHP endpoints); `music/upload/{file,thumbnail}` &
+  must be real folders (v2.6.1 uses **no symlinks**; media is read from storage
+  through PHP endpoints); `music/upload/{file,thumbnail}` &
   `books/upload/{pdf,thumbnail}` must exist (the music/books modules do **not**
   create them) — missing ones are a **FAIL**
 - `.htaccess` hardening in upload dirs — `php_flag engine off`, `ForceType`, `Options -Indexes`
-- `data_drive/` portability guard — deploy-time symlinks inside `MEEL_HDD_DRIVE` =
-  **PASS**, pointing outside = **WARN**
+- `data_drive/` guard — real folders = **PASS**, the `drive/public.php` endpoint
+  and its `.htaccess` rewrite are required, leftover symlinks = **WARN**
+  (broken = **FAIL**)
 - PWA `mod_rewrite` — root `.htaccess` rule + real HTTP probe of `/sw.js`
 
 Exit code `0` = healthy, `1` = at least one FAIL (CI-friendly). Full storage
@@ -336,6 +338,22 @@ PHP Syntax (8.0–8.3)
     └── Drive Storage Integrity   → storage path verification
             └── CI Summary
 ```
+
+**Installer regression tests** (`tests/installer/run_all.sh`) use MariaDB via
+`MEEL_TEST_DB_HOST` / `MEEL_TEST_DB_USER` / `MEEL_TEST_DB_PASS`. In environments
+without Apache or a service manager (for example a CI runner), set
+`MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true` so the Apache module verification in
+the System Dependencies step, Phase 1/2, Apache configuration, service start,
+and HTTP probe are skipped; PHP and extension validation still run.
+
+Installer tests for v2.6.2: `plan_test.sh` (plan matches real facts, no deletion
+text), `preflight_test.sh` (extension and port detection),
+`runtime_skip_apache_test.sh` (skip flag bypasses Apache checks),
+`runtime_skip_database_test.sh` (skip flag bypasses local database start),
+`state_resume_test.sh` (checkpoint, resume, failure state), and
+`secret_redaction_test.sh` (passwords never reach logs, 640 permissions).
+Non-interactive risk approval is only available through
+`MEEL_NONINTERACTIVE_RISK_OK=true`.
 
 ### Build artifacts: snapshots vs releases
 

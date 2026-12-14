@@ -97,6 +97,26 @@ run_cmd() {
     [ -n "$desc" ] && log_verbose "$desc"
     eval "$cmd"
 }
+run_cmd_arr() {
+    local desc="$1" dry_run="${DRY_RUN:-false}"
+    shift
+    if [ "$dry_run" = "true" ]; then
+        log_verbose "[DRY-RUN] $*"
+        [ -n "$desc" ] && log_verbose "  ($desc)"
+        return 0
+    fi
+    [ -n "$desc" ] && log_verbose "$desc"
+    "$@"
+}
+sudo_cmd_arr() {
+    local desc="$1"
+    shift
+    if [ "${CAN_ELEVATE:-true}" = "true" ] && [ -n "${SUDO:-}" ]; then
+        run_cmd_arr "$desc" "${SUDO}" "$@"
+    else
+        run_cmd_arr "$desc" "$@"
+    fi
+}
 sudo_cmd() {
     local cmd="$1" desc="${2:-}" dry_run="${DRY_RUN:-false}"
     if [ "${CAN_ELEVATE:-true}" = "true" ] && [ -n "${SUDO:-}" ]; then
@@ -151,6 +171,6 @@ if [ -n "${BASH_VERSION:-}" ]; then
     export -f log_step log_ok log_warn log_fail log_info log_die log_verbose 2>/dev/null || true
     export -f confirm ask ask_secret 2>/dev/null || true
     export -f detect_project_root require_file require_dir require_command 2>/dev/null || true
-    export -f detect_privileges detect_pkg_mgr run_cmd sudo_cmd print_banner join_array 2>/dev/null || true
+    export -f detect_privileges detect_pkg_mgr run_cmd sudo_cmd run_cmd_arr sudo_cmd_arr print_banner join_array 2>/dev/null || true
     export -f media_binary_path media_binary_real_path 2>/dev/null || true
 fi

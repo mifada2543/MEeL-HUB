@@ -8,6 +8,7 @@ Steps to set up MEeL on your local server.
 
 - [⚡ Automatic Installer (install.sh)](#-automatic-installer-installsh)
 - [System Requirements](#system-requirements)
+- [Minimum vs Optional Path](#minimum-vs-optional-path)
 - [Step-by-Step Installation](#step-by-step-installation)
 - [Installation Verification](#installation-verification)
 - [Installation Troubleshooting](#installation-troubleshooting)
@@ -28,6 +29,48 @@ An automatic installer that runs most steps of this guide in a single command (t
 ./install.sh --xsendfile     # enable MEEL_USE_XSENDFILE (requires Apache mod_xsendfile)
 ```
 
+The installer is self-contained and runs three phases before the database steps:
+
+- **Phase 0 — Preflight:** detects the OS, PHP, Apache/XAMPP, MariaDB, the
+  service manager (systemd/sysv/openrc/XAMPP), and the database mode
+  (local/remote).
+- **Phase 1 — Dependency validation:** confirms PHP 8.2+, required extensions,
+  Apache, the MariaDB client, and a service manager. `--skip-apt` only skips
+  package installation, not validation; `--dry-run` changes nothing.
+- **Phase 2 — Service bootstrap:** starts Apache (and local MariaDB when the DB
+  is not remote), waits for the DB to be ready, verifies the connection and the
+  HTTP probe, then enables services at boot when supported. A failure stops the
+  installer before database setup.
+
+### Two install modes
+
+| Mode | Command | For |
+|---|---|---|
+| **Quick** (default) | `./install.sh` | New users. Everything detectable is filled in automatically |
+| **Advanced** | `./install.sh --advanced` | Users who want to choose DB, storage, vhost, and modules |
+
+Quick uses safe defaults and only stops for questions that truly need input (admin account, plan approval). Advanced exposes the existing technical flags.
+
+### Plan before any change
+
+After environment inspection, the installer shows an **Installation Plan**: the real list of changes (packages, database, storage, configuration, verification). Review it again with `[D]`, continue with `[Y]`, or cancel with `[N]`. Nothing changes on the system before the plan is approved. Risky actions (for example overwriting an existing VirtualHost) ask for a separate typed `yes`.
+
+### Logs, summary, and resume
+
+- Logs and reports live in `logs/installation/` (`install-*.log`, `environment-report.txt`, `installation-plan.txt`) with `750`/`640` permissions, not reachable from the web.
+- Every stage ends with a `DONE`/`FAILED` state and its duration.
+- On failure the installer shows the failed stage and the reason. Continue with `./install.sh --resume`.
+- The final screen shows status, runtime, database, storage, the real access URL, and the log path. `SUCCESS` appears only when deployment verification passes.
+
+### Try MEeL for the First Time
+
+1. Prepare Linux with PHP 8.2+ and MariaDB/MySQL (or XAMPP).
+2. Clone the repo and run `./install.sh`.
+3. Read **Environment Inspection** and **Installation Plan**, then press `Y`.
+4. Enter the admin account when asked. Passwords are not echoed and not logged.
+5. Wait for the **MEeL INSTALLATION COMPLETE** screen, then open the printed URL.
+6. If it fails, read the stage and reason, fix it, then run `./install.sh --resume`.
+
 Steps it runs (idempotent for most of them):
 
 1. **Check dependencies** — PHP 8.2+ with the `mysqli`, `pdo_mysql`,
@@ -43,10 +86,11 @@ Steps it runs (idempotent for most of them):
    `--xsendfile`.
 5. **Storage directories** — create the full tree under `MEEL_HDD_BASE`
    (including `music/upload/{file,thumbnail}` and
-   `books/upload/{manga,pdf,thumbnail}`), point deploy-time symlinks
-   `{video,music,books}/upload` and `data_drive/public` at the centralized
-   storage, and **copy the `.htaccess` hardening to the target** (symlinks are
-   never committed).
+   `books/upload/{manga,pdf,thumbnail}`), keep
+   `{video,music,books}/upload` and `data_drive/public` as real folders (no
+   symlinks), and **copy the `.htaccess` hardening to the target**. Drive
+   public previews are served by `drive/public.php` through a `.htaccess`
+   rewrite.
 6. **Apache** — enable `mod_rewrite` (best-effort).
 7. **Migration** — `php database/migrate.php`.
 8. **Final verification** — `php tools/check_deploy.php`; **exit code `1` on
@@ -72,7 +116,7 @@ Steps it runs (idempotent for most of them):
 | **RAM** | 2 GB (4 GB+) | 4 GB+ for transcoding |
 | **Storage** | 10 GB+ | Depends on media size |
 
-### mecab Translator
+### mecab Translator (optional)
 
 ```bash
 sudo apt install mecab mecab-ipadic-utf8 libmecab-dev
@@ -83,7 +127,7 @@ sudo apt install mecab mecab-ipadic-utf8 libmecab-dev
 ```bash
 # On Ubuntu/Debian
 sudo apt install php8.2-mysqli php8.2-pdo-mysql php8.2-gd php8.2-fileinfo \
-                 php8.2-mbstring php8.2-intl php8.2-zip php8.2-xml
+                 php8.2-mbstring php8.2-intl php8.2-zip php8.2-xml php8.2-curl
 
 # FFmpeg is NOT required via apt — ffmpeg-lite is bundled in tools/ffmpeg-lite
 ```
@@ -98,11 +142,12 @@ extension=json
 extension=mbstring
 extension=intl
 extension=zip
+extension=curl
 ```
 
 > ⚠️ **`intl` extension** is required for filename transliteration (Japanese/Kana → Romaji).
 > ⚠️ **`zip` extension** is required for manga uploads (ZIP/CBZ).
-> ⚠️ **mecab extension** is required for better translation support.
+> ⚠️ **mecab extension** is optional — it improves translation output.
 
 > 💡 `install.sh` installs and verifies all of the extensions above automatically (including `pdo_mysql` and `fileinfo`) — see [Automatic Installer](#-automatic-installer-installsh).
 
@@ -114,6 +159,15 @@ extension=zip
 - Case-sensitive PHP file paths
 
 ---
+
+## Minimum vs Optional Path
+
+Follow the required steps first. The rest only add features and can be skipped.
+
+- **Required:** 1 Web server · 2 Clone · 3 Database · 4 Configuration · 5 Runtime directories · 6 Media storage · 7 Apache · 10 Migration · 12 Verification
+- **Verify only:** 8 FFmpeg (`ffmpeg-lite` is bundled)
+- **Optional:** 9 yt-dlp (URL downloads) · 9b AI (semantic search) · 11 cookies.txt (downloads that need a login) · mod_xsendfile (streaming acceleration) · mecab (better transliteration)
+- **Recommended for production:** 13 MEeLCoin cron
 
 ## Step-by-Step Installation
 
@@ -179,7 +233,8 @@ SOURCE /path/to/MEeL/database/schema.sql;
 ### 4. Application Configuration
 
 ```bash
-cd /opt/lampp/htdocs/MEeL/auth
+PROJECT_ROOT=/opt/lampp/htdocs/MEeL   # change to /var/www/html/MEeL for manual Apache
+cd "$PROJECT_ROOT/auth"
 cp settings.example.php settings.php
 cp config.example.php config.php
 ```
@@ -212,7 +267,8 @@ php database/migrate.php
 ### 5. Create Runtime Directories
 
 ```bash
-cd /opt/lampp/htdocs/MEeL
+PROJECT_ROOT=/opt/lampp/htdocs/MEeL   # change to /var/www/html/MEeL for manual Apache
+cd "$PROJECT_ROOT"
 mkdir -p data_drive/public data_drive/private_admins temp profile/upload music/upload/file music/upload/thumbnail books/upload/manga books/upload/pdf books/upload/thumbnail
 
 # Detect web server user (Apache: www-data on Debian/Ubuntu, apache on RHEL/CentOS, _www on macOS)
@@ -243,15 +299,9 @@ All media paths are centralized in `auth/settings.php` — change one line and t
 // auth/settings.php
 // MUST CHANGE before production — default value is a placeholder!
 define('MEEL_HDD_BASE', '/media/CHANGE_ME/MEeL/media');
-
-// Path turunan (otomatis):
-//   MEEL_HDD_VIDEO_UPLOAD = MEEL_HDD_BASE . '/video/upload/'
-//   MEEL_HDD_VIDEO_DIR    = MEEL_HDD_BASE . '/video/upload/video/'
-//   MEEL_HDD_THUMB_DIR    = MEEL_HDD_BASE . '/video/upload/thumbnail/'
-//   MEEL_HDD_MUSIC_UPLOAD = MEEL_HDD_BASE . '/music/upload/'
-//   MEEL_HDD_BOOKS_UPLOAD = MEEL_HDD_BASE . '/books/upload/'
-//   MEEL_HDD_DRIVE        = MEEL_HDD_BASE . '/drive/'
 ```
+
+> All derived paths (`MEEL_HDD_VIDEO_UPLOAD`, `MEEL_HDD_MUSIC_UPLOAD`, `MEEL_HDD_BOOKS_UPLOAD`, `MEEL_HDD_DRIVE`, etc.) follow `MEEL_HDD_BASE` automatically and are listed in [Configuration › Media Storage Paths](configuration.md#media-storage-paths-terpusat).
 
 #### How media files are served (no symlinks needed)
 
@@ -262,8 +312,12 @@ The repository tracks `books/upload`, `music/upload`, and `video/upload` as real
     RewriteRule ^video/upload/(.+)$ video/stream.php?f=$1 [END,QSA,B]
     RewriteRule ^music/upload/(.+)$ music/file.php?f=$1 [END,QSA,B]
     RewriteRule ^books/upload/(.+)$ books/file.php?f=$1 [END,QSA,B]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^data_drive/public/(.+)$ drive/public.php?f=$1 [END,QSA,B]
 </IfModule>
 ```
+
+> ℹ️ `data_drive/.htaccess` defines `RewriteEngine On`, so Apache uses the rules from that file for the `data_drive/` subtree. The `public/(.+)` → `../drive/public.php` rewrite is therefore also present in `data_drive/.htaccess`; the same rule stays in the root `.htaccess` for deployments that do not use a subtree `.htaccess`.
 
 The browser URL stays `.../upload/...` (so relative HLS segments like `.ts` resolve correctly), but Apache internally hands the request to the endpoint, which resolves the real file via `meel_media_base_path()`. The rules are wrapped in `<IfModule mod_rewrite.c>` and sit **before** the front controller routing (`router.php`) — an explicit exception so streaming/range requests hit the endpoints directly without going through the router. The `END` flag stops all rewrite processing (not just the current round, unlike `L`), and the `B` flag escapes backreferences so filenames containing spaces or special characters survive the rewrite without breaking the query string:
 
@@ -283,13 +337,9 @@ The **Drive module uses the same constant-based pattern**: it reads its base pat
 define('MEEL_HDD_DRIVE', MEEL_HDD_BASE . '/drive/'); // base = public/ + private_admins/
 ```
 
-- **HDD mode (`MEEL_HDD_DRIVE` defined):** Drive reads/writes files directly under `<MEEL_HDD_DRIVE>/public/<type>` and `<MEEL_HDD_DRIVE>/private_admins/<username>/<type>`; both sub-trees are created automatically. Private files are served only through the authorized `drive/stream.php` / `drive/download.php` endpoints (which read `MEEL_HDD_DRIVE` directly), so no symlink is needed for `private_admins`. Public previews use web paths under `data_drive/public/...`, so to keep in-browser previews working in HDD mode, point a **deploy-time** symlink at the storage (never commit it) — **`install.sh` does this automatically**:
-  ```bash
-  rm -f data_drive/public && ln -s "$BASE/drive/public" data_drive/public
-  ```
-  `tools/check_deploy.php` rates this deploy-time symlink **PASS** (target inside `MEEL_HDD_DRIVE`) and only warns when the target points outside the Drive storage (e.g. a committed `/media/<user>/...` symlink).
+- **HDD mode (`MEEL_HDD_DRIVE` defined):** Drive reads/writes files directly under `<MEEL_HDD_DRIVE>/public/<type>` and `<MEEL_HDD_DRIVE>/private_admins/<username>/<type>`; both sub-trees are created automatically. Private files are served only through the authorized `drive/stream.php` / `drive/download.php` endpoints (which read `MEEL_HDD_DRIVE` directly). Public previews are served by `drive/public.php`; legacy `data_drive/public/...` URLs are rewritten to this endpoint by the root `.htaccess`, so **no symlink** is needed.
 - **Fallback mode (`MEEL_HDD_DRIVE` not defined):** Drive uses the repo-tracked folders `data_drive/public` & `data_drive/private_admins` (real directories, auto-created by `DriveStorage::ensureDirectoryExists()`). This is the out-of-the-box behavior on a fresh clone
-- **Never commit symlinks inside `data_drive/`**: `.gitignore` blocks `data_drive/public` / `data_drive/private_admins` as symlinks. `tools/check_deploy.php` only warns about symlinks pointing outside `MEEL_HDD_DRIVE` (e.g. `/media/<user>/...`); deploy-time symlinks pointing inside `MEEL_HDD_DRIVE` are rated PASS. A committed absolute symlink leaks your OS username through the public repo and crashes the Drive module on other machines (`RuntimeException: Folder penyimpanan gagal dibuat`)
+- **v2.6.1 policy: no symlinks.** `install.sh` does not create symlinks for `data_drive/public` or `data_drive/private_admins`. `.gitignore` blocks both as symlinks. A committed absolute symlink leaks your OS username through the public repo and crashes the Drive module on other machines (`RuntimeException: Folder penyimpanan gagal dibuat`). `tools/check_deploy.php` rates real folders **PASS** and leftover symlinks **WARN** (broken = **FAIL**)
 - The private subtree stays hard-denied by the tracked `data_drive/.htaccess` (`RewriteRule ^private_admins/ - [F,L]`) plus `data_drive/private_admins/.htaccess` (`Require all denied` — tracked in the fallback folder and recreated at deploy time on the external storage target)
 
 #### Mount / Create the Storage
@@ -315,22 +365,19 @@ touch "$BASE"/.meel_mount
 
 `.meel_mount` is the **mounted-volume marker**: `install.sh` creates it, `.gitignore` blocks it, and `meel_storage_ready()` uses it to tell a mounted volume apart from a leftover empty folder on the mountpoint. Without it, an empty storage folder is treated as *not mounted* and every Drive/media page falls back to the safe `err/?code=storage` screen (HTTP 503) instead of crashing.
 
-#### No Symlinks to Create
+#### No Symlinks for Any Directory
 
-The books/music/video upload folders are real, repo-tracked directories and **do not need symlinks**. Media is served through PHP endpoints that read the `MEEL_HDD_*` constants, so `tools/check_deploy.php` rates a real folder as **PASS** as long as the centralized storage target (`$BASE/{m}/upload`) exists and is writable. The `.htaccess` hardening is still verified on the tracked repo folder.
+The books/music/video upload folders, `data_drive/public`, and `data_drive/private_admins` are real folders. Media is served through PHP endpoints that read the `MEEL_HDD_*` / `MEEL_HDD_DRIVE` constants, so `tools/check_deploy.php` rates a real folder as **PASS** as long as the centralized storage target exists and is writable. The `.htaccess` hardening is still verified on the tracked repo folder.
 
-Deploy-time symlinks are **optional** — only if you prefer Apache to serve files directly (bypassing PHP) for performance. If you create one, point it at your HDD storage **at deploy time**:
+`install.sh` **never** creates symlinks and never replaces a symlink that already exists. Leftover symlinks from older versions are reported as **WARN** by `tools/check_deploy.php`. Remove them by hand for a pure real-folder layout:
 
 ```bash
 cd /opt/lampp/htdocs/MEeL
-for d in books music video; do
-    rm -rf "$d/upload"
-    ln -s "$BASE/$d/upload" "$d/upload"
-done
-ls -la books/upload music/upload video/upload   # should point to your BASE
+for d in books music video; do [ -L "$d/upload" ] && rm "$d/upload" && mkdir -p "$d/upload"; done
+[ -L data_drive/public ] && rm data_drive/public && mkdir -p data_drive/public
 ```
 
-> ⚠️ If you create symlinks manually, make sure the `.htaccess` hardening (pattern of `data_drive/.htaccess`: `php_flag engine off` + `ForceType` + `Options -Indexes`) exists on the **target** storage. `tools/check_deploy.php` still rates symlinks pointing at `MEEL_HDD_BASE` as PASS and anything else as FAIL; a real folder without a symlink is also PASS.
+> ⚠️ Keep the `.htaccess` hardening (pattern of `data_drive/.htaccess`: `php_flag engine off` + `ForceType` + `Options -Indexes`) in the repo upload folders and on the storage target.
 
 #### Permissions
 
@@ -404,7 +451,7 @@ sudo systemctl restart apache2
 
 Edit `/etc/apache2/apache2.conf` or a site-specific config in `/etc/apache2/sites-available/`:
 ```apache
-# Scoped to MEeL only — not the entire /var/www/html
+# Scoped to MEeL only (adjust the path if the project lives at /var/www/html/MEeL)
 <Directory /opt/lampp/htdocs/MEeL>
     Options -Indexes +FollowSymLinks
     # Minimal set for .htaccess to work (dev only):
@@ -485,7 +532,7 @@ EnableSendfile on
     # 1. Centralized media storage (MEEL_HDD_BASE from auth/settings.php)
     XSendFilePath "/media/<user>/MEeL/media"
     # 2. Profile uploads (if MEEL_HDD_BASE is not used for profile)
-    XSendFilePath "/opt/lampp/htdocs/MEeL/profile/upload"
+    XSendFilePath "/path/to/MEeL/profile/upload"
     # 3. Temporary transcode output (HLS segments, etc.)
     XSendFilePath "/dev/shm/meel"
     # 4. Drive public storage (if using external MEEL_HDD_DRIVE)
@@ -586,8 +633,8 @@ The installer stores only the runtime files (`llama-server`, its shared librarie
 
 After all setup is complete, run the database migration to optimize the schema:
 ```bash
-# From project root
-/opt/lampp/bin/php database/migrate.php
+# From project root (XAMPP/LAMPP: /opt/lampp/bin/php)
+php database/migrate.php
 ```
 
 The migration is **idempotent** — safe to run multiple times. It syncs the database to the latest schema (FULLTEXT, FK, UNIQUE KEY, MFA, MEeLCoin, comments indexes, interactions, user_notifications):
@@ -615,15 +662,13 @@ For fresh installs, `database/schema.sql` is already updated: the columns `encod
 
 ### 11. Setup cookies.txt (for yt-dlp)
 
-To download from YouTube and other platforms, export your browser cookies:
-1. Install the [Get cookies.txt LOCALLY](https://chrome.google.com/webstore/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc) extension
-2. Log in to YouTube in your browser
-3. Export cookies to Netscape format
-4. Save as `cookies.txt` in `temp/` (an `.htaccess`-protected folder; legacy files in the root are auto-migrated):
+Cookies are only needed for downloads that require a login. Follow [Configuration › How to Get cookies.txt](configuration.md#how-to-get-cookiestxt), then save the file in `temp/` (an `.htaccess`-protected folder; legacy files in the root are auto-migrated):
 
 ```bash
 cp /path/to/cookies.txt /opt/lampp/htdocs/MEeL/temp/cookies.txt
 ```
+
+> The `MEEL_YTDLP_COOKIES` policy (`auto`/`always`/`never`), the temporary copy, and rotation are explained in [Configuration › Cookies & yt-dlp Authentication](configuration.md#cookies--yt-dlp-authentication).
 
 #### ⚠️ Security Warnings
 
@@ -638,7 +683,7 @@ cp /path/to/cookies.txt /opt/lampp/htdocs/MEeL/temp/cookies.txt
 - **Rotate cookies immediately** if ever exposed
 - Verify protection: check `.gitignore` includes `temp/cookies.txt` and `temp/.htaccess` blocks web access
 
-> See [Configuration](configuration.md#cookies-management) for more details on cookie handling and rotation.
+> See [Configuration](configuration.md#cookies--yt-dlp-authentication) for more details on cookie handling and rotation.
 
 ---
 
@@ -693,9 +738,7 @@ The script uses a lock file under `temp/`, so two cron runs cannot overlap. Lazy
 
 ### ❌ "Database connection failed"
 
-- Make sure MySQL/MariaDB is running: `sudo systemctl status mysql`
-- Verify credentials in `auth/settings.php`
-- Try: `mysql -u root -p -e "SHOW DATABASES;"`
+> Symptoms, causes, and full solutions are in [Troubleshooting › Database Issues](troubleshooting.md#database-issues). During installation, make sure the DB service is up and the `auth/settings.php` credentials match.
 
 ### ❌ "Storage Offline" / Redirected to maintenance
 
@@ -715,7 +758,7 @@ The script uses a lock file under `temp/`, so two cron runs cannot overlap. Lazy
 ### ❌ Deployment Check reports FAIL on upload folders
 
 - **Symptom:** `php tools/check_deploy.php` → `FAIL` on upload dirs / `.htaccess` upload dirs (storage not mounted or `MEEL_HDD_BASE` wrong)
-- **Cause:** storage HDD (`MEEL_HDD_BASE`) not mounted / misconfigured in `auth/settings.php`. Upload folders are real directories in the repo — no symlinks to fix. A deploy-time symlink pointing at the wrong target also triggers a warning
+- **Cause:** storage HDD (`MEEL_HDD_BASE`) not mounted / misconfigured in `auth/settings.php`. Upload folders are real directories in the repo — no symlinks to fix. A leftover symlink with a missing target is reported as **FAIL**
 - **Fix:** mount the storage, set `MEEL_HDD_BASE` correctly, and ensure each upload dir has its `.htaccess` (see [6. Media Storage](#6-media-storage-meel_hdd_base--php-endpoint--rewrite-no-symlinks)). Re-run `php tools/check_deploy.php` until it reports `✅ Deployment sehat.`
 
 ### ❌ Redirect loop `…/MEeL-HUB-main/err/MEeL-HUB-main/err/…`

@@ -55,94 +55,73 @@ class ConfigPatcher
     {
         return "'" . str_replace(["\\", "'"], ["\\\\", "\\'"], $value) . "'";
     }
-    private function patchDefine(string $name, string $value, bool $quote = true): self
+    private function applyPatch(string $pattern, string $replacement, string $changeKey, string $oldValue, string $newValue, ?string $notFoundMessage = null): bool
     {
         $this->load();
+        if (preg_match($pattern, $this->content)) {
+            $this->content = preg_replace($pattern, $replacement, $this->content, 1);
+            $this->recordChange($changeKey, $oldValue, $newValue);
+            return true;
+        }
+        if ($notFoundMessage !== null) {
+            throw new \RuntimeException($notFoundMessage);
+        }
+        return false;
+    }
+    private function patchDefine(string $name, string $value, bool $quote = true): self
+    {
         $escapedValue = $quote ? $this->phpStr($value) : $value;
         $pattern = "/define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null|[0-9]+)\s*\)/";
-
-        if (preg_match($pattern, $this->content)) {
-            $replacement = "define('{$name}', {$escapedValue})";
-            $this->content = preg_replace($pattern, $replacement, $this->content, 1);
-            $this->recordChange("define('{$name}')", "placeholder", $escapedValue);
-        } else {
+        $replacement = "define('{$name}', {$escapedValue})";
+        if (!$this->applyPatch($pattern, $replacement, "define('{$name}')", 'placeholder', $escapedValue)) {
             $commentedPattern = "/\/\/\s*define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null|[0-9]+)\s*\)/";
-            if (preg_match($commentedPattern, $this->content)) {
-                $this->content = preg_replace($commentedPattern, "define('{$name}', {$escapedValue})", $this->content, 1);
-                $this->recordChange("define('{$name}') [uncommented]", "commented", $escapedValue);
-            } else {
-                throw new \RuntimeException("define('{$name}', ...) not found in {$this->settingsPath}");
-            }
+            $this->applyPatch($commentedPattern, $replacement, "define('{$name}') [uncommented]", 'commented', $escapedValue, "define('{$name}', ...) not found in {$this->settingsPath}");
         }
         return $this;
     }
     private function patchDefineExpression(string $name, string $value): self
     {
-        $this->load();
         $escapedValue = $this->phpStr($value);
         $pattern = "/^([ \t]*)define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*[^;]+?\)\s*;/m";
-        if (preg_match($pattern, $this->content)) {
-            $replacement = '${1}' . "define('{$name}', {$escapedValue});";
-            $this->content = preg_replace($pattern, $replacement, $this->content, 1);
-            $this->recordChange("define('{$name}')", "expression", $escapedValue);
-        } else {
-            throw new \RuntimeException("define('{$name}', ...) not found in {$this->settingsPath}");
-        }
+        $this->applyPatch($pattern, '${1}' . "define('{$name}', {$escapedValue});", "define('{$name}')", 'expression', $escapedValue, "define('{$name}', ...) not found in {$this->settingsPath}");
         return $this;
     }
     private function patchVariable(string $name, string $value): self
     {
-        $this->load();
         $escapedValue = $this->phpStr($value);
         $pattern = "/^\\$" . preg_quote($name, '/') . "\\s*=\\s*[\"']([^\"']*)[\"']\\s*;/m";
-        if (preg_match($pattern, $this->content)) {
-            $replacement = "\${$name} = {$escapedValue};";
-            $this->content = preg_replace($pattern, $replacement, $this->content, 1);
-            $this->recordChange("\${$name}", "placeholder", $escapedValue);
-        } else {
-            throw new \RuntimeException("\${$name} = '...'; not found in {$this->settingsPath}");
-        }
+        $this->applyPatch($pattern, "\${$name} = {$escapedValue};", "\${$name}", 'placeholder', $escapedValue, "\${$name} = '...'; not found in {$this->settingsPath}");
         return $this;
     }
     private function patchDefineUncomment(string $name, string $value, bool $quote = true): self
     {
-        $this->load();
         $escapedValue = $quote ? $this->phpStr($value) : $value;
         $pattern = "/^\/\/\s*define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null)\s*\)\s*;/m";
-        if (preg_match($pattern, $this->content)) {
-            $replacement = "define('{$name}', {$escapedValue});";
-            $this->content = preg_replace($pattern, $replacement, $this->content, 1);
-            $this->recordChange("define('{$name}') [uncommented]", "commented", $escapedValue);
-        } else {
-            try {
-                return $this->patchDefine($name, $value, $quote);
-            } catch (\RuntimeException) {
-                $insertPattern = "/\/\/\s*───\s*End of settings\s*───/";
-                $defineLine = "define('{$name}', {$escapedValue});";
-                if (preg_match($insertPattern, $this->content)) {
-                    $this->content = preg_replace($insertPattern, $defineLine . "\n\$0", $this->content, 1);
-                } else {
-                    $this->content = rtrim($this->content) . "\n" . $defineLine . "\n";
-                }
-                $this->recordChange("define('{$name}') [inserted]", "absent", $escapedValue);
+        if ($this->applyPatch($pattern, "define('{$name}', {$escapedValue});", "define('{$name}') [uncommented]", 'commented', $escapedValue)) {
+            return $this;
+        }
+        try {
+            return $this->patchDefine($name, $value, $quote);
+        } catch (\RuntimeException) {
+            $insertPattern = "/\/\/\s*───\s*End of settings\s*───/";
+            $defineLine = "define('{$name}', {$escapedValue});";
+            if (preg_match($insertPattern, $this->content)) {
+                $this->content = preg_replace($insertPattern, $defineLine . "\n\$0", $this->content, 1);
+            } else {
+                $this->content = rtrim($this->content) . "\n" . $defineLine . "\n";
             }
+            $this->recordChange("define('{$name}') [inserted]", "absent", $escapedValue);
         }
         return $this;
     }
     private function patchVariableUncomment(string $name, string $value): self
     {
-        $this->load();
         $escapedValue = $this->phpStr($value);
         $pattern = "/^\/\/\s*\\$" . preg_quote($name, '/') . "\\s*=\\s*[\"']([^\"']*)[\"']\\s*;/m";
-
-        if (preg_match($pattern, $this->content)) {
-            $replacement = "\${$name} = {$escapedValue};";
-            $this->content = preg_replace($pattern, $replacement, $this->content, 1);
-            $this->recordChange("\${$name} [uncommented]", "commented", $escapedValue);
-        } else {
-            return $this->patchVariable($name, $value);
+        if ($this->applyPatch($pattern, "\${$name} = {$escapedValue};", "\${$name} [uncommented]", 'commented', $escapedValue)) {
+            return $this;
         }
-        return $this;
+        return $this->patchVariable($name, $value);
     }
     private function patchOverrideBlock(array $variables): self
     {
@@ -210,17 +189,9 @@ class ConfigPatcher
     }
     private function patchSimpleDefine(string $name, string $value): self
     {
-        $this->load();
         $escapedValue = $this->phpStr($value);
         $pattern = "/define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*'[^']*'\s*\)/";
-
-        if (preg_match($pattern, $this->content)) {
-            $replacement = "define('{$name}', {$escapedValue})";
-            $this->content = preg_replace($pattern, $replacement, $this->content, 1);
-            $this->recordChange("define('{$name}')", "placeholder", $escapedValue);
-        } else {
-            throw new \RuntimeException("Simple define('{$name}', '...') not found");
-        }
+        $this->applyPatch($pattern, "define('{$name}', {$escapedValue})", "define('{$name}')", 'placeholder', $escapedValue, "Simple define('{$name}', '...') not found");
         return $this;
     }
     public function patchEnvironment(string $env, bool $debug): self
@@ -308,13 +279,8 @@ class ConfigPatcher
     }
     private function commentDefine(string $name): self
     {
-        $this->load();
         $pattern = "/^([ \t]*)define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null|[0-9]+)\s*\)\s*;/m";
-
-        if (preg_match($pattern, $this->content)) {
-            $this->content = preg_replace($pattern, '${1}// define(\'' . $name . '\', ...);', $this->content, 1);
-            $this->recordChange("define('{$name}') [commented]", "defined", 'commented');
-        }
+        $this->applyPatch($pattern, '${1}// define(\'' . $name . '\', ...);', "define('{$name}') [commented]", 'defined', 'commented');
         return $this;
     }
     public function apply(): bool

@@ -2,48 +2,57 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034
 
-REQUIRED_APT_PKGS="php-cli php-mysqli php-pdo-mysql php-fileinfo php-mbstring php-intl php-gd php-zip php-xml php-curl mariadb-server"
-REQUIRED_DNF_PKGS="php-cli php-mysqlnd php-pdo php-fileinfo php-mbstring php-intl php-gd php-zip php-xml php-curl mariadb-server"
-REQUIRED_PACMAN_PKGS="php php-gd php-intl php-mbstring php-xml php-zip mariadb"
-REQUIRED_APK_PKGS="php83 php83-mysqli php83-pdo_mysql php83-fileinfo php83-mbstring php83-intl php83-gd php83-zip php83-xml php83-curl mariadb"
+REQUIRED_APT_PKGS="php-cli php-mysqli php-pdo-mysql php-fileinfo php-mbstring php-intl php-gd php-zip php-xml php-curl apache2 libapache2-mod-php mariadb-server"
+REQUIRED_DNF_PKGS="php-cli php-mysqlnd php-pdo php-fileinfo php-mbstring php-intl php-gd php-zip php-xml php-curl httpd php-apache mariadb-server"
+REQUIRED_PACMAN_PKGS="php php-gd php-intl php-mbstring php-xml php-zip apache php-apache mariadb"
+REQUIRED_APK_PKGS="php83 php83-mysqli php83-pdo_mysql php83-fileinfo php83-mbstring php83-intl php83-gd php83-zip php83-xml php83-curl apache2 php83-apache2 mariadb"
 RECOMMENDED_APT_PKGS="composer"
 RECOMMENDED_DNF_PKGS="composer"
 RECOMMENDED_PACMAN_PKGS="composer"
 RECOMMENDED_APK_PKGS="composer"
-OPTIONAL_APT_PKGS="apache2 libapache2-mod-php mecab mecab-ipadic-utf8"
-OPTIONAL_DNF_PKGS="httpd php-apache mecab mecab-ipadic"
-OPTIONAL_PACMAN_PKGS="apache php-apache mecab mecab-ipadic"
-OPTIONAL_APK_PKGS="apache2 php83-apache2 mecab mecab-ipadic"
+OPTIONAL_APT_PKGS="mecab mecab-ipadic-utf8"
+OPTIONAL_DNF_PKGS="mecab mecab-ipadic"
+OPTIONAL_PACMAN_PKGS="mecab mecab-ipadic"
+OPTIONAL_APK_PKGS="mecab mecab-ipadic"
 YTDLP_DOWNLOAD_BASE="${YTDLP_DOWNLOAD_BASE:-https://github.com/yt-dlp/yt-dlp/releases/latest/download}"
+deps_required_packages() {
+    local packages=""
+    case "$PKG_MGR" in
+        apt) packages="$REQUIRED_APT_PKGS" ;;
+        dnf) packages="$REQUIRED_DNF_PKGS" ;;
+        pacman) packages="$REQUIRED_PACMAN_PKGS" ;;
+        apk) packages="$REQUIRED_APK_PKGS" ;;
+        *) return 1 ;;
+    esac
+    if [ "$(runtime_service_manager)" = "xampp" ]; then
+        local filtered="" pkg
+        for pkg in $packages; do
+            case "$pkg" in
+                apache2|httpd|apache|libapache2-mod-php|php-apache|php83-apache2) ;;
+                *) filtered="$filtered $pkg" ;;
+            esac
+        done
+        printf '%s\n' "${filtered# }"
+        return 0
+    fi
+    printf '%s\n' "$packages"
+}
 deps_check_required() {
     local missing=()
     local pkg
-    case "$PKG_MGR" in
-        apt)
-            for pkg in $REQUIRED_APT_PKGS; do
-                [ "$(dpkg-query -W -f='${db:Status-Abbrev}' "$pkg" 2>/dev/null | tr -d ' ')" = "ii" ] || missing+=("$pkg")
-            done
-            ;;
-        dnf)
-            for pkg in $REQUIRED_DNF_PKGS; do
-                rpm -q "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
-            done
-            ;;
-        pacman)
-            for pkg in $REQUIRED_PACMAN_PKGS; do
-                pacman -Q "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
-            done
-            ;;
-        apk)
-            for pkg in $REQUIRED_APK_PKGS; do
-                apk info -e "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
-            done
-            ;;
-        *)
-            log_warn "Unknown package manager: $PKG_MGR -- cannot verify packages"
-            return 0
-            ;;
-    esac
+    local packages
+    packages=$(deps_required_packages) || {
+        log_fail "Unknown package manager: ${PKG_MGR:-none} — cannot verify required packages"
+        return 1
+    }
+    for pkg in $packages; do
+        case "$PKG_MGR" in
+            apt) [ "$(dpkg-query -W -f='${db:Status-Abbrev}' "$pkg" 2>/dev/null | tr -d ' ')" = "ii" ] || missing+=("$pkg") ;;
+            dnf) rpm -q "$pkg" >/dev/null 2>&1 || missing+=("$pkg") ;;
+            pacman) pacman -Q "$pkg" >/dev/null 2>&1 || missing+=("$pkg") ;;
+            apk) apk info -e "$pkg" >/dev/null 2>&1 || missing+=("$pkg") ;;
+        esac
+    done
     if [ ${#missing[@]} -gt 0 ]; then
         echo "${missing[*]}"
         return 1
@@ -56,17 +65,17 @@ deps_install_packages() {
     [ -z "$packages" ] && return 0
     case "$PKG_MGR" in
         apt)
-            sudo_cmd "apt-get update -y" "Update package index"
-            sudo_cmd "apt-get install -y $packages" "Install $desc"
+            sudo_cmd "apt-get update -y" "Update package index" || return 1
+            sudo_cmd "apt-get install -y $packages" "Install $desc" || return 1
             ;;
         dnf)
-            sudo_cmd "dnf install -y $packages" "Install $desc"
+            sudo_cmd "dnf install -y $packages" "Install $desc" || return 1
             ;;
         pacman)
-            sudo_cmd "pacman -Sy --noconfirm $packages" "Install $desc"
+            sudo_cmd "pacman -Sy --noconfirm $packages" "Install $desc" || return 1
             ;;
         apk)
-            sudo_cmd "apk add $packages" "Install $desc"
+            sudo_cmd "apk add $packages" "Install $desc" || return 1
             ;;
         *)
             log_fail "Unsupported package manager: $PKG_MGR"
@@ -75,14 +84,8 @@ deps_install_packages() {
     esac
 }
 deps_install_required() {
-    local packages=""
-    case "$PKG_MGR" in
-        apt) packages="$REQUIRED_APT_PKGS" ;;
-        dnf) packages="$REQUIRED_DNF_PKGS" ;;
-        pacman) packages="$REQUIRED_PACMAN_PKGS" ;;
-        apk) packages="$REQUIRED_APK_PKGS" ;;
-        *) return 1 ;;
-    esac
+    local packages
+    packages=$(deps_required_packages) || return 1
     log_step "Installing required system packages ($PKG_MGR)"
     deps_install_packages "$packages" "required packages"
 }
@@ -358,7 +361,7 @@ deps_verify_php_ext() {
     for ext in $required_ext; do
         if ! deps_php_has_ext "$ext"; then
             if command -v phpenmod >/dev/null 2>&1; then
-                sudo_cmd "phpenmod $ext" "Enable PHP extension: $ext" || true
+                sudo_cmd "phpenmod $ext" "Enable PHP extension: $ext" || log_warn "Could not enable PHP extension: $ext"
                 sleep 1
             fi
             if ! deps_php_has_ext "$ext"; then
@@ -371,6 +374,34 @@ deps_verify_php_ext() {
         return 1
     fi
     log_ok "All required PHP extensions active: $required_ext"
+    return 0
+}
+deps_verify_apache() {
+    if runtime_services_skipped; then
+        log_warn "MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true — Apache module verification skipped"
+        return 0
+    fi
+    if [ "$(runtime_service_manager)" = "xampp" ]; then
+        log_ok "Apache/PHP integration provided by XAMPP"
+        return 0
+    fi
+    local modules="${APACHE_MODULES:-}"
+    local missing=()
+    if ! printf '%s\n' "$modules" | grep -qi 'rewrite'; then
+        missing+=("mod_rewrite")
+    fi
+    if ! printf '%s\n' "$modules" | grep -qiE 'php|fpm|proxy_fcgi'; then
+        missing+=("php-handler")
+    fi
+    if [ ${#missing[@]} -gt 0 ]; then
+        if [ "${DRY_RUN:-false}" = "true" ]; then
+            log_warn "Apache integration incomplete: ${missing[*]} (dry-run: configuration unchanged)"
+            return 0
+        fi
+        log_fail "Apache integration missing: ${missing[*]}"
+        return 1
+    fi
+    log_ok "Apache mod_rewrite and PHP handler detected"
     return 0
 }
 deps_check_optional_bins() {
@@ -504,16 +535,14 @@ deps_run() {
     local php_minor
     php_minor=$(echo "$PHP_VERSION" | cut -d. -f2)
     if [ "$php_major" -lt 8 ] || { [ "$php_major" -eq 8 ] && [ "$php_minor" -lt 2 ]; }; then
-        log_warn "PHP CLI is $PHP_VERSION (8.2+ recommended). FPM may be newer."
-        log_warn "Use --skip-apt to bypass this check if FPM is 8.2+"
-        if [ "${ASSUME_YES:-false}" != "true" ] && ! confirm "Continue anyway?" N; then
-            return 1
-        fi
+        log_fail "PHP CLI is $PHP_VERSION — 8.2+ is required"
+        return 1
     fi
     log_ok "PHP version: $PHP_VERSION"
     if [ "${SKIP_APT:-false}" = "true" ]; then
-        log_info "Skipping package installation (--skip-apt)"
+        log_info "Skipping package installation (--skip-apt); runtime validation still applies"
         deps_verify_php_ext || return 1
+        deps_verify_apache || return 1
         deps_check_media_binaries || return 1
         deps_offer_ytdlp
         deps_offer_ai
@@ -522,19 +551,25 @@ deps_run() {
     fi
     if [ "$HAS_APT" = "true" ] || [ "$HAS_DNF" = "true" ] || [ "$HAS_PACMAN" = "true" ] || [ "$HAS_APK" = "true" ]; then
         if [ "${ASSUME_YES:-false}" = "true" ] || confirm "Install/verify system packages via $PKG_MGR now?" Y; then
-            deps_install_required || log_warn "Some required packages may have failed"
+            deps_install_required || { log_fail "Required package installation failed"; return 1; }
+            deps_check_required || { log_fail "Required packages are still missing after installation"; return 1; }
+            detect_environment
             deps_verify_php_ext || return 1
+            deps_verify_apache || return 1
             if [ "${ASSUME_YES:-false}" = "true" ] || confirm "Install recommended packages (composer)?" Y; then
                 deps_install_recommended || log_warn "Some recommended packages may have failed"
             fi
 
-            if [ "${ASSUME_YES:-false}" = "true" ] || confirm "Install optional packages (apache2, mecab)?" N; then
+            if [ "${ASSUME_YES:-false}" = "true" ] || confirm "Install optional packages (mecab)?" N; then
                 deps_install_optional || log_warn "Some optional packages may have failed"
             fi
         fi
     else
-        log_warn "No supported package manager found -- please install dependencies manually"
-        log_info "Required: PHP 8.2+ (mysqli, pdo_mysql, fileinfo, mbstring, intl, gd, zip, xml, curl), MariaDB/MySQL"
+        if [ "$(runtime_service_manager)" != "xampp" ]; then
+            log_fail "No supported package manager found and no XAMPP stack available"
+            return 1
+        fi
+        log_warn "No supported package manager — relying on the detected XAMPP stack"
     fi
     deps_check_media_binaries || return 1
     deps_offer_ytdlp
@@ -542,8 +577,8 @@ deps_run() {
     deps_check_optional_bins || true
 }
 if [ -n "${BASH_VERSION:-}" ]; then
-    export -f deps_php_has_ext deps_bootstrap_php deps_check_required deps_install_packages deps_install_required 2>/dev/null || true
-    export -f deps_install_recommended deps_install_optional deps_verify_php_ext 2>/dev/null || true
+    export -f deps_php_has_ext deps_bootstrap_php deps_required_packages deps_check_required deps_install_packages deps_install_required 2>/dev/null || true
+    export -f deps_install_recommended deps_install_optional deps_verify_php_ext deps_verify_apache 2>/dev/null || true
     export -f deps_install_ytdlp deps_offer_ytdlp deps_download deps_sha256 deps_ytdlp_asset 2>/dev/null || true
     export -f deps_ai_manifest_get deps_install_ai deps_offer_ai 2>/dev/null || true
     export -f deps_check_optional_bins deps_check_media_binaries deps_run 2>/dev/null || true
