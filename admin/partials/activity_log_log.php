@@ -17,7 +17,6 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
  */
 ?>
 <div class="max-w-7xl mx-auto px-6 md:px-10 xl:px-16 pb-8">
-
     <div class="flex items-center gap-5 mb-10">
         <div class="w-14 h-14 rounded-2xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center shrink-0">
             <i data-lucide="activity" class="w-6 h-6 text-blue-500"></i>
@@ -27,7 +26,6 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
             <p class="text-[10px] font-bold uppercase tracking-widest text-gray-400 mt-1.5">Jejak Audit</p>
         </div>
     </div>
-
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-5 mb-8">
         <div class="glass p-5 rounded-2xl border-l-4 border-blue-500">
             <p class="text-[9px] font-bold text-gray-400 uppercase mb-1.5">7 Hari Terakhir</p>
@@ -49,14 +47,12 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
             <span class="text-2xl font-bold text-white"><?= $page ?>/<?= $total_pages ?></span>
         </div>
     </div>
-
     <?php if ($clear_msg): ?>
         <div class="mb-8 p-5 rounded-2xl text-sm flex items-center gap-3 bg-green-500/10 text-green-400 border border-green-500/20">
             <i data-lucide="check-circle" class="w-5 h-5 shrink-0"></i>
             <?= htmlspecialchars($clear_msg) ?>
         </div>
     <?php endif; ?>
-
     <div class="glass p-6 md:p-8 rounded-2xl mb-8 filter-section relative z-40 overflow-visible" id="filter-section">
         <div class="flex flex-col lg:flex-row items-start justify-between gap-6 w-full min-w-0">
             <div class="w-full lg:w-1/4 min-w-0 relative z-30">
@@ -74,7 +70,6 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
                         </span>
                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-400 shrink-0"></i>
                     </button>
-
                     <div id="action-dropdown-panel"
                         class="action-dropdown-panel hidden absolute left-0 right-0 mt-1.5 rounded-xl z-50 py-1 shadow-2xl bg-[#131720]">
                         <button type="button"
@@ -100,7 +95,6 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
                     </div>
                 </div>
             </div>
-
             <div class="w-full lg:w-1/4 min-w-0 relative z-10">
                 <label class="text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-2.5 block">
                     <i data-lucide="search" class="w-3 h-3 inline mr-1.5"></i> Cari Nama Pengguna / IP
@@ -111,7 +105,6 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
                         class="w-full bg-[#131720] border border-white/10 rounded-xl pl-4 pr-4 text-xs text-gray-300 outline-none focus:border-blue-500 transition-all placeholder:text-gray-600 h-[42px]">
                 </div>
             </div>
-
             <div class="w-full lg:flex-1 min-w-0 relative z-10">
                 <label class="text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-2.5 block">
                     <i data-lucide="calendar" class="w-3 h-3 inline mr-1.5"></i> Rentang
@@ -128,9 +121,7 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
                     <?php endforeach; ?>
                 </div>
             </div>
-
         </div>
-
         <div class="flex items-center gap-4 mt-6 pt-5 border-t border-white/[.04]">
             <button type="button" onclick="submitFilters()"
                 class="bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-bold px-6 py-3 rounded-xl transition-all uppercase tracking-wider inline-flex items-center gap-2">
@@ -144,9 +135,7 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
             </a>
         </div>
     </div>
-
     <script src="../assets/js/admin/activity_log.js?v=<?= filemtime(__DIR__ . '/../../assets/js/admin/activity_log.js') ?>"></script>
-
     <div class="glass rounded-2xl overflow-hidden relative z-0">
         <div class="scroll-table" style="max-height:70vh;">
             <table class="w-full text-left text-[11px]">
@@ -227,7 +216,6 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
             </table>
         </div>
     </div>
-
     <?php if ($total_pages > 1): ?>
         <div class="flex items-center justify-center gap-2 mt-6">
             <?php if ($page > 1): ?>
@@ -254,7 +242,6 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
             <?php endif; ?>
         </div>
     <?php endif; ?>
-
     <div class="glass p-6 rounded-2xl mt-8 border border-red-500/20">
         <div class="flex items-center gap-3 mb-4">
             <div class="p-2 rounded-xl bg-red-500/10 border border-red-500/20">
@@ -287,7 +274,6 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
         </form>
     </div>
     <br>
-
     <div class="glass p-6 rounded-2xl mt-5 border border-red-500/30">
         <div class="flex items-center gap-3 mb-4">
             <div class="p-2 rounded-xl bg-red-600/15 border border-red-500/30">
@@ -298,7 +284,6 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
                 <p class="text-[9px] text-gray-400">Hapus <strong class="text-red-400">seluruh</strong> log aktivitas dan reset auto-increment ke 1. Tindakan ini <strong class="text-red-400">tidak dapat dibatalkan</strong>.</p>
             </div>
         </div>
-
         <div class="flex items-center gap-3 flex-wrap mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
             <i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0"></i>
             <p class="text-[10px] text-amber-300 flex-1">
@@ -335,5 +320,4 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
             </button>
         </form>
     </div>
-
 </div>
