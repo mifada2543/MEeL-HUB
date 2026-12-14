@@ -306,6 +306,10 @@ runtime_db_wait_ready() {
     local host="${1:-${DB_HOST:-localhost}}" port="${2:-${DB_PORT:-3306}}"
     local user="${3:-${DB_USER:-root}}" pass="${4:-${DB_PASS:-}}"
     local db="${5:-${DB_NAME:-}}"
+    if [ "${DRY_RUN:-false}" = "true" ]; then
+        log_verbose "[DRY-RUN] would wait for database at $host:$port"
+        return 0
+    fi
     local attempts="${MEEL_DB_WAIT_ATTEMPTS:-30}"
     local delay="${MEEL_DB_WAIT_DELAY:-2}"
     local attempt=1
