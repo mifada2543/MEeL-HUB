@@ -1489,7 +1489,7 @@ class DownloadService extends TranscoderBase
             }
         }
     }
-    private function emitFfmpegProgress(string $line, int $fileDur, int $maxPct): void
+    private function emitFfmpegProgress(string $line, float $fileDur, int $maxPct): void
     {
         if ($fileDur <= 0) {
             return;

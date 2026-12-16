@@ -31,6 +31,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 
 - **Isi metadata otomatis di halaman unggah musik dan video:** deskripsi kini dibaca juga dari XMP (`XMP-dc:Description`), `TIT3`, `synopsis`, `lyrics`, dan nama tag umum lainnya; baris kosong pada deskripsi dipertahankan; komentar sampah seperti `iTunNORM` diabaikan; isian yang sudah diketik pengguna tidak ditimpa; dan batas ukuran video tidak lagi 100 MB.
 - **Installer di runner tanpa layanan lokal:** `MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true` kini benar-benar melewati verifikasi modul Apache, konfigurasi Apache, dan start database lokal, sehingga suite installer selesai di lingkungan tanpa `mod_rewrite`, handler PHP, atau service manager.
+- **Progress transcode video durasi pecahan:** `emitFfmpegProgress()` kini menerima `float`, sehingga video dengan durasi bukan bilangan bulat tidak lagi memunculkan deprecation `Implicit conversion from float ... to int loses precision` saat FFmpeg melaporkan progres.
 
 ## [2.6.1] - 2026-12-14
 

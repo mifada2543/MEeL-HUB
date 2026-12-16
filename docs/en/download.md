@@ -170,9 +170,9 @@ Three consecutive `Retrying fragment` events stop yt-dlp with this user-facing m
 
 A single brief retry does **not** cancel the download; only three consecutive retries trigger the message.
 
-### Parallel-ffmpeg timeout for fractional durations
+### Fractional durations in parallel-ffmpeg timeout and progress
 
-The parallel-ffmpeg timeout is computed as `max(120, ceil($file_dur * 2))` with a `float` parameter, so a fractional duration (e.g. 12.5 seconds) is no longer truncated to an integer before the calculation.
+The parallel-ffmpeg timeout is computed as `max(120, ceil($file_dur * 2))` with a `float` parameter. The same `float` is passed to `emitFfmpegProgress()`, so a fractional duration (e.g. 12.5 seconds) is not truncated and PHP 8.1+ does not emit `Implicit conversion from float ... to int loses precision` when FFmpeg reports `time=...`.
 
 ### Non-self-contained HLS segments no longer trigger re-encoding
 

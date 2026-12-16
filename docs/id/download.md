@@ -170,9 +170,9 @@ Tiga event `Retrying fragment` berturut-turut menghentikan yt-dlp dengan pesan u
 
 Satu retry sesaat **tidak** membatalkan unduhan; hanya tiga retry berturut-turut yang memicu pesan itu.
 
-### Timeout parallel-ffmpeg untuk durasi pecahan
+### Durasi pecahan di timeout dan progress parallel-ffmpeg
 
-Timeout parallel-ffmpeg dihitung `max(120, ceil($file_dur * 2))` dengan parameter `float`, sehingga durasi pecahan (mis. 12,5 detik) tidak lagi terpotong jadi bilangan bulat sebelum dihitung.
+Timeout parallel-ffmpeg dihitung `max(120, ceil($file_dur * 2))` dengan parameter `float`. Nilai `float` yang sama diteruskan ke `emitFfmpegProgress()`, sehingga durasi pecahan (mis. 12,5 detik) tidak terpotong dan PHP 8.1+ tidak memunculkan deprecation `Implicit conversion from float ... to int loses precision` saat FFmpeg melaporkan `time=...`.
 
 ### Segmen HLS tidak self-contained tidak lagi memicu encode ulang
 
