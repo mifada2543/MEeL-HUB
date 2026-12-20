@@ -11,9 +11,13 @@ if (!isset($_SESSION['user_id'])) {
     ]));
 }
 
-$room = $_GET['room'] ?? '';
-if (!$room) {
+$roomRaw = $_GET['room'] ?? '';
+$room = is_string($roomRaw) || is_int($roomRaw) ? strtoupper(trim((string)$roomRaw)) : '';
+if ($room === '') {
     die(json_encode(["success" => false, "message" => "Room code diperlukan"]));
+}
+if (!preg_match('/^[A-Z0-9]{4,10}$/', $room)) {
+    die(json_encode(["success" => false, "message" => "Room tidak ditemukan"]));
 }
 $user_id = (int)$_SESSION['user_id'];
 $stmt = $conn->prepare("SELECT white_user_id, black_user_id, black_joined FROM rooms WHERE room_code = ?");
@@ -23,12 +27,16 @@ $result = $stmt->get_result()->fetch_assoc();
 if (!$result) {
     die(json_encode(["success" => false, "message" => "Room tidak ditemukan"]));
 }
-if ((int)$result['white_user_id'] !== $user_id && (int)$result['black_user_id'] !== $user_id) {
+$is_white = (int)$result['white_user_id'] === $user_id;
+$is_black = (int)$result['black_user_id'] === $user_id;
+if (!$is_white && !$is_black) {
     http_response_code(403);
     die(json_encode(["success" => false, "message" => "Anda bukan pemain di room ini."]));
 }
 echo json_encode([
     "success" => true,
+    "room" => $room,
+    "color" => $is_white ? "white" : "black",
     "joined" => (int)$result['black_joined'] === 1
 ]);
 

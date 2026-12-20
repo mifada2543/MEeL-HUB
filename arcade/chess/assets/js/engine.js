@@ -40,6 +40,31 @@ const PROMOTION_PIECES = ["q", "r", "b", "n"];
 const MATE_SCORE = 100000;
 const QUIESCENCE_MAX_DEPTH = 4;
 const HARD_TIME_CAP_MS = 900;
+const EASY_BLUNDER_RATE = 0.25;
+const EASY_WINDOW_CP = 90;
+
+const ZOBRIST = (() => {
+  let seed = 0x811c9dc5;
+  const next = () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return seed >>> 0;
+  };
+  const piece = {};
+  for (const color of ["w", "b"]) {
+    for (const type of ["p", "n", "b", "r", "q", "k"]) {
+      const keys = new Uint32Array(64);
+      for (let i = 0; i < 64; i++) keys[i] = next();
+      piece[color + type] = keys;
+    }
+  }
+  const castling = new Uint32Array(16);
+  for (let i = 0; i < 16; i++) castling[i] = next();
+  const ep = new Uint32Array(9);
+  for (let i = 0; i < 9; i++) ep[i] = next();
+  return { piece, castling, ep, turn: next() };
+})();
 
 const PST = {
   p: [
@@ -120,6 +145,13 @@ export class ChessGame {
     this.gameMode = "local";
     this.aiDifficulty = "easy";
     this.muteSounds = false;
+    this.rng = Math.random;
+    this.trackZobrist = false;
+    this.searchRepetition = null;
+    this.zobristHash = 0;
+    this.searchNodes = 0;
+    this.lastCompletedDepth = 0;
+    this.lastSearchInfo = null;
     this.reset();
   }
   reset() {
@@ -139,6 +171,7 @@ export class ChessGame {
     this.lastMoveType = null;
     this.halfMoveClock = 0;
     this.positionHistory = {};
+    this.zobristHash = this.computeZobristHash();
     this.positionHistory[this.getBoardHash()] = 1;
   }
   createInitialBoard() {
@@ -240,6 +273,30 @@ export class ChessGame {
         return FILES[ep.c] + RANKS[ep.r];
     }
     return "-";
+  }
+  castlingHashIndex() {
+    return (
+      (this.castlingRights.w.k ? 1 : 0) |
+      (this.castlingRights.w.q ? 2 : 0) |
+      (this.castlingRights.b.k ? 4 : 0) |
+      (this.castlingRights.b.q ? 8 : 0)
+    );
+  }
+  epHashIndex() {
+    return this.enPassantTarget ? this.enPassantTarget.c : 8;
+  }
+  computeZobristHash() {
+    let hash = 0;
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const piece = this.board[r][c];
+        if (piece) hash ^= ZOBRIST.piece[piece.color + piece.type][r * 8 + c];
+      }
+    }
+    if (this.turn === "b") hash ^= ZOBRIST.turn;
+    hash ^= ZOBRIST.castling[this.castlingHashIndex()];
+    hash ^= ZOBRIST.ep[this.epHashIndex()];
+    return hash >>> 0;
   }
   isInsufficientMaterial() {
     const minors = [];
@@ -658,6 +715,11 @@ export class ChessGame {
   }
   applyMove(fromR, fromC, toR, toC, options = {}) {
     const piece = this.board[fromR][fromC];
+    const trackingZobrist =
+      this.trackZobrist && this.zobristHash !== undefined;
+    const oldCastling = trackingZobrist ? this.castlingHashIndex() : 0;
+    const oldEp = trackingZobrist ? this.epHashIndex() : 0;
+    const oldHash = this.zobristHash;
     const state = {
       fromR,
       fromC,
@@ -682,6 +744,7 @@ export class ChessGame {
       castlingBq: this.castlingRights.b.q,
       rookFrom: null,
       rookTo: null,
+      zobristHash: oldHash,
     };
     if (state.isEnPassant) {
       state.capturedR = fromR;
@@ -735,6 +798,31 @@ export class ChessGame {
         ? { r: (fromR + toR) / 2, c: fromC }
         : null;
     this.turn = this.turn === "w" ? "b" : "w";
+    if (trackingZobrist) {
+      let hash = oldHash;
+      hash ^= ZOBRIST.piece[piece.color + piece.type][fromR * 8 + fromC];
+      if (state.captured)
+        hash ^=
+          ZOBRIST.piece[state.captured.color + state.captured.type][
+            state.capturedR * 8 + state.capturedC
+          ];
+      const placedType = state.promoted || piece.type;
+      hash ^= ZOBRIST.piece[piece.color + placedType][toR * 8 + toC];
+      if (state.rookFrom) {
+        hash ^=
+          ZOBRIST.piece[piece.color + "r"][
+            state.rookFrom.r * 8 + state.rookFrom.c
+          ];
+        hash ^=
+          ZOBRIST.piece[piece.color + "r"][state.rookTo.r * 8 + state.rookTo.c];
+      }
+      hash ^= ZOBRIST.castling[oldCastling];
+      hash ^= ZOBRIST.castling[this.castlingHashIndex()];
+      hash ^= ZOBRIST.ep[oldEp];
+      hash ^= ZOBRIST.ep[this.epHashIndex()];
+      hash ^= ZOBRIST.turn;
+      this.zobristHash = hash >>> 0;
+    }
     if (options.recordHistory) {
       this.history.push({
         from: { r: fromR, c: fromC },
@@ -751,6 +839,7 @@ export class ChessGame {
     this.turn = state.turn;
     this.halfMoveClock = state.halfMoveClock;
     this.enPassantTarget = state.enPassantTarget;
+    this.zobristHash = state.zobristHash;
     if (this.history.length > state.historyLength)
       this.history.length = state.historyLength;
     this.kingPositions.w = state.kingW;
@@ -863,17 +952,29 @@ export class ChessGame {
     return moves;
   }
   makeSearchMove(move) {
-    return this.applyMove(move.from.r, move.from.c, move.to.r, move.to.c, {
+    const state = this.applyMove(move.from.r, move.from.c, move.to.r, move.to.c, {
       isEnPassant: !!move.to.isEnPassant,
       isCastling: move.to.isCastling || null,
       promotion: move.promotion || null,
       recordHistory: true,
     });
+    if (this.searchRepetition) {
+      const hash = this.zobristHash;
+      this.searchRepetition.set(hash, (this.searchRepetition.get(hash) || 0) + 1);
+      state.searchHash = hash;
+    }
+    return state;
   }
   unmakeSearchMove(state) {
+    if (this.searchRepetition && state.searchHash !== undefined) {
+      const count = (this.searchRepetition.get(state.searchHash) || 1) - 1;
+      if (count <= 0) this.searchRepetition.delete(state.searchHash);
+      else this.searchRepetition.set(state.searchHash, count);
+    }
     this.undoMove(state);
   }
   quiescence(alpha, beta, ply, qdepth) {
+    this.searchNodes += 1;
     const inCheck = this.isKingInCheck(this.turn);
     if (inCheck) {
       const moves = this.generateMoves(this.turn);
@@ -907,7 +1008,13 @@ export class ChessGame {
     return alpha;
   }
   search(depth, alpha, beta, ply) {
+    this.searchNodes += 1;
     if (this.halfMoveClock >= 100) return 0;
+    if (
+      this.searchRepetition &&
+      (this.searchRepetition.get(this.zobristHash) || 0) >= 3
+    )
+      return 0;
     if (depth <= 0) return this.quiescence(alpha, beta, ply, 0);
     const moves = this.generateMoves(this.turn);
     if (moves.length === 0)
@@ -928,10 +1035,19 @@ export class ChessGame {
     let best = moves[0];
     let bestScore = -Infinity;
     let alpha = -Infinity;
+    let complete = true;
     for (const move of moves) {
-      if (deadline && Date.now() >= deadline) break;
+      if (deadline && Date.now() >= deadline) {
+        complete = false;
+        break;
+      }
       const state = this.makeSearchMove(move);
-      const score = -this.search(depth - 1, -Infinity, -alpha, 1);
+      const repeatsGame =
+        this.positionHistory &&
+        (this.positionHistory[this.getBoardHash()] || 0) + 1 >= 3;
+      const score = repeatsGame
+        ? 0
+        : -this.search(depth - 1, -Infinity, -alpha, 1);
       this.unmakeSearchMove(state);
       if (score > bestScore) {
         bestScore = score;
@@ -939,7 +1055,7 @@ export class ChessGame {
         if (score > alpha) alpha = score;
       }
     }
-    return { best, bestScore };
+    return { best, bestScore, complete };
   }
   searchIterative(moves, maxDepth, timeCap) {
     const start = Date.now();
@@ -947,13 +1063,16 @@ export class ChessGame {
     const ordered = moves.slice();
     this.orderMoves(ordered);
     let best = ordered[0];
+    this.lastCompletedDepth = 0;
     for (let depth = 1; depth <= maxDepth; depth++) {
-      if (Date.now() >= deadline) break;
-      const { best: localBest, bestScore } = this.searchRoot(
-        ordered,
-        depth,
-        deadline,
-      );
+      if (depth > 2 && Date.now() >= deadline) break;
+      const depthDeadline = depth <= 2 ? 0 : deadline;
+      const {
+        best: localBest,
+        bestScore,
+        complete,
+      } = this.searchRoot(ordered, depth, depthDeadline);
+      if (complete) this.lastCompletedDepth = depth;
       if (localBest) {
         best = localBest;
         const index = ordered.indexOf(localBest);
@@ -963,40 +1082,93 @@ export class ChessGame {
         }
         if (bestScore >= MATE_SCORE - 1000) break;
       }
-      if (Date.now() >= deadline) break;
+      if (depth >= 2 && Date.now() >= deadline) break;
     }
     return best;
   }
   pickEasy(moves) {
-    if (Math.random() < 0.35)
-      return moves[Math.floor(Math.random() * moves.length)];
-    let best = moves[0];
+    if (moves.length === 0) return null;
+    const rng = this.rng || Math.random;
+    const scored = [];
     let bestScore = -Infinity;
     for (const move of moves) {
       const state = this.makeSearchMove(move);
       const score = -this.evalForTurn();
       this.unmakeSearchMove(state);
-      if (score > bestScore) {
-        bestScore = score;
-        best = move;
-      }
+      scored.push({ move, score });
+      if (score > bestScore) bestScore = score;
     }
-    return best;
+    scored.sort((a, b) => b.score - a.score);
+    const candidates = scored.filter(
+      (entry) => entry.score >= bestScore - EASY_WINDOW_CP,
+    );
+    if (candidates.length > 1 && rng() < EASY_BLUNDER_RATE) {
+      const pool = candidates.slice(1);
+      const index = Math.min(pool.length - 1, Math.floor(rng() * pool.length));
+      return pool[index].move;
+    }
+    return scored[0].move;
   }
   getBestMove(color = this.turn) {
+    const startedAt = Date.now();
+    this.searchNodes = 0;
     const savedTurn = this.turn;
+    const savedTrackZobrist = this.trackZobrist;
+    const savedSearchRepetition = this.searchRepetition;
+    const savedZobristHash = this.zobristHash;
     if (color !== this.turn) this.turn = color;
+    this.zobristHash = this.computeZobristHash();
+    this.trackZobrist = true;
+    const rootHash = this.zobristHash;
+    const rootGameCount = this.positionHistory
+      ? this.positionHistory[this.getBoardHash()] || 1
+      : 1;
+    this.searchRepetition = new Map([[rootHash, rootGameCount]]);
     try {
       const moves = this.generateMoves(this.turn);
-      if (moves.length === 0) return null;
-      if (this.aiDifficulty === "easy") return this.pickEasy(moves);
+      if (moves.length === 0) {
+        this.lastSearchInfo = {
+          level: this.aiDifficulty,
+          depth: 0,
+          nodes: 0,
+          timeMs: Date.now() - startedAt,
+        };
+        return null;
+      }
+      if (this.aiDifficulty === "easy") {
+        const move = this.pickEasy(moves);
+        this.lastSearchInfo = {
+          level: "easy",
+          depth: 1,
+          nodes: moves.length,
+          timeMs: Date.now() - startedAt,
+        };
+        return move;
+      }
       if (this.aiDifficulty === "medium") {
         this.orderMoves(moves);
-        return this.searchRoot(moves, 2).best;
+        const { best } = this.searchRoot(moves, 2);
+        this.lastSearchInfo = {
+          level: "medium",
+          depth: 2,
+          nodes: this.searchNodes,
+          timeMs: Date.now() - startedAt,
+        };
+        return best;
       }
-      return this.searchIterative(moves, 4, HARD_TIME_CAP_MS);
+      const move = this.searchIterative(moves, 4, HARD_TIME_CAP_MS);
+      this.lastSearchInfo = {
+        level: "hard",
+        depth: this.lastCompletedDepth,
+        nodes: this.searchNodes,
+        timeMs: Date.now() - startedAt,
+      };
+      return move;
     } finally {
       this.turn = savedTurn;
+      this.trackZobrist = savedTrackZobrist;
+      this.searchRepetition = savedSearchRepetition;
+      this.zobristHash = savedZobristHash;
     }
   }
 }

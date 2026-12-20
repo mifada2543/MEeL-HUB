@@ -12,13 +12,15 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 if (!isset($_POST['csrf_token']) || !verify_csrf_token($_POST['csrf_token'])) {
+    http_response_code(403);
     die(json_encode(['success' => false, 'message' => 'CSRF token tidak valid.']));
 }
-$room = $_POST['room'] ?? '';
-if (!$room) {
+$roomRaw = $_POST['room'] ?? '';
+$room = is_string($roomRaw) || is_int($roomRaw) ? strtoupper(trim((string)$roomRaw)) : '';
+if ($room === '' || !preg_match('/^[A-Z0-9]{4,10}$/', $room)) {
     die(json_encode([
         'success' => false,
-        'message' => 'Room kosong'
+        'message' => 'Room tidak wujud.'
     ]));
 }
 $user_id = (int)$_SESSION['user_id'];

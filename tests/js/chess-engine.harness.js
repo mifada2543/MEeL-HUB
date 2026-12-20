@@ -292,6 +292,208 @@ tests["draw-status"] = () => {
   assert.equal(failures.length, 0, failures.join("; "));
 };
 
+tests["zobrist-incremental"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.trackZobrist = true;
+  game.zobristHash = game.computeZobristHash();
+  let seed = 20261220;
+  const rng = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x80000000;
+  };
+  for (let ply = 0; ply < 60; ply++) {
+    const moves = game.generateMoves(game.turn);
+    if (moves.length === 0) break;
+    const move = moves[Math.floor(rng() * moves.length)];
+    const options = {
+      isEnPassant: !!move.to.isEnPassant,
+      isCastling: move.to.isCastling || null,
+      promotion: move.promotion || null,
+      recordHistory: false,
+    };
+    const state = game.applyMove(
+      move.from.r,
+      move.from.c,
+      move.to.r,
+      move.to.c,
+      options,
+    );
+    assert.equal(
+      game.zobristHash,
+      game.computeZobristHash(),
+      `ply ${ply + 1}: hash inkremental tidak cocok`,
+    );
+    game.undoMove(state);
+    assert.equal(
+      game.zobristHash,
+      game.computeZobristHash(),
+      `ply ${ply + 1}: hash setelah undo tidak cocok`,
+    );
+    game.applyMove(
+      move.from.r,
+      move.from.c,
+      move.to.r,
+      move.to.c,
+      { ...options, recordHistory: true },
+    );
+  }
+};
+
+tests["ai-easy-window"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.aiDifficulty = "easy";
+  const moves = game.generateMoves("w");
+  const scoreOf = (move) => {
+    const state = game.makeSearchMove(move);
+    const score = -game.evalForTurn();
+    game.unmakeSearchMove(state);
+    return score;
+  };
+  const bestScore = Math.max(...moves.map(scoreOf));
+  const sequence = [0, 0.999];
+  game.rng = () => (sequence.length ? sequence.shift() : 0.99);
+  const blunder = game.getBestMove("w");
+  const blunderScore = scoreOf(blunder);
+  assert.ok(
+    blunderScore >= bestScore - 90,
+    `easy memilih langkah ${blunderScore} di luar jendela 90 cp dari ${bestScore}`,
+  );
+  assert.ok(
+    blunderScore < bestScore,
+    `easy tidak masuk cabang blunder saat RNG dipaksa (${blunderScore} vs ${bestScore})`,
+  );
+  game.rng = () => 0.99;
+  const best = game.getBestMove("w");
+  assert.equal(
+    scoreOf(best),
+    bestScore,
+    `easy tidak memilih langkah terbaik saat RNG tinggi (${scoreOf(best)} vs ${bestScore})`,
+  );
+};
+
+tests["ai-hard-deadline"] = () => {
+  const game = new ChessGame();
+  loadFen(game, "r1bqkb1r/pp1ppppp/2n2n2/2p5/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -");
+  game.aiDifficulty = "hard";
+  const realNow = Date.now;
+  let fakeNow = realNow();
+  Date.now = () => {
+    fakeNow += 1000;
+    return fakeNow;
+  };
+  let best;
+  try {
+    best = game.getBestMove("w");
+  } finally {
+    Date.now = realNow;
+  }
+  assert.ok(best, "hard: getBestMove mengembalikan null saat deadline habis");
+  const moves = game.generateMoves("w");
+  let maxScore = -Infinity;
+  let bestScore = -Infinity;
+  for (const move of moves) {
+    const state = game.makeSearchMove(move);
+    const score = -game.search(1, -Infinity, Infinity, 1);
+    game.unmakeSearchMove(state);
+    if (score > maxScore) maxScore = score;
+    if (
+      move.from.r === best.from.r &&
+      move.from.c === best.from.c &&
+      move.to.r === best.to.r &&
+      move.to.c === best.to.c &&
+      (move.promotion || null) === (best.promotion || null)
+    )
+      bestScore = score;
+  }
+  assert.equal(
+    bestScore,
+    maxScore,
+    `hard kehilangan depth 2 saat deadline palsu habis (${bestScore} vs ${maxScore})`,
+  );
+};
+
+tests["ai-repetition-root"] = () => {
+  const fen = "k7/8/3q4/8/4N3/8/8/6KQ w - -";
+  const captureTarget = (game) =>
+    game.generateMoves("w").find((m) => m.to.r === 2 && m.to.c === 3);
+  const fresh = new ChessGame();
+  loadFen(fresh, fen);
+  fresh.aiDifficulty = "medium";
+  const capture = captureTarget(fresh);
+  assert.ok(capture, "langkah Nxd6 tidak ditemukan");
+  const withoutRepeat = fresh.getBestMove("w");
+  assert.ok(
+    withoutRepeat.from.r === capture.from.r &&
+      withoutRepeat.from.c === capture.from.c &&
+      withoutRepeat.to.r === capture.to.r &&
+      withoutRepeat.to.c === capture.to.c,
+    "medium tanpa repetisi seharusnya mengambil ratu d6",
+  );
+  const game = new ChessGame();
+  loadFen(game, fen);
+  const state = game.makeSearchMove(capture);
+  const repeatHash = game.getBoardHash();
+  game.unmakeSearchMove(state);
+  game.positionHistory[repeatHash] = 2;
+  game.aiDifficulty = "medium";
+  const avoided = game.getBestMove("w");
+  assert.ok(
+    !(
+      avoided.from.r === capture.from.r &&
+      avoided.from.c === capture.from.c &&
+      avoided.to.r === capture.to.r &&
+      avoided.to.c === capture.to.c
+    ),
+    "AI tetap memilih langkah yang memicu repetisi tiga kali",
+  );
+};
+
+tests["ai-difficulty-depth"] = () => {
+  const fen =
+    "r1bqkb1r/pp1ppppp/2n2n2/2p5/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -";
+  const make = (level) => {
+    const game = new ChessGame();
+    loadFen(game, fen);
+    game.aiDifficulty = level;
+    return game;
+  };
+  const easy = make("easy");
+  easy.rng = () => 0.99;
+  assert.ok(easy.getBestMove("w"), "easy: getBestMove mengembalikan null");
+  assert.equal(easy.lastSearchInfo.level, "easy", "level easy tidak tercatat");
+  assert.equal(easy.lastSearchInfo.depth, 1, "easy bukan pencarian 1 ply");
+  const medium = make("medium");
+  assert.ok(medium.getBestMove("w"), "medium: getBestMove mengembalikan null");
+  assert.equal(medium.lastSearchInfo.level, "medium", "level medium tidak tercatat");
+  assert.equal(medium.lastSearchInfo.depth, 2, "medium bukan pencarian 2 ply");
+  const hard = make("hard");
+  const realNow = Date.now;
+  let fakeNow = realNow();
+  Date.now = () => {
+    fakeNow += 1000;
+    return fakeNow;
+  };
+  try {
+    assert.ok(hard.getBestMove("w"), "hard: getBestMove mengembalikan null");
+  } finally {
+    Date.now = realNow;
+  }
+  assert.equal(hard.lastSearchInfo.level, "hard", "level hard tidak tercatat");
+  assert.equal(
+    hard.lastSearchInfo.depth,
+    2,
+    `hard tidak menyelesaikan depth 2 sebelum deadline (${hard.lastSearchInfo.depth})`,
+  );
+  const hardNormal = make("hard");
+  assert.ok(hardNormal.getBestMove("w"), "hard normal: getBestMove mengembalikan null");
+  assert.ok(
+    hardNormal.lastSearchInfo.depth >= 2 && hardNormal.lastSearchInfo.depth <= 4,
+    `hard normal berada di luar rentang depth 2..4 (${hardNormal.lastSearchInfo.depth})`,
+  );
+};
+
 (async () => {
   const engine = await loadEngine();
   ChessGame = engine.ChessGame;

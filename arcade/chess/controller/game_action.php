@@ -20,8 +20,9 @@ if (!isset($_POST['csrf_token']) || !verify_csrf_token($_POST['csrf_token'])) {
     ]));
 }
 
-$room = $_POST['room'] ?? '';
-$action = $_POST['action'] ?? '';
+$roomRaw = $_POST['room'] ?? '';
+$room = is_string($roomRaw) || is_int($roomRaw) ? strtoupper(trim((string)$roomRaw)) : '';
+$action = is_string($_POST['action'] ?? '') ? $_POST['action'] : '';
 $user_id = (int)$_SESSION['user_id'];
 
 $allowed = ['resign', 'draw_offer', 'draw_accept', 'draw_decline', 'disconnect_win', 'game_over', 'rematch_offer', 'rematch_accept', 'rematch_decline'];

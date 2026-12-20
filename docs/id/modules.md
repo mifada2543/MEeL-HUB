@@ -1020,47 +1020,95 @@ function verify_backup_code(string $stored, string $code): array; // Verify + co
 > ⚠️ **Bagian dari ekstensi arcade** — tidak ada di MEeL-HUB core. Folder
 > `arcade/` diinstal secara terpisah. Lihat [§21a](#21a-ekstensi-arcade-arcade).
 
-Modul catur dengan tiga mode: **Lawan Rakan** (lokal, papan berbalik setiap
-langkah), **Lawan Komputer** (AI lokal), dan **Multiplayer LAN** (room + polling).
+Modul catur dengan tiga mode: **Lawan Teman** (lokal, 2 pemain satu perangkat,
+papan berbalik setiap langkah), **Lawan Komputer** (AI lokal), dan
+**Multiplayer LAN** (room + polling). Istilah UI memakai bahasa Indonesia:
+Skak, Skakmat, Remis, Menyerah, Riwayat Langkah, Promosi Bidak, Tingkat
+Kesulitan AI, Kode Room, Tawarkan Remis, Putar Papan, Ulangi/Mulai Ulang, dan
+Main Lagi.
+
+**Pemilihan mode lewat URL** (`index.php`):
+
+| URL | Mode |
+|---|---|
+| `index.php` | Lawan Teman (lokal, default) |
+| `index.php?bot=easy` / `?bot=medium` / `?bot=hard` | Lawan Komputer dengan tingkat kesulitan Mudah/Sedang/Sulit; alias `mudah`/`normal`/`sukar` tetap diterima, nilai tidak dikenal jatuh ke `easy` |
+| `index.php?lan` atau `?lan=1` / `?lan=menu` | Menu Multiplayer LAN (pilih warna); wajib login |
+| `index.php?lan=CODE` | Langsung membuka room; peserta lama melanjutkan sebagai warna semula, non-peserta bergabung sebagai Hitam bila slot kosong; wajib login |
+
+Parameter `lan` diprioritaskan bila digabung dengan `bot`. Parsing dilakukan
+server-side di `controller/boot_config.php`; request LAN tanpa sesi login
+diarahkan ke halaman login, dan semua controller LAN tetap memeriksa sesi,
+CSRF, keanggotaan room, serta giliran.
 
 | File | Fungsi |
 |---|---|
-| `index.php` | Markup board 8×8, riwayat langkah, panel status/bidak tertangkap, modal (promosi, pilih warna, game over), dan tombol tiga mode |
-| `assets/js/engine.js` | Aturan catur + AI lokal: legal move generation (castling, en passant, promosi), deteksi check/checkmate/stalemate/draw (aturan 50 langkah, repetisi tiga kali, materi tidak cukup), negamax alpha-beta + quiescence, level kesulitan |
-| `assets/js/assets.js` | Satu set bidak SVG yang dipakai papan, modal promosi, dan panel bidak tertangkap |
-| `assets/js/main.js` | Render papan, input/keyboard, ganti mode, polling multiplayer, riwayat langkah, modal promosi/pilih warna/game over |
-| `assets/css/chess.css` | Tema papan lewat CSS variables, animasi bidak, dukungan reduced-motion |
+| `index.php` | Markup papan 8×8 dengan koordinat a–h/1–8, strip pemain di atas & bawah papan (nama warna, subjudul peran, bidak tertangkap, badge materi `+n`, highlight giliran), status bar di atas papan (badge status + chip Kode Room `Room CODE · Putih/Hitam`), Riwayat Langkah di kolom kanan, kartu aksi online, panel navigasi inline yang menjadi drawer hamburger setelah langkah pertama, kontrol **Main sebagai** (Putih/Hitam) + tombol **Mulai** di mode bot, modal (promosi, pilih warna, game over), tombol tiga mode, tombol mute suara; menyuntikkan `window.MEEL_CHESS_BOOT` |
+| `controller/boot_config.php` | Parser parameter URL (`?bot`, `?lan`, `?lan=CODE`) + flag wajib login |
+| `assets/js/engine.js` | Aturan catur + AI lokal: legal move generation (castling, en passant, promosi), deteksi check/checkmate/stalemate/draw (aturan 50 langkah, repetisi tiga kali, materi tidak cukup), negamax alpha-beta + quiescence, Zobrist repetition, level kesulitan, diagnostik `lastSearchInfo` (`level`, `depth`, `nodes`, `timeMs`) |
+| `assets/js/assets.js` | Satu set bidak SVG resmi Cburnett (12 bidak, CC BY-SA 3.0) yang dipakai papan, modal promosi, dan bidak tertangkap di strip pemain |
+| `assets/js/audio.js` | Suara kayu disintesis WebAudio tanpa aset eksternal (opsi B): burst noise terfilter + body sine — tock langkah, ketukan capture berlapis, dua tock castling ~90 ms, chime dua nada skak, arpeggio promosi naik, frasa turun game over; master gain kecil, AudioContext lazy + resume saat gestur, pitch jitter; API `muted`/`setMuted`/`toggleMuted`/`isMuted`, preferensi di `localStorage` key `meelChessMuted` (`"1"`/`"0"`) |
+| `assets/js/main.js` | Render papan + koordinat, drag-and-drop Pointer Events (mouse + sentuhan) dengan legal dot/ring, ghost, hover, ambang 5 px, eksekusi jalur bersama `performMoveTo`, klik & keyboard, rotasi papan via `viewToBoard()`, tombol Putar Papan manual, ganti mode, boot dari parameter URL, pilihan warna bot (Putih/Hitam), tombol Mulai, penjadwalan langkah AI untuk kedua warna, kunci kesulitan/warna, polling multiplayer, Kode Room, Riwayat Langkah, strip pemain + bidak tertangkap + keunggulan materi, drawer navigasi, kartu aksi online, tombol mute suara, dialog MEeL, modal promosi/pilih warna/game over |
+| `assets/css/chess.css` | Token card/aksen MEeL, tema papan kayu klasik lewat CSS variables, strip pemain atas/bawah + status bar/chip Kode Room, drawer navigasi slide-in + backdrop, legal dot/ring + hover target, drag ghost, animasi bidak, tata letak responsif mobile tanpa overflow horizontal, dukungan reduced-motion |
 | `controller/create_room.php` | Buat ruang baru, return room code |
-| `controller/join_room.php` | Gabung ruang dengan kode |
+| `controller/join_room.php` | Gabung ruang dengan kode (normalisasi kode uppercase, hanya sebagai Hitam bila slot kosong) |
 | `controller/get_move.php` | Ambil langkah lawan + flag `opponent_online` (polling) |
-| `controller/save_move.php` | Simpan langkah dengan validasi legal move |
-| `controller/check_room_status.php` | Cek status ruang (waiting/playing/ended) |
-| `controller/game_action.php` | Resign / tawaran seri / terima / tolak / `disconnect_win` / `game_over` (checkmate & stalemate) |
-| `controller/chess_helpers.php` | Helper bersama: `chess_opponent_online()` (deteksi offline) |
+| `controller/save_move.php` | Simpan langkah; validasi login, peserta, room sudah terisi, belum game over, giliran sesuai warna server, dan bentuk payload; data disimpan dalam bentuk tersanitasi |
+| `controller/check_room_status.php` | Cek keanggotaan room + kembalikan `color` (`white`/`black`) dan `joined` |
+| `controller/game_action.php` | Resign / tawaran remis / terima / tolak / `disconnect_win` / `game_over` (skakmat & stalemate) |
+| `controller/chess_helpers.php` | Helper bersama: `chess_opponent_online()` (deteksi offline), status terminal, warna langkah terakhir |
 
 **AI lokal** (`engine.js`):
 
-- **Mudah:** evaluasi satu ply dengan peluang blunder acak 35%.
-- **Normal:** pencarian dua ply dengan quiescence.
-- **Sukar:** iterative deepening sampai kedalaman 4 dengan batas waktu 900 ms dan quiescence.
-- AI sadar warna (`getBestMove(color)`), selalu mengembalikan langkah legal, dan pemain adalah Putih di UI saat ini.
-- Diukur di Node 22: langkah pembuka Sukar ~120 ms, Kiwipete Sukar ~254 ms.
+- **Mudah** (`easy`): evaluasi satu ply; dengan peluang 25% memilih langkah lain dalam jendela 90 cp dari langkah terbaik.
+- **Sedang** (`medium`): pencarian dua ply dengan quiescence.
+- **Sulit** (`hard`): iterative deepening sampai kedalaman 4 dengan batas waktu 900 ms, selalu menyelesaikan minimal depth 2, dan quiescence; menghindari repetisi tiga kali di root dan di dalam pencarian.
+- AI sadar warna (`getBestMove(color)`), selalu mengembalikan langkah legal, dan di mode bot pemain bisa memilih Putih atau Hitam lewat card setup + tombol **Mulai**; bermain sebagai Hitam membuat AI (Putih) melangkah lebih dulu, dan strip sisi AI berlabel **Lawan Komputer (AI - {Mudah/Sedang/Sulit})** sesuai tingkat kesulitan aktif.
+- Setiap pemanggilan `getBestMove()` mengisi `lastSearchInfo` (`level`, `depth`, `nodes`, `timeMs`) sehingga kedalaman pencarian aktual bisa diverifikasi; harness menguji `easy` = depth 1, `medium` = depth 2, dan `hard` selalu depth 2 saat deadline habis (rentang normal 2..4).
+- Diukur di Node 22: langkah pembuka Sulit ~110 ms, Kiwipete Sulit ~330 ms.
+
+**Putar papan manual:** tombol **Putar Papan** di header membalik orientasi tampilan di semua mode tanpa mengubah koordinat internal papan; klik, keyboard, drag-and-drop, highlight langkah, dan sinkronisasi LAN tetap memakai koordinat papan yang benar lewat `viewToBoard()`. Di mode lokal papan tetap berbalik otomatis tiap langkah; tombol menambah rotasi manual. Orientasi online default mengikuti warna pemain (Hitam di bawah untuk Hitam) dan direset saat permainan dimulai ulang; orientasi bot mengikuti warna yang sedang dimainkan (Hitam di bawah saat bermain Hitam).
+
+**Drag-and-drop & sentuhan:** drag-and-drop memakai Pointer Events untuk mouse dan sentuhan; papan/petak memakai `touch-action: none` dan `user-select: none`. `pointerdown` pada bidak sendiri memilih bidak dan menampilkan legal dot (`.is-legal`) / cincin tangkap (`.is-capture`); ghost bidak mengikuti pointer setelah ambang gerak 5 px, bidak asli disembunyikan, dan petak tujuan legal mendapat highlight hover. Lepas di petak legal dijalankan lewat jalur bersama `performMoveTo` sehingga modal promosi, simpan/polling LAN, penjadwalan balasan AI, dan auto-flip lokal tetap sama; lepas tidak valid menghapus seleksi dan mengembalikan bidak; `pointercancel`/Escape/window blur membatalkan drag. Drag nonaktif saat giliran AI, giliran lawan online, game over, atau overlay (pilih warna/promosi/game over), dan memakai `viewToBoard()` agar kompatibel dengan rotasi papan. Klik-pindah dan tombol panah keyboard + Enter/Space tetap didukung.
 
 **Aksesibilitas papan:** setiap petak dapat dinavigasi keyboard dengan tombol
 panah + Enter/Space dan memiliki label ARIA; koordinat hanya digambar di sisi
 kiri dan bawah papan.
 
-**Panel bidak tertangkap:** memakai set SVG yang sama dengan papan dan diberi
-label **Putih**/**Hitam** (bidak yang tertangkap oleh sisi tersebut).
+**Layout & drawer navigasi:** tata letak mengikuti hierarki ala chess.com dengan identitas MEeL (card gelap, aksen merah, papan kayu, bidak Cburnett, modal MEeL). Papan 8×8 tetap dominan dengan koordinat a–h / 1–8 di kiri dan bawah; strip pemain berada di atas dan bawah papan (nama warna Putih/Hitam, subjudul peran Pemain 1/Pemain 2, Anda, Lawan, atau Lawan Komputer (AI - {tingkat}), bidak tertangkap, badge keunggulan materi `+n`, highlight/dot giliran aktif) dan ikut bertukar posisi saat orientasi papan berubah (rotasi manual maupun auto-flip lokal) melalui `.board-area.is-flipped { flex-direction: column-reverse; }`. Status bar di atas papan menampilkan badge status (`Berlangsung`/`Online`/`Selesai`), chip Kode Room (`Room CODE · Putih/Hitam`) saat online, dan teks giliran (`Giliran Putih`, `Giliran Anda (Putih)`, `Lawan Komputer (AI) sedang berpikir...`, `Menunggu lawan (Giliran Hitam)...`). Riwayat Langkah tetap di kolom kanan; kartu aksi (`Tawarkan Remis`/`Menyerah`) muncul di kolom kanan dekat riwayat hanya saat permainan online aktif yang sudah bergabung dan memiliki minimal satu langkah (tombol keluar room tetap di panel Multiplayer). Panel navigasi/pengaturan (tombol mode dan panel room) tampil inline sebelum langkah pertama; setelah langkah pertama panel diciutkan menjadi drawer hamburger geser dari tombol header, tetap dapat diakses setelah game over untuk ganti mode/mulai ulang, dan ditutup lewat tombol X/backdrop/Escape; Kode Room tetap terlihat sebagai chip di luar drawer. Card setup bot (warna, kesulitan, Mulai) tampil sebagai overlay di atas papan dan dibuka lewat mode bot atau **Ulangi**. Header memuat tombol mute suara, Putar Papan, dan Ulangi (disembunyikan saat online seperti sebelumnya). Tata letak responsif mobile tanpa overflow horizontal; footer `© 2026 MEeL Arcade · Arena Catur`.
+
+**Panel bidak tertangkap:** strip pemain di atas/bawah papan menampilkan bidak yang ditangkap beserta badge keunggulan materi. `game.captured.w` berisi jenis bidak yang ditangkap **oleh Putih** (bidak hitam) dan dirender ke `#captured-white` memakai SVG bidak hitam; `game.captured.b` berisi bidak yang ditangkap **oleh Hitam** (bidak putih) dan dirender ke `#captured-black` memakai SVG bidak putih. Skor materi Putih = jumlah nilai `game.captured.w` dan Hitam = jumlah nilai `game.captured.b` (pion=1, kuda=3, gajah=3, benteng=5, ratu=9); sisi yang unggul menampilkan badge `+n` di strip-nya.
+
+**Bidak & papan:** set bidak memakai 12 SVG resmi **Cburnett** (Wikipedia/Lichess,
+`viewBox="0 0 45 45"`) dengan atribusi di `NOTICE`/`NOTICE-id`. Papan memakai
+palet kayu klasik lewat CSS variables (`--square-light: #F0D9B5`,
+`--square-dark: #B58863`, `--board-frame: #3B2A1D`) dengan highlight aksen
+merah/oranye MEeL.
+
+**Card & dialog:** seluruh card memakai token permukaan MEeL (`#0D1017`,
+sub-panel `#141820`, border subtle, aksen merah `#DC2626`). Konfirmasi dan alert
+memakai `meelConfirm`/`meelAlert` (card gelap dengan border atas merah); dialog
+khusus (Kode Room, timer, modal ketat) memakai helper lokal dengan kelas MEeL
+yang sama.
+
+**Mulai & pilih warna (mode bot):** card setup di atas papan (dibuka saat memilih mode bot atau menekan **Ulangi**) berisi pilihan warna **Putih**/**Hitam**, tingkat kesulitan, dan tombol **Mulai**. Memilih warna/kesulitan hanya mengubah pilihan di card; permainan aktif di belakangnya tetap berjalan sampai **Mulai** ditekan, dan tombol X/Escape menutup card tanpa menghapus permainan. Saat bermain sebagai Hitam, papan otomatis berorientasi Hitam di bawah, strip pemain bertukar, dan AI (Putih) melakukan langkah pertama. Setelah langkah pertama, kontrol untuk permainan berjalan terkunci sampai permainan selesai, tetapi **Ulangi** selalu dapat membuka card untuk menyiapkan permainan baru; boot `?bot=...` tetap langsung memulai permainan tanpa card.
+
+**Kunci kesulitan:** selama permainan bot berjalan, tombol Mudah/Sedang/Sulit,
+pilihan warna, dan tombol Mulai di card setup dinonaktifkan setelah langkah
+pertama atau saat AI berpikir, sampai permainan selesai. Card dapat dibuka lagi
+lewat **Ulangi** untuk menyiapkan permainan baru, dan pilihan baru diterapkan saat
+**Mulai**. Tombol terkunci memakai `disabled` + `aria-disabled`.
+
+**Suara & mute:** `assets/js/audio.js` memakai opsi B tanpa aset eksternal — semua efek disintesis WebAudio dari burst noise terfilter ber-cache + body sine frekuensi rendah (bukan nada retro oscillator): `playMove` tock kayu lembut, `playCapture` ketukan berlapis lebih berat, `playCastle` dua tock lembut berjarak ~90 ms, `playCheck` chime dua nada lembut, `playPromotion` arpeggio naik hangat, `playGameOver` frasa turun yang menyelesaikan. Master gain kecil, `AudioContext` dibuat lazy dan di-resume saat gestur, semua dibungkus `try/catch`, plus pitch jitter untuk variasi alami. Tombol mute di header (`#btn-sound-toggle`, ikon `volume-2`/`volume-x`, `aria-pressed`, title/aria-label bahasa Indonesia) menyimpan status di `localStorage` key `meelChessMuted` (`"1"`/`"0"`); API `muted`, `setMuted`, `toggleMuted`, `isMuted`; metode `play*` berhenti lebih awal tanpa membuat node saat muted; `game.muteSounds` tetap menahan suara saat replay sinkronisasi LAN.
 
 **Alur multiplayer (color picker):**
 
 ```
-Klik "Multiplayer LAN" → konfirmasi SweetAlert
+Klik "Multiplayer LAN" → konfirmasi MEeL
   → overlay "Pilih Warna" (papan disembunyikan & terkunci)
-      ├── Putih = createRoom() → state "Menunggu Lawan" + room code
+      ├── Putih = createRoom() → state "Menunggu Lawan" + Kode Room
       │        → lawan join → overlay tertutup → polling mulai
-      └── Hitam = joinRoom() (prompt kode) → sync papan → overlay tertutup
+      └── Hitam = joinRoom() (prompt Kode Room) → sync papan → overlay tertutup
 ```
 
 **Deteksi disconnect lawan:**
@@ -1070,9 +1118,10 @@ Klik "Multiplayer LAN" → konfirmasi SweetAlert
 - Aksi `game_over` di `game_action.php`: client mencatat checkmate/stalemate (hanya bisa dideteksi di sisi client) agar GC mempertahankan game yang sudah selesai
 
 **Security guards (semua controller):**
-- Wajib login — respons JSON `401` + `login_required: true` (JS `arcade/chess/assets/js/api.js` redirect ke login)
+- Wajib login — respons JSON `401` + `login_required: true` (JS `arcade/chess/assets/js/api.js` redirect ke login); request `?lan` tanpa sesi login diarahkan ke login sebelum halaman dimuat, dan tombol LAN di UI meminta login lebih dulu
 - Semua aksi POST wajib `csrf_token` valid (403 jika tidak)
-- Token CSRF tidak pernah disimpan ke `moves.move_data`
+- `save_move.php` memvalidasi peserta room, room sudah diisi lawan, belum ada event terminal, giliran sesuai warna server, serta koordinat/jenis bidak/promosi; payload disimpan tanpa field asing dan token CSRF tidak pernah disimpan ke `moves.move_data`
+- `check_room_status.php` dan `get_move.php` hanya mengembalikan data untuk peserta room; `join_room.php` menolak room sendiri/penuh dan menormalisasi kode
 - `admin/catur.php?auto_cleanup=1` juga wajib `csrf_token` (dikirim JS via `window.MEEL_ADMIN_CSRF`)
 
 ### 21a. Ekstensi Arcade (`arcade/`)

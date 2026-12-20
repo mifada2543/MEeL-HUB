@@ -18,7 +18,18 @@ let pollingTimer = null;
 let roomStatusTimer = null;
 let suppressNetworkSync = false;
 let localBoardFlipped = false;
+let manualBoardFlipped = false;
 let pendingCaptureSvg = null;
+let dragState = null;
+let suppressBoardClickUntil = 0;
+let navDrawerOpen = false;
+let aiPlayerColor = "w";
+let aiSelectedColor = "w";
+let aiSelectedDifficulty = "easy";
+let aiThinking = false;
+let aiMoveTimer = null;
+let botSetupOpen = false;
+let botSetupTimer = null;
 
 let drawOfferPending = false;
 let drawModalShown = false;
@@ -36,16 +47,46 @@ let opponentOfflineNextPromptAt = 0;
 let opponentOfflineModalOpen = false;
 let gameOverEventSent = false;
 const boardEl = document.getElementById("chess-board");
-const PIECE_LABELS = { k: "raja", q: "menteri", r: "benteng", b: "uskup", n: "kuda", p: "pion" };
+const PIECE_LABELS = { k: "raja", q: "ratu", r: "benteng", b: "gajah", n: "kuda", p: "pion" };
+const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const DRAW_REASONS = {
   Agreement: "Kesepakatan",
   "50-move rule": "Aturan 50 Langkah",
   "Threefold repetition": "Repetisi Tiga Kali",
   "Insufficient material": "Materi Tidak Cukup",
 };
+const DIFFICULTY_LABELS = { easy: "Mudah", medium: "Sedang", hard: "Sulit" };
+const CHESS_DIALOG_CLASS = {
+  popup: "border border-red-600/25 border-t-2 border-t-red-600 rounded-2xl shadow-2xl",
+  title: "text-sm font-black uppercase tracking-wider pt-4 text-red-500",
+  htmlContainer: "text-[11px] text-gray-400 uppercase tracking-wider",
+  actions: "flex gap-2 w-full mt-4 px-3",
+  confirmButton:
+    "flex-1 bg-red-600 hover:bg-red-500 text-white text-xs font-black uppercase tracking-wider py-2.5 rounded-xl transition-all border-none cursor-pointer",
+  cancelButton:
+    "flex-1 bg-white/5 hover:bg-white/10 text-gray-400 text-xs font-black uppercase tracking-wider py-2.5 rounded-xl border border-white/10 cursor-pointer transition-all",
+};
+function chessDialog(options = {}) {
+  if (!window.Swal) return Promise.resolve({ isConfirmed: false });
+  const customClass = {
+    container: "chess-swal-container",
+    ...CHESS_DIALOG_CLASS,
+    ...(options.customClass || {}),
+  };
+  return window.Swal.fire({
+    background: "#141820",
+    color: "#ffffff",
+    iconColor: "#ef4444",
+    buttonsStyling: false,
+    reverseButtons: true,
+    ...options,
+    customClass,
+  });
+}
 const moveHistoryList = document.getElementById("move-history-list");
 const promotionModal = document.getElementById("promotion-modal");
 const blackName = document.getElementById("player-black-name");
+const whiteName = document.getElementById("player-white-name");
 
 const colorPickerOverlay = document.getElementById("color-picker-overlay");
 const cpPick = document.getElementById("cp-pick");
@@ -58,22 +99,12 @@ let colorPickerHideTimer = null;
 function resetAllModes() {
   const panel = document.getElementById("multiplayer-panel");
   if (panel) panel.classList.add("hidden");
-  const buttons = [
-    document.getElementById("mode-vs-online"),
-    document.getElementById("mode-vs-local"),
-    document.getElementById("mode-vs-ai"),
-  ];
-  buttons.forEach((btn) => {
-    if (!btn) return;
-    btn.className =
-      "flex items-center justify-between p-3.5 rounded-xl border border-slate-700/80 hover:border-slate-500 hover:bg-slate-800/50 text-left transition-all duration-200 active:scale-[0.98] w-full group";
-    const indicator = btn.querySelector(".mode-indicator");
-    if (indicator) {
-      indicator.innerHTML = "";
-      indicator.className =
-        "mode-indicator w-3.5 h-3.5 rounded-full border-2 border-slate-600 transition-colors";
-    }
-  });
+  document
+    .querySelectorAll("#mode-vs-online, #mode-vs-local, #mode-vs-ai")
+    .forEach((btn) => {
+      btn.classList.remove("is-active");
+      btn.setAttribute("aria-pressed", "false");
+    });
 }
 function updateRoomUI() {
   const panel = document.getElementById("multiplayer-panel");
@@ -81,15 +112,139 @@ function updateRoomUI() {
   if (!panel || !badge) return;
   if (game.gameMode === "online") {
     panel.classList.remove("hidden");
-    badge.className =
-      "px-3 py-1 text-[10px] font-bold rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 uppercase tracking-widest";
+    badge.className = "chess-badge chess-badge--online";
     badge.innerText = roomCode ? "Online" : "Offline";
   } else {
     panel.classList.add("hidden");
-    badge.className =
-      "px-3 py-1 text-[10px] font-bold rounded-full bg-slate-500/10 text-slate-400 border border-slate-500/20 uppercase tracking-widest";
+    badge.className = "chess-badge";
     badge.innerText = "Offline";
   }
+  const chip = document.getElementById("board-room-chip");
+  if (chip) {
+    if (game.gameMode === "online" && roomCode) {
+      const colorLabel =
+        myColor === "w" ? "Putih" : myColor === "b" ? "Hitam" : "-";
+      chip.innerText = `Room ${roomCode} · ${colorLabel}`;
+      chip.classList.remove("hidden");
+    } else {
+      chip.innerText = "";
+      chip.classList.add("hidden");
+    }
+  }
+}
+function syncPlayerLabels() {
+  if (!blackName || !whiteName) return;
+  const blackSub = document.getElementById("player-black-sub");
+  const whiteSub = document.getElementById("player-white-sub");
+  let blackLabel = "Pemain 2";
+  let whiteLabel = "Pemain 1";
+  if (game.gameMode === "ai") {
+    const activeBotDifficulty = botSetupOpen
+      ? aiSelectedDifficulty
+      : game.aiDifficulty;
+    const aiLabel = `Lawan Komputer (AI - ${DIFFICULTY_LABELS[activeBotDifficulty] || activeBotDifficulty})`;
+    if (aiPlayerColor === "b") {
+      blackLabel = "Anda";
+      whiteLabel = aiLabel;
+    } else {
+      blackLabel = aiLabel;
+      whiteLabel = "Anda";
+    }
+  } else if (game.gameMode === "online") {
+    blackLabel = myColor === "b" ? "Anda" : myColor === "w" ? "Lawan" : "Online";
+    whiteLabel = myColor === "w" ? "Anda" : myColor === "b" ? "Lawan" : "Online";
+  }
+  if (blackSub) blackSub.innerText = blackLabel;
+  if (whiteSub) whiteSub.innerText = whiteLabel;
+}
+function syncBoardOrientation() {
+  const area = document.getElementById("board-area");
+  if (area) area.classList.toggle("is-flipped", isBoardFlipped());
+  syncPlayerLabels();
+}
+function closeNavDrawer() {
+  navDrawerOpen = false;
+  const panel = document.getElementById("nav-panel");
+  const backdrop = document.getElementById("nav-backdrop");
+  const toggle = document.getElementById("btn-nav-toggle");
+  if (panel) panel.classList.remove("is-open");
+  if (backdrop) backdrop.classList.add("hidden");
+  if (toggle) toggle.setAttribute("aria-expanded", "false");
+}
+function openNavDrawer() {
+  const panel = document.getElementById("nav-panel");
+  if (!panel || !panel.classList.contains("is-drawer")) return;
+  navDrawerOpen = true;
+  panel.classList.add("is-open");
+  const backdrop = document.getElementById("nav-backdrop");
+  if (backdrop) backdrop.classList.remove("hidden");
+  const toggle = document.getElementById("btn-nav-toggle");
+  if (toggle) toggle.setAttribute("aria-expanded", "true");
+}
+function syncNavDrawerState() {
+  const panel = document.getElementById("nav-panel");
+  const toggle = document.getElementById("btn-nav-toggle");
+  if (!panel || !toggle) return;
+  const drawerMode = game.history.length > 0;
+  panel.classList.toggle("is-drawer", drawerMode);
+  toggle.classList.toggle("hidden", !drawerMode);
+  if (!drawerMode) {
+    closeNavDrawer();
+  } else if (!navDrawerOpen) {
+    panel.classList.remove("is-open");
+    const backdrop = document.getElementById("nav-backdrop");
+    if (backdrop) backdrop.classList.add("hidden");
+    toggle.setAttribute("aria-expanded", "false");
+  }
+}
+function syncSoundButton() {
+  const btn = document.getElementById("btn-sound-toggle");
+  if (!btn) return;
+  const muted = typeof sounds.isMuted === "function" ? sounds.isMuted() : !!sounds.muted;
+  const label = muted ? "Nyalakan suara" : "Matikan suara";
+  btn.setAttribute("aria-pressed", muted ? "true" : "false");
+  btn.title = label;
+  btn.setAttribute("aria-label", label);
+  btn.innerHTML = `<i data-lucide="${muted ? "volume-x" : "volume-2"}" class="w-4 h-4"></i>`;
+  if (window.lucide) window.lucide.createIcons();
+}
+function showBotSetup() {
+  botSetupOpen = true;
+  closeNavDrawer();
+  aiSelectedColor = aiPlayerColor;
+  aiSelectedDifficulty = game.aiDifficulty;
+  const overlay = document.getElementById("bot-setup-overlay");
+  if (overlay) {
+    if (botSetupTimer) {
+      clearTimeout(botSetupTimer);
+      botSetupTimer = null;
+    }
+    overlay.classList.remove("hidden");
+    setTimeout(() => overlay.classList.remove("opacity-0"), 30);
+  }
+  updateGameStatus(null);
+}
+function hideBotSetup(immediate = false) {
+  if (!botSetupOpen) return;
+  botSetupOpen = false;
+  const overlay = document.getElementById("bot-setup-overlay");
+  if (overlay) {
+    overlay.classList.add("opacity-0");
+    if (botSetupTimer) {
+      clearTimeout(botSetupTimer);
+      botSetupTimer = null;
+    }
+    if (immediate) {
+      overlay.classList.add("hidden");
+    } else {
+      botSetupTimer = setTimeout(() => {
+        overlay.classList.add("hidden");
+        botSetupTimer = null;
+      }, 300);
+    }
+  }
+  syncDifficultyUI();
+  if (!immediate) updateGameStatus(null);
 }
 
 function showColorPicker() {
@@ -226,11 +381,12 @@ function tungguLawanBergabung(code) {
         clearInterval(roomStatusTimer);
         roomStatusTimer = null;
         opponentJoined = true;
+        opponentOnline = true;
+        opponentOfflineNotified = false;
+        opponentOfflineNextPromptAt = 0;
         hideColorPicker();
         document.getElementById("room-status").innerText =
           "Lawan bergabung! Menunggu langkah...";
-
-        if (blackName) blackName.innerText = "Pemain Hitam (Online)";
         startPolling();
       }
     } catch (err) {
@@ -239,9 +395,22 @@ function tungguLawanBergabung(code) {
   }, 2000);
 }
 function isBoardFlipped() {
-  if (game.gameMode === "online") return myColor === "b";
-  if (game.gameMode === "local") return localBoardFlipped;
-  return false;
+  let baseFlipped = false;
+  if (game.gameMode === "online") baseFlipped = myColor === "b";
+  else if (game.gameMode === "ai") baseFlipped = aiPlayerColor === "b";
+  else if (game.gameMode === "local") baseFlipped = localBoardFlipped;
+  return baseFlipped !== manualBoardFlipped;
+}
+function syncBoardFlipButton() {
+  const btn = document.getElementById("btn-flip-board");
+  if (!btn) return;
+  const flipped = isBoardFlipped();
+  const label = flipped
+    ? "Papan diputar — klik untuk tampilan Putih di bawah"
+    : "Putar papan ke tampilan Hitam di bawah";
+  btn.setAttribute("aria-pressed", flipped ? "true" : "false");
+  btn.title = label;
+  btn.setAttribute("aria-label", label);
 }
 function viewToBoard(viewR, viewC) {
   if (!isBoardFlipped()) return { r: viewR, c: viewC };
@@ -288,6 +457,7 @@ function createBoardCell(viewR, viewC) {
   return { cell };
 }
 function renderBoard() {
+  cleanupDragArtifacts();
   boardEl.innerHTML = "";
   boardEl.style.transform = "";
   for (let viewR = 0; viewR < 8; viewR++) {
@@ -380,6 +550,8 @@ function renderBoard() {
     }
   }
   clearAnimationState();
+  syncBoardFlipButton();
+  syncBoardOrientation();
 }
 function flipBoardWithAnimation() {
   boardEl.style.pointerEvents = "none";
@@ -402,67 +574,221 @@ function clearAnimationState() {
     pendingCaptureSvg = null;
   }, 500);
 }
-function handleCellClick(r, c) {
-  if (game.isGameOver) return;
-
+function canManipulateBoard() {
+  if (game.isGameOver) return false;
+  if (botSetupOpen) return false;
+  if (promotionModal && !promotionModal.classList.contains("hidden"))
+    return false;
   if (
-    game.gameMode === "online" &&
     colorPickerOverlay &&
     !colorPickerOverlay.classList.contains("hidden")
   )
-    return;
-  if (game.gameMode === "ai" && game.turn === "b") return;
-  if (game.gameMode === "online" && myColor && game.turn !== myColor) return;
+    return false;
+  if (game.gameMode === "ai" && game.turn !== aiPlayerColor) return false;
+  if (game.gameMode === "online" && (!myColor || game.turn !== myColor))
+    return false;
+  return true;
+}
+function squareFromElement(target) {
+  const cell = target && target.closest ? target.closest(".square") : null;
+  if (!cell || !boardEl.contains(cell)) return null;
+  const viewR = Number(cell.dataset.row);
+  const viewC = Number(cell.dataset.col);
+  if (Number.isNaN(viewR) || Number.isNaN(viewC)) return null;
+  const { r, c } = viewToBoard(viewR, viewC);
+  return { r, c, cell };
+}
+function squareFromPoint(clientX, clientY) {
+  return squareFromElement(document.elementFromPoint(clientX, clientY));
+}
+function cleanupDragArtifacts() {
+  if (!dragState) return;
+  if (dragState.ghost && dragState.ghost.parentNode) {
+    dragState.ghost.parentNode.removeChild(dragState.ghost);
+  }
+  if (dragState.originPiece) {
+    dragState.originPiece.classList.remove("is-drag-origin");
+  }
+  if (dragState.hoverCell) {
+    dragState.hoverCell.classList.remove("is-drag-hover");
+  }
+  dragState = null;
+}
+function startDragVisual(event) {
+  dragState.started = true;
+  const rect = dragState.cell.getBoundingClientRect();
+  const size = rect.width;
+  dragState.ghostSize = size;
+  const svg = SVG_PIECES[dragState.pieceColor + dragState.pieceType] || "";
+  const ghost = document.createElement("div");
+  ghost.className = "piece-drag-ghost";
+  ghost.style.width = `${size}px`;
+  ghost.style.height = `${size}px`;
+  ghost.style.left = `${event.clientX - size / 2}px`;
+  ghost.style.top = `${event.clientY - size / 2}px`;
+  ghost.innerHTML = `<div class="chess-piece piece--${dragState.pieceColor}">${svg}</div>`;
+  document.body.appendChild(ghost);
+  dragState.ghost = ghost;
+  if (dragState.originPiece) {
+    dragState.originPiece.classList.add("is-drag-origin");
+  }
+}
+function updateDragHover(clientX, clientY) {
+  if (!dragState) return;
+  const hit = squareFromPoint(clientX, clientY);
+  if (dragState.hoverCell && (!hit || dragState.hoverCell !== hit.cell)) {
+    dragState.hoverCell.classList.remove("is-drag-hover");
+    dragState.hoverCell = null;
+  }
+  if (
+    hit &&
+    game.validMoves.some((m) => m.r === hit.r && m.c === hit.c)
+  ) {
+    dragState.hoverCell = hit.cell;
+    hit.cell.classList.add("is-drag-hover");
+  }
+}
+function handleBoardPointerDown(event) {
+  if (dragState) return;
+  if (event.pointerType === "mouse" && event.button !== 0) return;
+  if (!canManipulateBoard()) return;
+  const hit = squareFromElement(event.target);
+  if (!hit) return;
+  const piece = game.getPiece(hit.r, hit.c);
+  if (!piece || piece.color !== game.turn) return;
+  event.preventDefault();
+  if (
+    !game.activeSquare ||
+    game.activeSquare.r !== hit.r ||
+    game.activeSquare.c !== hit.c
+  ) {
+    pendingCaptureSvg = null;
+    game.activeSquare = { r: hit.r, c: hit.c };
+    game.validMoves = game.getValidMoves(hit.r, hit.c);
+    renderBoard();
+  }
+  const flipped = isBoardFlipped();
+  const viewR = flipped ? 7 - hit.r : hit.r;
+  const viewC = flipped ? 7 - hit.c : hit.c;
+  const cell = boardEl.querySelector(
+    `[data-row="${viewR}"][data-col="${viewC}"]`,
+  );
+  if (!cell) return;
+  const originPiece = cell.querySelector(".chess-piece");
+  dragState = {
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    cell,
+    originPiece,
+    ghost: null,
+    hoverCell: null,
+    started: false,
+    pieceColor: piece.color,
+    pieceType: piece.type,
+  };
+  try {
+    boardEl.setPointerCapture(event.pointerId);
+  } catch (err) {}
+}
+function handleBoardPointerMove(event) {
+  if (!dragState || event.pointerId !== dragState.pointerId) return;
+  if (!dragState.started) {
+    const dx = event.clientX - dragState.startX;
+    const dy = event.clientY - dragState.startY;
+    if (Math.hypot(dx, dy) < 5) return;
+    startDragVisual(event);
+  }
+  event.preventDefault();
+  if (dragState.ghost) {
+    const size = dragState.ghostSize;
+    dragState.ghost.style.left = `${event.clientX - size / 2}px`;
+    dragState.ghost.style.top = `${event.clientY - size / 2}px`;
+  }
+  updateDragHover(event.clientX, event.clientY);
+}
+function handleBoardPointerUp(event) {
+  if (!dragState || event.pointerId !== dragState.pointerId) return;
+  const started = dragState.started;
+  const target = started ? squareFromPoint(event.clientX, event.clientY) : null;
+  cleanupDragArtifacts();
+  try {
+    boardEl.releasePointerCapture(event.pointerId);
+  } catch (err) {}
+  if (!started) return;
+  event.preventDefault();
+  suppressBoardClickUntil = Date.now() + 250;
+  if (
+    target &&
+    game.validMoves.some((m) => m.r === target.r && m.c === target.c)
+  ) {
+    performMoveTo(target.r, target.c);
+  } else {
+    game.activeSquare = null;
+    game.validMoves = [];
+    renderBoard();
+  }
+}
+function handleBoardPointerCancel(event) {
+  if (!dragState || event.pointerId !== dragState.pointerId) return;
+  const started = dragState.started;
+  cleanupDragArtifacts();
+  if (started) {
+    game.activeSquare = null;
+    game.validMoves = [];
+    renderBoard();
+  }
+}
+function performMoveTo(r, c) {
+  if (!game.activeSquare) return false;
+  const from = game.activeSquare;
+  const targetPiece = game.getPiece(r, c);
+  const enPassantMove = game.validMoves.find(
+    (m) => m.r === r && m.c === c && m.isEnPassant,
+  );
+  if (targetPiece) {
+    pendingCaptureSvg =
+      SVG_PIECES[targetPiece.color + targetPiece.type] || null;
+  } else if (enPassantMove) {
+    const epPiece = game.getPiece(from.r, c);
+    if (epPiece)
+      pendingCaptureSvg = SVG_PIECES[epPiece.color + epPiece.type] || null;
+  } else {
+    pendingCaptureSvg = null;
+  }
+  const result = game.executeMove(from.r, from.c, r, c);
+  if (result === "promotion") {
+    showPromotionModal();
+    return true;
+  }
+  if (result === false) return false;
+  updateGameStatus(result);
+  if (game.gameMode === "online" && !suppressNetworkSync && roomCode) {
+    saveMoveAPI(roomCode, game.history[game.history.length - 1]).then((d) => {
+      if (d.success) lastMoveId = d.id;
+      notifyGameOver(result);
+    });
+  } else {
+    notifyGameOver(result);
+  }
+  if (game.gameMode === "local" && !game.isGameOver) {
+    localBoardFlipped = !localBoardFlipped;
+    flipBoardWithAnimation();
+  } else {
+    renderBoard();
+  }
+  if (game.gameMode === "ai" && !game.isGameOver && game.turn !== aiPlayerColor)
+    scheduleAiMove(800);
+  return true;
+}
+function handleCellClick(r, c) {
+  if (Date.now() < suppressBoardClickUntil) return;
+  if (!canManipulateBoard()) return;
   const clickedPiece = game.getPiece(r, c);
   if (game.activeSquare) {
     const isPossibleMove = game.validMoves.some((m) => m.r === r && m.c === c);
     if (isPossibleMove) {
-      const fromPiece = game.getPiece(game.activeSquare.r, game.activeSquare.c);
-      const targetPiece = game.getPiece(r, c);
-      const enPassantMove = game.validMoves.find(
-        (m) => m.r === r && m.c === c && m.isEnPassant,
-      );
-      if (targetPiece) {
-        pendingCaptureSvg =
-          SVG_PIECES[targetPiece.color + targetPiece.type] || null;
-      } else if (enPassantMove) {
-        const epPiece = game.getPiece(game.activeSquare.r, c);
-        if (epPiece)
-          pendingCaptureSvg = SVG_PIECES[epPiece.color + epPiece.type] || null;
-      } else {
-        pendingCaptureSvg = null;
-      }
-      const result = game.executeMove(
-        game.activeSquare.r,
-        game.activeSquare.c,
-        r,
-        c,
-      );
-      if (result === "promotion") {
-        showPromotionModal();
-        return;
-      }
-      updateGameStatus(result);
-      if (game.gameMode === "online" && !suppressNetworkSync && roomCode) {
-        saveMoveAPI(roomCode, game.history[game.history.length - 1]).then(
-          (d) => {
-            if (d.success) lastMoveId = d.id;
-
-            notifyGameOver(result);
-          },
-        );
-      } else {
-
-        notifyGameOver(result);
-      }
-      if (game.gameMode === "local" && !game.isGameOver) {
-        localBoardFlipped = !localBoardFlipped;
-        flipBoardWithAnimation();
-      } else {
-        renderBoard();
-      }
-      if (game.gameMode === "ai" && !game.isGameOver && game.turn === "b")
-        setTimeout(triggerAiMove, 800);
+      performMoveTo(r, c);
     } else if (clickedPiece && clickedPiece.color === game.turn) {
       pendingCaptureSvg = null;
       game.activeSquare = { r, c };
@@ -483,8 +809,25 @@ function handleCellClick(r, c) {
     }
   }
 }
+function scheduleAiMove(delay = 800) {
+  if (aiMoveTimer) clearTimeout(aiMoveTimer);
+  aiThinking = true;
+  aiMoveTimer = setTimeout(() => {
+    aiMoveTimer = null;
+    triggerAiMove();
+  }, delay);
+  syncDifficultyUI();
+}
 function triggerAiMove() {
-  if (game.isGameOver || game.turn !== "b" || game.gameMode !== "ai") return;
+  aiThinking = false;
+  if (
+    game.isGameOver ||
+    game.gameMode !== "ai" ||
+    game.turn === aiPlayerColor
+  ) {
+    syncDifficultyUI();
+    return;
+  }
   const aiDecision = game.getBestMove(game.turn);
   if (aiDecision) {
 
@@ -521,7 +864,7 @@ function triggerAiMove() {
         updateGameStatus(
           promResult && promResult !== "promotion"
             ? promResult
-            : { status: "success", check: game.isKingInCheck("w") },
+            : { status: "success", check: game.isKingInCheck(aiPlayerColor) },
         );
       }
     } else {
@@ -529,17 +872,17 @@ function triggerAiMove() {
       updateGameStatus(result);
     }
   }
+  syncDifficultyUI();
 }
 function showPromotionModal() {
   const choices = document.getElementById("promotion-choices");
   choices.innerHTML = "";
   const options = ["q", "r", "b", "n"];
-  const optionLabels = { q: "menteri", r: "benteng", b: "uskup", n: "kuda" };
+  const optionLabels = { q: "ratu", r: "benteng", b: "gajah", n: "kuda" };
   const activeColor = game.turn;
   options.forEach((opt) => {
     const btn = document.createElement("button");
-    btn.className =
-      "bg-slate-800 hover:bg-slate-700 p-4 border border-slate-600 rounded-xl flex items-center justify-center transition-all active:scale-95 shadow-md";
+    btn.className = "promo-choice";
     btn.setAttribute("aria-label", `Promosi ke ${optionLabels[opt]}`);
     btn.title = `Promosi ke ${optionLabels[opt]}`;
     btn.innerHTML = SVG_PIECES[activeColor + opt];
@@ -572,8 +915,8 @@ function showPromotionModal() {
         } else {
           renderBoard();
         }
-        if (game.gameMode === "ai" && !game.isGameOver && game.turn === "b")
-          setTimeout(triggerAiMove, 800);
+        if (game.gameMode === "ai" && !game.isGameOver && game.turn !== aiPlayerColor)
+          scheduleAiMove(800);
       }
     };
     choices.appendChild(btn);
@@ -581,18 +924,43 @@ function showPromotionModal() {
   promotionModal.classList.remove("hidden");
 }
 function updateGameStatus(result) {
-  document.getElementById("captured-white").innerHTML = game.captured.b
-    .map(
-      (p) =>
-        `<span class="inline-flex items-center" title="Bidak hitam direbut Putih">${SVG_PIECES["b" + p] || ""}</span>`,
-    )
-    .join("");
-  document.getElementById("captured-black").innerHTML = game.captured.w
-    .map(
-      (p) =>
-        `<span class="inline-flex items-center" title="Bidak putih direbut Hitam">${SVG_PIECES["w" + p] || ""}</span>`,
-    )
-    .join("");
+  const capturedWhiteEl = document.getElementById("captured-white");
+  const capturedBlackEl = document.getElementById("captured-black");
+  if (capturedWhiteEl) {
+    capturedWhiteEl.innerHTML = game.captured.w
+      .map(
+        (p) =>
+          `<span class="inline-flex items-center" title="Bidak hitam yang ditangkap Putih">${SVG_PIECES["b" + p] || ""}</span>`,
+      )
+      .join("");
+  }
+  if (capturedBlackEl) {
+    capturedBlackEl.innerHTML = game.captured.b
+      .map(
+        (p) =>
+          `<span class="inline-flex items-center" title="Bidak putih yang ditangkap Hitam">${SVG_PIECES["w" + p] || ""}</span>`,
+      )
+      .join("");
+  }
+  const whiteMaterial = game.captured.w.reduce(
+    (sum, p) => sum + (PIECE_VALUES[p] || 0),
+    0,
+  );
+  const blackMaterial = game.captured.b.reduce(
+    (sum, p) => sum + (PIECE_VALUES[p] || 0),
+    0,
+  );
+  const materialDiff = whiteMaterial - blackMaterial;
+  const materialWhiteEl = document.getElementById("material-white");
+  const materialBlackEl = document.getElementById("material-black");
+  if (materialWhiteEl) {
+    materialWhiteEl.innerText = materialDiff > 0 ? `+${materialDiff}` : "";
+    materialWhiteEl.classList.toggle("hidden", materialDiff <= 0);
+  }
+  if (materialBlackEl) {
+    materialBlackEl.innerText = materialDiff < 0 ? `+${-materialDiff}` : "";
+    materialBlackEl.classList.toggle("hidden", materialDiff >= 0);
+  }
   moveHistoryList.innerHTML = "";
   const placeholder = document.getElementById("no-moves-placeholder");
   if (game.history.length === 0) placeholder.classList.remove("hidden");
@@ -604,60 +972,16 @@ function updateGameStatus(result) {
       const bMove = game.history[i + 1]?.algebraic || "";
       const moveNum = Math.floor(i / 2) + 1;
       const isCurrent = i === lastMoveIdx || i + 1 === lastMoveIdx;
-      const rowClass = isCurrent
-        ? "bg-emerald-500/10 border-l-2 border-emerald-500"
-        : "hover:bg-slate-800/30";
+      const rowClass = isCurrent ? "history-row is-current" : "history-row";
       moveHistoryList.innerHTML += `
-        <tr class="${rowClass} transition-colors">
-          <td class="py-1.5 px-1 text-xs text-slate-500 font-bold text-center w-8">${moveNum}.</td>
-          <td class="py-1.5 px-2 text-sm font-semibold ${i === lastMoveIdx ? "text-emerald-300" : "text-slate-200"}">${wMove}</td>
-          <td class="py-1.5 px-2 text-sm font-semibold ${i + 1 === lastMoveIdx ? "text-emerald-300" : "text-slate-200"}">${bMove}</td>
+        <tr class="${rowClass}">
+          <td class="history-num">${moveNum}.</td>
+          <td class="history-move ${i === lastMoveIdx ? "is-current" : ""}">${wMove}</td>
+          <td class="history-move ${i + 1 === lastMoveIdx ? "is-current" : ""}">${bMove}</td>
         </tr>`;
     }
     const container = document.getElementById("move-history-container");
     container.scrollTop = container.scrollHeight;
-  }
-  const modePanel = document.getElementById("game-mode-panel");
-  if (modePanel) {
-    if (game.history.length > 0) {
-      modePanel.classList.add("hidden");
-    } else {
-      modePanel.classList.remove("hidden");
-    }
-  }
-  document
-    .getElementById("check-alert-white")
-    .classList.toggle("hidden", !game.isKingInCheck("w"));
-  document
-    .getElementById("check-alert-black")
-    .classList.toggle("hidden", !game.isKingInCheck("b"));
-  const indColor = document.getElementById("turn-indicator-color");
-  const indText = document.getElementById("turn-indicator-text");
-  if (game.turn === "w") {
-    indColor.className =
-      "w-4 h-4 rounded-full bg-white border-2 border-slate-300 shadow-[0_0_10px_rgba(255,255,255,0.2)]";
-    if (game.gameMode === "online") {
-      indText.innerHTML =
-        myColor === "w"
-          ? "Putih (Anda)"
-          : 'Putih <span class="animate-pulse text-cyan-400 text-[10px] ml-1 uppercase tracking-wider font-bold">(Menunggu lawan...)</span>';
-    } else {
-      indText.innerText = "Putih (Anda)";
-    }
-  } else {
-    indColor.className =
-      "w-4 h-4 rounded-full bg-slate-800 border-2 border-slate-600 shadow-inner";
-    if (game.gameMode === "ai") {
-      indText.innerHTML =
-        'Hitam (AI) <span class="animate-pulse text-indigo-400 text-[10px] ml-1 uppercase tracking-wider font-bold">(Sedang berfikir...)</span>';
-    } else if (game.gameMode === "online") {
-      indText.innerHTML =
-        myColor === "b"
-          ? "Hitam (Anda)"
-          : 'Hitam <span class="animate-pulse text-cyan-400 text-[10px] ml-1 uppercase tracking-wider font-bold">(Menunggu lawan...)</span>';
-    } else {
-      indText.innerText = "Hitam";
-    }
   }
   document
     .getElementById("check-alert-white")
@@ -675,29 +999,29 @@ function updateGameStatus(result) {
       result.status === "draw")
   ) {
     game.isGameOver = true;
-    let overMessage = "Permainan Seri (Stalemate)!";
+    const winnerName = result.winner === "w" ? "Putih" : "Hitam";
+    let overMessage = "Remis (buntu)!";
     if (result.status === "checkmate")
-      overMessage = `Pemain ${result.winner === "w" ? "Putih" : "Hitam"} menang (Checkmate)!`;
+      overMessage = `${winnerName} menang (Skakmat)!`;
     else if (result.status === "resign")
-      overMessage = `Pemain ${result.winner === "w" ? "Putih" : "Hitam"} menang (Lawan Mengalah)!`;
+      overMessage = `${winnerName} menang (Lawan menyerah)!`;
     else if (result.status === "disconnect")
-      overMessage = `Pemain ${result.winner === "w" ? "Putih" : "Hitam"} menang (Lawan Terputus)!`;
+      overMessage = `${winnerName} menang (Lawan terputus)!`;
     else if (result.status === "gameover")
       overMessage =
         result.reason === "stalemate"
-          ? "Permainan Seri (Stalemate)!"
-          : `Pemain ${result.winner === "w" ? "Putih" : "Hitam"} menang (Checkmate)!`;
+          ? "Remis (buntu)!"
+          : `${winnerName} menang (Skakmat)!`;
     else if (result.status === "draw")
-      overMessage = `Permainan Seri (${DRAW_REASONS[result.reason] || result.reason || "Kesepakatan"})!`;
-    else if (result.reason) overMessage = `Permainan Seri (${result.reason})!`;
+      overMessage = `Remis (${DRAW_REASONS[result.reason] || result.reason || "Kesepakatan"})!`;
+    else if (result.reason) overMessage = `Remis (${result.reason})!`;
     document.getElementById("game-over-result").innerText = overMessage;
     const overlay = document.getElementById("game-over-overlay");
     overlay.classList.remove("hidden");
     setTimeout(() => overlay.classList.remove("opacity-0"), 50);
     const badge = document.getElementById("game-status-badge");
-    badge.className =
-      "px-3 py-1 text-[10px] font-bold rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20 uppercase tracking-widest";
-    badge.innerText = "Tamat";
+    badge.className = "chess-badge chess-badge--over";
+    badge.innerText = "Selesai";
 
     if (opponentOfflineModalOpen) {
       opponentOfflineModalOpen = false;
@@ -712,7 +1036,93 @@ function updateGameStatus(result) {
       rematchActions.classList.toggle("hidden", game.gameMode !== "online");
     updateRematchButton();
   }
+  const indText = document.getElementById("turn-indicator-text");
+  const stripWhite = document.getElementById("player-strip-white");
+  const stripBlack = document.getElementById("player-strip-black");
+  const activeTurn = !game.isGameOver;
+  if (stripWhite)
+    stripWhite.classList.toggle("is-turn", activeTurn && game.turn === "w");
+  if (stripBlack)
+    stripBlack.classList.toggle("is-turn", activeTurn && game.turn === "b");
+  if (indText) {
+    if (botSetupOpen) {
+      indText.innerText = "Pilih warna dan kesulitan, lalu tekan Mulai";
+    } else if (game.isGameOver) {
+      indText.innerText = "Permainan selesai";
+    } else if (game.turn === "w") {
+      if (game.gameMode === "ai")
+        indText.innerText =
+          aiPlayerColor === "w"
+            ? "Giliran Anda (Putih)"
+            : "Lawan Komputer (AI) sedang berpikir...";
+      else if (game.gameMode === "online") {
+        if (myColor === "w") indText.innerText = "Giliran Anda (Putih)";
+        else if (myColor === "b")
+          indText.innerText = "Menunggu lawan (Giliran Putih)...";
+        else indText.innerText = "Pilih warna untuk memulai";
+      } else indText.innerText = "Giliran Putih";
+    } else {
+      if (game.gameMode === "ai")
+        indText.innerText =
+          aiPlayerColor === "b"
+            ? "Giliran Anda (Hitam)"
+            : "Lawan Komputer (AI) sedang berpikir...";
+      else if (game.gameMode === "online") {
+        if (myColor === "b") indText.innerText = "Giliran Anda (Hitam)";
+        else if (myColor === "w")
+          indText.innerText = "Menunggu lawan (Giliran Hitam)...";
+        else indText.innerText = "Pilih warna untuk memulai";
+      } else indText.innerText = "Giliran Hitam";
+    }
+  }
+  syncPlayerLabels();
+  syncNavDrawerState();
   updateActionButtons();
+  syncDifficultyUI();
+}
+
+function syncDifficultyUI() {
+  const buttons = document.querySelectorAll("[data-level]");
+  const locked =
+    game.gameMode === "ai" &&
+    !game.isGameOver &&
+    !botSetupOpen &&
+    (game.history.length > 0 || aiThinking);
+  const activeDifficulty = botSetupOpen ? aiSelectedDifficulty : game.aiDifficulty;
+  buttons.forEach((btn) => {
+    const level = btn.dataset.level;
+    const active = level === activeDifficulty;
+    const label = DIFFICULTY_LABELS[level] || level;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+    btn.disabled = locked;
+    btn.setAttribute("aria-disabled", locked ? "true" : "false");
+    btn.title = locked
+      ? `Tingkat kesulitan terkunci sampai permainan selesai (${label})`
+      : `Tingkat kesulitan AI: ${label}`;
+  });
+  document.querySelectorAll("[data-ai-color]").forEach((btn) => {
+    const color = btn.dataset.aiColor === "b" ? "b" : "w";
+    const active = color === aiSelectedColor;
+    const label = color === "w" ? "Putih" : "Hitam";
+    const disabled = locked || game.gameMode !== "ai";
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+    btn.disabled = disabled;
+    btn.setAttribute("aria-disabled", disabled ? "true" : "false");
+    btn.title = locked
+      ? `Pilihan warna terkunci sampai permainan selesai (${label})`
+      : `Mulai sebagai bidak ${label}`;
+  });
+  const startBtn = document.getElementById("btn-start-ai");
+  if (startBtn) {
+    const disabled = locked || game.gameMode !== "ai";
+    startBtn.disabled = disabled;
+    startBtn.setAttribute("aria-disabled", disabled ? "true" : "false");
+    startBtn.title = locked
+      ? "Mulai terkunci sampai permainan selesai"
+      : `Mulai permainan sebagai ${aiSelectedColor === "w" ? "Putih" : "Hitam"}`;
+  }
 }
 
 function updateActionButtons() {
@@ -727,12 +1137,15 @@ function updateActionButtons() {
     !colorPickerOverlay.classList.contains("hidden");
   const myTurn = online && !!myColor && game.turn === myColor && !game.isGameOver;
 
-  const showActions = online && opponentJoined && game.history.length > 0;
+  const showActions =
+    online && opponentJoined && game.history.length > 0 && !game.isGameOver;
+  const actionsCard = document.getElementById("game-actions-card");
+  if (actionsCard) actionsCard.classList.toggle("hidden", !showActions);
 
   const offerVisible = showActions && myTurn && !waiting;
   offerBtn.classList.toggle("hidden", !offerVisible);
   offerBtn.disabled = !myTurn || drawOfferPending || drawModalShown || waiting;
-  offerBtn.innerText = drawOfferPending ? "Menunggu jawaban..." : "Tawarkan Seri";
+  offerBtn.innerText = drawOfferPending ? "Menunggu jawaban..." : "Tawarkan Remis";
   resignBtn.classList.toggle("hidden", !showActions);
 
   resignBtn.classList.toggle("col-span-2", showActions && !offerVisible);
@@ -777,8 +1190,8 @@ function handleGameEvent(payload, silent = false) {
 
       if (!silent) {
         window.meelAlert({
-          title: "Tawaran Seri Ditolak",
-          text: "Lawan menolak tawaran seri anda.",
+          title: "Tawaran Remis Ditolak",
+          text: "Lawan menolak tawaran remis Anda.",
           icon: "warning",
         });
       }
@@ -813,7 +1226,7 @@ function handleGameEvent(payload, silent = false) {
     if (rematchOfferPending) {
 
       showRematchRejectedThenExit(
-        "Lawan menolak tawaran tanding ulang anda.",
+        "Lawan menolak tawaran tanding ulang Anda.",
         "Tawaran Tanding Ulang Ditolak",
         "warning",
       );
@@ -829,16 +1242,13 @@ function showDrawOfferModal() {
   if (drawModalShown || game.isGameOver) return;
   drawModalShown = true;
   updateActionButtons();
-  window.Swal.fire({
-    title: "Tawaran Seri",
-    html: "Lawan menawarkan hasil seri.<br>Adakah anda mahu menerimanya?",
+  chessDialog({
+    title: "Tawaran Remis",
+    html: "Lawan menawarkan remis.<br>Terima tawaran remis?",
     icon: "question",
-    background: "#0f172a",
-    color: "#fff",
     showCancelButton: true,
     confirmButtonText: "TERIMA",
     cancelButtonText: "TOLAK",
-    reverseButtons: true,
     allowOutsideClick: false,
     allowEscapeKey: false,
   }).then((result) => {
@@ -852,7 +1262,7 @@ function showDrawOfferModal() {
         } else {
           window.meelAlert({
             title: "Gagal",
-            text: d.message || "Gagal menerima tawaran seri.",
+            text: d.message || "Gagal menerima tawaran remis.",
             icon: "error",
           });
         }
@@ -872,7 +1282,7 @@ function handleOfferDraw() {
   if (game.turn !== myColor) {
     window.meelAlert({
       title: "Bukan Giliran",
-      text: "Anda hanya boleh menawarkan seri ketika giliran anda.",
+      text: "Anda hanya dapat menawarkan remis saat giliran Anda.",
       icon: "warning",
     });
     return;
@@ -881,7 +1291,7 @@ function handleOfferDraw() {
     if (!d.success) {
       window.meelAlert({
         title: "Gagal",
-        text: d.message || "Gagal menawarkan seri.",
+        text: d.message || "Gagal menawarkan remis.",
         icon: "error",
       });
       return;
@@ -899,9 +1309,9 @@ function handleResign() {
     return;
   window
     .meelConfirm({
-      title: "Mengalah?",
-      text: "Adakah anda pasti mahu mengalah? Lawan akan dinyatakan menang.",
-      confirmButtonText: "MENGALAH",
+      title: "Menyerah?",
+      text: "Apakah Anda yakin ingin menyerah? Lawan akan dinyatakan menang.",
+      confirmButtonText: "MENYERAH",
     })
     .then((isConfirmed) => {
       if (!isConfirmed) return;
@@ -909,7 +1319,7 @@ function handleResign() {
         if (!d.success) {
           window.meelAlert({
             title: "Gagal",
-            text: d.message || "Gagal mengalah.",
+            text: d.message || "Gagal menyerah.",
             icon: "error",
           });
           return;
@@ -925,7 +1335,7 @@ function updateRematchButton() {
   const exitBtn = document.getElementById("btn-exit-game");
   if (btn) {
     btn.disabled = rematchOfferPending || rematchModalShown || rematchLeaving;
-    btn.innerText = rematchOfferPending ? "Menunggu jawaban..." : "Tanding Lagi?";
+    btn.innerText = rematchOfferPending ? "Menunggu jawaban..." : "Main Lagi?";
   }
   if (exitBtn) exitBtn.disabled = rematchLeaving;
 }
@@ -969,16 +1379,13 @@ function showRematchModal() {
   if (rematchModalShown || !game.isGameOver) return;
   rematchModalShown = true;
   updateRematchButton();
-  window.Swal.fire({
+  chessDialog({
     title: "Tawaran Tanding Ulang",
-    html: "Lawan mengajukan tanding ulang.<br>Adakah anda mahu menerimanya?",
+    html: "Lawan mengajukan tanding ulang.<br>Terima tawaran tersebut?",
     icon: "question",
-    background: "#0f172a",
-    color: "#fff",
     showCancelButton: true,
     confirmButtonText: "TERIMA",
     cancelButtonText: "TOLAK",
-    reverseButtons: true,
     allowOutsideClick: false,
     allowEscapeKey: false,
   }).then((result) => {
@@ -1052,8 +1459,8 @@ function handleExitGame() {
   exitToLocalMode();
 }
 function showRematchRejectedThenExit(
-  message = "Permainan telah keluar.",
-  title = "Tamat",
+  message = "Permainan telah diakhiri.",
+  title = "Selesai",
   icon = "info",
 ) {
   rematchOfferPending = false;
@@ -1062,12 +1469,10 @@ function showRematchRejectedThenExit(
   clearRematchTimeout();
   updateRematchButton();
   if (window.Swal) window.Swal.close();
-  window.Swal.fire({
+  chessDialog({
     title,
-    html: `${message}<br>Kembali ke mode <b>Lawan Rakan</b> dalam 5 saat...`,
+    html: `${message}<br>Kembali ke mode <b>Lawan Teman</b> dalam 5 detik...`,
     icon,
-    background: "#0f172a",
-    color: "#fff",
     timer: 5000,
     timerProgressBar: true,
     showConfirmButton: false,
@@ -1111,16 +1516,13 @@ function handleOpponentStatus(online) {
 function showOpponentOfflineModal() {
   if (opponentOfflineModalOpen || game.isGameOver) return;
   opponentOfflineModalOpen = true;
-  window.Swal.fire({
+  chessDialog({
     title: "Lawan Terputus",
-    html: "Lawan kehilangan sambungan.<br>Anda boleh <b>mengklaim kemenangan</b> atau menunggu lawan kembali.",
+    html: "Lawan kehilangan koneksi.<br>Anda dapat <b>mengklaim kemenangan</b> atau menunggu lawan kembali.",
     icon: "warning",
-    background: "#0f172a",
-    color: "#fff",
     showCancelButton: true,
     confirmButtonText: "KLAIM KEMENANGAN",
     cancelButtonText: "TUNGGU",
-    reverseButtons: true,
     allowOutsideClick: false,
     allowEscapeKey: false,
   }).then((result) => {
@@ -1178,8 +1580,16 @@ function notifyGameOver(result) {
     });
 }
 function restartGame() {
+  if (aiMoveTimer) {
+    clearTimeout(aiMoveTimer);
+    aiMoveTimer = null;
+  }
+  aiThinking = false;
+  hideBotSetup(true);
+  if (game.gameMode === "ai") aiSelectedColor = aiPlayerColor;
   game.reset();
   localBoardFlipped = false;
+  manualBoardFlipped = false;
   drawOfferPending = false;
   drawModalShown = false;
   rematchOfferPending = false;
@@ -1197,9 +1607,9 @@ function restartGame() {
   const badge = document.getElementById("game-status-badge");
   badge.className =
     game.gameMode === "online"
-      ? "px-3 py-1 text-[10px] font-bold rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 uppercase tracking-widest shadow-[0_0_10px_rgba(34,211,238,0.1)]"
-      : "px-3 py-1 text-[10px] font-bold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase tracking-widest shadow-[0_0_10px_rgba(16,185,129,0.1)]";
-  badge.innerText = game.gameMode === "online" ? "Online" : "Aktif";
+      ? "chess-badge chess-badge--online"
+      : "chess-badge chess-badge--active";
+  badge.innerText = game.gameMode === "online" ? "Online" : "Berlangsung";
   const btnRestart = document.getElementById("btn-restart");
   if (btnRestart) {
     if (game.gameMode === "online") {
@@ -1210,159 +1620,151 @@ function restartGame() {
   }
   renderBoard();
   updateGameStatus(null);
+  if (game.gameMode === "ai" && !game.isGameOver && game.turn !== aiPlayerColor)
+    scheduleAiMove(500);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   const onlineBtn = document.getElementById("mode-vs-online");
   const btnLocal = document.getElementById("mode-vs-local");
   const btnAi = document.getElementById("mode-vs-ai");
-  const diffCont = document.getElementById("ai-difficulty-container");
   const panel = document.getElementById("multiplayer-panel");
+  const boot = window.MEEL_CHESS_BOOT || {};
+  const bootLoggedIn = !!boot.loggedIn;
+  if (boot.difficulty && DIFFICULTY_LABELS[boot.difficulty]) {
+    game.aiDifficulty = boot.difficulty;
+  }
 
   function confirmSwitchMode(proceed) {
     if (game.history.length > 0 && !game.isGameOver) {
-      window.Swal.fire({
-        title: "Game Sedang Berjalan",
-        html: "Masih ada langkah yang sudah dimainkan.<br>Berpindah mode akan <b>menghapus permainan saat ini</b>.",
-        icon: "warning",
-        background: "#0f172a",
-        color: "#fff",
-        showCancelButton: true,
-        confirmButtonText: "LANJUT",
-        cancelButtonText: "BATAL",
-        reverseButtons: true,
-      }).then((result) => {
-        if (result.isConfirmed) proceed();
-      });
+      window
+        .meelConfirm({
+          title: "Permainan Sedang Berjalan",
+          text: "Permainan sedang berjalan. Berpindah mode akan menghapus permainan saat ini.",
+          confirmButtonText: "LANJUT",
+          cancelButtonText: "BATAL",
+        })
+        .then((isConfirmed) => {
+          if (isConfirmed) proceed();
+        });
     } else {
       proceed();
     }
   }
 
   function confirmExitMultiplayer(proceed, html) {
-    window.Swal.fire({
-      title: "Keluar dari Mode Multiplayer?",
-      html:
-        html ||
-        "Anda akan kembali ke mode <b>Lawan Rakan</b>.<br>Permainan saat ini akan berakhir.",
-      icon: "warning",
-      background: "#0f172a",
-      color: "#fff",
-      showCancelButton: true,
-      confirmButtonText: "KELUAR",
-      cancelButtonText: "BATAL",
-      reverseButtons: true,
-    }).then((result) => {
-      if (result.isConfirmed) proceed();
-    });
+    const message = String(
+      html ||
+        "Anda akan kembali ke mode Lawan Teman. Permainan saat ini akan berakhir.",
+    ).replace(/<[^>]*>/g, "");
+    window
+      .meelConfirm({
+        title: "Keluar dari Mode Multiplayer?",
+        text: message,
+        confirmButtonText: "KELUAR",
+        cancelButtonText: "BATAL",
+      })
+      .then((isConfirmed) => {
+        if (isConfirmed) proceed();
+      });
+  }
+
+  function markModeButton(btn) {
+    resetAllModes();
+    if (!btn) return;
+    btn.classList.add("is-active");
+    btn.setAttribute("aria-pressed", "true");
+  }
+
+  function showLoginRequired() {
+    window
+      .meelConfirm({
+        title: "Perlu Login",
+        text: "Mode Multiplayer LAN memerlukan akun MEeL. Silakan masuk untuk membuat atau bergabung ke room.",
+        icon: "info",
+        confirmButtonText: "KE LOGIN",
+        cancelButtonText: "BATAL",
+      })
+      .then((isConfirmed) => {
+        if (isConfirmed) window.location.href = "../../auth/login.php";
+      });
+  }
+
+  function enterOnlineMode() {
+    if (roomStatusTimer) {
+      clearInterval(roomStatusTimer);
+      roomStatusTimer = null;
+    }
+    stopPolling();
+    roomCode = null;
+    myColor = null;
+    lastMoveId = 0;
+    suppressNetworkSync = false;
+    opponentJoined = false;
+    game.gameMode = "online";
+    markModeButton(onlineBtn);
+    if (panel) panel.classList.remove("hidden");
+    updateRoomUI();
+    restartGame();
+    showColorPicker();
   }
 
   if (onlineBtn) {
-
-    function enterOnlineMode() {
-
-      if (roomStatusTimer) {
-        clearInterval(roomStatusTimer);
-        roomStatusTimer = null;
-      }
-      stopPolling();
-      roomCode = null;
-      myColor = null;
-      lastMoveId = 0;
-      suppressNetworkSync = false;
-      opponentJoined = false;
-      game.gameMode = "online";
-      resetAllModes();
-      if (panel) panel.classList.remove("hidden");
-      if (diffCont) diffCont.classList.add("hidden");
-      onlineBtn.className =
-        "flex items-center justify-between p-3.5 rounded-xl border border-cyan-500/40 bg-cyan-950/30 text-cyan-300 shadow-inner text-left transition-all duration-200 active:scale-[0.98] w-full group";
-      const onlineIndicator = onlineBtn.querySelector(".mode-indicator");
-      if (onlineIndicator) {
-        onlineIndicator.innerHTML =
-          '<div class="w-1.5 h-1.5 rounded-full bg-white"></div>';
-        onlineIndicator.className =
-          "mode-indicator w-3.5 h-3.5 rounded-full bg-cyan-500 shadow-[0_0_8px_rgba(34,211,238,0.6)] flex items-center justify-center";
-      }
-      if (blackName) blackName.innerText = "Pemain Hitam";
-      updateRoomUI();
-      restartGame();
-      showColorPicker();
-    }
     onlineBtn.addEventListener("click", () => {
-
       if (game.gameMode === "online") return;
+      if (!bootLoggedIn) {
+        showLoginRequired();
+        return;
+      }
       confirmSwitchMode(() => {
-
-        window.Swal.fire({
-          title: "Mode Multiplayer",
-          html: 'Bermain dengan pemain lain memerlukan <b>akun login</b>.<br>Anda akan membuat atau bergabung room menggunakan <b>Room Code</b> yang dibagikan.',
-          icon: "info",
-          background: "#0f172a",
-          color: "#fff",
-          showCancelButton: true,
-          confirmButtonText: "LANJUT",
-          cancelButtonText: "BATAL",
-          reverseButtons: true,
-        }).then((result) => {
-          if (result.isConfirmed) enterOnlineMode();
-        });
+        window
+          .meelConfirm({
+            title: "Mode Multiplayer",
+            text: "Bermain dengan pemain lain memerlukan akun login. Anda akan membuat atau bergabung ke room menggunakan Kode Room yang dibagikan.",
+            icon: "info",
+            confirmButtonText: "LANJUT",
+            cancelButtonText: "BATAL",
+          })
+          .then((isConfirmed) => {
+            if (isConfirmed) enterOnlineMode();
+          });
       });
     });
   }
 
   function highlightLocalModeButton() {
-    resetAllModes();
-    if (!btnLocal) return;
-    btnLocal.className =
-      "flex items-center justify-between p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-950/30 text-emerald-300 shadow-inner text-left transition-all duration-200 active:scale-[0.98] w-full group";
-    const localIndicator = btnLocal.querySelector(".mode-indicator");
-    if (localIndicator) {
-      localIndicator.innerHTML =
-        '<div class="w-1.5 h-1.5 rounded-full bg-white"></div>';
-      localIndicator.className =
-        "mode-indicator w-3.5 h-3.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)] flex items-center justify-center";
-    }
+    markModeButton(btnLocal);
   }
-  if (btnLocal) {
-    function enterLocalMode() {
 
-      if (game.gameMode === "online") stopOnlineSession();
-      game.gameMode = "local";
-      if (diffCont) diffCont.classList.add("hidden");
-      highlightLocalModeButton();
-      if (blackName) blackName.innerText = "Pemain Hitam";
-      updateRoomUI();
-      restartGame();
-    }
+  function enterLocalMode() {
+    if (game.gameMode === "online") stopOnlineSession();
+    game.gameMode = "local";
+    highlightLocalModeButton();
+    updateRoomUI();
+    restartGame();
+  }
+
+  if (btnLocal) {
     btnLocal.addEventListener("click", () => {
       if (game.gameMode === "local") return;
       confirmSwitchMode(enterLocalMode);
     });
   }
-  if (btnAi) {
-    function enterAiMode() {
 
-      if (game.gameMode === "online") stopOnlineSession();
-      game.gameMode = "ai";
-      resetAllModes();
-      if (diffCont) diffCont.classList.remove("hidden");
-      btnAi.className =
-        "flex items-center justify-between p-3.5 rounded-xl border border-indigo-500/40 bg-indigo-950/30 text-indigo-300 shadow-inner text-left transition-all duration-200 active:scale-[0.98] w-full group";
-      const aiIndicator = btnAi.querySelector(".mode-indicator");
-      if (aiIndicator) {
-        aiIndicator.innerHTML =
-          '<div class="w-1.5 h-1.5 rounded-full bg-white"></div>';
-        aiIndicator.className =
-          "mode-indicator w-3.5 h-3.5 rounded-full bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.6)] flex items-center justify-center";
-      }
-      if (blackName) blackName.innerText = "Komputer (AI)";
-      updateRoomUI();
-      restartGame();
-    }
+  function enterAiMode(showSetup = false) {
+    if (game.gameMode === "online") stopOnlineSession();
+    game.gameMode = "ai";
+    markModeButton(btnAi);
+    aiSelectedColor = aiPlayerColor;
+    updateRoomUI();
+    restartGame();
+    if (showSetup) showBotSetup();
+  }
+
+  if (btnAi) {
     btnAi.addEventListener("click", () => {
       if (game.gameMode === "ai") return;
-      confirmSwitchMode(enterAiMode);
+      confirmSwitchMode(() => enterAiMode(true));
     });
   }
 
@@ -1376,7 +1778,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!data.success) {
       window.meelAlert({
         title: "Gagal",
-        text: data.message || "Gagal buat room.",
+        text: data.message || "Gagal membuat room.",
         icon: "error",
       });
       return;
@@ -1389,33 +1791,22 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("room-code-display").innerText = roomCode;
     document.getElementById("room-color").innerText = "Putih";
     document.getElementById("room-status").innerText =
-      "Room dibuat. Bagi code ini ke rakan.";
+      "Room dibuat. Bagikan kode ini ke lawan.";
     showWaitingState(roomCode);
     tungguLawanBergabung(roomCode);
   }
 
-  async function joinRoom() {
-    const { value: code } = await window.Swal.fire({
-      title: "Masukkan Room Code",
-      input: "text",
-      inputPlaceholder: "Room Code",
-      showCancelButton: true,
-      confirmButtonText: "GABUNG",
-      cancelButtonText: "BATAL",
-      background: "#0f172a",
-      color: "#fff",
-      reverseButtons: true,
-      inputValidator: (v) => (v ? null : "Room code wajib diisi!"),
-    });
-    if (!code) return;
+  async function joinRoomByCode(rawCode) {
+    const code = String(rawCode || "").trim().toUpperCase();
+    if (!code) return false;
     const data = await joinRoomAPI(code);
     if (!data.success) {
       window.meelAlert({
         title: "Gagal",
-        text: data.message || "Room tidak wujud atau penuh.",
+        text: data.message || "Room tidak ditemukan atau sudah penuh.",
         icon: "error",
       });
-      return;
+      return false;
     }
     roomCode = data.room;
     myColor = "b";
@@ -1424,9 +1815,9 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("room-code-display").innerText = roomCode;
     document.getElementById("room-color").innerText = "Hitam";
     document.getElementById("room-status").innerText =
-      "Sudah masuk room. Sync papan...";
+      "Sudah bergabung ke room. Menyinkronkan papan...";
     restartGame();
-
+    updateRoomUI();
     try {
       await syncRoomState(true);
     } finally {
@@ -1434,6 +1825,62 @@ document.addEventListener("DOMContentLoaded", () => {
       startPolling();
     }
     updateRoomUI();
+    return true;
+  }
+
+  async function joinRoom() {
+    const { value: code } = await chessDialog({
+      title: "Masukkan Kode Room",
+      input: "text",
+      inputPlaceholder: "Kode Room",
+      showCancelButton: true,
+      confirmButtonText: "GABUNG",
+      cancelButtonText: "BATAL",
+      inputValidator: (v) => (v ? null : "Kode Room wajib diisi!"),
+    });
+    if (!code) return;
+    await joinRoomByCode(code);
+  }
+
+  async function openLanRoom(rawCode) {
+    const code = String(rawCode || "").trim().toUpperCase();
+    if (!code) return;
+    const status = await checkRoomStatusAPI(code);
+    if (status && status.success) {
+      const color = status.color === "white" ? "w" : "b";
+      const joined = status.joined === true;
+      roomCode = status.room || code;
+      myColor = color;
+      opponentJoined = color === "b" ? true : joined;
+      lastMoveId = 0;
+      document.getElementById("room-code-display").innerText = roomCode;
+      document.getElementById("room-color").innerText =
+        color === "w" ? "Putih" : "Hitam";
+      document.getElementById("room-status").innerText =
+        color === "w" && !joined
+          ? "Room dibuat. Bagikan kode ini ke lawan."
+          : "Sudah bergabung ke room. Menyinkronkan papan...";
+      restartGame();
+      updateRoomUI();
+      try {
+        await syncRoomState(true);
+      } finally {
+        if (color === "w" && !joined) {
+          showWaitingState(roomCode);
+          tungguLawanBergabung(roomCode);
+        } else {
+          hideColorPicker();
+          startPolling();
+        }
+      }
+      updateRoomUI();
+      return;
+    }
+    const joined = await joinRoomByCode(code);
+    if (!joined) {
+      document.getElementById("room-status").innerText =
+        "Gagal bergabung ke room. Periksa kode dan coba lagi.";
+    }
   }
 
   function stopOnlineSession() {
@@ -1459,10 +1906,8 @@ document.addEventListener("DOMContentLoaded", () => {
     stopOnlineSession();
     document.getElementById("room-code-display").innerText = "-";
     document.getElementById("room-color").innerText = "-";
-    document.getElementById("room-status").innerText = "Belum masuk room.";
-    if (blackName) blackName.innerText = "Pemain Hitam";
+    document.getElementById("room-status").innerText = "Belum bergabung ke room.";
     game.gameMode = "local";
-    if (diffCont) diffCont.classList.add("hidden");
 
     highlightLocalModeButton();
     restartGame();
@@ -1488,7 +1933,7 @@ document.addEventListener("DOMContentLoaded", () => {
     opponentJoined = false;
     document.getElementById("room-code-display").innerText = "-";
     document.getElementById("room-color").innerText = "-";
-    document.getElementById("room-status").innerText = "Belum masuk room.";
+    document.getElementById("room-status").innerText = "Belum bergabung ke room.";
     updateRoomUI();
     showColorPicker();
   }
@@ -1502,7 +1947,7 @@ document.addEventListener("DOMContentLoaded", () => {
     .addEventListener("click", () =>
       confirmExitMultiplayer(
         leaveRoom,
-        "Anda akan kembali ke mode <b>Lawan Rakan</b>.<br>Permainan saat ini akan berakhir.",
+        "Anda akan kembali ke mode <b>Lawan Teman</b>.<br>Permainan saat ini akan berakhir.",
       ),
     );
   const btnOfferDraw = document.getElementById("btn-offer-draw");
@@ -1517,17 +1962,75 @@ document.addEventListener("DOMContentLoaded", () => {
     btnExitGame.addEventListener("click", () =>
       confirmExitMultiplayer(
         handleExitGame,
-        "Anda akan kembali ke mode <b>Lawan Rakan</b>.",
+        "Anda akan kembali ke mode <b>Lawan Teman</b>.",
       ),
     );
+  const btnFlipBoard = document.getElementById("btn-flip-board");
+  if (btnFlipBoard) {
+    btnFlipBoard.addEventListener("click", () => {
+      manualBoardFlipped = !manualBoardFlipped;
+      flipBoardWithAnimation();
+      syncBoardFlipButton();
+    });
+  }
+  const btnSound = document.getElementById("btn-sound-toggle");
+  if (btnSound) {
+    btnSound.addEventListener("click", () => {
+      if (!sounds.initialized) sounds.init();
+      sounds.toggleMuted();
+      syncSoundButton();
+    });
+  }
+  const btnNavToggle = document.getElementById("btn-nav-toggle");
+  const btnNavClose = document.getElementById("btn-nav-close");
+  const navBackdrop = document.getElementById("nav-backdrop");
+  if (btnNavToggle) {
+    btnNavToggle.addEventListener("click", () => {
+      if (navDrawerOpen) closeNavDrawer();
+      else openNavDrawer();
+    });
+  }
+  if (btnNavClose) btnNavClose.addEventListener("click", closeNavDrawer);
+  if (navBackdrop) navBackdrop.addEventListener("click", closeNavDrawer);
+  boardEl.addEventListener("pointerdown", handleBoardPointerDown);
+  window.addEventListener("pointermove", handleBoardPointerMove, {
+    passive: false,
+  });
+  window.addEventListener("pointerup", handleBoardPointerUp);
+  window.addEventListener("pointercancel", handleBoardPointerCancel);
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (dragState) {
+      const started = dragState.started;
+      cleanupDragArtifacts();
+      if (started) {
+        game.activeSquare = null;
+        game.validMoves = [];
+        renderBoard();
+      }
+    }
+    if (botSetupOpen) {
+      aiSelectedColor = aiPlayerColor;
+      aiSelectedDifficulty = game.aiDifficulty;
+      hideBotSetup();
+      return;
+    }
+    if (navDrawerOpen) closeNavDrawer();
+  });
+  window.addEventListener("blur", () => {
+    if (dragState) cleanupDragArtifacts();
+  });
   document.getElementById("btn-restart").addEventListener("click", () => {
-
+    if (game.gameMode === "ai") {
+      showBotSetup();
+      return;
+    }
     if (game.history.length > 0 && !game.isGameOver) {
       window
         .meelConfirm({
-          title: "Mula Semula?",
-          text: "Adakah anda pasti mahu mula semula? Kemajuan permainan saat ini akan dipadam.",
-          confirmButtonText: "MULA SEMULA",
+          title: "Mulai ulang?",
+          text: "Apakah Anda yakin ingin memulai ulang? Kemajuan permainan saat ini akan dihapus.",
+          confirmButtonText: "MULAI ULANG",
         })
         .then((isConfirmed) => {
           if (isConfirmed) {
@@ -1542,27 +2045,76 @@ document.addEventListener("DOMContentLoaded", () => {
     .getElementById("btn-restart-overlay")
     .addEventListener("click", restartGame);
   document.querySelectorAll("[data-level]").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      game.aiDifficulty = e.target.dataset.level;
-      document
-        .querySelectorAll("[data-level]")
-        .forEach(
-          (b) =>
-            (b.className =
-              "py-2 text-xs font-bold rounded-lg border border-slate-700 hover:border-slate-500 text-slate-400 hover:text-slate-200 transition-all"),
-        );
-      e.target.className =
-        "py-2 text-xs font-bold rounded-lg border border-indigo-500/40 bg-indigo-950/30 text-indigo-300 transition-all shadow-inner";
+    btn.addEventListener("click", () => {
+      if (btn.disabled) return;
+      aiSelectedDifficulty = btn.dataset.level;
+      syncDifficultyUI();
+      syncPlayerLabels();
     });
   });
+  document.querySelectorAll("[data-ai-color]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.disabled) return;
+      aiSelectedColor = btn.dataset.aiColor === "b" ? "b" : "w";
+      syncDifficultyUI();
+    });
+  });
+  const btnCloseBotSetup = document.getElementById("btn-close-bot-setup");
+  if (btnCloseBotSetup) {
+    btnCloseBotSetup.addEventListener("click", () => {
+      aiSelectedColor = aiPlayerColor;
+      aiSelectedDifficulty = game.aiDifficulty;
+      hideBotSetup();
+    });
+  }
+  const btnStartAi = document.getElementById("btn-start-ai");
+  if (btnStartAi) {
+    btnStartAi.addEventListener("click", () => {
+      if (btnStartAi.disabled) return;
+      aiPlayerColor = aiSelectedColor;
+      game.aiDifficulty = aiSelectedDifficulty;
+      restartGame();
+    });
+  }
   document.body.addEventListener(
     "click",
     () => {
       if (!sounds.initialized) sounds.init();
     },
     { once: true },
-  ); if (window.lucide) {
+  );
+  if (window.lucide) {
     window.lucide.createIcons();
   }
+  syncSoundButton();
   renderBoard();
+  syncDifficultyUI();
+  if (boot.mode === "ai") {
+    enterAiMode();
+  } else if (boot.mode === "lan") {
+    if (!bootLoggedIn) {
+      showLoginRequired();
+      enterLocalMode();
+    } else {
+      enterOnlineMode();
+      if (boot.error) {
+        window.meelAlert({
+          title: "Kode Room",
+          text: boot.error,
+          icon: "warning",
+        });
+      } else if (boot.room) {
+        openLanRoom(boot.room).catch((err) => {
+          console.error("Gagal membuka room:", err);
+          window.meelAlert({
+            title: "Gagal",
+            text: "Tidak dapat membuka room. Coba lagi.",
+            icon: "error",
+          });
+        });
+      }
+    }
+  } else {
+    enterLocalMode();
+  }
 });

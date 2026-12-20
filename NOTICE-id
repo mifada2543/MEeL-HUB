@@ -34,6 +34,9 @@ perangkat lunak dan teknologi independen berikut:
 * HLS.js — https://github.com/video-dev/hls.js/
 * JMdict (Electronic Dictionary Research and Development Group) — https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project
   Dibundel sebagai turunan kamus SQLite di bawah CC BY-SA 4.0; lihat assets/dict/README.md.
+* Cburnett chess pieces (Colin M.L. Burnett) — https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces
+  Digunakan sebagai set bidak SVG di arcade/chess/assets/js/assets.js di bawah CC BY-SA 3.0
+  (https://creativecommons.org/licenses/by-sa/3.0/).
 
 Proyek-proyek tersebut merupakan karya terpisah dan diatur oleh lisensi serta
 pemberitahuan masing-masing. Nama dan merek dagangnya adalah milik pemilik

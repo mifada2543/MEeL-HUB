@@ -12,7 +12,12 @@ if (!isset($_SESSION['user_id'])) {
     ]));
 }
 
-$room = $_GET['room'] ?? '';
+$roomRaw = $_GET['room'] ?? '';
+$room = is_string($roomRaw) || is_int($roomRaw) ? strtoupper(trim((string)$roomRaw)) : '';
+if (!preg_match('/^[A-Z0-9]{4,10}$/', $room)) {
+    http_response_code(400);
+    die(json_encode(["success" => false, "message" => "Room tidak valid."]));
+}
 $last = intval($_GET['after'] ?? $_GET['last'] ?? 0);
 $user_id = (int)$_SESSION['user_id'];
 

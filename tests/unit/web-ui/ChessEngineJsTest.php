@@ -31,6 +31,11 @@ class ChessEngineJsTest extends TestCase
             'en-passant',
             'promotion',
             'draw-status',
+            'zobrist-incremental',
+            'ai-easy-window',
+            'ai-hard-deadline',
+            'ai-repetition-root',
+            'ai-difficulty-depth',
         ];
         foreach ($scenarios as $scenario) {
             $this->assertStringContainsString('PASS ' . $scenario, $log, "Skenario harness gagal: {$scenario}");

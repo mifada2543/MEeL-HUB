@@ -79,7 +79,8 @@ logs/tests/
 | `BootstrapTest.php` | 9 | Env detection, error reporting config, timezone |
 | `CssManifestTest.php` | 18 | CSS module manifests — every entry exists, **all** folders pre-cached by `SwPrecache`, precache entries resolve, deterministic SW version |
 | `SharedJsTest.php` | 7 | Shared JS harness — download-backup-codes flow |
-| `ChessEngineJsTest.php` | 1 | Chess engine JS harness (`tests/js/chess-engine.harness.js`) — perft (start + Kiwipete), AI mate-in-1, free-queen capture, color-aware legality per level, castling through check, en passant, promotion, draw statuses; skips when the arcade extension is not installed |
+| `ChessEngineJsTest.php` | 1 | Chess engine JS harness (`tests/js/chess-engine.harness.js`) — perft (start + Kiwipete), AI mate-in-1, free-queen capture, color-aware legality per level, castling through check, en passant, promotion, draw statuses, Zobrist consistency, easy blunder window, hard depth-2 guarantee, root repetition avoidance, and per-level depth diagnostics (`lastSearchInfo`); skips when the arcade extension is not installed |
+| `ChessBootConfigTest.php` | 15 | Chess URL parameter parser (`?bot`, `?lan`, `?lan=CODE`), difficulty aliases, invalid-value fallback, room-code normalization, `lan` precedence, and login-required flag; skips when the arcade extension is not installed |
 | `LikeDislikePartialTest.php` | 7 | **Like/dislike buttons** — the container markup lives in exactly one file, every caller uses the shared partial, and the music and video variants differ only in the accent colour, the label and the save button |
 | `LucideLoadOrderTest.php` | 6 | **Lucide + HTMX** — the render helper is loaded, the queue stub in `partials/link.php` is synchronous, and the swap listener is registered even when `document.body` does not exist yet (script loaded in `<head>`) |
 | `StreamAuthTest.php` | 8 | Stream endpoint authorization guards |
