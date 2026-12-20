@@ -139,7 +139,7 @@ Every page below is reachable **without logging in** (guest mode). All images ar
     <td colspan="2">
       <h3>🕹️ Arcade <sup>(separate extension)</sup></h3>
       <p>
-        9 mini-games: <strong>Miku &amp; Teto Run</strong> · <strong>Chess</strong> (multiplayer) · <strong>Snake</strong> · <strong>2048</strong> · <strong>Tetris</strong> · <strong>Breakout</strong> · <strong>Simon Says</strong> · <strong>Ludo</strong> · <strong>MEeL!Mania</strong> (rhythm)
+        10 mini-games: <strong>Miku &amp; Teto Run</strong> · <strong>Chess</strong> (multiplayer) · <strong>Snake</strong> · <strong>2048</strong> · <strong>Tetris</strong> · <strong>Breakout</strong> · <strong>Simon Says</strong> · <strong>Ludo</strong> · <strong>MEeL!Mania</strong> (rhythm) · <strong>Tangkap Pukul</strong>
         <br><sub>Optional extension — installed separately from the HUB. See <a href="docs/en/arcade-optional.md">Arcade Guide</a>.</sub>
       </p>
     </td>

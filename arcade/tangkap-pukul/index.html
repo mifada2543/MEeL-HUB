@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b11">
+  <meta name="description" content="Pukul tikus yang muncul dari lubang, kumpulkan poin, hindari bom, dan buat rekor tertinggi di Tangkap Pukul!">
+  <meta property="og:title" content="MEeL — Tangkap Pukul">
+  <meta property="og:description" content="Pukul tikus yang muncul dari lubang, kumpulkan poin, hindari bom, dan buat rekor tertinggi di Tangkap Pukul!">
+  <meta property="og:image" content="https://meel.my.id/assets/og-image.png">
+  <meta property="og:image:alt" content="MEeL — Tangkap Pukul">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://meel.my.id/arcade/tangkap-pukul/">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>MEeL — Tangkap Pukul</title>
+  <link rel="manifest" href="../../assets/manifest.json">
+  <link rel="icon" type="image/png" href="../../assets/MEeL.png">
+  <link href="../../assets/css/tailwind.min.css" rel="stylesheet">
+  <link href="../../assets/css/font.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/index.css">
+</head>
+<body>
+  <header class="game-topbar">
+    <a class="game-back" href="../" aria-label="Kembali ke MEeL Arcade">
+      <img class="game-back__icon" src="assets/img/icons/ic-arrow-up.svg" alt="" width="14" height="14">
+      <span>Arcade</span>
+    </a>
+    <div class="game-brand">
+      <img src="../../assets/MEeL.png" alt="" width="26" height="26">
+      <span>MEeL <strong>Arcade</strong></span>
+    </div>
+  </header>
+
+  <main id="app">
+    <section id="screen-start" class="screen is-active" aria-labelledby="title-start">
+      <div class="card">
+        <div class="brand">
+          <img class="brand__logo" src="assets/img/logo.svg" alt="" width="96" height="96">
+          <h1 id="title-start" class="title">TANGKAP<br>PUKUL</h1>
+        </div>
+        <p class="eyebrow">Siap jadi pemburu tikus?</p>
+        <p class="subtitle">Skor terbaik: <span id="start-best">0</span></p>
+
+        <div class="group">
+          <span class="group__label" id="label-difficulty">Pilih kesulitan</span>
+          <div class="choice-row" role="group" aria-labelledby="label-difficulty">
+            <button type="button" class="choice" data-difficulty="santai">Santai</button>
+            <button type="button" class="choice" data-difficulty="standar">Standar</button>
+            <button type="button" class="choice" data-difficulty="tantangan">Tantangan</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <span class="group__label" id="label-duration">Durasi ronde</span>
+          <div class="choice-row" role="group" aria-labelledby="label-duration">
+            <button type="button" class="choice" data-duration="30">30 detik</button>
+            <button type="button" class="choice" data-duration="60">60 detik</button>
+          </div>
+        </div>
+
+        <a class="customize-link" href="costumes.html">
+          <img src="assets/img/icons/ic-sparkles.svg" alt="" width="22" height="22">
+          <span>Kustomisasi tikus</span>
+        </a>
+
+        <button type="button" id="btn-start" class="btn btn--primary">MULAI</button>
+        <p class="hint">Tikus biasa +10 · tikus emas +30 · jangan pukul bom!</p>
+      </div>
+    </section>
+
+    <section id="screen-play" class="screen" aria-label="Permainan">
+      <div class="hud">
+        <div class="hud__item"><span class="hud__label">Skor</span><span id="hud-score" class="hud__value">0</span></div>
+        <div class="hud__item"><span class="hud__label">Waktu</span><span id="hud-time" class="hud__value">30</span></div>
+        <div class="hud__item"><span class="hud__label">Combo</span><span id="hud-combo" class="hud__value">×1</span></div>
+        <div class="hud__item"><span class="hud__label">Level</span><span id="hud-level" class="hud__value">1</span></div>
+        <div class="hud__item"><span class="hud__label">Terbaik</span><span id="hud-best" class="hud__value">0</span></div>
+      </div>
+
+      <div id="hud-progress" class="time-progress" aria-hidden="true">
+        <span id="hud-progress-fill" class="time-progress__fill"></span>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" id="btn-pause" class="btn btn--small">Jeda</button>
+        <button type="button" id="btn-mute" class="btn btn--small">Suara: ON</button>
+        <button type="button" id="btn-restart" class="btn btn--small">Ulangi</button>
+      </div>
+
+      <div id="board" class="board" role="grid" aria-label="Papan tikus"></div>
+      <p class="hint hint--play">Keyboard: 7 8 9 (atas) · 4 5 6 (tengah) · 1 2 3 (bawah) · Esc untuk jeda</p>
+    </section>
+
+    <section id="screen-gameover" class="screen" aria-labelledby="title-gameover">
+      <div class="card">
+        <p class="eyebrow">Ronde selesai!</p>
+        <h2 id="title-gameover" class="title title--small">HASIL AKHIR</h2>
+        <span id="go-badge" class="badge"></span>
+        <div class="result-meta">
+          <span class="chip">Kesulitan: <strong id="go-difficulty">Standar</strong></span>
+          <span class="chip">Durasi: <strong id="go-duration">30 detik</strong></span>
+        </div>
+        <div id="go-unlocks" class="unlock-note is-hidden">
+          <img src="assets/img/icons/ic-trophy.svg" alt="" width="20" height="20">
+          Skin baru terbuka: <strong id="go-unlock-names"></strong>
+        </div>
+        <p class="score-label">Skor kamu</p>
+        <p id="go-score" class="score-big">0</p>
+        <p class="subtitle">Skor terbaik: <span id="go-best">0</span></p>
+
+        <div class="stats">
+          <div class="stat"><span class="stat__label">Pukulan sah</span><span id="go-hits" class="stat__value">0</span></div>
+          <div class="stat"><span class="stat__label">Akurasi</span><span id="go-accuracy" class="stat__value">0%</span></div>
+          <div class="stat"><span class="stat__label">Meleset</span><span id="go-misses" class="stat__value">0</span></div>
+          <div class="stat"><span class="stat__label">Bom kena</span><span id="go-bombs" class="stat__value">0</span></div>
+          <div class="stat stat--wide"><span class="stat__label">Bonus presisi</span><span id="go-bonus" class="stat__value">0</span></div>
+        </div>
+
+        <div class="result-actions">
+          <button type="button" id="btn-again" class="btn btn--primary">MAIN LAGI</button>
+          <button type="button" id="btn-settings" class="btn btn--ghost">KEMBALI</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="pause-overlay" class="overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="overlay__panel">
+      <h2 id="pause-title" class="title title--small">DIJEDA</h2>
+      <p class="hint">Tikus sedang tunggu kamu, ya.</p>
+      <div class="overlay__actions">
+        <button type="button" id="btn-resume" class="btn btn--primary">LANJUTKAN</button>
+        <button type="button" id="btn-pause-restart" class="btn btn--ghost">ULANGI</button>
+        <button type="button" id="btn-quit" class="btn btn--ghost">KELUAR</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="assets/js/index.js"></script>
+</body>
+</html>
+<!-- reference build: MEeL-C₄H₉NO₂ [07a31b92ef9eade1] -->

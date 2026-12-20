@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b11">
+  <meta name="description" content="Pilih dan simpan kostum tikus Tangkap Pukul. Selesaikan tantangan untuk membuka kostum lainnya.">
+  <meta property="og:title" content="MEeL — Kostum Tikus | Tangkap Pukul">
+  <meta property="og:description" content="Pilih dan simpan kostum tikus Tangkap Pukul. Selesaikan tantangan untuk membuka kostum lainnya.">
+  <meta property="og:image" content="https://meel.my.id/assets/og-image.png">
+  <meta property="og:image:alt" content="MEeL — Kostum Tikus Tangkap Pukul">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://meel.my.id/arcade/tangkap-pukul/costumes.html">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>MEeL — Kostum Tikus | Tangkap Pukul</title>
+  <link rel="manifest" href="../../assets/manifest.json">
+  <link rel="icon" type="image/png" href="../../assets/MEeL.png">
+  <link href="../../assets/css/tailwind.min.css" rel="stylesheet">
+  <link href="../../assets/css/font.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/index.css">
+</head>
+<body>
+  <header class="game-topbar">
+    <a class="game-back" href="../" aria-label="Kembali ke MEeL Arcade">
+      <img class="game-back__icon" src="assets/img/icons/ic-arrow-up.svg" alt="" width="14" height="14">
+      <span>Arcade</span>
+    </a>
+    <div class="game-brand">
+      <img src="../../assets/MEeL.png" alt="" width="26" height="26">
+      <span>MEeL <strong>Arcade</strong></span>
+    </div>
+  </header>
+
+  <main id="app" class="costumes-page">
+    <header class="costume-header">
+      <a class="customize-link" href="index.html" aria-label="Kembali ke game Tangkap Pukul">
+        <img class="customize-link__icon customize-link__icon--back" src="assets/img/icons/ic-arrow-up.svg" alt="" width="16" height="16">
+        <span>Kembali ke Game</span>
+      </a>
+      <div class="brand">
+        <img class="brand__logo" src="assets/img/logo.svg" alt="" width="80" height="80">
+        <h1 id="title-costumes" class="title title--small">Kostum Tikus</h1>
+      </div>
+      <p class="eyebrow">Pilih kostum, simpan, dan selesaikan tantangan untuk membuka lainnya.</p>
+    </header>
+
+    <section class="costume-section" aria-labelledby="costume-grid-label">
+      <h2 id="costume-grid-label" class="costume-section__title">Pilihan kostum</h2>
+      <div id="costume-grid" class="costume-grid" role="group" aria-labelledby="costume-grid-label"></div>
+      <p id="costume-note" class="skin-unlock-note" role="status" aria-live="polite"></p>
+    </section>
+
+    <div class="costume-actions">
+      <button type="button" id="btn-save" class="btn btn--primary">SIMPAN SKIN</button>
+      <button type="button" id="btn-back" class="btn btn--ghost">KEMBALI KE GAME</button>
+    </div>
+  </main>
+
+  <script type="module" src="assets/js/costumes.js"></script>
+</body>
+</html>
+<!-- reference build: MEeL-C₄H₉NO₂ [e421bf7697ab7007] -->

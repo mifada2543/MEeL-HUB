@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#5a3618" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <title>Mahkota</title>
+  <path d="M7 37 5 13l10 7 9-12 9 12 10-7-2 24Z" fill="#ffb02e"/>
+  <path d="M7 37h34" stroke="#d4471f"/>
+  <circle cx="24" cy="28" r="3" fill="#d4471f" stroke="none"/>
+</svg>

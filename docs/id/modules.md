@@ -1130,7 +1130,7 @@ Ekstensi arcade adalah **modul terpisah** dari MEeL-HUB core. Folder `arcade/`
 bisa diinstal atau dihapus tanpa memengaruhi fungsi HUB. Ekstensi ini
 mengelola database sendiri (`arcade/schema.sql` + `arcade/migrate.php`).
 
-Selain catur multiplayer, ekstensi arcade menyediakan **9 game** — 7 game
+Selain catur multiplayer, ekstensi arcade menyediakan **10 game** — 8 game
 statis (HTML/JS murni, tanpa backend) + Chess (PHP multiplayer) + Rhythm
 (PHP + DB sendiri):
 
@@ -1143,6 +1143,7 @@ statis (HTML/JS murni, tanpa backend) + Chess (PHP multiplayer) + Rhythm
 | Breakout | `arcade/breakout/` | Statis | Bola pantul & bata |
 | Simon Says | `arcade/simon-says/` | Statis | Game memori |
 | Ludo | `arcade/ludo/` | Statis | Board game 2–4 pemain / vs Bot |
+| Tangkap Pukul | `arcade/tangkap-pukul/` | Statis | Whack-a-mole tikus kartun |
 | Chess | `arcade/chess/` | PHP + DB | Multiplayer LAN real-time (lihat §21) |
 | **MEeL!Mania** | `arcade/rhythm/` | PHP + DB | Rhythm game 4-lane ala osu!mania |
 

@@ -1,7 +1,7 @@
 # Changelog — MEeL Arcade (Ekstensi Terpisah)
 
-Mencatat perubahan pada **ekstensi arcade** (9 game: Miku & Teto Run, Chess, Snake, 2048,
-Tetris, Breakout, Simon Says, Ludo, MEeL!Mania). Arcade adalah ekstensi terpisah dari
+Mencatat perubahan pada **ekstensi arcade** (10 game: Miku & Teto Run, Chess, Snake, 2048,
+Tetris, Breakout, Simon Says, Ludo, MEeL!Mania, Tangkap Pukul). Arcade adalah ekstensi terpisah dari
 MEeL-HUB core — mengelola database sendiri (`arcade/schema.sql` + `arcade/migrate.php`).
 
 Perubahan core HUB dicatat terpisah di [CHANGELOG-core.md](CHANGELOG-core.md).
@@ -20,6 +20,7 @@ Kompatibilitas minimum versi core HUB dicatat di setiap entri (mis. "Membutuhkan
 ## [Unreleased]
 
 ### Added
+- **Tangkap Pukul:** mini-game reaksi ke-10 dan game statis ke-8 di `arcade/tangkap-pukul/` — 9 lubang, tikus biasa/emas/bom, 3 tingkat kesulitan, 2 durasi ronde, kombo hingga ×5, skin yang dibuka lewat tantangan, suara WebAudio tanpa aset eksternal, dan skor lokal `localStorage` (`whack.*`); tampilan diselaraskan dengan tema gelap MEeL Arcade dan halaman kostum menautkan kembali ke Arcade.
 - **Pemilihan mode catur lewat URL:** `index.php` default Lawan Teman, `?bot=easy|medium|hard` (alias `mudah`/`normal`/`sukar`) untuk Lawan Komputer, `?lan`/`?lan=1`/`?lan=menu` untuk menu LAN, dan `?lan=CODE` untuk langsung membuka room; peserta lama melanjutkan warna semula, non-peserta bergabung sebagai Hitam bila slot kosong. Request LAN tanpa login diarahkan ke halaman login.
 - **Tombol Putar Papan:** papan bisa diputar manual di semua mode tanpa mengubah koordinat logika; klik, keyboard, highlight, dan sinkronisasi LAN tetap benar.
 - **Diagnostik kesulitan AI:** `lastSearchInfo` (`level`, `depth`, `nodes`, `timeMs`) diisi setiap `getBestMove()` dan diverifikasi harness (`easy` depth 1, `medium` depth 2, `hard` minimal depth 2).

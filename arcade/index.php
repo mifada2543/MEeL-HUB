@@ -8,7 +8,8 @@ $games = [
   ["id" => 6, "title" => "Breakout", "developer" => "MEeL Teams", "year" => 2026, "category" => "Action", "controls" => "Mouse, Touch & Arrows", "maxPlayers" => "1 Players", "rating" => 4.6, "description" => "Hancurkan semua bata dengan bola pantul! Gerakkan paddle untuk mengarahkan bola, rebut poin dari bata berwarna, dan bertahanlah dari level demi level yang makin cepat.", "image" => "assets/img/breakout.svg", "favorite" => false, "play_url" => "breakout/"],
   ["id" => 7, "title" => "Simon Says", "developer" => "MEeL Teams", "year" => 2026, "category" => "Memory", "controls" => "Click, Tap & 1-4 Keys", "maxPlayers" => "1 Players", "rating" => 4.7, "description" => "Perhatikan urutan lampu yang menyala, lalu ulangi dengan tepat. Setiap ronde urutannya semakin panjang — uji daya ingat dan konsentrasimu sampai kamu salah menekan!", "image" => "assets/img/simon-says.svg", "favorite" => false, "play_url" => "simon-says/"],
   ["id" => 8, "title" => "Ludo", "developer" => "MEeL Teams", "year" => 2026, "category" => "Board", "controls" => "Mouse, Tap & Dice", "maxPlayers" => "2-4 Players", "rating" => 4.8, "description" => "Game papan klasik untuk 2-4 pemain! Lempar dadu, keluarkan keempat pionmu, kejar pion lawan, dan jadilah yang pertama membawa semua pion ke rumah. Mainkan bersama teman secara bergiliran atau lawan Bot.", "image" => "assets/img/ludo.svg", "favorite" => false, "play_url" => "ludo/"],
-  ["id" => 9, "title" => "MEeL!Mania", "developer" => "MEeL Teams", "year" => 2026, "category" => "Rhythm", "controls" => "A, S, K, L & Touch", "maxPlayers" => "1 Players", "rating" => 4.8, "description" => "Rhythm game 4-lane terinspirasi osu!mania. Tangkap note yang jatuh dengan menekan A, S, K, L atau sentuh layar. Tantang ritmemu dengan 4 tingkat kecepatan dari Santai hingga Gila!", "image" => "rhythm/assets/img/rhythm.svg", "favorite" => false, "play_url" => "rhythm/"]
+  ["id" => 9, "title" => "MEeL!Mania", "developer" => "MEeL Teams", "year" => 2026, "category" => "Rhythm", "controls" => "A, S, K, L & Touch", "maxPlayers" => "1 Players", "rating" => 4.8, "description" => "Rhythm game 4-lane terinspirasi osu!mania. Tangkap note yang jatuh dengan menekan A, S, K, L atau sentuh layar. Tantang ritmemu dengan 4 tingkat kecepatan dari Santai hingga Gila!", "image" => "rhythm/assets/img/rhythm.svg", "favorite" => false, "play_url" => "rhythm/"],
+  ["id" => 10, "title" => "Tangkap Pukul", "developer" => "MEeL Teams", "year" => 2026, "category" => "Rhythm", "controls" => "Mouse, Tap & 1-9 Keys", "maxPlayers" => "1 Players", "rating" => 4.8, "description" => "Pukul tikus yang muncul dari lubang, kumpulkan poin, hindari bom, dan kejar skor tertinggi! Pilih tingkat kesulitan, durasi ronde, serta buka kostum tikus baru.", "image" => "tangkap-pukul/assets/img/logo.svg", "imageFit" => "contain", "favorite" => false, "play_url" => "tangkap-pukul/"]
 ];
 $categories = array_values(array_unique(array_column($games, 'category')));
 sort($categories);
@@ -20,7 +21,7 @@ sort($categories);
   <meta charset="UTF-8" />
   <meta name="description" content="Koleksi game arcade klasik yang ikonik, lengkap dengan detail spesifikasi kabinet dan fitur favorit untuk para penggemar nostalgia." />
   <meta property="og:title" content="Koleksi Game Arcade Klasik — MEeL Arcade" />
-  <meta property="og:description" content="Koleksi game arcade klasik untuk para penggemar nostalgia. Mainkan Dino Run, Chess, Snake, 2048, Tetris, Breakout, Simon Says, dan Ludo!" />
+  <meta property="og:description" content="Koleksi 10 game arcade klasik dan modern: Miku & Teto Run, Chess, Snake, 2048, Tetris, Breakout, Simon Says, Ludo, MEeL!Mania, dan Tangkap Pukul!" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Koleksi Game Arcade Klasik</title>
   <?php include __DIR__ . '/../partials/link.php'; ?>
@@ -87,7 +88,7 @@ sort($categories);
             data-id="<?= $game['id'] ?>"
             onclick="openModal(<?= $game['id'] ?>)">
             <div class="relative h-48 overflow-hidden bg-slate-950">
-              <img src="<?= htmlspecialchars($game['image']) ?>" alt="<?= htmlspecialchars($game['title']) ?>" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110 opacity-85 group-hover:opacity-100" />
+              <img src="<?= htmlspecialchars($game['image']) ?>" alt="<?= htmlspecialchars($game['title']) ?>" class="w-full h-full <?= ($game['imageFit'] ?? 'cover') === 'contain' ? 'object-contain p-6 opacity-90' : 'object-cover opacity-85' ?> transition-transform duration-500 group-hover:scale-110 group-hover:opacity-100" />
               <div class="absolute top-3 left-3 bg-slate-950/80 backdrop-blur-md border border-slate-800 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300"><?= $game['year'] ?></div>
               <button onclick="toggleFavorite(event, <?= $game['id'] ?>)" class="fav-btn absolute top-3 right-3 p-2 rounded-lg backdrop-blur-md border transition-all duration-200 bg-slate-950/80 border-slate-800 text-slate-400 hover:text-pink-500 hover:border-pink-500/50" data-game-id="<?= $game['id'] ?>"><i data-lucide="heart" class="w-4 h-4"></i></button>
             </div>
@@ -258,6 +259,9 @@ sort($categories);
       if (!g) return;
       modal.dataset.activeId = id;
       mb.banner.src = g.image;
+      mb.banner.className = g.imageFit === "contain"
+        ? "w-full h-full object-contain p-8 opacity-85"
+        : "w-full h-full object-cover opacity-60";
       mb.banner.onerror = function() {
         this.src = "../assets/MEeL.png";
       };

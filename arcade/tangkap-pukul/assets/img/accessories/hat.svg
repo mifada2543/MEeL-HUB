@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#5a3618" stroke-width="3" stroke-linejoin="round">
+  <title>Topi</title>
+  <path d="M10 28h28v6H10Z" fill="#d4471f" fill-opacity="0.25"/>
+  <path d="M14 28V12c0-3 2-5 5-5h10c3 0 5 2 5 5v16Z" fill="#ffb02e" fill-opacity="0.3"/>
+  <path d="M14 20h20" stroke="#d4471f" stroke-width="2"/>
+</svg>

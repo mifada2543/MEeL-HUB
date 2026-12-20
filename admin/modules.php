@@ -20,7 +20,7 @@ $modules = [
     [
         'key' => 'arcade',
         'label' => 'MEeL Arcade',
-        'desc' => 'Koleksi 9 mini-game (Miku & Teto Run, Chess, Snake, 2048, Tetris, Breakout, Simon Says, Ludo, MEeL!Mania). Nonaktifkan untuk menyembunyikan arcade dari seluruh platform tanpa menghapus file.',
+        'desc' => 'Koleksi 10 mini-game (Miku & Teto Run, Chess, Snake, 2048, Tetris, Breakout, Simon Says, Ludo, MEeL!Mania, Tangkap Pukul). Nonaktifkan untuk menyembunyikan arcade dari seluruh platform tanpa menghapus file.',
         'setting' => 'modules_arcade',
         'home' => 'arcade/beranda',
         'color' => '#ec4899',

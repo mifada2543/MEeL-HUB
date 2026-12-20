@@ -1157,7 +1157,7 @@ The arcade extension is a **separate module** from MEeL-HUB core. The `arcade/`
 folder can be installed or removed without affecting HUB functionality. This
 extension manages its own database (`arcade/schema.sql` + `arcade/migrate.php`).
 
-Beyond multiplayer chess, the arcade extension provides **9 games** — 7 static
+Beyond multiplayer chess, the arcade extension provides **10 games** — 8 static
 games (pure HTML/JS, no backend) + Chess (PHP multiplayer) + Rhythm (PHP with
 its own DB):
 
@@ -1170,6 +1170,7 @@ its own DB):
 | Breakout | `arcade/breakout/` | Static | Bouncing ball & bricks |
 | Simon Says | `arcade/simon-says/` | Static | Memory game |
 | Ludo | `arcade/ludo/` | Static | 2–4 player board game / vs Bot |
+| Tangkap Pukul | `arcade/tangkap-pukul/` | Static | Cartoon whack-a-mole |
 | Chess | `arcade/chess/` | PHP + DB | Real-time LAN multiplayer (see §21) |
 | **MEeL!Mania** | `arcade/rhythm/` | PHP + DB | 4-lane rhythm game inspired by osu!mania |
 

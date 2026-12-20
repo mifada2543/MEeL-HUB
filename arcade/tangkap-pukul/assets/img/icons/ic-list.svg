@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#5a3618" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>Daftar</title>
+  <path d="M9 6h12M9 12h12M9 18h12"/>
+  <circle cx="4.5" cy="6" r="1.5" fill="#ffb02e" stroke="#d4471f" stroke-width="1"/>
+  <circle cx="4.5" cy="12" r="1.5" fill="#ffb02e" stroke="#d4471f" stroke-width="1"/>
+  <circle cx="4.5" cy="18" r="1.5" fill="#ffb02e" stroke="#d4471f" stroke-width="1"/>
+</svg>
