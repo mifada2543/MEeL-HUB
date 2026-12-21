@@ -32,10 +32,25 @@ const PRESETS = {
 let session = null;
 let lensFlipped = false;
 let currentPly = 0;
+let graphPerspective = "w";
 let analyzing = false;
 let analysisToken = 0;
 let activeEngine = null;
 const analysisCache = new Map();
+const BOOK_SVG =
+  '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>';
+const OPENING_BOOK_LINES = [
+  ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5"],
+  ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4"],
+  ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4"],
+  ["d2d4", "d7d5", "c2c4"],
+  ["d2d4", "g8f6", "c2c4", "e7e6"],
+  ["c2c4", "e7e5", "b1c3", "g8f6"],
+  ["g1f3", "d7d5", "g2g3"],
+  ["e2e4", "e7e6", "d2d4", "d7d5"],
+  ["e2e4", "c7c6", "d2d4", "d7d5"],
+  ["e2e4", "d7d5"],
+];
 
 function $(id) {
   return document.getElementById(id);
@@ -103,8 +118,23 @@ function buildSession(game, result) {
     reviews: new Array(game.history.length).fill(null),
     summary: null,
   };
+  session.prefixes = [];
+  let prefix = "";
+  for (const move of session.moves) {
+    prefix += moveToUci(move);
+    session.prefixes.push(prefix);
+  }
+  session.bookPrefixes = new Set();
+  for (const line of OPENING_BOOK_LINES) {
+    let linePrefix = "";
+    for (const uci of line) {
+      linePrefix += uci;
+      session.bookPrefixes.add(linePrefix);
+    }
+  }
   currentPly = 0;
   lensFlipped = false;
+  graphPerspective = "w";
 }
 
 function terminalAnalysis(snap) {
@@ -147,7 +177,18 @@ function buildMoveReview(index) {
     isForced: session.snapshots[index].legalCount <= 1,
     secondBestGapCp: gap,
   });
-  return { ...review, turn: move.color, ply: index + 1, san: move.algebraic };
+  const finalReview = { ...review, turn: move.color, ply: index + 1, san: move.algebraic };
+  if (session.bookPrefixes?.has(session.prefixes[index])) {
+    const meta = CLASSIFICATIONS.book;
+    finalReview.key = "book";
+    finalReview.label = meta.label;
+    finalReview.badge = meta.badge;
+    finalReview.accuracy = 100;
+    finalReview.winLoss = 0;
+    finalReview.cpLoss = 0;
+    finalReview.explanation = "Langkah pembukaan yang umum.";
+  }
+  return finalReview;
 }
 
 function currentScore() {
@@ -202,7 +243,7 @@ function renderBoard() {
         const review = session.reviews[currentPly - 1];
         const badge = document.createElement("span");
         badge.className = `lens-square-badge lens-square-badge--${review.key}`;
-        badge.innerText = review.badge;
+        badge.innerHTML = review.key === "book" ? BOOK_SVG : review.badge;
         badge.title = review.label;
         cell.appendChild(badge);
       }
@@ -282,7 +323,8 @@ function renderGraph() {
     const score = session.analysis[index]?.lines[0]?.score;
     if (!score) return null;
     const win = scoreToWinPct(score);
-    return { x: (index / total) * 100, y: 50 - win * 0.5 };
+    const shownWin = graphPerspective === "w" ? win : 100 - win;
+    return { x: (index / total) * 100, y: 50 - shownWin * 0.5 };
   };
   for (let i = 0; i <= session.moves.length; i++) {
     const point = pointAt(i);
@@ -316,11 +358,19 @@ function renderGraph() {
     ${markers.join("")}`;
   const empty = $("lens-graph-empty");
   if (empty) empty.classList.toggle("hidden", points.length > 0);
+  const caption = $("lens-graph-caption");
+  if (caption)
+    caption.innerText =
+      graphPerspective === "w" ? "Putih ↑ · Hitam ↓" : "Hitam ↑ · Putih ↓";
+  const perspective = $("lens-graph-perspective");
+  if (perspective)
+    perspective.innerText = `Perspektif: ${graphPerspective === "w" ? "Putih" : "Hitam"}`;
 }
 
 function classificationBadge(review) {
   if (!review) return "";
-  return `<span class="lens-badge lens-badge--${review.key}" title="${review.label}">${review.badge}</span>`;
+  const content = review.key === "book" ? BOOK_SVG : review.badge;
+  return `<span class="lens-badge lens-badge--${review.key}" title="${review.label}">${content}</span>`;
 }
 
 function renderMoveList() {
@@ -387,14 +437,20 @@ function renderSummary() {
 
 function renderCoach() {
   const text = $("lens-coach-text");
+  const title = $("lens-coach-title");
+  const card = document.querySelector(".lens-coach");
   if (!text || !session) return;
   if (currentPly > 0) {
     const review = session.reviews[currentPly - 1];
     if (review) {
       text.innerText = review.explanation;
+      if (title) title.innerText = review.label;
+      if (card) card.dataset.tone = review.key;
       return;
     }
   }
+  if (title) title.innerText = "Pelatih MEeL-Lens";
+  if (card) card.dataset.tone = "idle";
   if (session.summary) {
     text.innerText = "Analisis selesai. Pilih langkah untuk melihat ulasannya.";
   } else {
@@ -594,6 +650,7 @@ export function resetLens() {
   session = null;
   currentPly = 0;
   lensFlipped = false;
+  graphPerspective = "w";
   const view = $("lens-view");
   if (view) view.classList.add("hidden");
 }
@@ -643,8 +700,34 @@ export function initLens() {
       goToPly(Math.round(ratio * session.moves.length));
     });
   }
+  const perspective = $("lens-graph-perspective");
+  if (perspective) {
+    perspective.addEventListener("click", () => {
+      graphPerspective = graphPerspective === "w" ? "b" : "w";
+      renderGraph();
+    });
+  }
   const engine = $("lens-engine-select");
   if (engine) engine.addEventListener("change", resetAnalysis);
   const preset = $("lens-preset-select");
   if (preset) preset.addEventListener("change", resetAnalysis);
+  document.addEventListener("keydown", (event) => {
+    const view = $("lens-view");
+    if (!view || view.classList.contains("hidden")) return;
+    const tag = event.target?.tagName;
+    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      goToPly(currentPly - 1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      goToPly(currentPly + 1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      goToPly(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      goToPly(session ? session.moves.length : 0);
+    }
+  });
 }

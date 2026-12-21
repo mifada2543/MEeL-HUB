@@ -231,13 +231,22 @@ export class MeelReviewEngine {
         depth: game.lastSearchInfo?.depth || 0,
       };
     const bestUci = game.moveToUci(best);
-    const beforeScore = { cp: game.evaluateBoard(), mate: null };
+    const info = game.lastSearchInfo;
+    const turn = game.turn;
+    const mate = Number.isFinite(info?.scoreMate) ? info.scoreMate : null;
+    const cp = Number.isFinite(info?.scoreCp) ? info.scoreCp : null;
+    const score =
+      mate != null
+        ? { cp: null, mate: turn === "w" ? mate : -mate }
+        : cp != null
+          ? { cp: turn === "w" ? cp : -cp, mate: null }
+          : { cp: game.evaluateBoard(), mate: null };
     return {
       engine: "meel",
       bestUci,
-      lines: [{ multipv: 1, score: beforeScore, pv: [bestUci] }],
-      depth: game.lastSearchInfo?.depth || 0,
-      stats: game.lastSearchInfo,
+      lines: [{ multipv: 1, score, pv: [bestUci] }],
+      depth: info?.depth || 0,
+      stats: info,
     };
   }
 

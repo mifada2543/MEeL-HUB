@@ -380,19 +380,35 @@ include __DIR__ . '/../../partials/scripts.php';
 
       <aside class="lens-panel">
         <div class="lens-accuracy-card">
-          <div class="lens-acc"><span>Putih</span><strong id="lens-acc-white">—</strong></div>
-          <div class="lens-acc"><span>Hitam</span><strong id="lens-acc-black">—</strong></div>
+          <div class="lens-acc lens-acc--white">
+            <span class="lens-acc__dot turn-dot turn-dot--white" aria-hidden="true"></span>
+            <div class="lens-acc__body"><span>Putih · Akurasi</span><strong id="lens-acc-white">—</strong></div>
+          </div>
+          <div class="lens-acc lens-acc--black">
+            <span class="lens-acc__dot turn-dot turn-dot--black" aria-hidden="true"></span>
+            <div class="lens-acc__body"><span>Hitam · Akurasi</span><strong id="lens-acc-black">—</strong></div>
+          </div>
         </div>
         <div class="lens-card">
-          <div class="lens-card__head"><h3>Grafik Evaluasi</h3><span id="lens-graph-caption">Putih ↑ · Hitam ↓</span></div>
+          <div class="lens-card__head">
+            <h3>Grafik Evaluasi</h3>
+            <div class="lens-graph-tools">
+              <span id="lens-graph-caption">Putih ↑ · Hitam ↓</span>
+              <button id="lens-graph-perspective" class="lens-chip-btn" type="button" title="Ganti perspektif grafik">Perspektif: Putih</button>
+            </div>
+          </div>
           <div class="lens-graph-wrap">
+            <div class="lens-graph-scale" aria-hidden="true"><span>+</span><span>0</span><span>−</span></div>
             <svg id="lens-graph" class="lens-graph" viewBox="0 0 100 50" role="img" aria-label="Grafik evaluasi permainan"></svg>
             <span id="lens-graph-empty" class="lens-graph-empty">Belum ada data analisis</span>
           </div>
         </div>
         <div class="lens-coach">
           <div class="lens-coach__icon"><i data-lucide="bot" class="w-4 h-4"></i></div>
-          <p id="lens-coach-text">Jalankan analisis untuk melihat ulasan permainan.</p>
+          <div class="lens-coach__body">
+            <p id="lens-coach-title" class="lens-coach__title">Pelatih MEeL-Lens</p>
+            <p id="lens-coach-text">Jalankan analisis untuk melihat ulasan permainan.</p>
+          </div>
         </div>
         <div class="lens-card lens-card--moves">
           <div class="lens-card__head"><h3>Langkah</h3><span id="lens-summary-counts"></span></div>

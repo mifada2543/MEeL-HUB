@@ -55,6 +55,7 @@ const DIFFICULTY_SETTINGS = {
 const EASY_SETTINGS = DIFFICULTY_SETTINGS.easy;
 const MATE_THRESHOLD = MATE_SCORE - 1000;
 const TT_MAX_ENTRIES = 200000;
+const TT_VERIFY_MIN_DEPTH = 3;
 
 const ZOBRIST = (() => {
   let seed = 0x811c9dc5;
@@ -153,6 +154,15 @@ const KING_ENDGAME_PST = [
   [-50, -30, -30, -30, -30, -30, -30, -50],
 ];
 
+function mateFromScore(score) {
+  if (!Number.isFinite(score)) return null;
+  if (score >= MATE_THRESHOLD)
+    return Math.max(1, Math.ceil((MATE_SCORE - score) / 2));
+  if (score <= -MATE_THRESHOLD)
+    return -Math.max(1, Math.ceil((MATE_SCORE + score) / 2));
+  return null;
+}
+
 export class ChessGame {
   constructor() {
     this.gameMode = "local";
@@ -163,6 +173,7 @@ export class ChessGame {
     this.searchRepetition = null;
     this.zobristHash = 0;
     this.searchNodes = 0;
+    this.nodeLimit = 0;
     this.lastCompletedDepth = 0;
     this.lastSearchInfo = null;
     this.reset();
@@ -923,8 +934,127 @@ export class ChessGame {
       this.board[state.rookTo.r][state.rookTo.c] = null;
     }
   }
-  evaluateBoard() {
+  pawnStructureFor(color) {
+    const enemy = color === "w" ? "b" : "w";
+    let score = 0;
+    for (let c = 0; c < 8; c++) {
+      const pawns = [];
+      for (let r = 0; r < 8; r++) {
+        const piece = this.board[r][c];
+        if (piece && piece.type === "p" && piece.color === color) pawns.push(r);
+      }
+      if (pawns.length > 1) score -= (pawns.length - 1) * 12;
+      for (const r of pawns) {
+        let isolated = true;
+        let connected = false;
+        for (const dc of [-1, 1]) {
+          const file = c + dc;
+          if (file < 0 || file > 7) continue;
+          for (let rr = 0; rr < 8; rr++) {
+            const other = this.board[rr][file];
+            if (!other || other.type !== "p" || other.color !== color) continue;
+            isolated = false;
+            if (Math.abs(rr - r) <= 1) connected = true;
+          }
+        }
+        if (isolated) score -= 10;
+        if (connected) score += 6;
+        let passed = true;
+        for (let rr = 0; rr < 8; rr++) {
+          if (color === "w" ? rr >= r : rr <= r) continue;
+          for (const dc of [-1, 0, 1]) {
+            const file = c + dc;
+            if (file < 0 || file > 7) continue;
+            const other = this.board[rr][file];
+            if (other && other.type === "p" && other.color === enemy) {
+              passed = false;
+              break;
+            }
+          }
+          if (!passed) break;
+        }
+        if (passed) {
+          const progress =
+            color === "w" ? Math.max(0, 6 - r) : Math.max(0, r - 1);
+          score += 14 + progress * 10;
+        }
+      }
+    }
+    return score;
+  }
+  kingSafetyFor(color) {
+    const king = this.kingPositions[color];
+    if (!king) return 0;
+    const direction = color === "w" ? -1 : 1;
+    let score = 0;
+    for (const dc of [-1, 0, 1]) {
+      const file = king.c + dc;
+      if (file < 0 || file > 7) continue;
+      let shield = 0;
+      for (const step of [1, 2]) {
+        const r = king.r + direction * step;
+        const piece = this.getPiece(r, file);
+        if (piece && piece.type === "p" && piece.color === color) {
+          shield = step === 1 ? 12 : 6;
+          break;
+        }
+      }
+      score += shield || -12;
+      let ownPawnOnFile = false;
+      for (let r = 0; r < 8; r++) {
+        const piece = this.board[r][file];
+        if (piece && piece.type === "p" && piece.color === color) {
+          ownPawnOnFile = true;
+          break;
+        }
+      }
+      if (!ownPawnOnFile) score -= 6;
+    }
+    return score;
+  }
+  mobilityFor(color) {
+    const weights = { n: 3, b: 3, r: 2, q: 1 };
+    let score = 0;
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const piece = this.board[r][c];
+        if (!piece || piece.color !== color) continue;
+        const weight = weights[piece.type];
+        if (!weight) continue;
+        if (piece.type === "n") {
+          for (const [dr, dc] of KNIGHT_OFFSETS) {
+            const rr = r + dr;
+            const cc = c + dc;
+            if (rr < 0 || rr > 7 || cc < 0 || cc > 7) continue;
+            const target = this.board[rr][cc];
+            if (!target || target.color !== color) score += weight;
+          }
+          continue;
+        }
+        const directions = [];
+        if (piece.type === "r" || piece.type === "q")
+          directions.push(...ROOK_DIRECTIONS);
+        if (piece.type === "b" || piece.type === "q")
+          directions.push(...BISHOP_DIRECTIONS);
+        for (const [dr, dc] of directions) {
+          let rr = r + dr;
+          let cc = c + dc;
+          while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+            const target = this.board[rr][cc];
+            if (target && target.color === color) break;
+            score += weight;
+            if (target) break;
+            rr += dr;
+            cc += dc;
+          }
+        }
+      }
+    }
+    return score;
+  }
+  evaluateBreakdown() {
     let nonPawnMaterial = 0;
+    let phaseUnits = 0;
     const bishops = { w: 0, b: 0 };
     for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
@@ -932,20 +1062,29 @@ export class ChessGame {
         if (!piece) continue;
         if (piece.type !== "k" && piece.type !== "p")
           nonPawnMaterial += PIECE_VALUES[piece.type];
+        if (piece.type === "n" || piece.type === "b") phaseUnits += 1;
+        else if (piece.type === "r") phaseUnits += 2;
+        else if (piece.type === "q") phaseUnits += 4;
         if (piece.type === "b") bishops[piece.color]++;
       }
     }
-    const endgame = nonPawnMaterial <= 1300;
-    let score = 0;
+    const phase = Math.max(0, Math.min(24, phaseUnits));
+    let material = 0;
+    let pst = 0;
+    let rookFiles = 0;
     for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
         const piece = this.board[r][c];
         if (!piece) continue;
         const pstRow = piece.color === "w" ? r : 7 - r;
         let pstVal = PST[piece.type] ? PST[piece.type][pstRow][c] : 0;
-        if (piece.type === "k" && endgame)
-          pstVal = KING_ENDGAME_PST[pstRow][c];
-        let total = PIECE_VALUES[piece.type] + pstVal;
+        if (piece.type === "k") {
+          pstVal =
+            (PST.k[pstRow][c] * phase +
+              KING_ENDGAME_PST[pstRow][c] * (24 - phase)) /
+            24;
+        }
+        let total = PIECE_VALUES[piece.type];
         if (piece.type === "r") {
           let ownPawn = false;
           let enemyPawn = false;
@@ -955,19 +1094,135 @@ export class ChessGame {
             if (other.color === piece.color) ownPawn = true;
             else enemyPawn = true;
           }
-          if (!ownPawn && !enemyPawn) total += 15;
-          else if (!ownPawn) total += 8;
+          if (!ownPawn && !enemyPawn) rookFiles += piece.color === "w" ? 15 : -15;
+          else if (!ownPawn) rookFiles += piece.color === "w" ? 8 : -8;
         }
-        score += piece.color === "w" ? total : -total;
+        const signed = piece.color === "w" ? 1 : -1;
+        material += signed * total;
+        pst += signed * pstVal;
       }
     }
-    if (bishops.w >= 2) score += 30;
-    if (bishops.b >= 2) score -= 30;
-    return score;
+    const bishopPair =
+      (bishops.w >= 2 ? 30 : 0) - (bishops.b >= 2 ? 30 : 0);
+    const pawns =
+      this.pawnStructureFor("w") - this.pawnStructureFor("b");
+    const king =
+      ((this.kingSafetyFor("w") - this.kingSafetyFor("b")) * phase) / 24;
+    const mobility = this.mobilityFor("w") - this.mobilityFor("b");
+    const tempo = this.turn === "w" ? 8 : -8;
+    const total =
+      material + pst + bishopPair + rookFiles + pawns + king + mobility + tempo;
+    return {
+      material,
+      pst: Math.round(pst),
+      bishopPair,
+      rookFiles,
+      pawns,
+      king: Math.round(king),
+      mobility,
+      tempo,
+      phase,
+      nonPawnMaterial,
+      total,
+    };
+  }
+  evaluateBoard() {
+    return this.evaluateBreakdown().total;
   }
   evalForTurn() {
     const score = this.evaluateBoard();
     return this.turn === "w" ? score : -score;
+  }
+  attackersTo(board, r, c, color) {
+    const attackers = [];
+    const pawnRow = r + (color === "w" ? 1 : -1);
+    for (const dc of [-1, 1]) {
+      const piece = this.getPieceOn(board, pawnRow, c + dc);
+      if (piece && piece.type === "p" && piece.color === color)
+        attackers.push({ r: pawnRow, c: c + dc, type: "p" });
+    }
+    for (const [dr, dc] of KNIGHT_OFFSETS) {
+      const piece = this.getPieceOn(board, r + dr, c + dc);
+      if (piece && piece.type === "n" && piece.color === color)
+        attackers.push({ r: r + dr, c: c + dc, type: "n" });
+    }
+    for (const [dr, dc] of KING_OFFSETS) {
+      const piece = this.getPieceOn(board, r + dr, c + dc);
+      if (piece && piece.type === "k" && piece.color === color)
+        attackers.push({ r: r + dr, c: c + dc, type: "k" });
+    }
+    for (const [dr, dc] of ROOK_DIRECTIONS) {
+      let rr = r + dr;
+      let cc = c + dc;
+      while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+        const piece = board[rr][cc];
+        if (piece) {
+          if (piece.color === color && (piece.type === "r" || piece.type === "q"))
+            attackers.push({ r: rr, c: cc, type: piece.type });
+          break;
+        }
+        rr += dr;
+        cc += dc;
+      }
+    }
+    for (const [dr, dc] of BISHOP_DIRECTIONS) {
+      let rr = r + dr;
+      let cc = c + dc;
+      while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+        const piece = board[rr][cc];
+        if (piece) {
+          if (piece.color === color && (piece.type === "b" || piece.type === "q"))
+            attackers.push({ r: rr, c: cc, type: piece.type });
+          break;
+        }
+        rr += dr;
+        cc += dc;
+      }
+    }
+    return attackers;
+  }
+  getPieceOn(board, r, c) {
+    if (r < 0 || r >= 8 || c < 0 || c >= 8) return null;
+    return board[r][c];
+  }
+  see(move) {
+    const captured = move.to.isEnPassant
+      ? { type: "p" }
+      : this.board[move.to.r][move.to.c];
+    if (!captured) return 0;
+    const board = this.board.map((row) => row.slice());
+    const target = { r: move.to.r, c: move.to.c };
+    const attacker = board[move.from.r][move.from.c];
+    board[move.from.r][move.from.c] = null;
+    if (move.to.isEnPassant) board[move.from.r][move.to.c] = null;
+    board[target.r][target.c] = attacker;
+    let targetValue = move.promotion
+      ? PIECE_VALUES[move.promotion]
+      : PIECE_VALUES[attacker.type];
+    if (move.promotion)
+      board[target.r][target.c] = { type: move.promotion, color: attacker.color };
+    const gains = [PIECE_VALUES[captured.type]];
+    let side = attacker.color === "w" ? "b" : "w";
+    let depth = 0;
+    while (depth < 24) {
+      const attackers = this.attackersTo(board, target.r, target.c, side);
+      if (attackers.length === 0) break;
+      attackers.sort(
+        (a, b) => PIECE_VALUES[a.type] - PIECE_VALUES[b.type],
+      );
+      const next = attackers[0];
+      depth += 1;
+      gains[depth] = targetValue - gains[depth - 1];
+      board[next.r][next.c] = null;
+      board[target.r][target.c] = { type: next.type, color: side };
+      targetValue = PIECE_VALUES[next.type];
+      side = side === "w" ? "b" : "w";
+    }
+    while (depth > 0) {
+      gains[depth - 1] = -Math.max(-gains[depth - 1], gains[depth]);
+      depth -= 1;
+    }
+    return gains[0];
   }
   moveOrderScore(move) {
     let score = 0;
@@ -975,11 +1230,15 @@ export class ChessGame {
     const victim = move.to.isEnPassant
       ? { type: "p" }
       : this.board[move.to.r][move.to.c];
-    if (victim)
+    if (victim) {
+      const exchange = this.see(move);
       score +=
-        100000 +
-        PIECE_VALUES[victim.type] * 16 -
-        PIECE_VALUES[move.piece.type];
+        exchange >= 0
+          ? 200000 + exchange
+          : 50000 + exchange;
+      score +=
+        PIECE_VALUES[victim.type] * 16 - PIECE_VALUES[move.piece.type];
+    }
     return score;
   }
   historyKey(move) {
@@ -1075,6 +1334,10 @@ export class ChessGame {
     this.undoMove(state);
   }
   quiescence(alpha, beta, ply, qdepth) {
+    if (this.nodeLimit && this.searchNodes >= this.nodeLimit) {
+      this.searchAborted = true;
+      return 0;
+    }
     this.searchNodes += 1;
     const inCheck = this.isKingInCheck(this.turn);
     if (inCheck) {
@@ -1087,6 +1350,7 @@ export class ChessGame {
         const state = this.makeSearchMove(move);
         const score = -this.quiescence(-beta, -alpha, ply + 1, qdepth + 1);
         this.unmakeSearchMove(state);
+        if (this.searchAborted) break;
         if (score > best) best = score;
         if (best > alpha) alpha = best;
         if (alpha >= beta) break;
@@ -1103,12 +1367,17 @@ export class ChessGame {
       const state = this.makeSearchMove(move);
       const score = -this.quiescence(-beta, -alpha, ply + 1, qdepth + 1);
       this.unmakeSearchMove(state);
+      if (this.searchAborted) break;
       if (score >= beta) return beta;
       if (score > alpha) alpha = score;
     }
     return alpha;
   }
   search(depth, alpha, beta, ply, allowNull = true) {
+    if (this.nodeLimit && this.searchNodes >= this.nodeLimit) {
+      this.searchAborted = true;
+      return 0;
+    }
     this.searchNodes += 1;
     if (this.halfMoveClock >= 100) return 0;
     const repetitionCount = this.searchRepetition
@@ -1121,7 +1390,13 @@ export class ChessGame {
     const ttAllowed = this.halfMoveClock < 90 && repetitionCount < 2;
     let ttMove = null;
     if (this.searchTT) {
-      const entry = this.searchTT.get(hash);
+      let entry = this.searchTT.get(hash);
+      if (
+        entry &&
+        entry.boardHash &&
+        entry.boardHash !== this.getBoardHash()
+      )
+        entry = null;
       if (entry) {
         ttMove = entry.move || null;
         if (
@@ -1215,6 +1490,7 @@ export class ChessGame {
         score = -this.search(depth - 1, -beta, -alpha, ply + 1);
       }
       this.unmakeSearchMove(state);
+      if (this.searchAborted) break;
       if (score > best) {
         best = score;
         bestMove = move;
@@ -1253,17 +1529,24 @@ export class ChessGame {
         (!existing || existing.depth <= depth) &&
         (existing || this.searchTT.size < TT_MAX_ENTRIES)
       ) {
-        this.searchTT.set(hash, { depth, score: best, flag, move: bestMove });
+        this.searchTT.set(hash, {
+          depth,
+          score: best,
+          flag,
+          move: bestMove,
+          boardHash: depth >= TT_VERIFY_MIN_DEPTH ? this.getBoardHash() : null,
+        });
         if (this.searchStats) this.searchStats.ttStores += 1;
       }
     }
     return best;
   }
-  searchRoot(moves, depth, deadline = 0) {
+  searchRoot(moves, depth, deadline = 0, windowAlpha = -Infinity, windowBeta = Infinity) {
     let best = moves[0];
     let bestScore = -Infinity;
-    let alpha = -Infinity;
+    let alpha = windowAlpha;
     let complete = true;
+    let firstMove = true;
     for (const move of moves) {
       if (deadline && Date.now() >= deadline) {
         complete = false;
@@ -1273,17 +1556,38 @@ export class ChessGame {
       const repeatsGame =
         this.positionHistory &&
         (this.positionHistory[this.getBoardHash()] || 0) + 1 >= 3;
-      const score = repeatsGame
-        ? 0
-        : -this.search(depth - 1, -Infinity, -alpha, 1);
+      let score;
+      if (repeatsGame) {
+        score = 0;
+      } else if (firstMove) {
+        score = -this.search(depth - 1, -windowBeta, -alpha, 1);
+      } else {
+        if (this.searchStats) this.searchStats.pvsSearches += 1;
+        score = -this.search(depth - 1, -alpha - 1, -alpha, 1);
+        if (score > alpha) {
+          if (this.searchStats) this.searchStats.pvsResearches += 1;
+          score = -this.search(depth - 1, -windowBeta, -alpha, 1);
+        }
+      }
+      firstMove = false;
       this.unmakeSearchMove(state);
+      if (this.searchAborted) {
+        complete = false;
+        break;
+      }
       if (score > bestScore) {
         bestScore = score;
         best = move;
         if (score > alpha) alpha = score;
       }
     }
-    return { best, bestScore, complete };
+    return {
+      best,
+      bestScore,
+      complete,
+      failLow: bestScore <= windowAlpha,
+      failHigh: bestScore >= windowBeta,
+    };
   }
   searchIterative(moves, maxDepth, timeCap) {
     const start = Date.now();
@@ -1292,17 +1596,45 @@ export class ChessGame {
     this.orderMoves(ordered);
     let best = ordered[0];
     this.lastCompletedDepth = 0;
+    let previousScore = null;
     for (let depth = 1; depth <= maxDepth; depth++) {
       if (depth > 2 && Date.now() >= deadline) break;
       const depthDeadline = depth <= 2 ? 0 : deadline;
+      let alpha = -Infinity;
+      let beta = Infinity;
+      let attempts = 0;
+      if (depth >= 3 && Number.isFinite(previousScore)) {
+        alpha = previousScore - 50;
+        beta = previousScore + 50;
+      }
+      let result;
+      while (true) {
+        result = this.searchRoot(ordered, depth, depthDeadline, alpha, beta);
+        if (!result.complete) break;
+        if (result.failLow && attempts < 3) {
+          attempts += 1;
+          alpha = attempts >= 3 ? -Infinity : alpha - attempts * 100;
+          continue;
+        }
+        if (result.failHigh && attempts < 3) {
+          attempts += 1;
+          beta = attempts >= 3 ? Infinity : beta + attempts * 100;
+          continue;
+        }
+        break;
+      }
       const {
         best: localBest,
         bestScore,
         complete,
-      } = this.searchRoot(ordered, depth, depthDeadline);
+      } = result;
+      if (this.searchAborted) break;
       if (complete) this.lastCompletedDepth = depth;
       if (localBest) {
         best = localBest;
+        if (complete || this.lastRootScore == null)
+          this.lastRootScore = bestScore;
+        if (complete) previousScore = bestScore;
         const index = ordered.indexOf(localBest);
         if (index > 0) {
           ordered.splice(index, 1);
@@ -1340,6 +1672,7 @@ export class ChessGame {
   getBestMove(color = this.turn) {
     const startedAt = Date.now();
     this.searchNodes = 0;
+    this.searchAborted = false;
     const savedTurn = this.turn;
     const savedTrackZobrist = this.trackZobrist;
     const savedSearchRepetition = this.searchRepetition;
@@ -1354,12 +1687,13 @@ export class ChessGame {
     this.searchTT = new Map();
     this.searchKillers = [];
     this.searchHistory = new Map();
-    this.searchStats = { ttHits: 0, ttStores: 0, nullCuts: 0, lmrReductions: 0, killerCuts: 0 };
+    this.searchStats = { ttHits: 0, ttStores: 0, nullCuts: 0, lmrReductions: 0, killerCuts: 0, pvsSearches: 0, pvsResearches: 0 };
     const rootHash = this.zobristHash;
     const rootGameCount = this.positionHistory
       ? this.positionHistory[this.getBoardHash()] || 1
       : 1;
     this.searchRepetition = new Map([[rootHash, rootGameCount]]);
+    this.lastRootScore = null;
     try {
       const moves = this.generateMoves(this.turn);
       if (moves.length === 0) {
@@ -1373,6 +1707,10 @@ export class ChessGame {
           nullCuts: 0,
           lmrReductions: 0,
           killerCuts: 0,
+          pvsSearches: 0,
+          pvsResearches: 0,
+          scoreCp: null,
+          scoreMate: null,
         };
         return null;
       }
@@ -1392,12 +1730,17 @@ export class ChessGame {
           nullCuts: 0,
           lmrReductions: 0,
           killerCuts: 0,
+          pvsSearches: 0,
+          pvsResearches: 0,
+          scoreCp: null,
+          scoreMate: null,
         };
         return move;
       }
       if (level === "medium") {
         this.orderMoves(moves);
-        const { best } = this.searchRoot(moves, settings.depth);
+        const { best, bestScore } = this.searchRoot(moves, settings.depth);
+        this.lastRootScore = bestScore;
         this.lastSearchInfo = {
           level: "medium",
           depth: settings.depth,
@@ -1408,6 +1751,10 @@ export class ChessGame {
           nullCuts: this.searchStats.nullCuts,
           lmrReductions: this.searchStats.lmrReductions,
           killerCuts: this.searchStats.killerCuts,
+          pvsSearches: this.searchStats.pvsSearches,
+          pvsResearches: this.searchStats.pvsResearches,
+          scoreCp: bestScore,
+          scoreMate: mateFromScore(bestScore),
         };
         return best;
       }
@@ -1422,6 +1769,10 @@ export class ChessGame {
         nullCuts: this.searchStats.nullCuts,
         lmrReductions: this.searchStats.lmrReductions,
         killerCuts: this.searchStats.killerCuts,
+        pvsSearches: this.searchStats.pvsSearches,
+        pvsResearches: this.searchStats.pvsResearches,
+        scoreCp: this.lastRootScore,
+        scoreMate: mateFromScore(this.lastRootScore),
       };
       return move;
     } finally {

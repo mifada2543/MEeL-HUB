@@ -1430,6 +1430,9 @@ a {
   border: 1px solid var(--chess-border);
   border-radius: 12px;
   background: rgba(20, 24, 32, .7);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .2);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 .lens-field {
   display: flex;
@@ -1567,6 +1570,12 @@ a {
 .lens-square-badge--good {
   background: #84cc16;
 }
+.lens-square-badge--great {
+  background: #3b82f6;
+}
+.lens-square-badge--book {
+  background: #b48355;
+}
 .lens-square-badge--inaccuracy {
   background: #eab308;
   color: #1c1917;
@@ -1630,22 +1639,41 @@ a {
 .lens-acc {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   padding: 10px 12px;
   border: 1px solid var(--chess-border);
   border-radius: 10px;
-  background: var(--chess-surface);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, .05), transparent 70%),
+    var(--chess-surface);
 }
-.lens-acc span {
-  font-size: 10px;
+.lens-acc--white {
+  border-left: 3px solid #f4f4f5;
+}
+.lens-acc--black {
+  border-left: 3px solid #71717a;
+}
+.lens-acc__dot {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+.lens-acc__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.lens-acc__body span {
+  font-size: 9px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: .08em;
   color: var(--chess-text-muted);
 }
-.lens-acc strong {
-  font-size: 16px;
+.lens-acc__body strong {
+  font-size: 18px;
+  line-height: 1.1;
   color: var(--chess-text-heading);
 }
 .lens-card {
@@ -1806,10 +1834,17 @@ a {
   line-height: 1;
 }
 .lens-badge--best,
-.lens-badge--great,
 .lens-badge--brilliant {
   background: rgba(34, 197, 94, .18);
   color: #86efac;
+}
+.lens-badge--great {
+  background: rgba(59, 130, 246, .2);
+  color: #93c5fd;
+}
+.lens-badge--book {
+  background: rgba(180, 131, 85, .18);
+  color: #d6b48c;
 }
 .lens-badge--excellent,
 .lens-badge--good {
@@ -1851,6 +1886,93 @@ a {
 }
 .lens-count b {
   color: var(--chess-text-heading);
+}
+.lens-graph-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lens-chip-btn {
+  padding: 3px 7px;
+  border: 1px solid var(--chess-border-strong);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .04);
+  color: var(--chess-text-secondary);
+  font-size: 9px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+.lens-chip-btn:hover {
+  border-color: var(--chess-red-border);
+  background: var(--chess-red-soft);
+  color: #fca5a5;
+}
+.lens-graph-wrap {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 4px;
+  align-items: stretch;
+}
+.lens-graph-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2px 0;
+  font-size: 8px;
+  font-weight: 800;
+  color: var(--chess-text-muted);
+  text-align: right;
+}
+.lens-graph {
+  grid-column: 2;
+}
+.lens-graph-empty {
+  left: 18px;
+}
+.lens-coach__body {
+  min-width: 0;
+}
+.lens-coach__title {
+  margin-bottom: 2px;
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--chess-text-heading);
+}
+.lens-coach[data-tone="blunder"] .lens-coach__icon,
+.lens-coach[data-tone="miss"] .lens-coach__icon {
+  background: rgba(239, 68, 68, .18);
+  color: #fca5a5;
+}
+.lens-coach[data-tone="mistake"] .lens-coach__icon {
+  background: rgba(249, 115, 22, .18);
+  color: #fdba74;
+}
+.lens-coach[data-tone="inaccuracy"] .lens-coach__icon {
+  background: rgba(234, 179, 8, .18);
+  color: #fde047;
+}
+.lens-coach[data-tone="best"] .lens-coach__icon,
+.lens-coach[data-tone="brilliant"] .lens-coach__icon {
+  background: rgba(34, 197, 94, .18);
+  color: #86efac;
+}
+.lens-coach[data-tone="great"] .lens-coach__icon {
+  background: rgba(59, 130, 246, .18);
+  color: #93c5fd;
+}
+.lens-coach[data-tone="book"] .lens-coach__icon {
+  background: rgba(180, 131, 85, .18);
+  color: #d6b48c;
+}
+.lens-move-row:nth-child(odd) {
+  background: rgba(255, 255, 255, .025);
+  border-radius: 6px;
+}
+.lens-move-btn {
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
 }
 .lens-empty {
   padding: 12px;
@@ -1926,6 +2048,12 @@ a {
   text-transform: uppercase;
   letter-spacing: .06em;
   color: var(--chess-text-muted);
+}
+@media (min-width: 1025px) {
+  .lens-panel {
+    position: sticky;
+    top: 16px;
+  }
 }
 @media (max-width: 1024px) {
   .lens-body {

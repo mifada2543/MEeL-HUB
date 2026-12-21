@@ -11,6 +11,7 @@ export const CLASSIFICATIONS = {
   best: { label: "Terbaik", badge: "★" },
   excellent: { label: "Sangat Baik", badge: "✓" },
   good: { label: "Baik", badge: "•" },
+  book: { label: "Teori", badge: "B" },
   inaccuracy: { label: "Kurang Akurat", badge: "?!" },
   mistake: { label: "Kesalahan", badge: "?" },
   miss: { label: "Terlewat", badge: "✕" },

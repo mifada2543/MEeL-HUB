@@ -503,6 +503,167 @@ tests["fen-export"] = () => {
   assert.equal(game.uciToMove("a7a8q")?.promotion, "q", "promosi UCI tidak terbaca");
 };
 
+tests["eval-pawn-structure"] = () => {
+  const game = new ChessGame();
+  loadFen(game, "k7/8/8/4P3/8/8/8/K7 w - -");
+  const passed = game.pawnStructureFor("w");
+  loadFen(game, "k7/8/4p3/4P3/8/8/8/K7 w - -");
+  const blocked = game.pawnStructureFor("w");
+  assert.ok(passed > blocked, `pion bebas (${passed}) tidak lebih baik dari tertahan (${blocked})`);
+  loadFen(game, "k7/8/3p4/8/3P4/8/8/K7 w - -");
+  const isolated = game.pawnStructureFor("w");
+  loadFen(game, "k7/8/3pp3/8/3PP3/8/8/K7 w - -");
+  const connected = game.pawnStructureFor("w");
+  assert.ok(connected > isolated, `pion terhubung (${connected}) tidak lebih baik dari terisolasi (${isolated})`);
+  loadFen(game, "k7/8/8/8/3P4/8/3P4/K7 w - -");
+  const doubled = game.pawnStructureFor("w");
+  loadFen(game, "k7/8/8/8/3P4/8/8/K7 w - -");
+  const single = game.pawnStructureFor("w");
+  assert.ok(doubled < single, `pion bertumpuk (${doubled}) tidak lebih buruk dari tunggal (${single})`);
+};
+
+tests["eval-king-safety"] = () => {
+  const game = new ChessGame();
+  loadFen(game, "6k1/8/8/8/8/8/5PPP/6K1 w - -");
+  const shielded = game.kingSafetyFor("w");
+  loadFen(game, "6k1/8/8/8/8/8/8/6K1 w - -");
+  const exposed = game.kingSafetyFor("w");
+  assert.ok(shielded > exposed, `raja terlindung (${shielded}) tidak lebih aman dari terbuka (${exposed})`);
+};
+
+tests["eval-mobility"] = () => {
+  const game = new ChessGame();
+  loadFen(game, "k7/8/8/8/8/8/8/K1B5 w - -");
+  const open = game.mobilityFor("w");
+  loadFen(game, "k7/8/8/8/8/8/3P4/K1B5 w - -");
+  const blocked = game.mobilityFor("w");
+  assert.ok(open > blocked, `mobilitas terbuka (${open}) tidak lebih tinggi dari terblokir (${blocked})`);
+};
+
+tests["ai-search-score"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.aiDifficulty = "hard";
+  fixedDepthSearch(game);
+  assert.ok(
+    Number.isFinite(game.lastSearchInfo.scoreCp),
+    `scoreCp tidak tercatat (${game.lastSearchInfo.scoreCp})`,
+  );
+  const mateGame = new ChessGame();
+  loadFen(mateGame, "k7/8/8/8/8/4q3/5PPP/6K1 b - -");
+  mateGame.aiDifficulty = "hard";
+  fixedDepthSearch(mateGame);
+  assert.ok(
+    mateGame.lastSearchInfo.scoreMate > 0,
+    `scoreMate untuk mate-in-1 tidak positif (${mateGame.lastSearchInfo.scoreMate})`,
+  );
+};
+
+tests["search-pvs"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.aiDifficulty = "hard";
+  const best = fixedDepthSearch(game);
+  assert.ok(best, "hard: getBestMove mengembalikan null");
+  assert.ok(
+    game.lastSearchInfo.pvsSearches > 0,
+    `principal variation search tidak dipakai (${game.lastSearchInfo.pvsSearches})`,
+  );
+};
+
+tests["tt-verification"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.trackZobrist = true;
+  game.zobristHash = game.computeZobristHash();
+  game.searchRepetition = new Map([[game.zobristHash, 1]]);
+  game.searchTT = new Map();
+  game.searchStats = { ttHits: 0, ttStores: 0, nullCuts: 0, lmrReductions: 0, killerCuts: 0, pvsSearches: 0, pvsResearches: 0 };
+  const key = game.zobristHash;
+  game.searchTT.set(key, {
+    depth: 99,
+    score: 123456,
+    flag: "exact",
+    move: null,
+    boardHash: "posisi-palsu",
+  });
+  const score = game.search(3, -1000, 1000, 0);
+  assert.notEqual(score, 123456, "TT dengan board hash salah tetap dipakai");
+  game.searchTT.set(key, {
+    depth: 99,
+    score: 654321,
+    flag: "exact",
+    move: null,
+    boardHash: game.getBoardHash(),
+  });
+  const verified = game.search(3, -1000, 1000, 0);
+  assert.equal(verified, 654321, "TT dengan board hash benar tidak dipakai");
+};
+
+tests["search-node-limit"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.aiDifficulty = "hard";
+  game.nodeLimit = 500;
+  const best = game.getBestMove("w");
+  assert.ok(best, "node limit: getBestMove mengembalikan null");
+  assert.ok(
+    game.lastSearchInfo.nodes <= 500,
+    `node limit terlampaui (${game.lastSearchInfo.nodes})`,
+  );
+  assert.ok(game.lastSearchInfo.nodes > 0, "node limit tidak menjalankan pencarian");
+  const legal = game.getValidMoves(best.from.r, best.from.c).some(
+    (m) => m.r === best.to.r && m.c === best.to.c,
+  );
+  assert.ok(legal, "node limit menghasilkan langkah tidak legal");
+};
+
+tests["see-exchange"] = () => {
+  const game = new ChessGame();
+  loadFen(game, "k7/8/8/3p4/3R4/8/8/K7 w - -");
+  const free = game.generateMoves("w").find((m) => m.to.r === 3 && m.to.c === 3);
+  assert.ok(free, "tangkapan pion tidak ditemukan");
+  assert.equal(game.see(free), 100, `SEE tangkapan bebas salah (${game.see(free)})`);
+  loadFen(game, "k7/8/5n2/3p4/3R4/8/8/K7 w - -");
+  const defended = game
+    .generateMoves("w")
+    .find((m) => m.to.r === 3 && m.to.c === 3);
+  assert.ok(defended, "tangkapan pion yang dibela tidak ditemukan");
+  assert.ok(
+    game.see(defended) < 0,
+    `SEE tangkapan yang dibela tidak negatif (${game.see(defended)})`,
+  );
+};
+
+tests["see-ordering"] = () => {
+  const game = new ChessGame();
+  loadFen(game, "k7/8/8/3p4/3R4/8/8/K7 w - -");
+  const winning = game
+    .generateMoves("w")
+    .find((m) => m.to.r === 3 && m.to.c === 3);
+  const winningScore = game.moveOrderScore(winning);
+  loadFen(game, "k7/8/5n2/3p4/3R4/8/8/K7 w - -");
+  const losing = game
+    .generateMoves("w")
+    .find((m) => m.to.r === 3 && m.to.c === 3);
+  const losingScore = game.moveOrderScore(losing);
+  assert.ok(
+    winningScore > losingScore,
+    `urutan SEE tidak membedakan tangkapan untung/rugi (${winningScore} vs ${losingScore})`,
+  );
+};
+
+tests["search-aspiration"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  const moves = game.generateMoves("w");
+  const result = game.searchRoot(moves, 3, 0, -1, 1);
+  assert.ok(
+    result.failLow || result.failHigh,
+    `window sempit tidak dilaporkan gagal (${result.bestScore})`,
+  );
+};
+
 tests["ai-easy-window"] = () => {
   const game = new ChessGame();
   game.reset();
