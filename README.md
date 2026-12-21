@@ -7,7 +7,7 @@
 </div>
 
 <div align="center">
-  <img src="assets/MEeL.png" alt="MEeL Logo" width="420"/>
+  <img src="assets/MEeL.png" alt="MEeL Logo" width="120" height="120"/>
   <br><br>
   <strong>Platform media pribadi — self-hosted, open source, tanpa biaya langganan.</strong>
   <br>
