@@ -52,6 +52,21 @@ class ChessBootConfigTest extends TestCase
                 false,
                 ['mode' => 'ai', 'difficulty' => 'hard'],
             ],
+            'bot expert' => [
+                ['bot' => 'expert'],
+                false,
+                ['mode' => 'ai', 'difficulty' => 'expert'],
+            ],
+            'bot ahli alias' => [
+                ['bot' => 'Ahli'],
+                false,
+                ['mode' => 'ai', 'difficulty' => 'expert'],
+            ],
+            'bot master alias' => [
+                ['bot' => 'master'],
+                false,
+                ['mode' => 'ai', 'difficulty' => 'expert'],
+            ],
             'bot invalid fallback' => [
                 ['bot' => 'grandmaster'],
                 false,

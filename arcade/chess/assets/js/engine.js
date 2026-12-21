@@ -39,9 +39,22 @@ const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
 const PROMOTION_PIECES = ["q", "r", "b", "n"];
 const MATE_SCORE = 100000;
 const QUIESCENCE_MAX_DEPTH = 4;
-const HARD_TIME_CAP_MS = 900;
-const EASY_BLUNDER_RATE = 0.25;
-const EASY_WINDOW_CP = 90;
+const DIFFICULTY_SETTINGS = {
+  easy: {
+    label: "Mudah",
+    depth: 1,
+    timeCap: 0,
+    blunderRate: 0.25,
+    windowCp: 90,
+    randomPool: 4,
+  },
+  medium: { label: "Sedang", depth: 2, timeCap: 0 },
+  hard: { label: "Sulit", depth: 4, timeCap: 900 },
+  expert: { label: "Ahli", depth: 6, timeCap: 1800 },
+};
+const EASY_SETTINGS = DIFFICULTY_SETTINGS.easy;
+const MATE_THRESHOLD = MATE_SCORE - 1000;
+const TT_MAX_ENTRIES = 200000;
 
 const ZOBRIST = (() => {
   let seed = 0x811c9dc5;
@@ -245,6 +258,53 @@ export class ChessGame {
     if (captured) notation += "x";
     notation += FILES[toC] + RANKS[toR];
     return notation;
+  }
+  getFen() {
+    let placement = "";
+    for (let r = 0; r < 8; r++) {
+      let empty = 0;
+      for (let c = 0; c < 8; c++) {
+        const piece = this.board[r][c];
+        if (!piece) {
+          empty++;
+          continue;
+        }
+        if (empty) {
+          placement += empty;
+          empty = 0;
+        }
+        const letter = piece.type;
+        placement += piece.color === "w" ? letter.toUpperCase() : letter;
+      }
+      if (empty) placement += empty;
+      if (r < 7) placement += "/";
+    }
+    const castling =
+      (this.castlingRights.w.k ? "K" : "") +
+      (this.castlingRights.w.q ? "Q" : "") +
+      (this.castlingRights.b.k ? "k" : "") +
+      (this.castlingRights.b.q ? "q" : "");
+    const ep = this.enPassantTarget
+      ? FILES[this.enPassantTarget.c] + RANKS[this.enPassantTarget.r]
+      : "-";
+    const fullMove = Math.floor(this.history.length / 2) + 1;
+    return `${placement} ${this.turn} ${castling || "-"} ${ep} ${this.halfMoveClock} ${fullMove}`;
+  }
+  moveToUci(move) {
+    if (!move || !move.from || !move.to) return null;
+    const from = FILES[move.from.c] + RANKS[move.from.r];
+    const to = FILES[move.to.c] + RANKS[move.to.r];
+    return from + to + (move.promotion || "");
+  }
+  uciToMove(uci) {
+    if (typeof uci !== "string" || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci))
+      return null;
+    const promotion = uci[4] && PROMOTION_PIECES.includes(uci[4]) ? uci[4] : null;
+    return {
+      from: { r: 8 - Number(uci[1]), c: uci.charCodeAt(0) - 97 },
+      to: { r: 8 - Number(uci[3]), c: uci.charCodeAt(2) - 97 },
+      promotion,
+    };
   }
   getBoardHash() {
     let s = "";
@@ -560,6 +620,11 @@ export class ChessGame {
       };
       return "promotion";
     }
+    if (
+      promotedPieceType &&
+      (!isPawn || !reachedEnd || !PROMOTION_PIECES.includes(promotedPieceType))
+    )
+      return false;
     const captured = moveObj.isEnPassant
       ? this.board[fromR][toC]
       : this.board[toR][toC];
@@ -917,9 +982,45 @@ export class ChessGame {
         PIECE_VALUES[move.piece.type];
     return score;
   }
-  orderMoves(moves) {
-    for (const move of moves) move.orderScore = this.moveOrderScore(move);
+  historyKey(move) {
+    return (move.from.r * 8 + move.from.c) * 64 + move.to.r * 8 + move.to.c;
+  }
+  orderMoves(moves, ttMove = null, ply = 0) {
+    const killers = this.searchKillers ? this.searchKillers[ply] : null;
+    for (const move of moves) {
+      let score = this.moveOrderScore(move);
+      if (ttMove && this.sameMove(move, ttMove)) {
+        score += 1000000000;
+      } else if (killers && this.sameMove(move, killers[0])) {
+        score += 60000;
+      } else if (killers && this.sameMove(move, killers[1])) {
+        score += 55000;
+      } else if (this.searchHistory) {
+        score += Math.min(40000, this.searchHistory.get(this.historyKey(move)) || 0);
+      }
+      move.orderScore = score;
+    }
     moves.sort((a, b) => b.orderScore - a.orderScore);
+  }
+  sameMove(a, b) {
+    if (!a || !b) return false;
+    return (
+      a.from.r === b.from.r &&
+      a.from.c === b.from.c &&
+      a.to.r === b.to.r &&
+      a.to.c === b.to.c &&
+      (a.promotion || null) === (b.promotion || null)
+    );
+  }
+  hasNonPawnMaterial(color) {
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const piece = this.board[r][c];
+        if (piece && piece.color === color && piece.type !== "p" && piece.type !== "k")
+          return true;
+      }
+    }
+    return false;
   }
   generateMoves(color, capturesOnly = false) {
     const moves = [];
@@ -1007,27 +1108,154 @@ export class ChessGame {
     }
     return alpha;
   }
-  search(depth, alpha, beta, ply) {
+  search(depth, alpha, beta, ply, allowNull = true) {
     this.searchNodes += 1;
     if (this.halfMoveClock >= 100) return 0;
-    if (
-      this.searchRepetition &&
-      (this.searchRepetition.get(this.zobristHash) || 0) >= 3
-    )
-      return 0;
+    const repetitionCount = this.searchRepetition
+      ? this.searchRepetition.get(this.zobristHash) || 0
+      : 0;
+    if (repetitionCount >= 3) return 0;
     if (depth <= 0) return this.quiescence(alpha, beta, ply, 0);
+    const hash = this.zobristHash;
+    const originalAlpha = alpha;
+    const ttAllowed = this.halfMoveClock < 90 && repetitionCount < 2;
+    let ttMove = null;
+    if (this.searchTT) {
+      const entry = this.searchTT.get(hash);
+      if (entry) {
+        ttMove = entry.move || null;
+        if (
+          ttAllowed &&
+          entry.depth >= depth &&
+          (entry.flag === "exact" ||
+            (entry.flag === "lower" && entry.score >= beta) ||
+            (entry.flag === "upper" && entry.score <= alpha))
+        ) {
+          if (this.searchStats) this.searchStats.ttHits += 1;
+          return entry.score;
+        }
+      }
+    }
+    const inCheck = depth >= 3 ? this.isKingInCheck(this.turn) : false;
+    if (
+      allowNull &&
+      depth >= 3 &&
+      Number.isFinite(beta) &&
+      Math.abs(beta) < MATE_THRESHOLD &&
+      this.hasNonPawnMaterial(this.turn) &&
+      !inCheck
+    ) {
+      const savedTurn = this.turn;
+      const savedEp = this.enPassantTarget;
+      const savedHalfMove = this.halfMoveClock;
+      const savedHash = this.zobristHash;
+      const savedTT = this.searchTT;
+      const reduction = depth >= 6 ? 3 : 2;
+      this.turn = this.turn === "w" ? "b" : "w";
+      this.enPassantTarget = null;
+      this.halfMoveClock += 1;
+      if (this.trackZobrist) {
+        let hashAfterNull = this.zobristHash;
+        hashAfterNull ^= ZOBRIST.turn;
+        if (savedEp) hashAfterNull ^= ZOBRIST.ep[savedEp.c];
+        hashAfterNull ^= ZOBRIST.ep[8];
+        this.zobristHash = hashAfterNull >>> 0;
+      }
+      this.searchTT = null;
+      let nullScore;
+      try {
+        nullScore = -this.search(
+          depth - 1 - reduction,
+          -beta,
+          -beta + 1,
+          ply + 1,
+          false,
+        );
+      } finally {
+        this.turn = savedTurn;
+        this.enPassantTarget = savedEp;
+        this.halfMoveClock = savedHalfMove;
+        this.zobristHash = savedHash;
+        this.searchTT = savedTT;
+      }
+      if (nullScore >= beta && Math.abs(nullScore) < MATE_THRESHOLD) {
+        if (this.searchStats) this.searchStats.nullCuts += 1;
+        return beta;
+      }
+    }
     const moves = this.generateMoves(this.turn);
     if (moves.length === 0)
-      return this.isKingInCheck(this.turn) ? -MATE_SCORE + ply : 0;
-    this.orderMoves(moves);
+      return (depth >= 3 ? inCheck : this.isKingInCheck(this.turn))
+        ? -MATE_SCORE + ply
+        : 0;
+    this.orderMoves(moves, ttMove, ply);
     let best = -Infinity;
+    let bestMove = null;
+    let moveIndex = 0;
     for (const move of moves) {
+      const isCapture =
+        !!this.board[move.to.r][move.to.c] || !!move.to.isEnPassant;
+      const isQuiet = !isCapture && !move.promotion && !move.to.isCastling;
+      const reduction =
+        depth >= 3 && moveIndex >= 4 && isQuiet && !inCheck
+          ? depth >= 6
+            ? 2
+            : 1
+          : 0;
+      moveIndex += 1;
+      if (reduction && this.searchStats) this.searchStats.lmrReductions += 1;
       const state = this.makeSearchMove(move);
-      const score = -this.search(depth - 1, -beta, -alpha, ply + 1);
+      let score = -this.search(
+        depth - 1 - reduction,
+        -beta,
+        -alpha,
+        ply + 1,
+      );
+      if (reduction && score > alpha) {
+        score = -this.search(depth - 1, -beta, -alpha, ply + 1);
+      }
       this.unmakeSearchMove(state);
-      if (score > best) best = score;
+      if (score > best) {
+        best = score;
+        bestMove = move;
+      }
       if (best > alpha) alpha = best;
-      if (alpha >= beta) break;
+      if (alpha >= beta) {
+        if (isQuiet) {
+          if (!this.searchKillers) this.searchKillers = [];
+          const killers =
+            this.searchKillers[ply] || (this.searchKillers[ply] = [null, null]);
+          if (!this.sameMove(killers[0], move)) {
+            killers[1] = killers[0];
+            killers[0] = move;
+          }
+          if (this.searchHistory) {
+            const key = this.historyKey(move);
+            this.searchHistory.set(
+              key,
+              (this.searchHistory.get(key) || 0) + depth * depth,
+            );
+          }
+          if (this.searchStats) this.searchStats.killerCuts += 1;
+        }
+        break;
+      }
+    }
+    if (
+      this.searchTT &&
+      ttAllowed &&
+      Math.abs(best) < MATE_THRESHOLD
+    ) {
+      const flag =
+        best <= originalAlpha ? "upper" : best >= beta ? "lower" : "exact";
+      const existing = this.searchTT.get(hash);
+      if (
+        (!existing || existing.depth <= depth) &&
+        (existing || this.searchTT.size < TT_MAX_ENTRIES)
+      ) {
+        this.searchTT.set(hash, { depth, score: best, flag, move: bestMove });
+        if (this.searchStats) this.searchStats.ttStores += 1;
+      }
     }
     return best;
   }
@@ -1099,10 +1327,10 @@ export class ChessGame {
       if (score > bestScore) bestScore = score;
     }
     scored.sort((a, b) => b.score - a.score);
-    const candidates = scored.filter(
-      (entry) => entry.score >= bestScore - EASY_WINDOW_CP,
-    );
-    if (candidates.length > 1 && rng() < EASY_BLUNDER_RATE) {
+    const candidates = scored
+      .filter((entry) => entry.score >= bestScore - EASY_SETTINGS.windowCp)
+      .slice(0, EASY_SETTINGS.randomPool);
+    if (candidates.length > 1 && rng() < EASY_SETTINGS.blunderRate) {
       const pool = candidates.slice(1);
       const index = Math.min(pool.length - 1, Math.floor(rng() * pool.length));
       return pool[index].move;
@@ -1116,9 +1344,17 @@ export class ChessGame {
     const savedTrackZobrist = this.trackZobrist;
     const savedSearchRepetition = this.searchRepetition;
     const savedZobristHash = this.zobristHash;
+    const savedSearchTT = this.searchTT;
+    const savedSearchStats = this.searchStats;
+    const savedKillers = this.searchKillers;
+    const savedHistory = this.searchHistory;
     if (color !== this.turn) this.turn = color;
     this.zobristHash = this.computeZobristHash();
     this.trackZobrist = true;
+    this.searchTT = new Map();
+    this.searchKillers = [];
+    this.searchHistory = new Map();
+    this.searchStats = { ttHits: 0, ttStores: 0, nullCuts: 0, lmrReductions: 0, killerCuts: 0 };
     const rootHash = this.zobristHash;
     const rootGameCount = this.positionHistory
       ? this.positionHistory[this.getBoardHash()] || 1
@@ -1132,36 +1368,60 @@ export class ChessGame {
           depth: 0,
           nodes: 0,
           timeMs: Date.now() - startedAt,
+          ttHits: 0,
+          ttStores: 0,
+          nullCuts: 0,
+          lmrReductions: 0,
+          killerCuts: 0,
         };
         return null;
       }
-      if (this.aiDifficulty === "easy") {
+      const level = DIFFICULTY_SETTINGS[this.aiDifficulty]
+        ? this.aiDifficulty
+        : "hard";
+      const settings = DIFFICULTY_SETTINGS[level];
+      if (level === "easy") {
         const move = this.pickEasy(moves);
         this.lastSearchInfo = {
           level: "easy",
           depth: 1,
           nodes: moves.length,
           timeMs: Date.now() - startedAt,
+          ttHits: 0,
+          ttStores: 0,
+          nullCuts: 0,
+          lmrReductions: 0,
+          killerCuts: 0,
         };
         return move;
       }
-      if (this.aiDifficulty === "medium") {
+      if (level === "medium") {
         this.orderMoves(moves);
-        const { best } = this.searchRoot(moves, 2);
+        const { best } = this.searchRoot(moves, settings.depth);
         this.lastSearchInfo = {
           level: "medium",
-          depth: 2,
+          depth: settings.depth,
           nodes: this.searchNodes,
           timeMs: Date.now() - startedAt,
+          ttHits: this.searchStats.ttHits,
+          ttStores: this.searchStats.ttStores,
+          nullCuts: this.searchStats.nullCuts,
+          lmrReductions: this.searchStats.lmrReductions,
+          killerCuts: this.searchStats.killerCuts,
         };
         return best;
       }
-      const move = this.searchIterative(moves, 4, HARD_TIME_CAP_MS);
+      const move = this.searchIterative(moves, settings.depth, settings.timeCap);
       this.lastSearchInfo = {
-        level: "hard",
+        level,
         depth: this.lastCompletedDepth,
         nodes: this.searchNodes,
         timeMs: Date.now() - startedAt,
+        ttHits: this.searchStats.ttHits,
+        ttStores: this.searchStats.ttStores,
+        nullCuts: this.searchStats.nullCuts,
+        lmrReductions: this.searchStats.lmrReductions,
+        killerCuts: this.searchStats.killerCuts,
       };
       return move;
     } finally {
@@ -1169,6 +1429,10 @@ export class ChessGame {
       this.trackZobrist = savedTrackZobrist;
       this.searchRepetition = savedSearchRepetition;
       this.zobristHash = savedZobristHash;
+      this.searchTT = savedSearchTT;
+      this.searchStats = savedSearchStats;
+      this.searchKillers = savedKillers;
+      this.searchHistory = savedHistory;
     }
   }
 }

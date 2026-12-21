@@ -37,6 +37,10 @@ perangkat lunak dan teknologi independen berikut:
 * Cburnett chess pieces (Colin M.L. Burnett) — https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces
   Digunakan sebagai set bidak SVG di arcade/chess/assets/js/assets.js di bawah CC BY-SA 3.0
   (https://creativecommons.org/licenses/by-sa/3.0/).
+* Stockfish chess engine dan build WASM Stockfish.js (para pengembang Stockfish; port WebAssembly oleh Nathan Rugg)
+  — https://github.com/nmrugg/stockfish.js
+  Stockfish 19 Lite Single dipakai oleh MEeL-Lens di arcade/chess di bawah GPL-3.0; lihat
+  arcade/chess/assets/stockfish/Copying.txt dan AUTHORS.
 
 Proyek-proyek tersebut merupakan karya terpisah dan diatur oleh lisensi serta
 pemberitahuan masing-masing. Nama dan merek dagangnya adalah milik pemilik

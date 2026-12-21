@@ -161,23 +161,35 @@ include __DIR__ . '/../../partials/scripts.php';
         <div class="relative w-full aspect-square rounded-lg shadow-2xl shadow-black/50 board-surface">
           <div id="chess-board" class="grid grid-cols-8 grid-rows-8 w-full h-full overflow-hidden cursor-pointer select-none transition-transform duration-500 ease-in-out" role="grid" aria-label="Papan catur"></div>
           <div id="game-over-overlay" class="chess-overlay hidden opacity-0">
-            <div class="chess-modal animate-pop">
-              <div class="chess-modal__icon">
-                <i data-lucide="trophy" class="w-7 h-7"></i>
+            <div class="chess-modal chess-review-card animate-pop">
+              <h3 id="game-over-title" class="chess-modal__title">Permainan Selesai</h3>
+              <p id="game-over-result" class="review-card__reason" aria-live="polite">Permainan selesai.</p>
+
+              <div class="review-coach">
+                <div class="review-coach__avatar"><i data-lucide="bot" class="w-4 h-4"></i></div>
+                <p id="game-over-coach">Mari tinjau momen kunci permainan ini.</p>
               </div>
-              <h3 class="chess-modal__title">Permainan Selesai</h3>
-              <p id="game-over-result" class="chess-modal__result" aria-live="polite">Permainan selesai.</p>
+
+              <div id="review-quick-stats" class="review-quick-stats hidden">
+                <div class="review-stat"><span id="review-stat-good">0</span><small>Bagus</small></div>
+                <div class="review-stat"><span id="review-stat-best">0</span><small>Terbaik</small></div>
+                <div class="review-stat"><span id="review-stat-excellent">0</span><small>Sangat Baik</small></div>
+              </div>
+
+              <button id="btn-open-lens" class="chess-btn chess-btn--primary w-full" title="Buka MEeL-Lens untuk meninjau permainan">
+                <i data-lucide="scan-search" class="w-4 h-4"></i> Ulasan Permainan
+              </button>
 
               <div id="rematch-actions" class="hidden flex flex-col gap-2 w-full">
                 <button id="btn-rematch" class="chess-btn chess-btn--primary" title="Ajukan tanding ulang kepada lawan" aria-label="Ajukan tanding ulang kepada lawan">
-                  <i data-lucide="refresh-ccw" class="w-4 h-4"></i> Main Lagi?
+                  <i data-lucide="refresh-ccw" class="w-4 h-4"></i> Tanding Ulang
                 </button>
                 <button id="btn-exit-game" class="chess-btn chess-btn--ghost" title="Akhiri sesi dan kembali ke mode Lawan Teman" aria-label="Akhiri sesi dan kembali ke mode Lawan Teman">
                   <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
                 </button>
               </div>
-              <button id="btn-restart-overlay" class="chess-btn chess-btn--primary" title="Mulai ulang permainan dari awal">
-                <i data-lucide="play" class="w-4 h-4"></i> Main Lagi
+              <button id="btn-restart-overlay" class="chess-btn chess-btn--ghost w-full" title="Mulai permainan baru">
+                <i data-lucide="play" class="w-4 h-4"></i> <span id="restart-overlay-label">Main Baru</span>
               </button>
             </div>
           </div>
@@ -225,10 +237,11 @@ include __DIR__ . '/../../partials/scripts.php';
               <p class="chess-modal__text">Pilih warna dan tingkat kesulitan, lalu tekan Mulai.</p>
               <div class="w-full text-left">
                 <label class="chess-label">Tingkat Kesulitan AI</label>
-                <div class="diff-grid" role="group" aria-label="Tingkat kesulitan AI">
+                <div class="diff-grid diff-grid--2" role="group" aria-label="Tingkat kesulitan AI">
                   <button data-level="easy" class="diff-btn is-active" aria-pressed="true" title="Tingkat kesulitan AI: Mudah">Mudah</button>
                   <button data-level="medium" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Sedang">Sedang</button>
                   <button data-level="hard" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Sulit">Sulit</button>
+                  <button data-level="expert" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Ahli">Ahli</button>
                 </div>
                 <label class="chess-label bot-setup-label">Main sebagai</label>
                 <div class="diff-grid diff-grid--2" role="group" aria-label="Pilih warna bidak">
@@ -305,6 +318,90 @@ include __DIR__ . '/../../partials/scripts.php';
       </div>
     </section>
   </main>
+
+  <section id="lens-view" class="lens-view hidden" aria-label="MEeL-Lens ulasan permainan">
+    <header class="lens-header">
+      <div class="lens-brand">
+        <div class="lens-brand__icon"><i data-lucide="scan-search" class="w-5 h-5"></i></div>
+        <div>
+          <h2 class="lens-brand__title">MEeL<span>-Lens</span></h2>
+          <p class="lens-brand__sub">Ulasan permainan lokal</p>
+        </div>
+      </div>
+      <button id="btn-lens-back" class="chess-btn chess-btn--ghost" title="Kembali ke permainan">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali
+      </button>
+    </header>
+
+    <div class="lens-toolbar">
+      <label class="lens-field">Engine
+        <select id="lens-engine-select"></select>
+      </label>
+      <label class="lens-field">Preset
+        <select id="lens-preset-select">
+          <option value="quick">Cepat</option>
+          <option value="balanced" selected>Seimbang</option>
+          <option value="deep">Mendalam</option>
+        </select>
+      </label>
+      <button id="btn-lens-analyze" class="chess-btn chess-btn--primary" title="Mulai analisis permainan">
+        <span class="lens-spinner" aria-hidden="true"></span>
+        <i data-lucide="play" class="w-4 h-4"></i>
+        <span id="lens-analyze-label">Analisis</span>
+      </button>
+      <button id="btn-lens-stop" class="chess-btn chess-btn--ghost hidden" title="Hentikan analisis">
+        <i data-lucide="square" class="w-4 h-4"></i> Hentikan
+      </button>
+      <div class="lens-progress-wrap">
+        <div class="lens-progress"><div id="lens-progress-fill"></div></div>
+        <span id="lens-progress-text">Siap</span>
+      </div>
+    </div>
+
+    <div class="lens-body">
+      <div class="lens-board-column">
+        <div class="lens-eval-bar"><div id="lens-eval-fill"></div><span id="lens-eval-label">0.0</span></div>
+        <div class="lens-board-frame">
+          <div id="lens-board" class="lens-board"></div>
+          <svg id="lens-arrows" class="lens-arrows" viewBox="0 0 8 8" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="lens-nav">
+          <button id="lens-first" class="chess-icon-btn" title="Ke awal" aria-label="Ke awal"><i data-lucide="chevrons-left" class="w-4 h-4"></i></button>
+          <button id="lens-prev" class="chess-icon-btn" title="Langkah sebelumnya" aria-label="Langkah sebelumnya"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+          <button id="lens-flip" class="chess-icon-btn" title="Putar papan" aria-label="Putar papan"><i data-lucide="refresh-cw" class="w-4 h-4"></i></button>
+          <button id="lens-next" class="chess-icon-btn" title="Langkah berikutnya" aria-label="Langkah berikutnya"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+          <button id="lens-last" class="chess-icon-btn" title="Ke akhir" aria-label="Ke akhir"><i data-lucide="chevrons-right" class="w-4 h-4"></i></button>
+        </div>
+        <div class="lens-position">
+          <span id="lens-move-label">Posisi awal</span>
+          <span id="lens-pos-eval">0.0</span>
+        </div>
+      </div>
+
+      <aside class="lens-panel">
+        <div class="lens-accuracy-card">
+          <div class="lens-acc"><span>Putih</span><strong id="lens-acc-white">—</strong></div>
+          <div class="lens-acc"><span>Hitam</span><strong id="lens-acc-black">—</strong></div>
+        </div>
+        <div class="lens-card">
+          <div class="lens-card__head"><h3>Grafik Evaluasi</h3><span id="lens-graph-caption">Putih ↑ · Hitam ↓</span></div>
+          <div class="lens-graph-wrap">
+            <svg id="lens-graph" class="lens-graph" viewBox="0 0 100 50" role="img" aria-label="Grafik evaluasi permainan"></svg>
+            <span id="lens-graph-empty" class="lens-graph-empty">Belum ada data analisis</span>
+          </div>
+        </div>
+        <div class="lens-coach">
+          <div class="lens-coach__icon"><i data-lucide="bot" class="w-4 h-4"></i></div>
+          <p id="lens-coach-text">Jalankan analisis untuk melihat ulasan permainan.</p>
+        </div>
+        <div class="lens-card lens-card--moves">
+          <div class="lens-card__head"><h3>Langkah</h3><span id="lens-summary-counts"></span></div>
+          <div id="lens-move-list" class="lens-move-list"></div>
+        </div>
+        <div id="lens-summary" class="lens-summary"></div>
+      </aside>
+    </div>
+  </section>
 
   <div id="promotion-modal" class="chess-modal-backdrop hidden">
     <div class="chess-modal animate-pop">

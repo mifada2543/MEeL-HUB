@@ -1,0 +1,282 @@
+/* reference build: MEeL-C₂H₅NO₂ [ccf9fdcf8a36c960] */
+const STOCKFISH_WORKER = new URL(
+  "../stockfish/stockfish-19-lite-single.js",
+  import.meta.url,
+);
+
+function parseInfo(line, turn) {
+  const tokens = line.split(/\s+/);
+  let depth = 0;
+  let multipv = 1;
+  let score = null;
+  let pv = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (token === "depth") depth = Number(tokens[i + 1]) || 0;
+    else if (token === "multipv") multipv = Number(tokens[i + 1]) || 1;
+    else if (token === "score") {
+      const type = tokens[i + 1];
+      const value = Number(tokens[i + 2]);
+      if (!Number.isFinite(value)) continue;
+      score = type === "mate" ? { cp: null, mate: value } : { cp: value, mate: null };
+    } else if (token === "pv") {
+      pv = tokens.slice(i + 1);
+      break;
+    }
+  }
+  if (!score) return null;
+  if (turn === "b") {
+    score = {
+      cp: score.cp == null ? null : -score.cp,
+      mate: score.mate == null ? null : -score.mate,
+    };
+  }
+  return { depth, multipv, score, pv };
+}
+
+export class StockfishReviewEngine {
+  constructor(options = {}) {
+    this.id = "stockfish";
+    this.label = "Stockfish WASM";
+    this.workerUrl = options.workerUrl || STOCKFISH_WORKER;
+    this.worker = null;
+    this.initPromise = null;
+    this.initResolve = null;
+    this.initReject = null;
+    this.initPending = false;
+    this.current = null;
+    this.multiPv = 2;
+  }
+
+  init() {
+    if (this.initPromise) return this.initPromise;
+    this.initPromise = this.startWorker();
+    return this.initPromise;
+  }
+
+  async startWorker() {
+    let response;
+    try {
+      response = await fetch(this.workerUrl, { cache: "no-store" });
+    } catch (error) {
+      this.initPromise = null;
+      throw new Error(
+        `Stockfish tidak dapat diakses (${error.message || "jaringan gagal"}).`,
+      );
+    }
+    if (!response.ok) {
+      this.initPromise = null;
+      throw new Error(
+        `Stockfish tidak dapat dimuat (HTTP ${response.status}). Muat ulang halaman atau periksa aset Stockfish.`,
+      );
+    }
+    return new Promise((resolve, reject) => {
+      try {
+        this.worker = new Worker(this.workerUrl);
+      } catch (error) {
+        this.initPromise = null;
+        reject(error);
+        return;
+      }
+      this.initResolve = resolve;
+      this.initReject = reject;
+      this.initPending = true;
+      this.worker.onmessage = (event) => this.onMessage(String(event.data));
+      this.worker.onerror = (event) => {
+        const error = new Error(event.message || "Worker Stockfish gagal dimuat.");
+        this.fail(error);
+      };
+      this.worker.postMessage("uci");
+    });
+  }
+
+  onMessage(line) {
+    if (this.initPending) {
+      if (line === "uciok") {
+        this.worker.postMessage("setoption name Hash value 16");
+        this.worker.postMessage("setoption name Threads value 1");
+        this.worker.postMessage("setoption name MultiPV value 2");
+        this.worker.postMessage("isready");
+        return;
+      }
+      if (line === "readyok") {
+        this.initPending = false;
+        const resolve = this.initResolve;
+        this.initResolve = null;
+        this.initReject = null;
+        if (resolve) resolve();
+        return;
+      }
+    }
+    if (line.startsWith("info ") && this.current) {
+      const info = parseInfo(line, this.current.turn);
+      if (!info) return;
+      if (info.depth > this.current.depth) this.current.depth = info.depth;
+      if (info.pv.length || info.score)
+        this.current.lines.set(info.multipv, {
+          multipv: info.multipv,
+          score: info.score,
+          pv: info.pv,
+        });
+      return;
+    }
+    if (line.startsWith("bestmove") && this.current) {
+      const parts = line.split(/\s+/);
+      const best = parts[1] && parts[1] !== "(none)" ? parts[1] : null;
+      const current = this.current;
+      this.current = null;
+      if (current.timer) clearTimeout(current.timer);
+      const lines = [...current.lines.values()].sort(
+        (a, b) => a.multipv - b.multipv,
+      );
+      current.resolve({
+        engine: "stockfish",
+        bestUci: best,
+        lines,
+        depth: current.depth,
+      });
+    }
+  }
+
+  fail(error) {
+    if (this.current) {
+      if (this.current.timer) clearTimeout(this.current.timer);
+      const current = this.current;
+      this.current = null;
+      current.reject(error);
+    }
+    if (this.initPending) {
+      this.initPending = false;
+      const reject = this.initReject;
+      this.initResolve = null;
+      this.initReject = null;
+      if (reject) reject(error);
+    }
+    this.initPromise = null;
+  }
+
+  async analyze(position, options = {}) {
+    await this.init();
+    if (this.current) throw new Error("Analisis sebelumnya masih berjalan.");
+    const depth = Math.max(1, Number(options.depth) || 12);
+    const movetime = Math.max(50, Number(options.movetime) || 600);
+    const multiPv = Math.max(1, Number(options.multiPv) || 2);
+    if (multiPv !== this.multiPv) {
+      this.worker.postMessage(`setoption name MultiPV value ${multiPv}`);
+      this.multiPv = multiPv;
+    }
+    return new Promise((resolve, reject) => {
+      const timeoutMs = Math.max(8000, movetime * 5 + depth * 500);
+      const timer = setTimeout(() => {
+        if (!this.current) return;
+        this.worker.postMessage("stop");
+        const current = this.current;
+        this.current = null;
+        current.reject(new Error("Waktu analisis Stockfish habis."));
+      }, timeoutMs);
+      this.current = {
+        turn: position.turn,
+        resolve,
+        reject,
+        lines: new Map(),
+        depth: 0,
+        timer,
+      };
+      this.worker.postMessage(`position fen ${position.fen}`);
+      this.worker.postMessage(`go depth ${depth} movetime ${movetime}`);
+    });
+  }
+
+  stop() {
+    if (!this.current || !this.worker) return;
+    this.worker.postMessage("stop");
+  }
+
+  dispose() {
+    if (this.current) {
+      if (this.current.timer) clearTimeout(this.current.timer);
+      const current = this.current;
+      this.current = null;
+      current.reject(new Error("Engine dihentikan."));
+    }
+    if (this.worker) {
+      this.worker.terminate();
+      this.worker = null;
+    }
+    this.initPromise = null;
+    this.initPending = false;
+  }
+}
+
+export class MeelReviewEngine {
+  constructor(context = {}) {
+    this.id = "meel";
+    this.label = "MEeL Engine";
+    this.makeGameAtPly = context.makeGameAtPly;
+    this.stopped = false;
+  }
+
+  async init() {}
+
+  async analyze(position, options = {}) {
+    this.stopped = false;
+    const game = this.makeGameAtPly(position.ply);
+    game.aiDifficulty = options.meelLevel || "hard";
+    const best = game.getBestMove(game.turn);
+    if (!best)
+      return {
+        engine: "meel",
+        bestUci: null,
+        lines: [],
+        depth: game.lastSearchInfo?.depth || 0,
+      };
+    const bestUci = game.moveToUci(best);
+    const beforeScore = { cp: game.evaluateBoard(), mate: null };
+    return {
+      engine: "meel",
+      bestUci,
+      lines: [{ multipv: 1, score: beforeScore, pv: [bestUci] }],
+      depth: game.lastSearchInfo?.depth || 0,
+      stats: game.lastSearchInfo,
+    };
+  }
+
+  stop() {
+    this.stopped = true;
+  }
+
+  dispose() {
+    this.stopped = true;
+  }
+}
+
+export const REVIEW_ENGINE_REGISTRY = {
+  stockfish: {
+    id: "stockfish",
+    label: "Stockfish WASM",
+    shortLabel: "Stockfish",
+    kind: "wasm",
+    create: (context) => new StockfishReviewEngine(context),
+  },
+  meel: {
+    id: "meel",
+    label: "MEeL Engine",
+    shortLabel: "MEeL",
+    kind: "js",
+    create: (context) => new MeelReviewEngine(context),
+  },
+};
+
+export function listReviewEngines() {
+  return Object.values(REVIEW_ENGINE_REGISTRY).map((entry) => ({
+    id: entry.id,
+    label: entry.label,
+    shortLabel: entry.shortLabel,
+    kind: entry.kind,
+  }));
+}
+
+export function createReviewEngine(id, context = {}) {
+  const entry = REVIEW_ENGINE_REGISTRY[id];
+  return entry ? entry.create(context) : null;
+}

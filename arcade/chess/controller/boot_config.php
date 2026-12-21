@@ -46,11 +46,17 @@ function chess_boot_config(array $query, bool $loggedIn): array
     if (array_key_exists('bot', $query)) {
         $raw = $query['bot'];
         $value = is_string($raw) || is_int($raw) ? strtolower(trim((string) $raw)) : '';
-        $aliases = ['mudah' => 'easy', 'normal' => 'medium', 'sukar' => 'hard'];
+        $aliases = [
+            'mudah' => 'easy',
+            'normal' => 'medium',
+            'sukar' => 'hard',
+            'ahli' => 'expert',
+            'master' => 'expert',
+        ];
         if (isset($aliases[$value])) {
             $value = $aliases[$value];
         }
-        if (!in_array($value, ['easy', 'medium', 'hard'], true)) {
+        if (!in_array($value, ['easy', 'medium', 'hard', 'expert'], true)) {
             $value = 'easy';
         }
         $config['mode'] = 'ai';

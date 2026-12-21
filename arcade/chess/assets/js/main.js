@@ -2,6 +2,7 @@
 import { SVG_PIECES } from "./assets.js";
 import { sounds } from "./audio.js";
 import { ChessGame } from "./engine.js";
+import { initLens, openLens, resetLens } from "./lens.js?v=20261221-1";
 import {
   saveMoveAPI,
   fetchMovesAPI,
@@ -23,6 +24,7 @@ let pendingCaptureSvg = null;
 let dragState = null;
 let suppressBoardClickUntil = 0;
 let navDrawerOpen = false;
+let lastGameResult = null;
 let aiPlayerColor = "w";
 let aiSelectedColor = "w";
 let aiSelectedDifficulty = "easy";
@@ -55,7 +57,12 @@ const DRAW_REASONS = {
   "Threefold repetition": "Repetisi Tiga Kali",
   "Insufficient material": "Materi Tidak Cukup",
 };
-const DIFFICULTY_LABELS = { easy: "Mudah", medium: "Sedang", hard: "Sulit" };
+const DIFFICULTY_LABELS = {
+  easy: "Mudah",
+  medium: "Sedang",
+  hard: "Sulit",
+  expert: "Ahli",
+};
 const CHESS_DIALOG_CLASS = {
   popup: "border border-red-600/25 border-t-2 border-t-red-600 rounded-2xl shadow-2xl",
   title: "text-sm font-black uppercase tracking-wider pt-4 text-red-500",
@@ -998,6 +1005,8 @@ function updateGameStatus(result) {
       result.status === "gameover" ||
       result.status === "draw")
   ) {
+    const alreadyOver = !!lastGameResult;
+    lastGameResult = result;
     game.isGameOver = true;
     const winnerName = result.winner === "w" ? "Putih" : "Hitam";
     let overMessage = "Remis (buntu)!";
@@ -1015,7 +1024,26 @@ function updateGameStatus(result) {
     else if (result.status === "draw")
       overMessage = `Remis (${DRAW_REASONS[result.reason] || result.reason || "Kesepakatan"})!`;
     else if (result.reason) overMessage = `Remis (${result.reason})!`;
+    const overTitle =
+      result.status === "checkmate"
+        ? "Skakmat"
+        : result.status === "resign"
+          ? "Menyerah"
+          : result.status === "disconnect"
+            ? "Terputus"
+            : result.status === "draw" || result.status === "stalemate"
+              ? "Remis"
+              : result.reason === "stalemate"
+                ? "Remis"
+                : "Skakmat";
+    document.getElementById("game-over-title").innerText = overTitle;
     document.getElementById("game-over-result").innerText = overMessage;
+    if (!alreadyOver) {
+      const coach = document.getElementById("game-over-coach");
+      if (coach) coach.innerText = "Mari tinjau momen kunci permainan ini.";
+      const quickStats = document.getElementById("review-quick-stats");
+      if (quickStats) quickStats.classList.add("hidden");
+    }
     const overlay = document.getElementById("game-over-overlay");
     overlay.classList.remove("hidden");
     setTimeout(() => overlay.classList.remove("opacity-0"), 50);
@@ -1029,11 +1057,17 @@ function updateGameStatus(result) {
     }
 
     const restartOverlayBtn = document.getElementById("btn-restart-overlay");
+    const restartOverlayLabel = document.getElementById("restart-overlay-label");
     const rematchActions = document.getElementById("rematch-actions");
+    const exitGameBtn = document.getElementById("btn-exit-game");
     if (restartOverlayBtn)
       restartOverlayBtn.classList.toggle("hidden", game.gameMode === "online");
-    if (rematchActions)
-      rematchActions.classList.toggle("hidden", game.gameMode !== "online");
+    if (restartOverlayLabel)
+      restartOverlayLabel.innerText =
+        game.gameMode === "ai" ? "Bot Baru" : "Main Baru";
+    if (rematchActions) rematchActions.classList.remove("hidden");
+    if (exitGameBtn)
+      exitGameBtn.classList.toggle("hidden", game.gameMode !== "online");
     updateRematchButton();
   }
   const indText = document.getElementById("turn-indicator-text");
@@ -1335,7 +1369,7 @@ function updateRematchButton() {
   const exitBtn = document.getElementById("btn-exit-game");
   if (btn) {
     btn.disabled = rematchOfferPending || rematchModalShown || rematchLeaving;
-    btn.innerText = rematchOfferPending ? "Menunggu jawaban..." : "Main Lagi?";
+    btn.innerText = rematchOfferPending ? "Menunggu jawaban..." : "Tanding Ulang";
   }
   if (exitBtn) exitBtn.disabled = rematchLeaving;
 }
@@ -1425,7 +1459,12 @@ function showRematchModal() {
   });
 }
 function handleRematch() {
-  if (game.gameMode !== "online" || !roomCode || !game.isGameOver) return;
+  if (!game.isGameOver) return;
+  if (game.gameMode !== "online") {
+    restartGame();
+    return;
+  }
+  if (!roomCode) return;
   if (rematchOfferPending || rematchModalShown || rematchLeaving) return;
   sendGameActionAPI(roomCode, "rematch_offer").then((d) => {
     if (!d.success) {
@@ -1585,6 +1624,8 @@ function restartGame() {
     aiMoveTimer = null;
   }
   aiThinking = false;
+  lastGameResult = null;
+  resetLens();
   hideBotSetup(true);
   if (game.gameMode === "ai") aiSelectedColor = aiPlayerColor;
   game.reset();
@@ -2043,7 +2084,23 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document
     .getElementById("btn-restart-overlay")
-    .addEventListener("click", restartGame);
+    .addEventListener("click", () => {
+      if (game.gameMode === "ai") showBotSetup();
+      else restartGame();
+    });
+  const btnOpenLens = document.getElementById("btn-open-lens");
+  if (btnOpenLens) {
+    btnOpenLens.addEventListener("click", () => {
+      const flipped =
+        game.gameMode === "online"
+          ? myColor === "b"
+          : game.gameMode === "ai"
+            ? aiPlayerColor === "b"
+            : false;
+      openLens(game, lastGameResult, { flipped });
+    });
+  }
+  initLens();
   document.querySelectorAll("[data-level]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (btn.disabled) return;
