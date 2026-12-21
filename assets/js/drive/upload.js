@@ -72,7 +72,7 @@
     void card.offsetHeight;
     bar.style.width = "0%";
     pct.textContent = "0%";
-    statusEl.textContent = "Mengunggah...";
+    statusEl.textContent = MEEL_I18N.js('js.drive.uploading', 'Mengunggah...');
     speedEl.textContent = "\u2014";
     durationEl.textContent = "\u2014";
     sizeEl.textContent = "\u2014";
@@ -98,7 +98,7 @@
     submitBtn.disabled = false;
     if (fi) fi.disabled = false;
     submitBtn.innerHTML =
-      'Unggah Berkas <i data-lucide="chevron-right" class="w-4 h-4"></i>';
+      MEEL_I18N.js('js.drive.upload_file', 'Unggah Berkas') + ' <i data-lucide="chevron-right" class="w-4 h-4"></i>';
     submitBtn.classList.remove("bg-gray-600", "cursor-not-allowed");
     submitBtn.classList.add("bg-blue-600", "hover:bg-blue-700");
     setTimeout(function () {
@@ -178,7 +178,7 @@
     }
     bar.style.width = "100%";
     pct.textContent = "100%";
-    statusEl.textContent = "Selesai";
+    statusEl.textContent = MEEL_I18N.js('js.drive.completed', 'Selesai');
     errorEl.classList.add("hidden");
     doneEl.classList.remove("hidden");
     card.classList.add("upload-prog-success");
@@ -196,7 +196,7 @@
       rafId = null;
       pendingProgress = null;
     }
-    statusEl.textContent = "Gagal: " + msg;
+    statusEl.textContent = MEEL_I18N.js('js.drive.failed', 'Gagal:') + ' ' + msg;
     doneEl.classList.add("hidden");
     errorEl.classList.remove("hidden");
     card.classList.add("upload-prog-fail", "upload-prog-complete");
@@ -209,7 +209,7 @@
     var tokenInput = document.querySelector('input[name="csrf_token"]');
     if (fi) fi.value = "";
     if (label) {
-      label.innerText = "Tarik file atau klik untuk memilih";
+      label.innerText = MEEL_I18N.js('js.drive.drag_or_click', 'Tarik file atau klik untuk memilih');
       label.classList.remove("text-blue-400", "font-bold");
       label.classList.add("text-gray-400", "font-medium");
     }
@@ -321,7 +321,7 @@
       var file = files[0];
       var label = document.getElementById("fileLabel");
       if (label) {
-        label.innerText = "Siap unggah: " + file.name;
+        label.innerText = MEEL_I18N.js('js.drive.ready_upload', 'Siap unggah:') + ' ' + file.name;
         label.classList.remove("text-gray-400", "font-medium");
         label.classList.add("text-blue-400", "font-bold");
       }
@@ -381,7 +381,7 @@
               updateStorageBar(resp.storage_usage, resp.storage_percentage);
             }
           } else {
-            showError(resp.message || "Terjadi kesalahan server.");
+            showError(resp.message || MEEL_I18N.js('js.drive.server_error', 'Terjadi kesalahan server.'));
           }
         } catch (e) {
           showError("Respon server tidak valid.");
@@ -469,8 +469,8 @@
           var fc = document.getElementById("fileCount");
           var fcm = document.getElementById("fileCountMobile");
           var n = window.counts && window.counts[id] ? window.counts[id] : 0;
-          if (fc) fc.innerText = n + " file ditemukan";
-          if (fcm) fcm.innerText = n + " file ditemukan";
+          if (fc) fc.innerText = n + ' ' + MEEL_I18N.js('js.drive.files_found', 'file ditemukan');
+          if (fcm) fcm.innerText = n + ' ' + MEEL_I18N.js('js.drive.files_found', 'file ditemukan');
         }
       })
       .catch(function () {

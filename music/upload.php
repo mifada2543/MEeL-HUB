@@ -79,14 +79,14 @@ if (isset($_POST['upload'])) {
 
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <?php
-    $_META_TITLE = 'Upload | MEeL Music';
-    $_META_DESC = 'Upload musik ke MEeL Music Library. Format audio: FLAC, MP3, WAV, OPUS, OGG, M4A.';
+    $_META_TITLE = meel_t('music.upload.meta_title');
+    $_META_DESC = meel_t('music.upload.meta_desc');
     ?>
     <?php include __DIR__ . '/../partials/link.php'; ?>
     <?php meel_css_links('music', '../assets/css/music'); ?>
@@ -102,9 +102,9 @@ if (isset($_POST['upload'])) {
         <nav class="top-nav">
             <a href="../" class="nav-brand">MEeL<span>Musik</span></a>
             <div class="nav-sep"></div>
-            <a href="beranda" class="nav-crumb">Koleksi</a>
+            <a href="beranda" class="nav-crumb"><?= meel_te('music.collection') ?></a>
             <span class="nav-chevron">›</span>
-            <span class="nav-crumb-current">Unggah</span>
+            <span class="nav-crumb-current"><?= meel_te('music.upload.crumb') ?></span>
             <?php if ($is_admin): ?>
                 <span class="admin-badge"><i data-lucide="shield" style="width:10px;height:10px;"></i> Admin</span>
             <?php endif; ?>
@@ -119,7 +119,7 @@ if (isset($_POST['upload'])) {
                         <span></span><span></span><span></span><span></span>
                     </div>
                     <div style="position:relative;z-index:1;text-align:center;">
-                        <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:800;color:#e2e6ef;text-transform:uppercase;letter-spacing:.1em;">Unggah Musik</div>
+                        <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:800;color:#e2e6ef;text-transform:uppercase;letter-spacing:.1em;"><?= meel_te('music.upload.heading') ?></div>
                         <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.16em;color:#cbd5e1;margin-top:3px;">FLAC · MP3 · WAV · OPUS</div>
                     </div>
                 </div>
@@ -128,70 +128,70 @@ if (isset($_POST['upload'])) {
                         <div class="stat-chip" style="grid-column:1/-1;">
                             <div class="stat-number" style="font-size:15px;color:#facc15;<?= $is_admin ? '' : 'cursor:help;' ?>"
                                 <?php if (!$is_admin): ?>
-                                    title="<?= htmlspecialchars($coin_balance >= $coin_max ? 'Saldo penuh' : 'Refill berikutnya: ' . ($coin_countdown > 0 ? floor($coin_countdown / 3600) . 'j ' . floor(($coin_countdown % 3600) / 60) . 'm lagi' : 'Siap refill'), ENT_QUOTES, 'UTF-8') ?>"
+                                    title="<?= htmlspecialchars($coin_balance >= $coin_max ? meel_t('music.upload.balance_full') : ($coin_countdown > 0 ? meel_t('music.upload.refill_next', ['time' => meel_t('music.upload.refill_time', ['h' => floor($coin_countdown / 3600), 'm' => floor(($coin_countdown % 3600) / 60)])]) : meel_t('music.upload.refill_ready')), ENT_QUOTES, 'UTF-8') ?>"
                                 <?php endif; ?>
                             ><?= $is_admin ? '∞' : htmlspecialchars((string) $coin_balance) ?></div>
                             <div class="stat-label">MEeLCoin</div>
                             <?php if (!$is_admin): ?>
                                 <div class="stat-label" style="font-size:8px;letter-spacing:.08em;margin-top:2px;">
-                                    Ditahan <span id="coin-held"><?= (int)$coin_held ?></span> · Tersedia <span id="coin-available"><?= (int)$coin_available ?></span>
+                                    <?= meel_te('music.upload.stat_held') ?> <span id="coin-held"><?= (int)$coin_held ?></span> · <?= meel_te('music.upload.stat_available') ?> <span id="coin-available"><?= (int)$coin_available ?></span>
                                 </div>
                             <?php endif; ?>
                         </div>
                         <?php if (!$is_admin): ?>
                             <div class="stat-chip">
                                 <div class="stat-number" style="font-size:11px;color:#f97316;"><?= htmlspecialchars((string) $coin_cost) ?></div>
-                                <div class="stat-label">Biaya</div>
+                                <div class="stat-label"><?= meel_te('music.upload.stat_cost') ?></div>
                             </div>
                             <div class="stat-chip">
                                 <div class="stat-number" style="font-size:11px;"><?= htmlspecialchars((string) $total_uploads) ?></div>
-                                <div class="stat-label">Total</div>
+                                <div class="stat-label"><?= meel_te('music.upload.stat_total') ?></div>
                             </div>
                         <?php endif; ?>
                     <?php else: ?>
                         <div class="stat-chip">
                             <div class="stat-number"><?= htmlspecialchars((string) $hour_count) ?></div>
-                            <div class="stat-label">Jam Ini</div>
+                            <div class="stat-label"><?= meel_te('music.upload.stat_hour') ?></div>
                         </div>
                         <div class="stat-chip">
                             <div class="stat-number"><?= htmlspecialchars((string) $total_uploads) ?></div>
-                            <div class="stat-label">Total</div>
+                            <div class="stat-label"><?= meel_te('music.upload.stat_total') ?></div>
                         </div>
                         <div class="stat-chip">
                             <div class="stat-number" style="font-size:15px;"><?= htmlspecialchars((string) $hourly_limit) ?></div>
-                            <div class="stat-label">Limit/Jam</div>
+                            <div class="stat-label"><?= meel_te('music.upload.stat_hourly_limit') ?></div>
                         </div>
                     <?php endif; ?>
                 </div>
                 <div class="guide-list">
-                    <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.16em;color:#455060;padding-left:2px;">Panduan Unggah</div>
+                    <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.16em;color:#455060;padding-left:2px;"><?= meel_te('music.upload.guide_heading') ?></div>
                     <div class="guide-item">
                         <div class="guide-icon"><i data-lucide="file-audio" style="width:13px;height:13px;color:var(--accent);"></i></div>
                         <div>
-                            <div class="guide-title">Format Audio</div>
-                            <div class="guide-desc">FLAC, MP3, WAV, OPUS, OGG, atau M4A. Dikonversi ke Opus; file yang sudah terverifikasi Opus tidak dikonversi ulang. Jika konversi gagal, upload dibatalkan.</div>
+                            <div class="guide-title"><?= meel_te('music.upload.guide_audio_title') ?></div>
+                            <div class="guide-desc"><?= meel_te('music.upload.guide_audio_desc') ?></div>
                         </div>
                     </div>
                     <div class="guide-item">
                         <div class="guide-icon"><i data-lucide="image" style="width:13px;height:13px;color:var(--accent);"></i></div>
                         <div>
                             <div class="guide-title">Cover Art</div>
-                            <div class="guide-desc">Opsional. Jika tidak diupload, cover diambil dari metadata file audio (ID3/FLAC).</div>
+                            <div class="guide-desc"><?= meel_te('music.upload.guide_cover_desc') ?></div>
                         </div>
                     </div>
                     <div class="guide-item">
                         <div class="guide-icon"><i data-lucide="clock" style="width:13px;height:13px;color:var(--accent);"></i></div>
                         <div>
-                            <div class="guide-title">Durasi Maks.</div>
-                            <div class="guide-desc"><?= $is_admin ? 'Admin: tidak terbatas durasi.' : 'User: maksimal 5 menit (300 detik).' ?></div>
+                            <div class="guide-title"><?= meel_te('music.upload.guide_duration_title') ?></div>
+                            <div class="guide-desc"><?= $is_admin ? meel_te('music.upload.guide_duration_admin') : meel_te('music.upload.guide_duration_user') ?></div>
                         </div>
                     </div>
                     <?php if ($is_admin): ?>
                         <div class="guide-item" style="border-color:var(--accent-border);background:var(--accent-dim);">
                             <div class="guide-icon"><i data-lucide="shield" style="width:13px;height:13px;color:var(--accent);"></i></div>
                             <div>
-                                <div class="guide-title" style="color:var(--accent);">Mode Admin</div>
-                                <div class="guide-desc">Akses Anti Transcode tersedia. Simpan file audio asli tanpa kompresi Opus.</div>
+                                <div class="guide-title" style="color:var(--accent);"><?= meel_te('music.upload.guide_admin_title') ?></div>
+                                <div class="guide-desc"><?= meel_te('music.upload.guide_admin_desc') ?></div>
                             </div>
                         </div>
                     <?php endif; ?>
@@ -200,15 +200,15 @@ if (isset($_POST['upload'])) {
             <section class="form-panel">
                 <div class="form-header">
                     <div>
-                        <h1 class="form-title">Tambah <span>Lagu Baru</span></h1>
-                        <p class="form-subtitle">Tambahkan lagu ke koleksi musik</p>
+                        <h1 class="form-title"><?= meel_te('music.upload.form_title') ?> <span><?= meel_te('music.upload.form_title_accent') ?></span></h1>
+                        <p class="form-subtitle"><?= meel_te('music.upload.form_subtitle') ?></p>
                     </div>
                     <i data-lucide="music-2" style="width:36px;height:36px;color:var(--accent);opacity:.3;flex-shrink:0;margin-top:4px;"></i>
                 </div>
                 <?php if ($status === "success"): ?>
                     <div class="alert alert-success">
                         <i data-lucide="check-circle" style="width:15px;height:15px;flex-shrink:0;"></i>
-                        Berhasil ditambahkan ke Music Library!
+                        <?= meel_te('music.upload.upload_success') ?>
                     </div>
                 <?php endif; ?>
                 <form method="POST" enctype="multipart/form-data" onsubmit="handleSubmit()" style="display:flex;flex-direction:column;gap:20px;flex:1;">
@@ -220,78 +220,78 @@ if (isset($_POST['upload'])) {
                         data-heartbeat-url="../api/upload-heartbeat">
                     <div class="field-group">
                         <div style="display:flex;align-items:center;justify-content:space-between;">
-                            <label class="field-label" for="f-title">Judul Lagu</label>
+                            <label class="field-label" for="f-title"><?= meel_te('music.upload.title_label') ?></label>
                             <button type="button" id="btn-auto-meta" class="btn-auto"
                                 onclick="autoFillMetadata()"
-                                title="Isi otomatis dari metadata file audio (ID3/FLAC)">
+                                title="<?= meel_te('music.upload.auto_title') ?>">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2"/><path d="M15 16V8"/><path d="M9 10V2"/><path d="M9 22V16"/><path d="M12 10h.01"/><path d="M12 16h.01"/></svg>
                                 Auto
                             </button>
                         </div>
                         <input type="text" id="f-title" name="title" required
-                            placeholder="Judul Lagu..."
+                            placeholder="<?= meel_te('music.upload.title_placeholder') ?>"
                             class="field-input">
                     </div>
                     <div class="two-col">
                         <div class="field-group">
-                            <label class="field-label" for="f-artist">Artis</label>
+                            <label class="field-label" for="f-artist"><?= meel_te('music.upload.artist_label') ?></label>
                             <input type="text" id="f-artist" name="artist" required
-                                placeholder="Artis..." class="field-input">
+                                placeholder="<?= meel_te('music.upload.artist_placeholder') ?>" class="field-input">
                         </div>
                         <div class="field-group">
-                            <label class="field-label" for="f-album">Album</label>
+                            <label class="field-label" for="f-album"><?= meel_te('music.upload.album_label') ?></label>
                             <input type="text" id="f-album" name="album"
-                                placeholder="Album (Opsional)..." class="field-input">
+                                placeholder="<?= meel_te('music.upload.album_placeholder') ?>" class="field-input">
                         </div>
                     </div>
                     <div class="field-group" style="flex:1;display:flex;flex-direction:column;">
-                        <label class="field-label" for="f-desc">Deskripsi / Keterangan</label>
+                        <label class="field-label" for="f-desc"><?= meel_te('music.upload.desc_label') ?></label>
                         <textarea id="f-desc" name="description"
-                            placeholder="Masukkan deskripsi lagu... (opsional)"
+                            placeholder="<?= meel_te('music.upload.desc_placeholder') ?>"
                             class="field-input" style="flex:1;min-height:100px;resize:none;"></textarea>
                     </div>
                     <div class="divider" style="margin:0;"></div>
                     <div class="field-group">
-                        <label class="field-label">Lirik (Opsional)</label>
+                        <label class="field-label"><?= meel_te('music.upload.lyrics_label') ?></label>
                         <div class="drop-grid">
                             <div class="drop-zone" id="lyrics-zone">
                                 <input type="file" name="lyrics" accept=".lrc,.txt"
-                                    id="lyrics-input" onchange="handleLyricsFile(this)" aria-label="Pilih file lirik (.lrc atau .txt)">
+                                    id="lyrics-input" onchange="handleLyricsFile(this)" aria-label="<?= meel_te('music.upload.lyrics_input_aria') ?>">
                                 <div class="drop-zone-icon">
                                     <i data-lucide="file-text" style="width:18px;height:18px;color:var(--accent);"></i>
                                 </div>
-                                <div class="drop-zone-label" id="lyrics-label">Seret &amp; Jatuhkan LRC</div>
-                                <div class="drop-zone-sub">Format .lrc atau .txt</div>
+                                <div class="drop-zone-label" id="lyrics-label"><?= meel_te('music.upload.lyrics_drop') ?></div>
+                                <div class="drop-zone-sub"><?= meel_te('music.upload.lyrics_format') ?></div>
                             </div>
                             <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;">
-                                <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#455060;">Atau paste lirik langsung</div>
+                                <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#455060;"><?= meel_te('music.upload.lyrics_paste_heading') ?></div>
                                 <textarea name="lyrics_text" id="lyrics-text"
-                                    placeholder="Tempel lirik di sini... (opsional, bisa diedit nanti via Penyunting LRC)"
+                                    placeholder="<?= meel_te('music.upload.lyrics_paste_placeholder') ?>"
                                     class="field-input" style="flex:1;min-height:80px;resize:none;font-size:12px;"></textarea>
                             </div>
                         </div>
                     </div>
                     <div style="display:flex;flex-direction:column;gap:8px;">
-                        <label class="field-label">File Audio & Sampul</label>
+                        <label class="field-label"><?= meel_te('music.upload.files_label') ?></label>
                         <div class="drop-grid">
                             <div class="drop-zone" id="audio-zone">
                                 <input type="file" name="media" accept=".flac,.mp3,.wav,.opus,.ogg,.m4a" required
-                                    id="audio-input" onchange="handleAudioFile(this)" aria-label="Pilih atau jatuhkan file audio untuk mengunggah lagu">
+                                    id="audio-input" onchange="handleAudioFile(this)" aria-label="<?= meel_te('music.upload.audio_input_aria') ?>">
                                 <div class="drop-zone-icon">
                                     <i data-lucide="file-audio" style="width:18px;height:18px;color:var(--accent);"></i>
                                 </div>
-                                <div class="drop-zone-label" id="audio-label">Seret &amp; Jatuhkan Audio</div>
+                                <div class="drop-zone-label" id="audio-label"><?= meel_te('music.upload.audio_drop') ?></div>
                                 <div class="drop-zone-sub">FLAC · MP3 · WAV · OPUS</div>
                             </div>
                             <div class="drop-zone" id="cover-zone">
                                 <input type="file" name="thumbnail" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.bmp,.ico,image/*"
-                                    id="cover-input" onchange="handleCoverFile(this)" aria-label="Pilih atau jatuhkan sampul untuk lagu">
-                                <img id="cover-preview" class="thumb-mini" alt="pratinjau">
+                                    id="cover-input" onchange="handleCoverFile(this)" aria-label="<?= meel_te('music.upload.cover_input_aria') ?>">
+                                <img id="cover-preview" class="thumb-mini" alt="<?= meel_te('music.upload.cover_preview_alt') ?>">
                                 <div class="drop-zone-icon" id="cover-icon-wrap">
                                     <i data-lucide="image" style="width:18px;height:18px;color:#4a5568;"></i>
                                 </div>
-                                <div class="drop-zone-label" id="cover-label">Sampul</div>
-                                <div class="drop-zone-sub" id="cover-sub">Opsional · Auto dari ID3</div>
+                                <div class="drop-zone-label" id="cover-label"><?= meel_te('music.upload.cover_label') ?></div>
+                                <div class="drop-zone-sub" id="cover-sub"><?= meel_te('music.upload.cover_sub') ?></div>
                             </div>
                         </div>
                     </div>
@@ -299,7 +299,7 @@ if (isset($_POST['upload'])) {
                         <div class="toggle-card">
                             <div>
                                 <div style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;">Anti Transcode</div>
-                                <div style="font-size:10px;color:#cbd5e1;margin-top:2px;">Simpan file asli tanpa konversi ke Opus</div>
+                                <div style="font-size:10px;color:#cbd5e1;margin-top:2px;"><?= meel_te('music.upload.anti_transcode_desc') ?></div>
                             </div>
                             <label class="toggle-switch">
                                 <input type="checkbox" name="skip_transcode">
@@ -310,16 +310,16 @@ if (isset($_POST['upload'])) {
                     <div style="margin-top:auto;">
                         <button type="submit" name="upload" id="btn-upload" class="btn-primary">
                             <i data-lucide="upload" style="width:15px;height:15px;"></i>
-                            Simpan ke MEeL Musik
+                            <?= meel_te('music.upload.submit_button') ?>
                         </button>
                     </div>
                     <div class="footer-links">
-                        <a href="beranda" class="footer-link">Koleksi</a>
-                        <a href="../" class="footer-link">Portal</a>
-                        <a href="../video/upload" class="footer-link accent">Buka Video</a>
+                        <a href="beranda" class="footer-link"><?= meel_te('music.collection') ?></a>
+                        <a href="../" class="footer-link"><?= meel_te('music.upload.portal') ?></a>
+                        <a href="../video/upload" class="footer-link accent"><?= meel_te('music.upload.open_video') ?></a>
                         <a href="../upload" class="footer-link"
-                            onclick="return meelAlertRedirect({ title:'Upload Lanjutan', text:'Anda dan Server memerlukan koneksi internet', icon:'info', redirectUrl:'../upload' })">
-                            Upload Lanjutan
+                            onclick="return meelAlertRedirect({ title:<?= json_encode(meel_t('music.upload.advanced_title')) ?>, text:<?= json_encode(meel_t('music.upload.advanced_text')) ?>, icon:'info', redirectUrl:'../upload' })">
+                            <?= meel_te('music.upload.advanced_upload') ?>
                         </a>
                     </div>
                 </form>
@@ -335,12 +335,12 @@ if (isset($_POST['upload'])) {
                 <span></span><span></span><span></span><span></span><span></span>
             </div>
             <div style="width:100%;text-align:center;display:flex;flex-direction:column;gap:8px;">
-                <div class="overlay-title">Mengupload Musik...</div>
-                <div class="overlay-filename" id="overlay-filename">Mempersiapkan file</div>
+                <div class="overlay-title"><?= meel_te('music.upload.overlay_title') ?></div>
+                <div class="overlay-filename" id="overlay-filename"><?= meel_te('music.upload.overlay_preparing') ?></div>
             </div>
             <div style="width:100%;display:flex;flex-direction:column;gap:8px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <div class="overlay-status" id="overlay-status">Mengirim ke server</div>
+                    <div class="overlay-status" id="overlay-status"><?= meel_te('music.upload.overlay_sending') ?></div>
                     <div id="overlay-pct" style="font-family:'Syne',sans-serif;font-size:13px;font-weight:800;color:#e2e6ef;">0%</div>
                 </div>
                 <div class="progress-track">
@@ -348,8 +348,8 @@ if (isset($_POST['upload'])) {
                 </div>
             </div>
             <div class="overlay-note">
-                Jangan tutup atau refresh halaman ini.<br>
-                File FLAC besar memerlukan waktu lebih lama.
+                <?= meel_te('music.upload.overlay_note1') ?><br>
+                <?= meel_te('music.upload.overlay_note2') ?>
             </div>
         </div>
     </div>
@@ -367,8 +367,8 @@ if (isset($_POST['upload'])) {
         <?php endif; ?>
         <?php if ($status === "success"): ?>
             Swal.fire({
-                title: 'Berhasil!',
-                text: 'Lagu berhasil ditambahkan ke Music Library.',
+                title: <?= json_encode(meel_t('music.upload.success_title')) ?>,
+                text: <?= json_encode(meel_t('music.upload.success_text')) ?>,
                 icon: 'success',
                 confirmButtonColor: '#c2410c',
                 background: '#0e1118',
@@ -387,18 +387,18 @@ if (isset($_POST['upload'])) {
                 var f = input.files[0];
                 var ext = f.name.split('.').pop().toLowerCase();
                 if (['lrc', 'txt'].indexOf(ext) === -1) {
-                    meelAlertRedirect({ title: 'Format Tidak Didukung', text: 'Gunakan file .lrc atau .txt', icon: 'warning', redirectUrl: 'upload' });
+                    meelAlertRedirect({ title: <?= json_encode(meel_t('music.upload.unsupported_format')) ?>, text: <?= json_encode(meel_t('music.upload.use_lrc_txt')) ?>, icon: 'warning', redirectUrl: 'upload' });
                     input.value = '';
                     return;
                 }
                 if (f.size > 2 * 1024 * 1024) {
-                    meelAlertRedirect({ title: 'File Terlalu Besar', text: 'Maksimal 2MB', icon: 'warning', redirectUrl: 'upload' });
+                    meelAlertRedirect({ title: <?= json_encode(meel_t('music.upload.file_too_large')) ?>, text: <?= json_encode(meel_t('music.upload.max_2mb')) ?>, icon: 'warning', redirectUrl: 'upload' });
                     input.value = '';
                     return;
                 }
                 if (label) label.textContent = f.name;
             } else {
-                if (label) label.textContent = 'Seret & Jatuhkan LRC';
+                if (label) label.textContent = <?= json_encode(meel_t('music.upload.lyrics_drop')) ?>;
             }
         }
     </script>

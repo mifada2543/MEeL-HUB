@@ -56,13 +56,13 @@ $more_url = 'channel-more?u=' . rawurlencode($target_user)
         hx-target="#channel-more-area"
         hx-swap="outerHTML"
         hx-trigger="revealed"
-        aria-label="Memuat lebih banyak konten">
+        aria-label="<?= meel_te('profile.channel_more.loading_aria') ?>">
         <div class="animate-spin h-3 w-3 border-2 border-t-transparent rounded-full" style="border-color:var(--meel-blue,#3b82f6);border-top-color:transparent"></div>
-        <span class="text-[10px] font-bold uppercase tracking-[.2em] text-gray-300">Memuat...</span>
+        <span class="text-[10px] font-bold uppercase tracking-[.2em] text-gray-300"><?= meel_te('profile.channel_more.loading') ?></span>
     </div>
 <?php else: ?>
     <div class="col-span-full py-6 text-center border border-dashed border-white/[.04] rounded-2xl">
-        <span class="text-[9px] text-gray-800 uppercase tracking-widest">Konten Habis · Semua konten sudah ditampilkan</span>
+        <span class="text-[9px] text-gray-800 uppercase tracking-widest"><?= meel_te('profile.channel_more.end') ?></span>
     </div>
 <?php endif; ?>
 <script>lucide.createIcons();</script>

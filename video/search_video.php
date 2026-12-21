@@ -1,5 +1,6 @@
 <?php
 include __DIR__ . '/../auth/config.php';
+require_once __DIR__ . '/../modules/core/helpers/i18n.php';
 require_once __DIR__ . '/../modules/media/SearchEngine.php';
 require_once __DIR__ . '/cards.php';
 $engine = new SearchEngine($conn);
@@ -58,19 +59,19 @@ if ($result['count'] > 0) {
                 hx-swap="outerHTML"
                 hx-trigger="revealed">
                 <div class="animate-spin h-3 w-3 border-2 border-t-transparent rounded-full" style="border-color:var(--meel-red); border-top-color:transparent"></div>
-                <span class="text-[10px] font-bold uppercase tracking-[.2em] text-gray-300">Memuat...</span>
+                <span class="text-[10px] font-bold uppercase tracking-[.2em] text-gray-300"><?= meel_te('common.action.loading') ?></span>
             </div>
         <?php
         } elseif ((int)$result['offset'] > 0) {
         ?>
             <div class="col-span-full py-6 text-center border border-dashed border-white/[.04] rounded-2xl">
-                <span class="text-[9px] text-gray-800 uppercase tracking-widest">Konten Habis · Semua konten sudah ditampilkan</span>
+                <span class="text-[9px] text-gray-800 uppercase tracking-widest"><?= meel_te('video.content_end') ?></span>
             </div>
 <?php
         }
     }
 } elseif ($related !== []) {
-    $heading = $matchedThumbnail ? 'Cocok dari thumbnail' : 'Video terkait';
+    $heading = $matchedThumbnail ? meel_t('video.matched_thumbnail') : meel_t('video.related');
     echo '<h2 class="col-span-full text-sm font-bold">' . $heading . '</h2>';
     foreach ($related as $video) {
         if ($result['sidebar']) {
@@ -80,11 +81,11 @@ if ($result['count'] > 0) {
         }
     }
 } elseif (!$result['valid']) {
-    echo '<div class="col-span-full py-16 text-center text-[10px] text-gray-700 uppercase tracking-widest">Kata kunci minimal 2 karakter.</div>';
+    echo '<div class="col-span-full py-16 text-center text-[10px] text-gray-700 uppercase tracking-widest">' . meel_te('video.min_keyword') . '</div>';
 } elseif ($result['offset'] === 0) {
-    echo '<div class="col-span-full py-16 text-center text-[10px] text-gray-700 uppercase tracking-widest">Video tidak ditemukan.</div>';
+    echo '<div class="col-span-full py-16 text-center text-[10px] text-gray-700 uppercase tracking-widest">' . meel_te('video.empty') . '</div>';
 } else {
-    echo '<div class="col-span-full py-6 text-center border border-dashed border-white/[.04] rounded-2xl"><span class="text-[9px] text-gray-800 uppercase tracking-widest">Konten Habis · Semua konten sudah ditampilkan</span></div>';
+    echo '<div class="col-span-full py-6 text-center border border-dashed border-white/[.04] rounded-2xl"><span class="text-[9px] text-gray-800 uppercase tracking-widest">' . meel_te('video.content_end') . '</span></div>';
 }
 
 /* reference build: MEeL-C6H9N3O3 [b271388b3aca6acc] */

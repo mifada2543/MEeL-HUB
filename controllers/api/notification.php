@@ -41,7 +41,7 @@ if (in_array($action, $writeActions, true)) {
     }
     if (!isset($_POST['csrf_token']) || !verify_csrf_token($_POST['csrf_token'])) {
         http_response_code(403);
-        echo json_encode(['error' => 'CSRF token tidak valid']);
+        echo json_encode(['error' => meel_t('common.api.csrf_invalid_lower')]);
         exit;
     }
 }

@@ -1,11 +1,12 @@
 /* reference build: MEeL-C₃H₇NO₂S [f8071c769161e2d5] */
 (function () {
     'use strict';
+    var I18N = window.MEEL_I18N || { js: function (key, fallback) { return fallback; } };
     var trigger = document.getElementById('repair-request-trigger');
     if (!trigger || typeof trigger.addEventListener !== 'function') return;
     var form = trigger.form || document.getElementById('repair-request-form');
     if (!form) return;
-    var title = 'Ingin lanjutkan permintaan perbaikan ke admin?';
+    var title = I18N.js('js.repair_request.title', 'Ingin lanjutkan permintaan perbaikan ke admin?');
     var countdownMs = 5000;
     var yellow = '#facc15';
     function ensureStyles() {
@@ -50,8 +51,8 @@
             title: title,
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonText: 'Iya',
-            cancelButtonText: 'Batal',
+            confirmButtonText: I18N.js('js.repair_request.confirm', 'Iya'),
+            cancelButtonText: I18N.js('js.repair_request.cancel', 'Batal'),
             confirmButtonColor: yellow,
             cancelButtonColor: '#374151',
             background: '#141820',

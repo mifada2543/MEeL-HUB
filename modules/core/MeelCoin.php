@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/helpers/i18n.php';
 class MeelCoin
 {
     public const HOLD_STALE_SECONDS = 900;
@@ -177,13 +178,13 @@ class MeelCoin
                 AND meelcoin - meelcoin_held >= ?"
         );
         if (!$stmt) {
-            return [false, 'Gagal memperbarui saldo MEeLCoin.'];
+            return [false, meel_t_or('upload.coin.update_failed', 'Gagal memperbarui saldo MEeLCoin.')];
         }
         $reset = $dropBelowMax ? 1 : 0;
         $stmt->bind_param("iiiii", $amount, $reset, $userId, $amount, $amount);
         if (!$stmt->execute()) {
             $stmt->close();
-            return [false, 'Gagal memperbarui saldo MEeLCoin.'];
+            return [false, meel_t_or('upload.coin.update_failed', 'Gagal memperbarui saldo MEeLCoin.')];
         }
         $affected = $stmt->affected_rows;
         $stmt->close();
@@ -191,7 +192,7 @@ class MeelCoin
         if ($affected < 1) {
             return [
                 false,
-                'MEeLCoin tidak cukup. Dibutuhkan: ' . $amount . ', tersedia: ' . $availableBefore,
+                meel_t_or('upload.coin.not_enough', 'MEeLCoin tidak cukup. Dibutuhkan: {needed}, tersedia: {available}', ['needed' => $amount, 'available' => $availableBefore]),
             ];
         }
 
@@ -294,21 +295,21 @@ class MeelCoin
             $userRow = $stmt->get_result()->fetch_assoc();
             $stmt->close();
             if (!$userRow) {
-                throw new RuntimeException('Akun tidak ditemukan.');
+                throw new RuntimeException(meel_t_or('upload.coin.account_missing', 'Akun tidak ditemukan.'));
             }
             $role = strtolower((string)($userRow['role'] ?? ''));
             if ((int)$userRow['is_active'] !== 1) {
-                throw new RuntimeException('Akun tidak aktif. Aktifkan akun sebelum upload.');
+                throw new RuntimeException(meel_t_or('upload.coin.account_inactive', 'Akun tidak aktif. Aktifkan akun sebelum upload.'));
             }
             if ($role === '' || $role === 'guest') {
-                throw new RuntimeException('Guest tidak dapat memakai MEeLCoin.');
+                throw new RuntimeException(meel_t_or('upload.coin.guest_forbidden', 'Guest tidak dapat memakai MEeLCoin.'));
             }
 
             $total = max(0, (int)$userRow['meelcoin']);
             $held = max(0, (int)$userRow['meelcoin_held']);
             $available = max(0, $total - $held);
             if ($available < $amount) {
-                throw new RuntimeException('MEeLCoin tersedia tidak cukup. Dibutuhkan: ' . $amount . ', tersedia: ' . $available);
+                throw new RuntimeException(meel_t_or('upload.coin.available_not_enough', 'MEeLCoin tersedia tidak cukup. Dibutuhkan: {needed}, tersedia: {available}', ['needed' => $amount, 'available' => $available]));
             }
 
             $stmt = $conn->prepare(
@@ -319,7 +320,7 @@ class MeelCoin
             $stmt->execute();
             if ($stmt->affected_rows < 1) {
                 $stmt->close();
-                throw new RuntimeException('Gagal mereservasi MEeLCoin.');
+                throw new RuntimeException(meel_t_or('upload.coin.reserve_failed', 'Gagal mereservasi MEeLCoin.'));
             }
             $stmt->close();
 
@@ -421,10 +422,10 @@ class MeelCoin
             $hold = $stmt->get_result()->fetch_assoc();
             $stmt->close();
             if (!$hold) {
-                throw new RuntimeException('Reservasi MEeLCoin tidak ditemukan.');
+                throw new RuntimeException(meel_t_or('upload.coin.hold_missing', 'Reservasi MEeLCoin tidak ditemukan.'));
             }
             if ((int)$hold['user_id'] !== $userId) {
-                throw new RuntimeException('Reservasi MEeLCoin bukan milik user ini.');
+                throw new RuntimeException(meel_t_or('upload.coin.hold_not_owner', 'Reservasi MEeLCoin bukan milik user ini.'));
             }
             $status = (string)$hold['status'];
             $amount = max(0, (int)$hold['amount']);
@@ -432,7 +433,7 @@ class MeelCoin
                 return ['ok' => true, 'error' => '', 'balance' => self::getBalance($conn, $userId), 'amount' => 0, 'status' => 'captured'];
             }
             if ($status !== 'held') {
-                throw new RuntimeException('Reservasi MEeLCoin sudah ' . $status . '.');
+                throw new RuntimeException(meel_t_or('upload.coin.hold_status', 'Reservasi MEeLCoin sudah {status}.', ['status' => $status]));
             }
 
             $stmt = $conn->prepare(
@@ -444,11 +445,11 @@ class MeelCoin
             $userRow = $stmt->get_result()->fetch_assoc();
             $stmt->close();
             if (!$userRow) {
-                throw new RuntimeException('Akun tidak ditemukan.');
+                throw new RuntimeException(meel_t_or('upload.coin.account_missing', 'Akun tidak ditemukan.'));
             }
             $role = strtolower((string)($userRow['role'] ?? ''));
             if ((int)$userRow['is_active'] !== 1 || $role === '' || $role === 'guest') {
-                throw new RuntimeException('Akun tidak valid atau tidak aktif.');
+                throw new RuntimeException(meel_t_or('upload.coin.account_invalid', 'Akun tidak valid atau tidak aktif.'));
             }
             if ($attemptId !== null && $attemptId > 0) {
                 $stmt = $conn->prepare(
@@ -462,25 +463,25 @@ class MeelCoin
                 $attempt = $stmt->get_result()->fetch_assoc();
                 $stmt->close();
                 if (!$attempt || (int)$attempt['hold_id'] !== $holdId) {
-                    throw new RuntimeException('Sesi upload tidak cocok dengan reservasi coin.');
+                    throw new RuntimeException(meel_t_or('upload.coin.attempt_hold_mismatch', 'Sesi upload tidak cocok dengan reservasi coin.'));
                 }
                 if ((string)$attempt['status'] !== 'active') {
-                    throw new RuntimeException('Sesi upload sudah ' . (string)$attempt['status'] . '.');
+                    throw new RuntimeException(meel_t_or('upload.coin.attempt_status', 'Sesi upload sudah {status}.', ['status' => (string)$attempt['status']]));
                 }
                 if (strtolower((string)$attempt['media_type']) !== 'advanced') {
                     $clientAge = $attempt['client_age'] === null ? null : (int)$attempt['client_age'];
                     if ($clientAge === null || $clientAge > self::CLIENT_HEARTBEAT_MAX_AGE) {
-                        throw new RuntimeException('Heartbeat upload berhenti; upload dibatalkan tanpa memotong coin.');
+                        throw new RuntimeException(meel_t_or('upload.coin.heartbeat_stopped', 'Heartbeat upload berhenti; upload dibatalkan tanpa memotong coin.'));
                     }
                 }
             }
 
             if ($mediaTable !== null) {
                 if (!in_array($mediaTable, ['video', 'music'], true)) {
-                    throw new RuntimeException('Tabel media tidak valid.');
+                    throw new RuntimeException(meel_t_or('upload.coin.invalid_media_table', 'Tabel media tidak valid.'));
                 }
                 if ($mediaId === null || $mediaId <= 0) {
-                    throw new RuntimeException('Baris media belum tersedia.');
+                    throw new RuntimeException(meel_t_or('upload.coin.media_row_pending', 'Baris media belum tersedia.'));
                 }
                 $stmt = $conn->prepare("SELECT id FROM `{$mediaTable}` WHERE id = ? AND user_id = ? LIMIT 1");
                 $stmt->bind_param("ii", $mediaId, $userId);
@@ -488,13 +489,13 @@ class MeelCoin
                 $mediaRow = $stmt->get_result()->fetch_assoc();
                 $stmt->close();
                 if (!$mediaRow) {
-                    throw new RuntimeException('Baris media tidak ditemukan pada transaksi ini.');
+                    throw new RuntimeException(meel_t_or('upload.coin.media_row_missing', 'Baris media tidak ditemukan pada transaksi ini.'));
                 }
             }
             $total = (int)$userRow['meelcoin'];
             $held = (int)$userRow['meelcoin_held'];
             if ($total < $amount || $held < $amount) {
-                throw new RuntimeException('Saldo MEeLCoin tidak konsisten dengan reservasi.');
+                throw new RuntimeException(meel_t_or('upload.coin.balance_inconsistent', 'Saldo MEeLCoin tidak konsisten dengan reservasi.'));
             }
             $maxCoins = self::getMax($conn, $role);
             $dropBelowMax = $total >= $maxCoins && ($total - $amount) < $maxCoins;
@@ -510,7 +511,7 @@ class MeelCoin
             $stmt->execute();
             if ($stmt->affected_rows < 1) {
                 $stmt->close();
-                throw new RuntimeException('Gagal memotong MEeLCoin dari reservasi.');
+                throw new RuntimeException(meel_t_or('upload.coin.deduct_failed', 'Gagal memotong MEeLCoin dari reservasi.'));
             }
             $stmt->close();
             $stmt = $conn->prepare(
@@ -522,7 +523,7 @@ class MeelCoin
             $stmt->execute();
             if ($stmt->affected_rows < 1) {
                 $stmt->close();
-                throw new RuntimeException('Gagal menandai reservasi MEeLCoin sebagai captured.');
+                throw new RuntimeException(meel_t_or('upload.coin.capture_mark_failed', 'Gagal menandai reservasi MEeLCoin sebagai captured.'));
             }
             $stmt->close();
             $newBalance = $total - $amount;
@@ -615,7 +616,7 @@ class MeelCoin
             $affected = $stmt->affected_rows;
             $stmt->close();
             if ($affected < 1) {
-                return ['ok' => false, 'error' => 'Gagal melepas reservasi MEeLCoin.', 'released' => 0, 'status' => $current];
+                return ['ok' => false, 'error' => meel_t_or('upload.coin.release_failed', 'Gagal melepas reservasi MEeLCoin.'), 'released' => 0, 'status' => $current];
             }
             return ['ok' => true, 'error' => '', 'released' => $amount, 'status' => $status];
         } catch (Throwable $e) {
@@ -897,8 +898,8 @@ class MeelCoin
             $conn,
             $userId,
             'meelcoin',
-            'Isi Ulang MEeLCoin',
-            'Saldo Anda bertambah ' . $added . ' dari isi ulang.'
+            meel_t_or('upload.coin.refill_title', 'Isi Ulang MEeLCoin'),
+            meel_t_or('upload.coin.refill_body', 'Saldo Anda bertambah {added} dari isi ulang.', ['added' => $added])
         );
     }
     /**

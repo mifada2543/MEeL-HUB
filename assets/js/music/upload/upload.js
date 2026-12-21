@@ -1,6 +1,12 @@
 /** MEeL - Media Hub Platform
  * @copyright Copyright (C) 2026 Mifada
  * @license   https://www.gnu.org/licenses/agpl-3.0.html GNU AGPL v3 */
+var MEEL_UPLOAD_I18N = window.MEEL_I18N || { js: function (key, fallback, params) {
+  if (!params) return fallback;
+  return String(fallback).replace(/\{(\w+)\}/g, function (m, n) {
+    return Object.prototype.hasOwnProperty.call(params, n) ? params[n] : m;
+  });
+} };
 let coverManual = false;
 function handleAudioFile(input) {
   if (!input.files || !input.files[0]) return;
@@ -42,19 +48,19 @@ function handleSubmit() {
   window.meelUploadProgress({
     phases: [
       {
-        msg: "Mengirim file ke server…",
+        msg: MEEL_UPLOAD_I18N.js('js.upload.phase_sending', 'Mengirim file ke server…'),
         pctVal: 8,
       },
       {
-        msg: "Memproses audio…",
+        msg: MEEL_UPLOAD_I18N.js('js.upload.phase_processing_audio', 'Memproses audio…'),
         pctVal: 35,
       },
       {
-        msg: "Transcode ke Opus…",
+        msg: MEEL_UPLOAD_I18N.js('js.upload.phase_transcode_opus', 'Transcode ke Opus…'),
         pctVal: 65,
       },
       {
-        msg: "Menyimpan ke library…",
+        msg: MEEL_UPLOAD_I18N.js('js.upload.phase_saving_library', 'Menyimpan ke library…'),
         pctVal: 88,
       },
     ],
@@ -105,8 +111,8 @@ coverZone.addEventListener("drop", (e) => {
   if (!looksLikeImage) {
     if (typeof window.meelAlert === "function") {
       window.meelAlert({
-        title: "Format Tidak Didukung",
-        text: "Gunakan JPEG, PNG, WebP, GIF, AVIF, BMP, atau ICO.",
+        title: MEEL_UPLOAD_I18N.js('js.upload.format_unsupported', 'Format Tidak Didukung'),
+        text: MEEL_UPLOAD_I18N.js('js.upload.image_formats', 'Gunakan JPEG, PNG, WebP, GIF, AVIF, BMP, atau ICO.'),
         icon: "error",
       });
     }
@@ -120,8 +126,8 @@ coverZone.addEventListener("drop", (e) => {
   } catch (err) {
     if (typeof window.meelAlert === "function") {
       window.meelAlert({
-        title: "Gagal Menempel File",
-        text: "Browser ini tidak mendukung drag & drop. Klik area cover untuk memilih file.",
+        title: MEEL_UPLOAD_I18N.js('js.upload.paste_failed', 'Gagal Menempel File'),
+        text: MEEL_UPLOAD_I18N.js('js.upload.dragdrop_cover', 'Browser ini tidak mendukung drag & drop. Klik area cover untuk memilih file.'),
         icon: "error",
       });
     }
@@ -142,10 +148,10 @@ function autoFillMetadata() {
   const audioInput = document.getElementById("audio-input");
   if (!audioInput.files || !audioInput.files[0]) {
     Swal.fire({
-      title: "Pilih file dulu!",
-      text: "Silakan pilih file audio terlebih dahulu sebelum menggunakan Auto-fill.",
+      title: MEEL_UPLOAD_I18N.js('js.upload.pick_first', 'Pilih file dulu!'),
+      text: MEEL_UPLOAD_I18N.js('js.upload.pick_audio_first', 'Silakan pilih file audio terlebih dahulu sebelum menggunakan Auto-fill.'),
       icon: "warning",
-      confirmButtonText: "Mengerti",
+      confirmButtonText: MEEL_UPLOAD_I18N.js('js.upload.got_it', 'Mengerti'),
       confirmButtonColor: "#c2410c",
       background: "#0e1118",
       color: "#fff",
@@ -154,7 +160,7 @@ function autoFillMetadata() {
   }
   const btn = document.getElementById("btn-auto-meta");
   btn.disabled = true;
-  btn.innerHTML = '<div class="auto-spinner"></div> Memproses...';
+  btn.innerHTML = '<div class="auto-spinner"></div> ' + MEEL_UPLOAD_I18N.js('js.upload.processing', 'Memproses...');
   const formData = new FormData();
   formData.append("audio", audioInput.files[0]);
   const csrfInput = document.querySelector('input[name="csrf_token"]');
@@ -168,7 +174,7 @@ function autoFillMetadata() {
     .then((res) =>
       res.json().catch(() => ({
         status: "error",
-        message: "Respons server tidak valid (" + res.status + ").",
+        message: MEEL_UPLOAD_I18N.js('js.upload.invalid_response', 'Respons server tidak valid ({status}).', { status: res.status }),
       })),
     )
     .then((data) => {
@@ -202,7 +208,7 @@ function autoFillMetadata() {
           preview.src = "data:image/jpeg;base64," + data.cover;
           preview.style.display = "block";
           iconWrap.style.display = "none";
-          label.textContent = "Cover dari metadata";
+          label.textContent = MEEL_UPLOAD_I18N.js('js.upload.cover_from_metadata', 'Cover dari metadata');
           sub.textContent = "";
           zone.classList.add("has-file");
           const coverInput = document.getElementById("cover-input");
@@ -210,20 +216,20 @@ function autoFillMetadata() {
         }
         if (filled.length === 0 && !hasCover) {
           Swal.fire({
-            title: "Metadata tidak ditemukan",
-            text: "File ini tidak memiliki metadata ID3/FLAC/XMP yang bisa dibaca.",
+            title: MEEL_UPLOAD_I18N.js('js.upload.metadata_not_found', 'Metadata tidak ditemukan'),
+            text: MEEL_UPLOAD_I18N.js('js.upload.audio_no_metadata', 'File ini tidak memiliki metadata ID3/FLAC/XMP yang bisa dibaca.'),
             icon: "info",
-            confirmButtonText: "Mengerti",
+            confirmButtonText: MEEL_UPLOAD_I18N.js('js.upload.got_it', 'Mengerti'),
             confirmButtonColor: "#c2410c",
             background: "#0e1118",
             color: "#fff",
           });
         } else {
           Swal.fire({
-            title: filled.length > 0 ? "Metadata ditemukan!" : "Cover ditemukan!",
+            title: filled.length > 0 ? MEEL_UPLOAD_I18N.js('js.upload.metadata_found', 'Metadata ditemukan!') : MEEL_UPLOAD_I18N.js('js.upload.cover_found', 'Cover ditemukan!'),
             text: filled.length > 0
-              ? "Formulir telah diisi otomatis dari metadata file audio."
-              : "Cover art diambil dari metadata file audio.",
+              ? MEEL_UPLOAD_I18N.js('js.upload.audio_autofilled', 'Formulir telah diisi otomatis dari metadata file audio.')
+              : MEEL_UPLOAD_I18N.js('js.upload.cover_from_audio', 'Cover art diambil dari metadata file audio.'),
             icon: "success",
             confirmButtonColor: "#c2410c",
             background: "#0e1118",
@@ -234,10 +240,10 @@ function autoFillMetadata() {
         }
       } else {
         Swal.fire({
-          title: "Gagal",
-          text: data.message || "Tidak dapat membaca metadata dari file ini.",
+          title: MEEL_UPLOAD_I18N.js('js.upload.failed', 'Gagal'),
+          text: data.message || MEEL_UPLOAD_I18N.js('js.upload.cannot_read_metadata', 'Tidak dapat membaca metadata dari file ini.'),
           icon: "error",
-          confirmButtonText: "Mengerti",
+          confirmButtonText: MEEL_UPLOAD_I18N.js('js.upload.got_it', 'Mengerti'),
           confirmButtonColor: "#c2410c",
           background: "#0e1118",
           color: "#fff",
@@ -247,10 +253,10 @@ function autoFillMetadata() {
     .catch((err) => {
       console.error("Auto-metadata error:", err);
       Swal.fire({
-        title: "Kesalahan",
-        text: "Terjadi kesalahan koneksi saat memproses metadata.",
+        title: MEEL_UPLOAD_I18N.js('js.upload.error_title', 'Kesalahan'),
+        text: MEEL_UPLOAD_I18N.js('js.upload.metadata_connection_error', 'Terjadi kesalahan koneksi saat memproses metadata.'),
         icon: "error",
-        confirmButtonText: "Mengerti",
+        confirmButtonText: MEEL_UPLOAD_I18N.js('js.upload.got_it', 'Mengerti'),
         confirmButtonColor: "#c2410c",
         background: "#0e1118",
         color: "#fff",

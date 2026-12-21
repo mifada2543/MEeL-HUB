@@ -15,26 +15,26 @@ if (!isset($is_logged_in)) {
             <a href="auth/logout"
                data-meel-confirm-link
                data-meel-confirm-size="sm"
-               data-meel-confirm-title="Keluar"
-               data-meel-confirm-text="Yakin mau keluar?"
-               data-meel-confirm-button="KELUAR"
+               data-meel-confirm-title="<?= meel_te('common.action.logout') ?>"
+               data-meel-confirm-text="<?= meel_te('common.confirm.logout') ?>"
+               data-meel-confirm-button="<?= meel_te('common.confirm.logout_button') ?>"
                class="text-[10px] font-bold text-gray-600 hover:text-red-400 uppercase tracking-widest transition-colors">
-                Keluar
+                <?= meel_te('common.action.logout') ?>
             </a>
         </div>
     <?php else: ?>
         <a href="auth/login"
            class="text-[11px] font-bold text-gray-400 hover:text-white transition-colors px-3 py-2">
-            Masuk
+            <?= meel_te('common.action.login') ?>
         </a>
         <a href="auth/register"
            class="bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold px-4 py-2 rounded-lg transition btn-glow uppercase tracking-wider">
-            Daftar
+            <?= meel_te('common.action.register') ?>
         </a>
     <?php endif; ?>
     <a href="introduction"
        class="text-gray-600 hover:text-white transition-all p-2 rounded-lg hover:bg-white/5"
-       title="Panduan">
+       title="<?= meel_te('common.nav.guide') ?>">
         <i data-lucide="compass" class="w-4 h-4"></i>
     </a>
 </nav>

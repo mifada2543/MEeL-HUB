@@ -10,24 +10,24 @@ GarbageCollector::run();
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     http_response_code(405);
     header('Allow: POST');
-    die("<h1>Error: Endpoint ini hanya menerima metode POST.</h1>");
+    die("<h1>" . meel_te('engine.api.post_only') . "</h1>");
 }
 
 if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
     http_response_code(403);
-    die("<h1>Error: CSRF token tidak valid. Muat ulang halaman lalu coba lagi.</h1>");
+    die("<h1>" . meel_te('engine.api.csrf_invalid') . "</h1>");
 }
 
 $temp_file = (string) ($_POST['temp_file'] ?? '');
 
 if ($temp_file === '') {
     http_response_code(400);
-    die("<h1>Error: Parameter temp_file tidak ditemukan.</h1>");
+    die("<h1>" . meel_te('engine.api.temp_file_missing') . "</h1>");
 }
 
 if (!preg_match('/^[A-Za-z0-9._-]+$/', $temp_file) || str_contains($temp_file, '..')) {
     http_response_code(400);
-    die("<h1>Error: Token temp_file tidak valid.</h1>");
+    die("<h1>" . meel_te('engine.api.temp_token_invalid') . "</h1>");
 }
 
 $meta_key = pathinfo($temp_file, PATHINFO_FILENAME);
@@ -38,13 +38,13 @@ $pending = is_array($_SESSION['meel_pending_music'] ?? null)
 
 if (!is_array($pending)) {
     http_response_code(403);
-    die("<h1>Error: Job encoding tidak ditemukan atau bukan milik Anda.</h1>");
+    die("<h1>" . meel_te('engine.api.job_not_found') . "</h1>");
 }
 
 if ((int)($pending['ts'] ?? 0) < time() - 3600) {
     unset($_SESSION['meel_pending_music'][$meta_key]);
     http_response_code(410);
-    die("<h1>Error: Job encoding sudah kedaluwarsa. Silakan unduh ulang.</h1>");
+    die("<h1>" . meel_te('engine.api.job_expired') . "</h1>");
 }
 
 $transcoder = new Transcoder($conn, (int)$_SESSION['user_id']);
@@ -52,7 +52,7 @@ $transcoder = new Transcoder($conn, (int)$_SESSION['user_id']);
 $input_path = $transcoder->resolveMusicInputPath($temp_file);
 if ($input_path === null) {
     http_response_code(410);
-    die("<h1>Error: File sumber tidak ditemukan atau sudah kedaluwarsa.</h1>");
+    die("<h1>" . meel_te('engine.api.source_expired') . "</h1>");
 }
 
 $result = $transcoder->encodeMusic(
@@ -72,7 +72,7 @@ if ($result['status'] === 'success') {
 }
 
 http_response_code(500);
-echo "<h1>FFmpeg Gagal Menghasilkan Ogg!</h1>";
+echo "<h1>" . meel_te('engine.api.ffmpeg_ogg_failed') . "</h1>";
 echo "<pre>" . htmlspecialchars((string) ($result['msg'] ?? ''), ENT_QUOTES, 'UTF-8') . "</pre>";
 
 /* reference build: MEeL-C10H12N2O [aacb1d76e109417d] */

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../modules/core/helpers/i18n.php';
 require_once __DIR__ . '/auth_helpers.php';
 auth_boot_session();
 
@@ -29,13 +30,13 @@ $error = '';
 $temp_username = $_SESSION['mfa_temp_username'] ?? 'User';
 if (isset($_POST['verify']) || isset($_POST['code'])) {
     if ($mfa_locked) {
-        $error = 'Terlalu banyak percobaan. Silakan coba lagi dalam ' . $mfa_remaining . ' detik.';
+        $error = meel_t('auth.mfa.error_locked', ['n' => $mfa_remaining]);
     } elseif (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-        $error = 'Sesi keamanan kadaluarsa. Silakan refresh halaman.';
+        $error = meel_t('auth.error.session_expired_short');
     } else {
         $user_code = trim($_POST['code'] ?? '');
         if (empty($user_code)) {
-            $error = 'Masukkan kode verifikasi.';
+            $error = meel_t('auth.mfa.error_empty');
         } else {
             $temp_id = (int)$_SESSION['mfa_temp_uid'];
             if (!$is_loopback) {
@@ -107,7 +108,7 @@ if (isset($_POST['verify']) || isset($_POST['code'])) {
                 header("Location: ../");
                 exit;
             } else {
-                $error = 'Kode tidak valid. Periksa aplikasi Authenticator atau gunakan kode cadangan.';
+                $error = meel_t('auth.mfa.error_invalid');
                 $stmt = $conn->prepare("INSERT INTO activity_log (user_id, action, media_type, ip_address) VALUES (?, 'mfa_verify_failed', 'totp', ?)");
                 $ip = (function_exists('get_real_ip') ? get_real_ip() : ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'));
                 $stmt->bind_param("is", $temp_id, $ip);
@@ -128,10 +129,10 @@ if (isset($_POST['verify']) || isset($_POST['code'])) {
 }
 /* reference build: MEeL-C2H5NO2 [943be80ba68f7b47] */
 
-$auth_title = "Verifikasi MFA | MEeL";
-$auth_description = "MEeL — Verifikasi autentikasi dua faktor.";
-$auth_og_title = "MEeL | Verifikasi MFA";
-$auth_og_desc = "Masukkan kode 6-digit dari aplikasi Authenticator untuk menyelesaikan proses masuk.";
+$auth_title = meel_t('auth.mfa.title');
+$auth_description = meel_t('auth.mfa.description');
+$auth_og_title = meel_t('auth.mfa.og_title');
+$auth_og_desc = meel_t('auth.mfa.og_desc');
 $auth_extra_style = '
         .code-input {
             letter-spacing: 0.5em;
@@ -160,9 +161,9 @@ include __DIR__ . '/partials/auth_head.php';
         <div class="inline-flex p-4 bg-purple-600/10 rounded-3xl text-purple-500 mb-4">
             <i data-lucide="shield" class="w-10 h-10"></i>
         </div>
-        <h2 id="mfa-title" class="text-3xl font-black text-white tracking-tighter">Verifikasi</h2>
+        <h2 id="mfa-title" class="text-3xl font-black text-white tracking-tighter"><?= meel_te('auth.mfa.heading') ?></h2>
         <p class="text-sm text-gray-400 mt-1">
-            Masukkan kode dari aplikasi <span class="text-purple-500 font-bold">Authenticator</span>
+            <?= meel_te('auth.mfa.subtitle_before') ?> <span class="text-purple-500 font-bold">Authenticator</span>
         </p>
     </div>
     <?php if ($error): ?>
@@ -208,37 +209,36 @@ include __DIR__ . '/partials/auth_head.php';
 
         <div class="space-y-2">
             <label for="code" class="text-[10px] font-bold text-gray-400 uppercase tracking-widest block text-center">
-                Kode 6 Digit
+                <?= meel_te('auth.mfa.code_label') ?>
             </label>
             <input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6"
                 autocomplete="one-time-code" placeholder="000000" required
                 class="code-input w-full bg-[#0b0e14] border-2 border-gray-800 rounded-2xl py-5 px-4 focus:outline-none focus:border-purple-600 focus:ring-1 focus:ring-purple-600 text-white transition-all"
-                title="Masukkan kode 6 digit dari aplikasi Authenticator">
+                title="<?= meel_te('auth.mfa.code_title') ?>">
         </div>
         <input type="hidden" name="verify" value="1">
         <button type="submit"
             class="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-2 group shadow-lg shadow-purple-900/20">
-            Verifikasi
+            <?= meel_te('common.action.verify') ?>
             <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
         </button>
 
         <div class="text-center pt-2">
             <a href="login" class="text-xs text-gray-400 hover:text-gray-300 transition flex items-center justify-center gap-1">
-                <i data-lucide="arrow-left" class="w-3 h-3"></i> Kembali ke Login
+                <i data-lucide="arrow-left" class="w-3 h-3"></i> <?= meel_te('auth.mfa.back_to_login') ?>
             </a>
         </div>
 
         <details class="text-center cursor-pointer group">
             <summary class="text-[10px] text-gray-600 hover:text-gray-400 transition uppercase tracking-wider font-bold">
-                Tidak punya akses ke Authenticator?
+                <?= meel_te('auth.mfa.no_access') ?>
             </summary>
             <div class="mt-3 p-4 bg-yellow-500/5 rounded-2xl border border-yellow-500/10 text-left">
                 <p class="text-[11px] text-gray-400 leading-relaxed">
-                    Gunakan <strong class="text-yellow-400">kode cadangan</strong> (backup code) yang Anda simpan saat setup MFA.
-                    Setiap backup code hanya bisa digunakan <strong class="text-gray-300">sekali</strong>.
+                    <?= meel_t('auth.mfa.backup_hint') ?>
                 </p>
                 <p class="text-[10px] text-gray-600 mt-2">
-                    Jika kode cadangan habis, hubungi admin untuk mengatur ulang MFA.
+                    <?= meel_te('auth.mfa.backup_exhausted') ?>
                 </p>
             </div>
         </details>

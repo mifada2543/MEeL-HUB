@@ -8,20 +8,20 @@
 function confirmResetMFA(userId, username) {
   if (typeof Swal === "undefined") return;
   Swal.fire({
-    title: "Reset MFA " + username + "?",
+    title: MEEL_I18N.js('js.admin_mfa_reset.title', 'Reset MFA {username}?', { username: username }),
     html:
       '<div style="font-size:12px;color:#9ca3af">' +
-      'MFA untuk <strong style="color:#e5e7eb">@' +
+      MEEL_I18N.js('js.admin_mfa_reset.html_prefix', 'MFA untuk <strong style="color:#e5e7eb">@') +
       username +
-      "</strong> akan dinonaktifkan.<br>" +
-      'User harus <strong style="color:#fbbf24">setup ulang MFA</strong> dari profil mereka.<br><br>' +
-      '<span style="color:#ef4444;font-size:11px">Tindakan ini tidak bisa dibatalkan.</span>' +
+      MEEL_I18N.js('js.admin_mfa_reset.disabled_suffix', '</strong> akan dinonaktifkan.<br>') +
+      MEEL_I18N.js('js.admin_mfa_reset.re_setup', 'User harus <strong style="color:#fbbf24">setup ulang MFA</strong> dari profil mereka.<br><br>') +
+      MEEL_I18N.js('js.admin_mfa_reset.irreversible', '<span style="color:#ef4444;font-size:11px">Tindakan ini tidak bisa dibatalkan.</span>') +
       "</div>",
     icon: "warning",
     iconColor: "#ef4444",
     showCancelButton: true,
-    confirmButtonText: "RESET MFA",
-    cancelButtonText: "BATAL",
+    confirmButtonText: MEEL_I18N.js('js.admin_mfa_reset.confirm', 'RESET MFA'),
+    cancelButtonText: MEEL_I18N.js('js.admin_mfa_reset.cancel', 'BATAL'),
     background: "#141820",
     color: "#fff",
     reverseButtons: true,

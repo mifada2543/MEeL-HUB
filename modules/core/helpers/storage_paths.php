@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/i18n.php';
 if (!function_exists('meel_media_base_path')) {
     function meel_media_base_path(string $module): string
     {
@@ -219,9 +220,9 @@ if (!function_exists('meel_storage_guard')) {
         if (meel_storage_ready()) {
             return;
         }
-        $message = 'Penyimpanan media belum ter-mount. Silakan coba lagi nanti.';
+        $message = meel_t_or('upload.storage.not_mounted', 'Penyimpanan media belum ter-mount. Silakan coba lagi nanti.');
         if (PHP_SAPI === 'cli') {
-            throw new RuntimeException('Penyimpanan media belum ter-mount: ' . meel_storage_base_path());
+            throw new RuntimeException(meel_t_or('upload.storage.not_mounted_path', 'Penyimpanan media belum ter-mount: {path}', ['path' => meel_storage_base_path()]));
         }
         if (!headers_sent()) {
             header('Cache-Control: no-store');

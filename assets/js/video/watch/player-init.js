@@ -1,4 +1,5 @@
 function applyPlyrControlLabels(plyrInstance) {
+  var I18N = window.MEEL_I18N || { js: function (key, fallback) { return fallback; } };
   if (!plyrInstance) return;
   var host =
     plyrInstance.elements && plyrInstance.elements.container
@@ -8,13 +9,13 @@ function applyPlyrControlLabels(plyrInstance) {
   var i18n =
     typeof plyrOptions !== "undefined" && plyrOptions.i18n ? plyrOptions.i18n : {};
   var LABELS = {
-    mute: [i18n.mute || "Bisukan", i18n.unmute || "Suarakan"],
-    captions: [i18n.captions || "Teks"],
-    fullscreen: [i18n.fullscreen || "Layar penuh", i18n.exitFullscreen || "Keluar layar penuh"],
-    pip: [i18n.pip || "Gambar dalam gambar"],
-    settings: [i18n.settings || "Pengaturan"],
+    mute: [i18n.mute || I18N.js('js.video_player.mute', 'Bisukan'), i18n.unmute || I18N.js('js.video_player.unmute', 'Suarakan')],
+    captions: [i18n.captions || I18N.js('js.video_player.captions', 'Teks')],
+    fullscreen: [i18n.fullscreen || I18N.js('js.video_player.fullscreen', 'Layar penuh'), i18n.exitFullscreen || I18N.js('js.video_player.exit_fullscreen', 'Keluar layar penuh')],
+    pip: [i18n.pip || I18N.js('js.video_player.pip', 'Gambar dalam gambar')],
+    settings: [i18n.settings || I18N.js('js.video_player.settings', 'Pengaturan')],
     airplay: [i18n.airplay || "AirPlay"],
-    "play-large": [i18n.play || "Putar video"]
+    "play-large": [i18n.play || I18N.js('js.video_player.play', 'Putar video')]
   };
   var btns = host.querySelectorAll("button.plyr__control");
   Array.prototype.forEach.call(btns, function (b) {

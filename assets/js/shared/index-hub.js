@@ -41,13 +41,13 @@
             Swal.fire({
                 icon: 'warning',
                 iconHtml: '<div style="font-size:1.8rem">\u26a0\ufe0f</div>',
-                title: '<span style="font-size:0.9rem;font-weight:800;letter-spacing:0.08em;color:#fbbf24">\u26a0\ufe0f INI WEBSITE DEMO</span>',
+                title: '<span style="font-size:0.9rem;font-weight:800;letter-spacing:0.08em;color:#fbbf24">' + MEEL_I18N.t('home.demo.alert_title') + '</span>',
                 html: '<div style="text-align:center;font-size:0.8rem;color:#94a3b8;line-height:1.6">'
                     + '<strong style="color:#f97316;font-size:0.95rem">MEeL Hub</strong><br>'
-                    + 'adalah <strong>demo project</strong> pribadi.<br><br>'
-                    + 'Konten &amp; data di sini <strong style="color:#f87171" title="diperuntukan untuk penggunaan pribadi">tidak nyata</strong>.<br>'
-                    + 'Hanya untuk <em style="color:#fde68a">showcase &amp; uji coba</em>.</div>',
-                confirmButtonText: 'Saya Mengerti',
+                    + MEEL_I18N.t('home.demo.alert_head') + '<br><br>'
+                    + MEEL_I18N.t('home.demo.alert_text', { title: MEEL_I18N.t('home.demo.fake_title') }) + '<br>'
+                    + MEEL_I18N.t('home.demo.alert_foot') + '</div>',
+                confirmButtonText: MEEL_I18N.t('home.demo.alert_ok'),
                 confirmButtonColor: '#c2410c',
                 timer: 120000,
                 timerProgressBar: true,

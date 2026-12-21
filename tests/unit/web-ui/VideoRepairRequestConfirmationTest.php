@@ -16,9 +16,9 @@ final class VideoRepairRequestConfirmationTest extends TestCase
         $this->assertStringContainsString('name="request_video_repair"', $edit);
 
         foreach ([
-            'Ingin lanjutkan permintaan perbaikan ke admin?',
-            "confirmButtonText: 'Iya'",
-            "cancelButtonText: 'Batal'",
+            "I18N.js('js.repair_request.title', 'Ingin lanjutkan permintaan perbaikan ke admin?')",
+            "confirmButtonText: I18N.js('js.repair_request.confirm', 'Iya')",
+            "cancelButtonText: I18N.js('js.repair_request.cancel', 'Batal')",
             "confirmButtonColor: yellow",
             "var yellow = '#facc15';",
             'var countdownMs = 5000;',
@@ -30,6 +30,12 @@ final class VideoRepairRequestConfirmationTest extends TestCase
         ] as $needle) {
             $this->assertStringContainsString($needle, $js, $needle);
         }
+        $idCatalog = (string) file_get_contents(MEEL_ROOT . '/lang/id/js.php');
+        $enCatalog = (string) file_get_contents(MEEL_ROOT . '/lang/en/js.php');
+        $this->assertStringContainsString("'title' => 'Ingin lanjutkan permintaan perbaikan ke admin?'", $idCatalog);
+        $this->assertStringContainsString("'confirm' => 'Iya'", $idCatalog);
+        $this->assertStringContainsString("'cancel' => 'Batal'", $idCatalog);
+        $this->assertStringContainsString("'confirm' => 'Yes'", $enCatalog);
     }
 
     public function testSuccessfulRepairActionsUsePostRedirectGet(): void

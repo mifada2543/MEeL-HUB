@@ -366,7 +366,7 @@ if (isset($_POST['adjust_meelcoin_user'])) {
             $target_row = $stmt->get_result()->fetch_assoc();
             $stmt->close();
             if (!$target_row) {
-                throw new RuntimeException('User tidak ditemukan.');
+                throw new RuntimeException(meel_t('common.api.user_not_found'));
             }
             $current = (int)$target_row['meelcoin'];
             $held = (int)$target_row['meelcoin_held'];
@@ -402,7 +402,7 @@ if (isset($_POST['adjust_meelcoin_user'])) {
             $stmt->execute();
             if ($stmt->affected_rows < 1) {
                 $stmt->close();
-                throw new RuntimeException('Update gagal.');
+                throw new RuntimeException(meel_t('common.api.update_failed'));
             }
             $stmt->close();
 
@@ -418,12 +418,12 @@ if (isset($_POST['adjust_meelcoin_user'])) {
         $admin_id = (int)($_SESSION['user_id'] ?? 0);
         $action_label = $action === 'add' ? 'tambah' : 'kurang';
         log_activity($conn, $admin_id, $action_label . '-' . $actual . 'coin-' . $target_username, 'user', $target_id);
-        $action_lbl = $action === 'add' ? 'menambahkan' : 'mengurangi';
-        $coin_msg = 'Admin telah ' . $action_lbl . ' ' . $actual . ' MEeLCoin dari akun Anda.';
+        $action_lbl = $action === 'add' ? meel_t('common.api.coin_added') : meel_t('common.api.coin_removed');
+        $coin_msg = meel_t('common.api.admin_coin_adjust', ['action' => $action_lbl, 'amount' => $actual]);
         if ($action === 'add' && $actual < $amount) {
-            $coin_msg .= ' (Dibatasi max ' . $coin_max . ' coin)';
+            $coin_msg .= meel_t('common.api.coin_capped', ['max' => $coin_max]);
         }
-        $coin_msg .= ' Alasan: ' . $reason;
+        $coin_msg .= meel_t('common.api.coin_reason', ['reason' => $reason]);
         Notification::create(
             $conn,
             $target_id,

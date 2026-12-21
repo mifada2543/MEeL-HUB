@@ -128,7 +128,7 @@
             <div class="song-meta">
               <span class="meta-tag meta-bpm">${song.bpm} BPM</span>
               <span class="meta-tag meta-notes">${song.note_count} notes</span>
-              <span class="meta-tag" style="background:rgba(251,191,36,0.1);color:var(--accent-gold);">${song.difficulty_label || 'Normal'}</span>
+              <span class="meta-tag" style="background:rgba(251,191,36,0.1);color:var(--accent-gold);">${song.difficulty_label || MEEL_I18N.js('arcade.rhythm.lobby.normal', 'Normal')}</span>
               ${song.play_count > 0 ? `<span class="meta-tag" style="background:rgba(255,255,255,0.05);color:var(--text-muted);">▶ ${song.play_count}</span>` : ''}
             </div>
           </div>
@@ -159,10 +159,10 @@
     const btn = document.getElementById("btnPlay");
     if (selectedSong) {
       btn.disabled = false;
-      btn.querySelector(".play-text").textContent = "MAIN SEKARANG";
+      btn.querySelector(".play-text").textContent = MEEL_I18N.js('arcade.rhythm.lobby.play_now', 'MAIN SEKARANG');
     } else {
       btn.disabled = true;
-      btn.querySelector(".play-text").textContent = "PILIH LAGU DULU";
+      btn.querySelector(".play-text").textContent = MEEL_I18N.js('arcade.rhythm.lobby.pick_song_first', 'PILIH LAGU DULU');
     }
   }
 
@@ -227,14 +227,14 @@
     });
   });
   document.getElementById("btnResetAll").addEventListener("click", () => {
-    if (confirm("Hapus semua skor dan pengaturan?")) {
+    if (confirm(MEEL_I18N.js('arcade.rhythm.lobby.confirm_reset', 'Hapus semua skor dan pengaturan?'))) {
       localStorage.removeItem("mania_scores");
       localStorage.removeItem("mania_settings");
       scores = {};
       settings = { sfxVol: 70, bgmVol: 50, noteSize: "normal", bgDim: 80 };
       applySettingsUI();
       renderSongs();
-      showToast("Semua data berhasil dihapus!");
+      showToast(MEEL_I18N.js('arcade.rhythm.lobby.reset_done', 'Semua data berhasil dihapus!'));
     }
   });
 
@@ -265,7 +265,7 @@
     const bsStr = bestSong ? (bestSong.emoji + ' ' + bestSong.title) : '—';
     html += '<div class="stat-card"><div class="stat-card-label">Lagu Terbaik</div><div class="stat-card-value cyan" style="font-size:14px;">' + bsStr + '</div></div>';
     html += '</div>';
-    html += '<div class="stat-songs">Skor per Beatmap</div>';
+    html += '<div class="stat-songs">' + MEEL_I18N.js('arcade.rhythm.lobby.scores_per_beatmap', 'Skor per Beatmap') + '</div>';
     const songRows = allSongs.filter((s) => scores[String(s.id)]);
     if (songRows.length > 0) {
       for (const s of songRows) {
@@ -273,7 +273,7 @@
         html += '<div class="stat-song-row"><span class="stat-song-name">' + s.emoji + ' ' + s.title + '</span><span class="stat-song-score">' + sc + '</span></div>';
       }
     } else {
-      html += '<p class="empty-text">Belum ada skor.</p>';
+      html += '<p class="empty-text">' + MEEL_I18N.js('arcade.rhythm.lobby.no_scores', 'Belum ada skor.') + '</p>';
     }
     document.getElementById('statsBody').innerHTML = html;
   }
@@ -320,7 +320,7 @@
             scores[songBack] = sc;
             saveScores();
             renderSongs();
-            showToast("Skor baru tersimpan! 🎉");
+            showToast(MEEL_I18N.js('arcade.rhythm.lobby.new_score_saved', 'Skor baru tersimpan! 🎉'));
           }
         }
         window.history.replaceState({}, "", window.location.pathname);

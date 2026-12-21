@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../modules/core/helpers/i18n.php';
 require_once __DIR__ . '/../auth/auth.php';
 require_once __DIR__ . '/../auth/config.php';
 
@@ -22,7 +23,7 @@ $val_title = htmlspecialchars($_GET['reup'] ?? '');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_book'])) {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-        $message = 'CSRF Token tidak valid.';
+        $message = meel_t('books.upload.csrf_invalid');
     } else {
     $books_base = dirname(meel_media_base_path('books'));
     $uploader = new BookUploader($conn, $books_base);
@@ -39,14 +40,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_book'])) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="description" content="MEeL - Platform Media Hub Pribadi untuk Streaming Video, Musik, dan E-Book.">
-    <meta property="og:title" content="MEeL | Unggah Buku">
-    <meta property="og:description" content="Upload buku dan dokumen ke perpustakaan digital MEeL Books.">
-    <title>MEeL | Unggah Buku</title>
+    <meta name="description" content="<?= meel_te('common.meta.hub_desc') ?>">
+    <meta property="og:title" content="<?= meel_te('books.upload.meta_title') ?>">
+    <meta property="og:description" content="<?= meel_te('books.upload.meta_desc') ?>">
+    <title><?= meel_te('books.upload.meta_title') ?></title>
     <?php include __DIR__ . '/../partials/link.php'; ?>
     <?php meel_css_links('books', '../assets/css/books'); ?>
     <link rel="stylesheet" href="../assets/css/books/upload/main.css<?= meel_asset_version('assets/css/books/upload/main.css') ?>">
@@ -56,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_book'])) {
     <div class="w-full max-w-xl bg-[#0b0e14] border border-gray-800 rounded-[2.5rem] p-10 shadow-2xl">
 
         <div class="flex justify-between items-center mb-8">
-            <h1 class="text-2xl font-black">Unggah ke Koleksi</h1>
+            <h1 class="text-2xl font-black"><?= meel_te('books.upload.heading') ?></h1>
             <a href="beranda" class="text-gray-400 hover:text-white transition">
                 <i data-lucide="x"></i>
             </a>
@@ -73,41 +74,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_book'])) {
 
             <div class="grid grid-cols-2 gap-4">
                 <div class="space-y-2">
-                    <label class="text-[10px] font-bold text-gray-400 uppercase ml-1">Tipe Konten</label>
+                    <label class="text-[10px] font-bold text-gray-400 uppercase ml-1"><?= meel_te('books.upload.type_label') ?></label>
                     <select name="type" class="w-full bg-[#05070a] border border-gray-800 rounded-2xl p-3 text-sm focus:border-blue-600 outline-none">
-                        <option value="manga">Manga / Komik (ZIP / CBZ)</option>
-                        <option value="pdf">E-Book / Dokumen (PDF)</option>
+                        <option value="manga"><?= meel_te('books.upload.type_manga') ?></option>
+                        <option value="pdf"><?= meel_te('books.upload.type_pdf') ?></option>
                     </select>
                 </div>
                 <div class="space-y-2">
-                    <label class="text-[10px] font-bold text-gray-400 uppercase ml-1">Kategori</label>
-                    <input type="text" name="category" placeholder="Edukasi, Aksi, dll"
+                    <label class="text-[10px] font-bold text-gray-400 uppercase ml-1"><?= meel_te('books.upload.category_label') ?></label>
+                    <input type="text" name="category" placeholder="<?= meel_te('books.upload.category_placeholder') ?>"
                         class="w-full bg-[#05070a] border border-gray-800 rounded-2xl p-3 text-sm focus:border-blue-600 outline-none">
                 </div>
             </div>
 
             <div class="space-y-2">
-                <label class="text-[10px] font-bold text-gray-400 uppercase ml-1">Judul Buku</label>
+                <label class="text-[10px] font-bold text-gray-400 uppercase ml-1"><?= meel_te('books.upload.title_label') ?></label>
                 <input type="text" name="title" value="<?= $val_title ?>" required
-                    placeholder="Contoh: Belajar PHP Dasar"
+                    placeholder="<?= meel_te('books.upload.title_placeholder') ?>"
                     class="w-full bg-[#05070a] border border-gray-800 rounded-2xl p-3 text-sm focus:border-blue-600 outline-none">
             </div>
 
             <div class="space-y-2">
-                <label class="text-[10px] font-bold text-gray-400 uppercase ml-1">Penulis / Artis</label>
-                <input type="text" name="author" placeholder="Nama Penulis"
+                <label class="text-[10px] font-bold text-gray-400 uppercase ml-1"><?= meel_te('books.upload.author_label') ?></label>
+                <input type="text" name="author" placeholder="<?= meel_te('books.upload.author_placeholder') ?>"
                     class="w-full bg-[#05070a] border border-gray-800 rounded-2xl p-3 text-sm focus:border-blue-600 outline-none">
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="space-y-2">
-                    <label class="text-[10px] font-bold text-gray-400 uppercase ml-1">File (PDF / ZIP / CBZ)</label>
+                    <label class="text-[10px] font-bold text-gray-400 uppercase ml-1"><?= meel_te('books.upload.file_label') ?></label>
                     <input type="file" name="book_file" required
                         class="w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0
                                   file:text-xs file:font-bold file:bg-gray-800 file:text-gray-300">
                 </div>
                 <div class="space-y-2">
-                    <label class="text-[10px] font-bold text-gray-400 uppercase ml-1">Sampul (Thumbnail)</label>
+                    <label class="text-[10px] font-bold text-gray-400 uppercase ml-1"><?= meel_te('books.upload.cover_label') ?></label>
                     <input type="file" name="thumbnail"
                         class="w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0
                                   file:text-xs file:font-bold file:bg-gray-800 file:text-gray-300">
@@ -118,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_book'])) {
                 class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl
                            transition-all flex items-center justify-center gap-2 mt-4">
                 <i data-lucide="plus-circle" class="w-5 h-5"></i>
-                SIMPAN KE PERPUSTAKAAN
+                <?= meel_te('books.upload.submit') ?>
             </button>
         </form>
     </div>

@@ -1,4 +1,10 @@
 /* reference build: MEeL-C10H12N2O [8ae0c89616f9016f] */
+var I18N = window.MEEL_I18N || { js: function (key, fallback, params) {
+  if (!params) return fallback;
+  return String(fallback).replace(/\{(\w+)\}/g, function (m, n) {
+    return Object.prototype.hasOwnProperty.call(params, n) ? params[n] : m;
+  });
+} };
 var _meelRedirectFired = false;
 window.meelRedirect = function (url) {
   if (_meelRedirectFired) return;
@@ -51,12 +57,12 @@ window.meelError = function (log) {
 };
 window.addEventListener("error", function (event) {
   console.error("Global JavaScript Error:", event.error);
-  meelError("Kesalahan sistem: " + (event.error?.message || "Unknown error"));
+  meelError(I18N.js('js.engine_result.system_error', 'Kesalahan sistem: {message}', { message: event.error?.message || "Unknown error" }));
 });
 window.addEventListener("unhandledrejection", function (event) {
   console.error("Unhandled Promise:", event.reason);
   meelError(
-    "Kesalahan sistem: " + (event.reason?.message || String(event.reason)),
+    I18N.js('js.engine_result.system_error', 'Kesalahan sistem: {message}', { message: event.reason?.message || String(event.reason) }),
   );
 });
 window.meelDoneTranscode = function (title, downloadUrl) {
@@ -68,7 +74,7 @@ window.meelDoneTranscode = function (title, downloadUrl) {
     var btns = navBtns.getElementsByTagName("a");
     if (btns.length >= 2) {
       btns[1].innerHTML =
-        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Simpan File';
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> ' + I18N.js('js.engine_result.save_file', 'Simpan File');
       btns[1].href = downloadUrl;
       btns[1].setAttribute("download", title);
       btns[1].style.color = "#3b82f6";
@@ -78,7 +84,7 @@ window.meelDoneTranscode = function (title, downloadUrl) {
     closeBtn.className = "meel-nav-btn";
     closeBtn.style.cssText =
       "color:rgba(255,255,255,0.5); border-color:rgba(255,255,255,0.1); background:transparent;";
-    closeBtn.innerHTML = "Tutup";
+    closeBtn.innerHTML = I18N.js('js.engine_result.close', 'Tutup');
     closeBtn.onclick = function () {
       document.getElementById("meel-overlay").style.display = "none";
     };

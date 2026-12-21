@@ -34,19 +34,19 @@ class EncodeService extends TranscoderBase
         if (!$this->isValidSourceToken($temp_file)) {
             error_log("[MEeL] encodeMusic: token input tidak valid ($temp_file)");
             $this->settleQueue('failed');
-            return ['status' => 'error', 'msg' => "Token file sumber audio tidak valid."];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.encode.invalid_token', 'Token file sumber audio tidak valid.')];
         }
         $shm_temp = $this->getShmTempPath();
         $input_path = $shm_temp . '/' . $temp_file;
         if (!file_exists($input_path)) {
             error_log("[MEeL] encodeMusic: File input tidak ditemukan: $input_path");
             $this->settleQueue('failed');
-            return ['status' => 'error', 'msg' => "File sumber audio tidak ditemukan di server."];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.encode.source_missing', 'File sumber audio tidak ditemukan di server.')];
         }
         if (filesize($input_path) === 0) {
             error_log("[MEeL] encodeMusic: File input kosong: $input_path");
             $this->settleQueue('failed');
-            return ['status' => 'error', 'msg' => "File sumber audio kosong."];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.encode.source_empty', 'File sumber audio kosong.')];
         }
         $lock_path = sys_get_temp_dir() . '/meel_encode_' . md5($temp_file) . '.lock';
         $lock_fp = fopen($lock_path, 'c');
@@ -57,7 +57,7 @@ class EncodeService extends TranscoderBase
                 fclose($lock_fp);
             }
             $this->settleQueue('failed');
-            return ['status' => 'error', 'msg' => "Gagal mengunci file untuk pemrosesan."];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.encode.lock_failed', 'Gagal mengunci file untuk pemrosesan.')];
         }
         try {
             if ($lock_held && !file_exists($input_path)) {
@@ -99,7 +99,7 @@ class EncodeService extends TranscoderBase
             if (!$this->isClientConnected()) {
                 $this->removeFile($final_path);
                 $this->settleQueue('failed');
-                return ['status' => 'error', 'msg' => 'Koneksi upload terputus; encode dibatalkan tanpa memotong coin.'];
+                return ['status' => 'error', 'msg' => meel_t_or('upload.encode.upload_disconnected', 'Koneksi upload terputus; encode dibatalkan tanpa memotong coin.')];
             }
             $temp_base = pathinfo($temp_file, PATHINFO_FILENAME);
             $temp_dir = $this->getShmTempPath();
@@ -109,7 +109,7 @@ class EncodeService extends TranscoderBase
                 if (!is_file($thumb_path) || filesize($thumb_path) < 1) {
                     $this->removeFile($final_path);
                     $this->settleQueue('failed');
-                    return ['status' => 'error', 'msg' => 'Thumbnail musik tidak ditemukan setelah encode.'];
+                    return ['status' => 'error', 'msg' => meel_t_or('upload.encode.thumbnail_missing', 'Thumbnail musik tidak ditemukan setelah encode.')];
                 }
             }
             $metadata = generate_search_metadata($title, $artist, $album);
@@ -119,7 +119,7 @@ class EncodeService extends TranscoderBase
             try {
                 $ins = meel_insert_music_row($this->conn, $this->user_id, $title, $artist, $album, $description, $metadata, $final_fname, $thumb_result, $final_duration > 0 ? $final_duration : null);
                 if (!(($ins[0] ?? false))) {
-                    throw new \RuntimeException((string) ($ins[1] ?? 'Insert musik gagal.'));
+                    throw new \RuntimeException((string) ($ins[1] ?? meel_t_or('upload.uploader.insert_music_failed', 'Insert musik gagal.')));
                 }
                 $musicId = (int)$this->conn->insert_id;
                 if ($this->currentHoldId > 0) {
@@ -145,7 +145,7 @@ class EncodeService extends TranscoderBase
                     $this->removeFile(meel_media_base_path('music') . '/thumbnail/' . $thumb_result);
                 }
                 $this->settleQueue('failed');
-                return ['status' => 'error', 'msg' => 'Upload musik gagal diverifikasi: ' . $e->getMessage()];
+                return ['status' => 'error', 'msg' => meel_t_or('upload.encode.verify_failed', 'Upload musik gagal diverifikasi: {message}', ['message' => $e->getMessage()])];
             }
             $this->removeFile($input_path);
             foreach (glob("$temp_dir/$temp_base.*") ?: [] as $leftover) {
@@ -161,7 +161,7 @@ class EncodeService extends TranscoderBase
         } catch (\Throwable $e) {
             error_log('[MEeL] encodeMusic exception: ' . $e->getMessage());
             $this->settleQueue('failed');
-            return ['status' => 'error', 'msg' => 'Gagal mengonversi audio: ' . $e->getMessage()];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.encode.convert_failed', 'Gagal mengonversi audio: {message}', ['message' => $e->getMessage()])];
         } finally {
             if ($lock_held) {
                 flock($lock_fp, LOCK_UN);
@@ -203,7 +203,7 @@ class EncodeService extends TranscoderBase
         ];
         $process = proc_open($args, $descriptors, $pipes, null, $env);
         if (!is_resource($process)) {
-            return ['exit' => -1, 'log' => 'Gagal menjalankan FFmpeg.'];
+            return ['exit' => -1, 'log' => meel_t_or('upload.encode.ffmpeg_run_failed', 'Gagal menjalankan FFmpeg.')];
         }
         $stdout = $pipes[1];
         $stderr = $pipes[2];
@@ -318,8 +318,7 @@ class EncodeService extends TranscoderBase
         if ($hdd_free !== false && $hdd_free < 500 * 1024 * 1024) {
             return [
                 'status' => 'error',
-                'msg' => 'Storage HDD untuk musik tidak mencukupi (hanya '
-                    . sprintf('%.1f', $hdd_free / (1024 ** 3)) . ' GB free).',
+                'msg' => meel_t_or('upload.encode.hdd_insufficient', 'Storage HDD untuk musik tidak mencukupi (hanya {available} GB free).', ['available' => sprintf('%.1f', $hdd_free / (1024 ** 3))]),
             ];
         }
         return null;
@@ -368,18 +367,18 @@ class EncodeService extends TranscoderBase
     private function describeEncodeFailure(string $input_path, string $log): string
     {
         if (!file_exists($input_path)) {
-            return "File sumber audio tidak ditemukan. Media mungkin sudah diproses — periksa library Anda, atau coba upload ulang.";
+            return meel_t_or('upload.encode.source_missing_retry', 'File sumber audio tidak ditemukan. Media mungkin sudah diproses — periksa library Anda, atau coba upload ulang.');
         }
         if ($log === '') {
-            return "Gagal mengonversi audio. Silakan coba lagi nanti.";
+            return meel_t_or('upload.encode.convert_failed_retry', 'Gagal mengonversi audio. Silakan coba lagi nanti.');
         }
         $lines = array_values(array_filter(array_map('trim', explode("\n", $log))));
         foreach (array_reverse($lines) as $line) {
             if (preg_match('/error|failed|invalid/i', $line)) {
-                return "Gagal mengonversi audio: " . substr($line, 0, 160);
+                return meel_t_or('upload.encode.convert_failed', 'Gagal mengonversi audio: {message}', ['message' => substr($line, 0, 160)]);
             }
         }
-        return "Gagal mengonversi audio. Silakan coba lagi nanti.";
+        return meel_t_or('upload.encode.convert_failed_retry', 'Gagal mengonversi audio. Silakan coba lagi nanti.');
     }
     private function extractMusicThumbnail(
         string $audio_file,

@@ -16,7 +16,7 @@
             const isHidden = passwordInput.type === 'password';
             passwordInput.type = isHidden ? 'text' : 'password';
             togglePassword.setAttribute('aria-pressed', String(isHidden));
-            togglePassword.setAttribute('aria-label', isHidden ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+            togglePassword.setAttribute('aria-label', isHidden ? <?= json_encode(meel_t('auth.field.hide_password')) ?> : <?= json_encode(meel_t('auth.field.show_password')) ?>);
             iconEye.classList.toggle('hidden', !isHidden);
             iconEyeOff.classList.toggle('hidden', isHidden);
         });

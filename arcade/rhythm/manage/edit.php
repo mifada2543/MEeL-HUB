@@ -1,6 +1,7 @@
 <?php
 ini_set('display_errors', 0);ini_set('display_startup_errors', 0);error_reporting(E_ALL);
 
+require_once __DIR__ . '/../../../modules/core/helpers/i18n.php';
 require_once __DIR__ . '/../../../auth/auth.php';
 require_once __DIR__ . '/../api/config.php';
 
@@ -35,12 +36,12 @@ if ($edit_id > 0 && $is_logged_in) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta name="robots" content="noindex, nofollow">
-  <title>MEeL!Mania — Penyunting Beatmap</title>
+  <title><?= meel_te('arcade.rhythm.manage_edit.meta_title') ?></title>
   <link rel="icon" type="image/png" href="<?= $root ?>/assets/MEeL.png">
   <link href="<?= $root ?>/assets/css/font.css" rel="stylesheet">
   <link rel="stylesheet" href="<?= $root ?>/arcade/rhythm/assets/css/editor.css">
@@ -52,19 +53,19 @@ if ($edit_id > 0 && $is_logged_in) {
   <div class="auth-required">
     <div class="auth-card">
       <div class="auth-icon">🔒</div>
-      <h2>Masuk Terlebih Dahulu</h2>
-      <p>Anda harus masuk untuk membuat beatmap.</p>
-      <a href="<?= $root ?>/auth/login" class="btn btn-primary">Masuk</a>
-      <a href="../manage/" class="btn btn-ghost">Kembali</a>
+      <h2><?= meel_te('arcade.rhythm.manage_edit.login_title') ?></h2>
+      <p><?= meel_te('arcade.rhythm.manage_edit.login_desc') ?></p>
+      <a href="<?= $root ?>/auth/login" class="btn btn-primary"><?= meel_te('arcade.rhythm.manage_edit.login') ?></a>
+      <a href="../manage/" class="btn btn-ghost"><?= meel_te('arcade.rhythm.manage_edit.back') ?></a>
     </div>
   </div>
   <?php else: ?>
 
   <nav class="nav-bar">
-    <a href="./" class="nav-back">← Kembali</a>
+    <a href="./" class="nav-back"><?= meel_te('arcade.rhythm.manage_edit.back_link') ?></a>
     <div class="nav-brand">
       <span class="brand-icon">♪</span>
-      <span>Penyunting Beatmap</span>
+      <span><?= meel_te('arcade.rhythm.manage_edit.heading') ?></span>
       <?php if ($is_admin): ?>
         <span class="admin-badge">Admin</span>
       <?php endif; ?>
@@ -78,27 +79,27 @@ if ($edit_id > 0 && $is_logged_in) {
 
     <aside class="editor-sidebar">
       <div class="sidebar-section">
-        <h3>Metadata</h3>
+        <h3><?= meel_te('arcade.rhythm.manage_edit.metadata') ?></h3>
         <form id="beatmapForm" enctype="multipart/form-data">
           <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
 
           <div class="form-group">
-            <label>Judul Lagu *</label>
-            <input type="text" name="title" id="f-title" required maxlength="120" placeholder="Song Title...">
+            <label><?= meel_te('arcade.rhythm.manage_edit.song_title_label') ?></label>
+            <input type="text" name="title" id="f-title" required maxlength="120" placeholder="<?= meel_te('arcade.rhythm.manage_edit.song_title_placeholder') ?>">
           </div>
 
           <div class="form-group">
-            <label>Artis</label>
-            <input type="text" name="artist" id="f-artist" placeholder="Nama Artis...">
+            <label><?= meel_te('arcade.rhythm.manage_edit.artist_label') ?></label>
+            <input type="text" name="artist" id="f-artist" placeholder="<?= meel_te('arcade.rhythm.manage_edit.artist_placeholder') ?>">
           </div>
 
           <div class="form-row">
             <div class="form-group">
-              <label>BPM *</label>
+              <label><?= meel_te('arcade.rhythm.manage_edit.bpm_label') ?></label>
               <input type="number" name="bpm" id="f-bpm" required min="60" max="300" value="120">
             </div>
             <div class="form-group">
-              <label>Kesulitan *</label>
+              <label><?= meel_te('arcade.rhythm.manage_edit.difficulty_label') ?></label>
               <select name="difficulty" id="f-difficulty">
                 <option value="1">1 - Easy</option>
                 <option value="2" selected>2 - Normal</option>
@@ -111,64 +112,64 @@ if ($edit_id > 0 && $is_logged_in) {
 
           <div class="form-row">
             <div class="form-group">
-              <label>Warna 1</label>
+              <label><?= meel_te('arcade.rhythm.manage_edit.color1') ?></label>
               <input type="color" name="color_primary" id="f-color1" value="#ec4899">
             </div>
             <div class="form-group">
-              <label>Warna 2</label>
+              <label><?= meel_te('arcade.rhythm.manage_edit.color2') ?></label>
               <input type="color" name="color_secondary" id="f-color2" value="#a855f7">
             </div>
           </div>
 
           <div class="form-group">
-            <label>File Audio * <small>(MP3, OGG, OPUS, FLAC, WAV — max 5 menit)</small></label>
+            <label><?= meel_te('arcade.rhythm.manage_edit.audio_file_label') ?> <small><?= meel_te('arcade.rhythm.manage_edit.audio_file_hint') ?></small></label>
             <div class="file-drop" id="audio-drop">
               <input type="file" name="audio" id="f-audio" accept="audio/*" required>
-              <div class="file-drop-label" id="audio-label">🎵 Pilih atau drag audio</div>
+              <div class="file-drop-label" id="audio-label"><?= meel_te('arcade.rhythm.manage_edit.pick_drag_audio') ?></div>
               <div class="file-drop-info" id="audio-info"></div>
             </div>
           </div>
 
           <div class="form-group">
-            <label>Sampul <small>(opsional)</small></label>
+            <label><?= meel_te('arcade.rhythm.manage_edit.cover_label') ?> <small><?= meel_te('arcade.rhythm.manage_edit.optional') ?></small></label>
             <div class="file-drop" id="cover-drop">
               <input type="file" name="cover" id="f-cover" accept="image/*">
-              <div class="file-drop-label" id="cover-label">🖼️ Pilih cover image</div>
-              <img id="cover-preview" class="cover-preview" alt="pratinjau">
+              <div class="file-drop-label" id="cover-label"><?= meel_te('arcade.rhythm.manage_edit.pick_cover') ?></div>
+              <img id="cover-preview" class="cover-preview" alt="<?= meel_te('arcade.rhythm.manage_edit.cover_alt') ?>">
             </div>
           </div>
         </form>
       </div>
 
       <div class="sidebar-section">
-        <h3>Kontrol Penyunting</h3>
+        <h3><?= meel_te('arcade.rhythm.manage_edit.editor_controls') ?></h3>
         <div class="editor-controls">
-          <button id="btnPlayPause" class="btn btn-sm" onclick="togglePlayback()">▶ Play</button>
-          <button id="btnStop" class="btn btn-sm" onclick="stopPlayback()">⏹ Stop</button>
-          <button class="btn btn-sm" onclick="clearNotes()">🗑 Clear</button>
+          <button id="btnPlayPause" class="btn btn-sm" onclick="togglePlayback()"><?= meel_te('arcade.rhythm.manage_edit.play') ?></button>
+          <button id="btnStop" class="btn btn-sm" onclick="stopPlayback()"><?= meel_te('arcade.rhythm.manage_edit.stop') ?></button>
+          <button class="btn btn-sm" onclick="clearNotes()"><?= meel_te('arcade.rhythm.manage_edit.clear') ?></button>
         </div>
         <div class="editor-stats">
           <div class="stat-item">
-            <span>Note:</span>
+            <span><?= meel_te('arcade.rhythm.manage_edit.note') ?></span>
             <span id="noteCount">0</span>
           </div>
           <div class="stat-item">
-            <span>Durasi:</span>
+            <span><?= meel_te('arcade.rhythm.manage_edit.duration') ?></span>
             <span id="durationDisplay">0:00</span>
           </div>
           <div class="stat-item">
-            <span>Posisi:</span>
+            <span><?= meel_te('arcade.rhythm.manage_edit.position') ?></span>
             <span id="positionDisplay">0:00</span>
           </div>
         </div>
         <div class="form-group">
-          <label>Zoom <span id="zoomPercent" style="color:var(--accent-cyan);font-family:var(--font-mono)">100%</span></label>
+          <label><?= meel_te('arcade.rhythm.manage_edit.zoom') ?> <span id="zoomPercent" style="color:var(--accent-cyan);font-family:var(--font-mono)">100%</span></label>
           <input type="range" id="zoomSlider" min="1" max="10" value="3" oninput="setZoom(this.value)">
         </div>
         <div class="form-group">
-          <label>Selaraskan ke Ketukan</label>
+          <label><?= meel_te('arcade.rhythm.manage_edit.snap') ?></label>
           <select id="snapSelect" onchange="setSnap(this.value)">
-            <option value="0">Mati</option>
+            <option value="0"><?= meel_te('arcade.rhythm.manage_edit.snap_off') ?></option>
             <option value="4">1/4 Beat</option>
             <option value="8" selected>1/8 Beat</option>
             <option value="16">1/16 Beat</option>
@@ -177,30 +178,30 @@ if ($edit_id > 0 && $is_logged_in) {
       </div>
 
       <div class="sidebar-section">
-        <h3>Note Info</h3>
+        <h3><?= meel_te('arcade.rhythm.manage_edit.note_info') ?></h3>
         <div id="noteInfoPanel">
-          <p class="empty-text">Klik note untuk melihat info</p>
+          <p class="empty-text"><?= meel_te('arcade.rhythm.manage_edit.note_info_empty') ?></p>
         </div>
       </div>
 
       <div class="sidebar-section">
-        <h3>Pintasan</h3>
+        <h3><?= meel_te('arcade.rhythm.manage_edit.shortcuts') ?></h3>
         <div class="editor-stats">
-          <div class="stat-item"><span>Klik</span><span>Ketuk note</span></div>
-          <div class="stat-item"><span>Klik + Seret</span><span>Tahan note</span></div>
-          <div class="stat-item"><span style="color:#fbbf24">G (pilih note)</span><span style="color:#fbbf24">Alihkan gold ⭐</span></div>
-          <div class="stat-item"><span>Hapus</span><span>Hapus note</span></div>
-          <div class="stat-item"><span>Klik Kanan</span><span>Hapus note</span></div>
-          <div class="stat-item"><span>Ctrl+Z</span><span>Batalkan</span></div>
-          <div class="stat-item"><span>Spasi</span><span>Putar/Jeda</span></div>
-          <div class="stat-item"><span>↑ / ↓</span><span>Seek ±1s</span></div>
+          <div class="stat-item"><span><?= meel_te('arcade.rhythm.manage_edit.sc_click') ?></span><span><?= meel_te('arcade.rhythm.manage_edit.sc_click_desc') ?></span></div>
+          <div class="stat-item"><span><?= meel_te('arcade.rhythm.manage_edit.sc_drag') ?></span><span><?= meel_te('arcade.rhythm.manage_edit.sc_drag_desc') ?></span></div>
+          <div class="stat-item"><span style="color:#fbbf24"><?= meel_te('arcade.rhythm.manage_edit.sc_gold') ?></span><span style="color:#fbbf24"><?= meel_te('arcade.rhythm.manage_edit.sc_gold_desc') ?></span></div>
+          <div class="stat-item"><span><?= meel_te('arcade.rhythm.manage_edit.sc_delete') ?></span><span><?= meel_te('arcade.rhythm.manage_edit.sc_delete_desc') ?></span></div>
+          <div class="stat-item"><span><?= meel_te('arcade.rhythm.manage_edit.sc_right') ?></span><span><?= meel_te('arcade.rhythm.manage_edit.sc_right_desc') ?></span></div>
+          <div class="stat-item"><span><?= meel_te('arcade.rhythm.manage_edit.sc_undo') ?></span><span><?= meel_te('arcade.rhythm.manage_edit.sc_undo_desc') ?></span></div>
+          <div class="stat-item"><span><?= meel_te('arcade.rhythm.manage_edit.sc_space') ?></span><span><?= meel_te('arcade.rhythm.manage_edit.sc_space_desc') ?></span></div>
+          <div class="stat-item"><span><?= meel_te('arcade.rhythm.manage_edit.sc_seek') ?></span><span><?= meel_te('arcade.rhythm.manage_edit.sc_seek_desc') ?></span></div>
         </div>
-        <div class="gold-hint">⭐ Klik note → tekan G → Gold note (3x skor!)</div>
+        <div class="gold-hint"><?= meel_te('arcade.rhythm.manage_edit.gold_hint') ?></div>
       </div>
 
       <div class="sidebar-section">
         <button id="btnUpload" class="btn btn-primary btn-full" onclick="uploadBeatmap()" style="padding:12px;font-size:13px;">
-          📤 Upload Beatmap
+          <?= meel_te('arcade.rhythm.manage_edit.upload_beatmap') ?>
         </button>
       </div>
     </aside>
@@ -214,10 +215,10 @@ if ($edit_id > 0 && $is_logged_in) {
         <div id="audioPromptOverlay" class="audio-prompt-overlay">
           <div class="audio-prompt-card">
             <div class="audio-prompt-icon">🎵</div>
-            <h3>Pilih File Audio Dulu</h3>
-            <p>Upload file audio (MP3, OGG, OPUS, FLAC, WAV) di sidebar kiri untuk mulai mengedit beatmap.</p>
+            <h3><?= meel_te('arcade.rhythm.manage_edit.pick_audio_title') ?></h3>
+            <p><?= meel_te('arcade.rhythm.manage_edit.pick_audio_desc') ?></p>
             <div class="audio-prompt-formats">MP3 · OGG · OPUS · FLAC · WAV</div>
-            <div class="audio-prompt-arrow">Unggah musik dulu</div>
+            <div class="audio-prompt-arrow"><?= meel_te('arcade.rhythm.manage_edit.upload_music_first') ?></div>
           </div>
         </div>
       </div>
@@ -234,8 +235,8 @@ if ($edit_id > 0 && $is_logged_in) {
   <div id="uploadOverlay" class="overlay hidden">
     <div class="overlay-card">
       <div class="spinner"></div>
-      <div class="overlay-title">Mengupload Beatmap...</div>
-      <div class="overlay-status" id="uploadStatus">Mengirim ke server</div>
+      <div class="overlay-title"><?= meel_te('arcade.rhythm.manage_edit.uploading_title') ?></div>
+      <div class="overlay-status" id="uploadStatus"><?= meel_te('arcade.rhythm.manage_edit.sending') ?></div>
       <div class="progress-track">
         <div class="progress-bar" id="uploadProgress"></div>
       </div>
@@ -261,19 +262,19 @@ if ($edit_id > 0 && $is_logged_in) {
 
       var title = formData.get('title');
       if (!title || title.trim() === '') {
-        if (typeof Swal !== 'undefined') Swal.fire({title:'Kesalahan',text:'Judul wajib diisi!',icon:'error',confirmButtonColor:'#db2777',background:'#0e1118',color:'#fff'});
-        else alert('Judul wajib diisi!');
+        if (typeof Swal !== 'undefined') Swal.fire({title:<?= json_encode(meel_t('arcade.rhythm.manage_edit.error_title')) ?>,text:<?= json_encode(meel_t('arcade.rhythm.manage_edit.title_required')) ?>,icon:'error',confirmButtonColor:'#db2777',background:'#0e1118',color:'#fff'});
+        else alert(<?= json_encode(meel_t('arcade.rhythm.manage_edit.title_required')) ?>);
         return;
       }
       if (!formData.get('audio') || formData.get('audio').size === 0) {
-        if (typeof Swal !== 'undefined') Swal.fire({title:'Kesalahan',text:'File audio wajib diupload!',icon:'error',confirmButtonColor:'#db2777',background:'#0e1118',color:'#fff'});
-        else alert('File audio wajib diupload!');
+        if (typeof Swal !== 'undefined') Swal.fire({title:<?= json_encode(meel_t('arcade.rhythm.manage_edit.error_title')) ?>,text:<?= json_encode(meel_t('arcade.rhythm.manage_edit.audio_required')) ?>,icon:'error',confirmButtonColor:'#db2777',background:'#0e1118',color:'#fff'});
+        else alert(<?= json_encode(meel_t('arcade.rhythm.manage_edit.audio_required')) ?>);
         return;
       }
       var currentNotes = window.__editorNotes || [];
       if (currentNotes.length < 10) {
-        if (typeof Swal !== 'undefined') Swal.fire({title:'Kesalahan',text:'Minimal 10 notes dalam beatmap! (saat ini: ' + currentNotes.length + ')',icon:'error',confirmButtonColor:'#db2777',background:'#0e1118',color:'#fff'});
-        else alert('Minimal 10 notes! (saat ini: ' + currentNotes.length + ')');
+        if (typeof Swal !== 'undefined') Swal.fire({title:<?= json_encode(meel_t('arcade.rhythm.manage_edit.error_title')) ?>,text:<?= json_encode(meel_t('arcade.rhythm.manage_edit.min_notes', ['n' => '%N%'])) ?>.replace('%N%', currentNotes.length),icon:'error',confirmButtonColor:'#db2777',background:'#0e1118',color:'#fff'});
+        else alert(<?= json_encode(meel_t('arcade.rhythm.manage_edit.min_notes_short', ['n' => '%N%'])) ?>.replace('%N%', currentNotes.length));
         return;
       }
 
@@ -285,7 +286,7 @@ if ($edit_id > 0 && $is_logged_in) {
 
       var overlay = document.getElementById('uploadOverlay');
       overlay.classList.remove('hidden');
-      document.getElementById('uploadStatus').textContent = 'Mengirim ke server...';
+      document.getElementById('uploadStatus').textContent = <?= json_encode(meel_t('arcade.rhythm.manage_edit.sending_dots')) ?>;
 
       var xhr = new XMLHttpRequest();
       xhr.open('POST', $root + '/arcade/rhythm/api/upload', true);
@@ -293,7 +294,7 @@ if ($edit_id > 0 && $is_logged_in) {
         if (e.lengthComputable) {
           var pct = Math.round(e.loaded / e.total * 100);
           document.getElementById('uploadProgress').style.width = pct + '%';
-          document.getElementById('uploadStatus').textContent = 'Mengirim... ' + pct + '%';
+          document.getElementById('uploadStatus').textContent = <?= json_encode(meel_t('arcade.rhythm.manage_edit.sending_pct', ['n' => '%N%'])) ?>.replace('%N%', pct);
         }
       };
       xhr.onload = function() {
@@ -301,37 +302,37 @@ if ($edit_id > 0 && $is_logged_in) {
         try {
           var res = JSON.parse(xhr.responseText);
           if (res.success) {
-            if (typeof Swal !== 'undefined') Swal.fire({title:'Berhasil!',text:'Beatmap berhasil diupload! \ud83c\udf89',icon:'success',timer:3000,confirmButtonColor:'#db2777',background:'#0e1118',color:'#fff'});
+            if (typeof Swal !== 'undefined') Swal.fire({title:<?= json_encode(meel_t('arcade.rhythm.manage_edit.success_title')) ?>,text:<?= json_encode(meel_t('arcade.rhythm.manage_edit.upload_success')) ?>,icon:'success',timer:3000,confirmButtonColor:'#db2777',background:'#0e1118',color:'#fff'});
             setTimeout(function(){ window.location.reload(); }, 1500);
           } else {
-            if (typeof Swal !== 'undefined') Swal.fire({title:'Kesalahan',text:res.error||'Upload gagal',icon:'error',confirmButtonColor:'#db2777',background:'#0e1118',color:'#fff'});
-            else alert(res.error || 'Upload gagal');
+            if (typeof Swal !== 'undefined') Swal.fire({title:<?= json_encode(meel_t('arcade.rhythm.manage_edit.error_title')) ?>,text:res.error||<?= json_encode(meel_t('arcade.rhythm.manage_edit.upload_failed')) ?>,icon:'error',confirmButtonColor:'#db2777',background:'#0e1118',color:'#fff'});
+            else alert(res.error || <?= json_encode(meel_t('arcade.rhythm.manage_edit.upload_failed')) ?>);
           }
         } catch(ex) {
-          if (typeof Swal !== 'undefined') Swal.fire({title:'Kesalahan',text:'Respons tidak valid dari server (HTTP ' + xhr.status + ')',icon:'error',confirmButtonColor:'#db2777',background:'#0e1118',color:'#fff'});
-          else alert('Respons tidak valid (HTTP ' + xhr.status + ')');
+          if (typeof Swal !== 'undefined') Swal.fire({title:<?= json_encode(meel_t('arcade.rhythm.manage_edit.error_title')) ?>,text:<?= json_encode(meel_t('arcade.rhythm.manage_edit.invalid_response', ['n' => '%N%'])) ?>.replace('%N%', xhr.status),icon:'error',confirmButtonColor:'#db2777',background:'#0e1118',color:'#fff'});
+          else alert(<?= json_encode(meel_t('arcade.rhythm.manage_edit.invalid_response_short', ['n' => '%N%'])) ?>.replace('%N%', xhr.status));
         }
       };
       xhr.onerror = function() {
         overlay.classList.add('hidden');
-        if (typeof Swal !== 'undefined') Swal.fire({title:'Kesalahan',text:'Koneksi gagal!',icon:'error',confirmButtonColor:'#db2777',background:'#0e1118',color:'#fff'});
-        else alert('Koneksi gagal!');
+        if (typeof Swal !== 'undefined') Swal.fire({title:<?= json_encode(meel_t('arcade.rhythm.manage_edit.error_title')) ?>,text:<?= json_encode(meel_t('arcade.rhythm.manage_edit.connection_failed')) ?>,icon:'error',confirmButtonColor:'#db2777',background:'#0e1118',color:'#fff'});
+        else alert(<?= json_encode(meel_t('arcade.rhythm.manage_edit.connection_failed')) ?>);
       };
       xhr.send(formData);
     }
 
     function deleteSong(id) {
-      if (!confirm('Hapus beatmap ini?')) return;
+      if (!confirm(<?= json_encode(meel_t('arcade.rhythm.manage_edit.delete_confirm')) ?>)) return;
       var fd = new FormData();
       fd.append('song_id', id);
       fd.append('csrf_token', CSRF_TOKEN);
       fetch($root + '/arcade/rhythm/api/delete', {method:'POST', body:fd})
         .then(function(r){return r.json();})
         .then(function(res){
-          if (res.success) { alert('Beatmap terhapus!'); setTimeout(function(){location.reload();}, 1000); }
-          else alert(res.error || 'Gagal menghapus');
+          if (res.success) { alert(<?= json_encode(meel_t('arcade.rhythm.manage_edit.deleted')) ?>); setTimeout(function(){location.reload();}, 1000); }
+          else alert(res.error || <?= json_encode(meel_t('arcade.rhythm.manage_edit.delete_failed')) ?>);
         })
-        .catch(function(){ alert('Gagal menghapus beatmap'); });
+        .catch(function(){ alert(<?= json_encode(meel_t('arcade.rhythm.manage_edit.delete_failed_full')) ?>); });
     }
   </script>
 

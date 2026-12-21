@@ -14,7 +14,7 @@ if ($chess_boot['requiresLogin']) {
 }
 ?>
 <!doctype html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
 <?php
@@ -439,6 +439,7 @@ include __DIR__ . '/../../partials/scripts.php';
     window.MEEL_CSRF = <?= json_encode($chess_csrf, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
     window.MEEL_CHESS_BOOT = <?= json_encode($chess_boot, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
   </script>
+  <script src="../assets/js/arcade-i18n.js?v=<?= @filemtime(__DIR__ . '/../assets/js/arcade-i18n.js') ?>"></script>
 </body>
 
 </html>

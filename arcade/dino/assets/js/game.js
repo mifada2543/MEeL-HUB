@@ -33,7 +33,7 @@ document.getElementById("resetScoreBtn").addEventListener("click", () => {
 
   meelConfirm({
     title: "Reset High Score",
-    text: "Apakah kamu yakin ingin mereset High Score kembali ke nol?",
+    text: MEEL_ARCADE_T("Apakah kamu yakin ingin mereset High Score kembali ke nol?"),
     confirmButtonText: "RESET",
   }).then((konfirmasi) => {
     if (konfirmasi) {
@@ -47,7 +47,7 @@ document.getElementById("resetGameBtn").addEventListener("click", () => {
   if (!gameState.isPlaying) {
     meelAlert({
       title: "Info",
-      text: "Tidak ada permainan yang sedang berjalan!",
+      text: MEEL_ARCADE_T("Tidak ada permainan yang sedang berjalan!"),
       icon: "info",
     });
     return;
@@ -55,7 +55,7 @@ document.getElementById("resetGameBtn").addEventListener("click", () => {
 
   meelConfirm({
     title: "Hentikan Game",
-    text: "Apakah kamu ingin menghentikan permainan yang sedang berjalan?",
+    text: MEEL_ARCADE_T("Apakah kamu ingin menghentikan permainan yang sedang berjalan?"),
     confirmButtonText: "HENTIKAN",
   }).then((konfirmasi) => {
     if (konfirmasi) {

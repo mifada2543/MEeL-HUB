@@ -60,7 +60,7 @@ if (avatarInput && avatarModal) {
 
         if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
             if (avatarStatus) {
-                avatarStatus.textContent = 'Format tidak didukung! Gunakan JPG, PNG, atau WebP.';
+                avatarStatus.textContent = MEEL_I18N.js('js.avatar_crop.unsupported_format', 'Format tidak didukung! Gunakan JPG, PNG, atau WebP.');
                 avatarStatus.classList.remove('hidden');
             }
             this.value = '';

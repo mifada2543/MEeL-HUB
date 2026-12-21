@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../core/helpers/i18n.php';
 class BookUploader
 {
     private \mysqli $conn;
@@ -13,13 +14,13 @@ class BookUploader
     public function handleUpload(array $post, array $files): array
     {
         $title = trim($post['title'] ?? '');
-        $author = trim($post['author'] ?? 'Tidak diketahui');
+        $author = trim($post['author'] ?? meel_t_or('upload.book.default_author', 'Tidak diketahui'));
         $type = $post['type'] ?? '';
         $category = trim($post['category'] ?? '');
         $user_id = (int)($post['user_id'] ?? 0);
 
         if (empty($title) || !in_array($type, ['manga', 'pdf'], true)) {
-            return ['success' => false, 'message' => 'Error: Data tidak lengkap atau tipe tidak valid.'];
+            return ['success' => false, 'message' => meel_t_or('upload.book.incomplete_data', 'Error: Data tidak lengkap atau tipe tidak valid.')];
         }
 
         $thumb_name = $this->handleThumbnail($files['thumbnail'] ?? []);
@@ -69,19 +70,19 @@ class BookUploader
     private function handlePdf(array $file, string $title): array
     {
         if (empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
-            return ['success' => false, 'message' => 'Error: Tidak ada file PDF yang diterima.'];
+            return ['success' => false, 'message' => meel_t_or('upload.book.no_pdf', 'Error: Tidak ada file PDF yang diterima.')];
         }
         $ext = strtolower(pathinfo($file['name'] ?? '', PATHINFO_EXTENSION));
         if ($ext !== 'pdf' || preg_match('/\.(php\d?|phtml|sh|js)(\.|$)/i', $file['name'] ?? '') || str_contains($file['name'] ?? '', "\0")) {
-            return ['success' => false, 'message' => 'Error: File harus berformat PDF!'];
+            return ['success' => false, 'message' => meel_t_or('upload.book.must_be_pdf', 'Error: File harus berformat PDF!')];
         }
 
         if (meel_magic_extension_ok($file['tmp_name'], 'pdf', 'pdf') !== '') {
-            return ['success' => false, 'message' => 'Error: File tidak valid sebagai PDF (magic bytes mismatch).'];
+            return ['success' => false, 'message' => meel_t_or('upload.book.invalid_pdf', 'Error: File tidak valid sebagai PDF (magic bytes mismatch).')];
         }
 
         if ((int)($file['size'] ?? 0) > MEEL_MAX_BOOK_FILE_BYTES) {
-            return ['success' => false, 'message' => 'Error: File PDF terlalu besar.'];
+            return ['success' => false, 'message' => meel_t_or('upload.book.pdf_too_large', 'Error: File PDF terlalu besar.')];
         }
 
         $clean = preg_replace('/[^a-zA-Z0-9]/', '_', $title);
@@ -93,7 +94,7 @@ class BookUploader
         $final = $clean . '_' . time() . '_' . bin2hex(random_bytes(3)) . '.pdf';
 
         if (!move_uploaded_file($file['tmp_name'], $this->base_path . '/upload/pdf/' . $final)) {
-            return ['success' => false, 'message' => 'Error: Gagal memindahkan file PDF!'];
+            return ['success' => false, 'message' => meel_t_or('upload.book.move_pdf_failed', 'Error: Gagal memindahkan file PDF!')];
         }
 
         return ['success' => true, 'has_chapters' => 0, 'path_result' => $final];
@@ -102,20 +103,20 @@ class BookUploader
     private function handleManga(array $file, string $title): array
     {
         if (empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
-            return ['success' => false, 'message' => 'Error: Tidak ada file arsip yang diterima.'];
+            return ['success' => false, 'message' => meel_t_or('upload.book.no_archive', 'Error: Tidak ada file arsip yang diterima.')];
         }
 
         $ext = strtolower(pathinfo($file['name'] ?? '', PATHINFO_EXTENSION));
         if (!in_array($ext, ['zip', 'cbz'], true) || str_contains($file['name'] ?? '', "\0")) {
-            return ['success' => false, 'message' => 'Error: Harap upload file ZIP atau CBZ!'];
+            return ['success' => false, 'message' => meel_t_or('upload.book.must_be_zip_cbz', 'Error: Harap upload file ZIP atau CBZ!')];
         }
 
         if (meel_magic_extension_ok($file['tmp_name'], $ext, 'archive') !== '') {
-            return ['success' => false, 'message' => 'Error: File tidak valid sebagai arsip ZIP.'];
+            return ['success' => false, 'message' => meel_t_or('upload.book.invalid_zip', 'Error: File tidak valid sebagai arsip ZIP.')];
         }
 
         if ((int)($file['size'] ?? 0) > MEEL_MAX_BOOK_FILE_BYTES) {
-            return ['success' => false, 'message' => 'Error: File arsip terlalu besar.'];
+            return ['success' => false, 'message' => meel_t_or('upload.book.archive_too_large', 'Error: File arsip terlalu besar.')];
         }
 
         $clean = preg_replace('/[^a-zA-Z0-9]/', '_', $title);
@@ -149,7 +150,7 @@ class BookUploader
             return [
                 'success' => true,
                 'existing' => true,
-                'message' => 'Success: Chapter tambahan berhasil digabungkan!'
+                'message' => meel_t_or('upload.book.chapters_merged', 'Success: Chapter tambahan berhasil digabungkan!')
             ];
         }
 
@@ -176,11 +177,11 @@ class BookUploader
         $stmt->bind_param("sssisssi", $title, $author, $type, $has_chapters, $category, $path_folder, $thumbnail, $user_id);
 
         if ($stmt->execute()) {
-            $label = ($type === 'manga') ? 'Manga' : 'Buku';
-            return ['success' => true, 'message' => "Success: $label berhasil ditambahkan!"];
+            $label = ($type === 'manga') ? meel_t_or('upload.book.label_manga', 'Manga') : meel_t_or('upload.book.label_book', 'Buku');
+            return ['success' => true, 'message' => meel_t_or('upload.book.added', 'Success: {label} berhasil ditambahkan!', ['label' => $label])];
         }
 
-        return ['success' => false, 'message' => 'Error: Gagal menyimpan ke database.'];
+        return ['success' => false, 'message' => meel_t_or('upload.book.db_save_failed', 'Error: Gagal menyimpan ke database.')];
     }
 }
 

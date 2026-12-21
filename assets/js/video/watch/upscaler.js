@@ -1,5 +1,12 @@
 (function () {
   "use strict";
+  function __upT(key, fallback, params) {
+    if (window.MEEL_I18N && typeof window.MEEL_I18N.js === "function") return window.MEEL_I18N.js(key, fallback, params);
+    if (!params) return fallback;
+    return String(fallback).replace(/\{(\w+)\}/g, function (m, n) {
+      return Object.prototype.hasOwnProperty.call(params, n) ? params[n] : m;
+    });
+  }
 
   var hasGPU = !!navigator.gpu;
   var hasRVFC = !!HTMLVideoElement.prototype.requestVideoFrameCallback;
@@ -46,9 +53,9 @@
   } catch (e) {}
 
   var SCALES = [
-    { id: "auto", label: "Auto (ikuti layar)", short: "Auto" },
-    { id: "1.5", label: "1.5× resolusi video", short: "1.5×" },
-    { id: "2", label: "2× resolusi video", short: "2×" },
+    { id: "auto", label: __upT("js.upscale.scale_auto", "Auto (ikuti layar)"), short: "Auto" },
+    { id: "1.5", label: __upT("js.upscale.scale_1_5", "1.5× resolusi video"), short: "1.5×" },
+    { id: "2", label: __upT("js.upscale.scale_2", "2× resolusi video"), short: "2×" },
   ];
   var MODEL_GPU_LOAD = {
     anime4k: 3,
@@ -57,17 +64,17 @@
   };
   var MODEL_WARN = {
     anime4k:
-      "Anime4K adalah model paling berat — tiap frame menjalankan banyak pass komputasi GPU. Beban GPU paling tinggi dari semua model dan frame bisa tersendat. Ingin lanjutkan?",
+      __upT("js.upscale.warn_anime4k", "Anime4K adalah model paling berat — tiap frame menjalankan banyak pass komputasi GPU. Beban GPU paling tinggi dari semua model dan frame bisa tersendat. Ingin lanjutkan?"),
     meelscale:
-      "MEeLScale memakai GPU untuk resampling resolusi — beban kerja sedang, lebih ringan dari Anime4K tapi lebih berat dari MEeLSharp. Ingin lanjutkan?",
+      __upT("js.upscale.warn_meelscale", "MEeLScale memakai GPU untuk resampling resolusi — beban kerja sedang, lebih ringan dari Anime4K tapi lebih berat dari MEeLSharp. Ingin lanjutkan?"),
     meelsharp:
-      "MEeLSharp adalah model paling ringan di sini (Lanczos-3 + CAS), tapi GPU tetap bekerja penuh. Ingin lanjutkan?",
+      __upT("js.upscale.warn_meelsharp", "MEeLSharp adalah model paling ringan di sini (Lanczos-3 + CAS), tapi GPU tetap bekerja penuh. Ingin lanjutkan?"),
   };
   var SCALE_WARN = {
     "1.5":
-      "Skala 1,5× membuat tekstur hasil upscale lebih besar dari video asli (1920×1080 → 2880×1620). Beban GPU naik cukup besar. Ingin lanjutkan?",
+      __upT("js.upscale.warn_scale_1_5", "Skala 1,5× membuat tekstur hasil upscale lebih besar dari video asli (1920×1080 → 2880×1620). Beban GPU naik cukup besar. Ingin lanjutkan?"),
     "2":
-      "Skala 2× membuat tekstur hasil upscale dua kali resolusi video (1920×1080 → 3840×2160). Beban GPU naik paling besar. Ingin lanjutkan?",
+      __upT("js.upscale.warn_scale_2", "Skala 2× membuat tekstur hasil upscale dua kali resolusi video (1920×1080 → 3840×2160). Beban GPU naik paling besar. Ingin lanjutkan?"),
   };
 
   function currentVideoId() {
@@ -242,9 +249,9 @@
     label: "MEeLSharp",
     short: "MEeLSharp",
     modes: [
-      { id: "seimbang", label: "Seimbang", short: "Seimbang" },
-      { id: "lembut", label: "Lembut", short: "Lembut" },
-      { id: "tajam", label: "Tajam", short: "Tajam" },
+      { id: "seimbang", label: __upT("js.upscale.mode_seimbang", "Seimbang"), short: __upT("js.upscale.mode_seimbang", "Seimbang") },
+      { id: "lembut", label: __upT("js.upscale.mode_lembut", "Lembut"), short: __upT("js.upscale.mode_lembut", "Lembut") },
+      { id: "tajam", label: __upT("js.upscale.mode_tajam", "Tajam"), short: __upT("js.upscale.mode_tajam", "Tajam") },
     ],
     load: modelFileLoader("meelsharp", "meelsharp/model.js"),
   });
@@ -331,7 +338,7 @@
     });
   }
   function errText(err) {
-    if (!err) return "error tidak diketahui";
+    if (!err) return __upT("js.upscale.unknown_error", "error tidak diketahui");
     var msg = err.message || "";
     if (!msg || /^\[object \w+\]$/.test(msg)) msg = err.name || "";
     if (!msg) msg = String(err);
@@ -354,9 +361,9 @@
     'On <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="display:inline-block;vertical-align:middle;margin-left:4px"><polyline points="20 6 9 17 4 12"/></svg>';
   var CHECK_OFF =
     'Off <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="display:none;vertical-align:middle;margin-left:4px"><polyline points="20 6 9 17 4 12"/></svg>';
-  var SPIN_LOAD = '<span class="meel-upscale-spin" aria-label="Memuat"></span>';
+  var SPIN_LOAD = '<span class="meel-upscale-spin" aria-label="' + __upT("js.upscale.loading_aria", "Memuat") + '"></span>';
   var SPIN_CHECK =
-    '<span class="meel-upscale-spin" aria-label="Memeriksa"></span>';
+    '<span class="meel-upscale-spin" aria-label="' + __upT("js.upscale.checking_aria", "Memeriksa") + '"></span>';
 
   var MAX_W = 3840;
   var MAX_H = 2160;
@@ -1065,7 +1072,7 @@ function turnOff() {
   function swalConfirm(opts) {
     if (typeof Swal === "undefined" || !Swal || typeof Swal.fire !== "function") {
       if (typeof window.confirm !== "function") return Promise.resolve(false);
-      return Promise.resolve(window.confirm(opts.text || opts.title || "Lanjutkan?"));
+      return Promise.resolve(window.confirm(opts.text || opts.title || __upT("js.upscale.confirm_continue", "Lanjutkan?")));
     }
     var cfg = {
       title: opts.title,
@@ -1075,8 +1082,8 @@ function turnOff() {
       background: "#141820",
       color: "#ffffff",
       showCancelButton: true,
-      confirmButtonText: opts.confirmText || "YA, LANJUTKAN",
-      cancelButtonText: "BATAL",
+      confirmButtonText: opts.confirmText || __upT("js.upscale.confirm_yes_continue", "YA, LANJUTKAN"),
+      cancelButtonText: __upT("js.upscale.confirm_cancel", "BATAL"),
       reverseButtons: true,
       buttonsStyling: false,
       allowOutsideClick: false,
@@ -1255,7 +1262,7 @@ function turnOff() {
         if (!wasFullscreen || isPlayerFullscreen()) return result;
         if (currentVideoId() !== videoId) return result;
         return enterFullscreen().then(function (restored) {
-          if (!restored) toast("Layar penuh gagal dipulihkan otomatis", 4000);
+          if (!restored) toast(__upT("js.upscale.restore_fullscreen_failed", "Layar penuh gagal dipulihkan otomatis"), 4000);
           return result;
         });
       })
@@ -1274,7 +1281,7 @@ function turnOff() {
     if (state.enabled) return Promise.resolve(false);
     if (!supported) {
       if (supportChecking || supportPromise) {
-        toast("Memeriksa WebGPU…");
+        toast(__upT("js.upscale.checking_webgpu", "Memeriksa WebGPU…"));
         checkSupport(true).then(function (ok) {
           if (ok && !state.enabled) requestEnable();
         });
@@ -1283,9 +1290,9 @@ function turnOff() {
       checkSupport(true).then(function (ok) {
         if (!ok) {
           toast(
-            supportLabel() === "Butuh HTTPS"
-              ? "WebGPU butuh halaman HTTPS"
-              : "WebGPU tidak didukung di browser ini",
+            supportLabel() === __upT("js.upscale.needs_https", "Butuh HTTPS")
+              ? __upT("js.upscale.webgpu_needs_https", "WebGPU butuh halaman HTTPS")
+              : __upT("js.upscale.webgpu_unsupported_browser", "WebGPU tidak didukung di browser ini"),
             4000,
           );
           return;
@@ -1295,9 +1302,9 @@ function turnOff() {
       return Promise.resolve(false);
     }
     return confirmUpscale({
-      title: "Aktifkan AI Upscale",
-      text: "Mengaktifkan upscaler akan membuat GPU bekerja lebih keras, ingin lanjutkan?",
-      confirmText: "YA, AKTIFKAN",
+      title: __upT("js.upscale.enable_title", "Aktifkan AI Upscale"),
+      text: __upT("js.upscale.enable_text", "Mengaktifkan upscaler akan membuat GPU bekerja lebih keras, ingin lanjutkan?"),
+      confirmText: __upT("js.upscale.enable_confirm", "YA, AKTIFKAN"),
     }).then(function (ok) {
       if (!ok) {
         updateUI();
@@ -1315,11 +1322,11 @@ function turnOff() {
     var m = getModel(id);
     if (!m) return Promise.resolve(false);
     return confirmUpscale({
-      title: "Ganti Model AI Upscale",
+      title: __upT("js.upscale.change_model_title", "Ganti Model AI Upscale"),
       text:
         MODEL_WARN[id] ||
-        "Mengganti model AI Upscale mengubah beban kerja GPU. Ingin lanjutkan?",
-      confirmText: "YA, GANTI MODEL",
+        __upT("js.upscale.change_model_text", "Mengganti model AI Upscale mengubah beban kerja GPU. Ingin lanjutkan?"),
+      confirmText: __upT("js.upscale.change_model_confirm", "YA, GANTI MODEL"),
     }).then(function (ok) {
       if (!ok) {
         updateUI();
@@ -1339,11 +1346,11 @@ function turnOff() {
       return Promise.resolve(true);
     }
     return confirmUpscale({
-      title: "Ubah Skala AI Upscale",
+      title: __upT("js.upscale.change_scale_title", "Ubah Skala AI Upscale"),
       text:
         SCALE_WARN[id] ||
-        "Mengganti skala AI Upscale menambah beban kerja GPU. Ingin lanjutkan?",
-      confirmText: "YA, UBAH SKALA",
+        __upT("js.upscale.change_scale_text", "Mengganti skala AI Upscale menambah beban kerja GPU. Ingin lanjutkan?"),
+      confirmText: __upT("js.upscale.change_scale_confirm", "YA, UBAH SKALA"),
     }).then(function (ok) {
       if (!ok) {
         updateUI();
@@ -1358,7 +1365,7 @@ function turnOff() {
     if (on) {
       if (!supported) {
         if (supportChecking || supportPromise) {
-          toast("Memeriksa WebGPU…");
+          toast(__upT("js.upscale.checking_webgpu", "Memeriksa WebGPU…"));
           checkSupport(true).then(function (ok) {
             if (ok && !state.enabled) setEnabled(true, opts);
           });
@@ -1369,9 +1376,9 @@ function turnOff() {
             if (!state.enabled) setEnabled(true, opts);
           } else {
             toast(
-              supportLabel() === "Butuh HTTPS"
-                ? "WebGPU butuh halaman HTTPS"
-                : "WebGPU tidak didukung di browser ini",
+              supportLabel() === __upT("js.upscale.needs_https", "Butuh HTTPS")
+                ? __upT("js.upscale.webgpu_needs_https", "WebGPU butuh halaman HTTPS")
+                : __upT("js.upscale.webgpu_unsupported_browser", "WebGPU tidak didukung di browser ini"),
               4000,
             );
           }
@@ -1493,7 +1500,7 @@ function turnOff() {
     back.innerHTML =
       '<span aria-hidden="true">' +
       esc(backLabel) +
-      '</span><span class="plyr__sr-only">Kembali</span>';
+      '</span><span class="plyr__sr-only">' + __upT("js.upscale.back_sr", "Kembali") + '</span>';
     back.addEventListener("click", function (e) {
       e.stopPropagation();
       showPanel(backTo);
@@ -1567,8 +1574,7 @@ function turnOff() {
 
     var hint = document.createElement("span");
     hint.className = "meel-upscale-scale-hint";
-    hint.textContent =
-      "Skala menentukan ukuran tekstur hasil upscale, bukan ukuran tampilan video.";
+    hint.textContent = __upT("js.upscale.scale_hint", "Skala menentukan ukuran tekstur hasil upscale, bukan ukuran tampilan video.");
     info.appendChild(hint);
 
     pane.appendChild(info);
@@ -1579,14 +1585,14 @@ function turnOff() {
     var v = getVideo();
     var nw = (v && v.videoWidth) || (engine.native && engine.native.width) || 0;
     var nh = (v && v.videoHeight) || (engine.native && engine.native.height) || 0;
-    if (!nw || !nh) return "Ukuran video belum terbaca — putar video dulu.";
+    if (!nw || !nh) return __upT("js.upscale.video_size_unreadable", "Ukuran video belum terbaca — putar video dulu.");
     var t = computeTarget({ width: nw, height: nh });
     var f = Math.round(Math.min(t.width / nw, t.height / nh) * 100) / 100;
     var txt =
       "Video " + nw + "\u00d7" + nh +
-      " \u2192 keluaran " + t.width + "\u00d7" + t.height +
+      __upT("js.upscale.output_arrow", " \u2192 keluaran ") + t.width + "\u00d7" + t.height +
       " (" + String(f).replace(".", ",") + "\u00d7)";
-    if (f === 1) txt += " \u2014 tanpa perbesaran piksel, poles CAS tetap jalan";
+    if (f === 1) txt += __upT("js.upscale.no_pixel_upscale", " — tanpa perbesaran piksel, poles CAS tetap jalan");
     return txt;
   }
 
@@ -1608,7 +1614,7 @@ function turnOff() {
 
     var title = document.createElement("p");
     title.className = "meel-upscale-why-title";
-    title.textContent = "AI Upscale tidak tersedia";
+    title.textContent = __upT("js.upscale.why_title", "AI Upscale tidak tersedia");
 
     var body = document.createElement("p");
     body.className = "meel-upscale-why-body";
@@ -1617,9 +1623,9 @@ function turnOff() {
     var req = document.createElement("ul");
     req.className = "meel-upscale-why-req";
     [
-      "Browser dengan WebGPU: Chrome/Edge 113+ desktop, Firefox 141+, atau Safari 18+",
-      "Halaman dibuka lewat HTTPS atau http://localhost",
-      "GPU/driver mengizinkan WebGPU (flag browser tidak mematikannya)",
+      __upT("js.upscale.why_req_browser", "Browser dengan WebGPU: Chrome/Edge 113+ desktop, Firefox 141+, atau Safari 18+"),
+      __upT("js.upscale.why_req_https", "Halaman dibuka lewat HTTPS atau http://localhost"),
+      __upT("js.upscale.why_req_gpu", "GPU/driver mengizinkan WebGPU (flag browser tidak mematikannya)"),
     ].forEach(function (t) {
       var li = document.createElement("li");
       li.textContent = t;
@@ -1629,18 +1635,18 @@ function turnOff() {
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "plyr__control meel-upscale-item";
-    btn.innerHTML = "<span>Cek ulang dukungan</span>";
+    btn.innerHTML = "<span>" + __upT("js.upscale.recheck", "Cek ulang dukungan") + "</span>";
     btn.addEventListener("click", function (e) {
       e.stopPropagation();
       if (supportChecking) return;
       btn.setAttribute("aria-disabled", "true");
-      btn.querySelector("span").textContent = "Memeriksa…";
+      btn.querySelector("span").textContent = __upT("js.upscale.checking", "Memeriksa…");
       checkSupport(true).then(function (ok) {
         btn.removeAttribute("aria-disabled");
-        btn.querySelector("span").textContent = "Cek ulang dukungan";
+        btn.querySelector("span").textContent = __upT("js.upscale.recheck", "Cek ulang dukungan");
         updateUI();
         if (ok) {
-          toast("WebGPU tersedia — AI Upscale bisa diaktifkan", 3000);
+          toast(__upT("js.upscale.webgpu_available", "WebGPU tersedia — AI Upscale bisa diaktifkan"), 3000);
           showPanel("upscale");
         }
       });
@@ -1662,9 +1668,9 @@ function turnOff() {
     if (!mainMenu) return;
     mainMenu.replaceChildren();
     mainMenu.appendChild(buildToggleRow());
-    mainMenu.appendChild(buildForwardRow("model", "Model"));
-    mainMenu.appendChild(buildForwardRow("mode", "Mode"));
-    mainMenu.appendChild(buildForwardRow("scale", "Skala"));
+    mainMenu.appendChild(buildForwardRow("model", __upT("js.upscale.model", "Model")));
+    mainMenu.appendChild(buildForwardRow("mode", __upT("js.upscale.mode", "Mode")));
+    mainMenu.appendChild(buildForwardRow("scale", __upT("js.upscale.scale", "Skala")));
 
     buildSubPanel("upscale-model", buildModelList);
     buildSubPanel("upscale-mode", buildModeList);
@@ -1716,9 +1722,9 @@ function turnOff() {
 
   function homeValueHtml() {
     if (supportChecking) return SPIN_CHECK;
-    if (!supported) return "Tidak tersedia";
+    if (!supported) return __upT("js.upscale.not_available", "Tidak tersedia");
     if (state.loading) return SPIN_LOAD;
-    if (!state.enabled) return "Mati";
+    if (!state.enabled) return __upT("js.upscale.off", "Mati");
     return (
       esc(currentModel().short) +
       " · " +
@@ -1868,11 +1874,11 @@ function turnOff() {
 
   var WHY = {
     insecure:
-      "Halaman tidak aman (HTTP non-localhost) — WebGPU hanya tersedia di HTTPS atau http://localhost.",
+      __upT("js.upscale.why_insecure", "Halaman tidak aman (HTTP non-localhost) — WebGPU hanya tersedia di HTTPS atau http://localhost."),
     nogpu:
-      "Browser ini tidak mendukung WebGPU (navigator.gpu tidak ada) — butuh Chrome/Edge 113+ desktop, Firefox 141+, atau Safari 18+.",
+      __upT("js.upscale.why_nogpu", "Browser ini tidak mendukung WebGPU (navigator.gpu tidak ada) — butuh Chrome/Edge 113+ desktop, Firefox 141+, atau Safari 18+."),
     adapter:
-      "WebGPU terdeteksi tapi GPU tidak tersedia — GPU/driver diblokir, GPU sedang blank, atau flag WebGPU dinonaktifkan.",
+      __upT("js.upscale.why_adapter", "WebGPU terdeteksi tapi GPU tidak tersedia — GPU/driver diblokir, GPU sedang blank, atau flag WebGPU dinonaktifkan."),
   };
 
   function unsupportedReason() {
@@ -1884,19 +1890,19 @@ function turnOff() {
   }
 
   function whyBodyText() {
-    if (supportChecking) return "Memeriksa dukungan WebGPU…";
+    if (supportChecking) return __upT("js.upscale.checking_support", "Memeriksa dukungan WebGPU…");
     var r = unsupportedReason();
     return r
       ? r.body
-      : "Dukungan WebGPU terdeteksi — opsi AI Upscale bisa diaktifkan.";
+      : __upT("js.upscale.support_detected", "Dukungan WebGPU terdeteksi — opsi AI Upscale bisa diaktifkan.");
   }
 
   function supportLabel() {
     var r = unsupportedReason();
-    if (!r) return "Tidak didukung";
-    if (r.code === "insecure") return "Butuh HTTPS";
-    if (r.code === "nogpu") return "Butuh browser WebGPU";
-    return "Tidak didukung";
+    if (!r) return __upT("js.upscale.not_supported", "Tidak didukung");
+    if (r.code === "insecure") return __upT("js.upscale.needs_https", "Butuh HTTPS");
+    if (r.code === "nogpu") return __upT("js.upscale.needs_webgpu_browser", "Butuh browser WebGPU");
+    return __upT("js.upscale.not_supported", "Tidak didukung");
   }
 
   function refreshWhyText() {

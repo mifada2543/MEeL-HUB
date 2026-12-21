@@ -27,7 +27,7 @@ if (!function_exists('meel_render_music_row')) {
                 title="<?= htmlspecialchars($v['title']) ?> — <?= htmlspecialchars(meel_music_artist($v['artist'] ?? null)) ?>">
                 <?php if (!empty($v['thumbnail'])): ?>
                     <img src="<?= htmlspecialchars(music_thumbnail_url($v['thumbnail'])) ?>"
-                        alt="<?= htmlspecialchars($v['title']) ?> thumbnail"
+                        alt="<?= meel_te('music.card.thumbnail_alt', ['title' => $v['title']]) ?>"
                         width="96" height="96"
                         class="w-full h-full object-cover" loading="lazy" decoding="async">
                 <?php else: ?>
@@ -81,7 +81,7 @@ if (!function_exists('meel_render_music_rec_card')) {
             title="<?= htmlspecialchars($rec['title']) ?>">
             <div class="w-full lg:w-32 aspect-video lg:h-20 lg:aspect-auto rounded-xl overflow-hidden flex-shrink-0 bg-white/[.04] border border-white/[.05]">
                 <img src="<?= htmlspecialchars(music_thumbnail_url($rec['thumbnail'])) ?>"
-                    alt="Thumbnail musik <?= htmlspecialchars($rec['title']) ?>"
+                    alt="<?= meel_te('music.card.rec_thumbnail_alt', ['title' => $rec['title']]) ?>"
                     width="256" height="144"
                     class="rec-thumb-img w-full h-full object-cover transition-transform duration-300"
                     loading="lazy" decoding="async">
@@ -92,7 +92,7 @@ if (!function_exists('meel_render_music_rec_card')) {
                 </div>
                 <div class="rec-meta-text mt-1 text-[9px] uppercase tracking-wider truncate"><?= htmlspecialchars(meel_music_artist($rec['artist'] ?? null)) ?></div>
                 <div class="flex items-center gap-1.5 mt-1">
-                    <span class="text-[9px] text-gray-300"><?= number_format($rec['views'] ?? 0) ?> tayangan</span>
+                    <span class="text-[9px] text-gray-300"><?= meel_t_plural('music.card.views', (int)($rec['views'] ?? 0), ['n' => number_format($rec['views'] ?? 0)]) ?></span>
                     <span class="rec-meta-text text-[8px] px-1.5 py-0.5 rounded bg-white/[.04] border border-white/[.05] uppercase"><?= $lbl ?></span>
                 </div>
             </div>

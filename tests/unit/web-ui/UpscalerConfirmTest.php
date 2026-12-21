@@ -178,23 +178,27 @@ class UpscalerConfirmTest extends TestCase
             $src,
             'Teks peringatan toggle hilang.'
         );
+        $idCatalog = (string) file_get_contents(MEEL_ROOT . '/lang/id/js.php');
+        $enCatalog = (string) file_get_contents(MEEL_ROOT . '/lang/en/js.php');
         foreach (['anime4k', 'meelscale', 'meelsharp'] as $id) {
-            $this->assertMatchesRegularExpression(
-                '/' . $id . ':\s*\n?\s*"[^"]{20,}/',
+            $this->assertStringContainsString(
+                'js.upscale.warn_' . $id,
                 $src,
-                'Peringatan model ' . $id . ' hilang.'
+                'Key peringatan model ' . $id . ' hilang.'
+            );
+            $this->assertStringContainsString(
+                "'warn_" . $id . "' =>",
+                $idCatalog,
+                'Katalog ID peringatan model ' . $id . ' hilang.'
+            );
+            $this->assertStringContainsString(
+                "'warn_" . $id . "' =>",
+                $enCatalog,
+                'Katalog EN peringatan model ' . $id . ' hilang.'
             );
         }
-        $this->assertMatchesRegularExpression(
-            '/"1\.5":\s*\n?\s*"[^"]{20,}/',
-            $src,
-            'Peringatan skala 1.5 hilang.'
-        );
-        $this->assertMatchesRegularExpression(
-            '/"2":\s*\n?\s*"[^"]{20,}/',
-            $src,
-            'Peringatan skala 2 hilang.'
-        );
+        $this->assertStringContainsString('js.upscale.warn_scale_1_5', $src, 'Key peringatan skala 1.5 hilang.');
+        $this->assertStringContainsString('js.upscale.warn_scale_2', $src, 'Key peringatan skala 2 hilang.');
     }
 
     public function testFullscreenIsLeftBeforeDialogAndRestoredAfter(): void
@@ -233,7 +237,7 @@ class UpscalerConfirmTest extends TestCase
             'Dialog harus pakai topLayer supaya terlihat di layar penuh.'
         );
         $this->assertStringContainsString(
-            'window.confirm(opts.text || opts.title || "Lanjutkan?")',
+            'window.confirm(opts.text || opts.title || __upT("js.upscale.confirm_continue", "Lanjutkan?"))',
             $src,
             'Harus ada fallback window.confirm bila SweetAlert2 tidak tersedia.'
         );

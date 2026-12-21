@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../core/helpers/i18n.php';
 if (!defined('MAX_ARCHIVE_ENTRIES')) {
     define('MAX_ARCHIVE_ENTRIES', 5000);
 }
@@ -29,16 +30,16 @@ class ArchiveGuard
     public function extractSafe(string $archivePath, string $destDir): array
     {
         if (!is_file($archivePath) || !is_readable($archivePath)) {
-            return ['ok' => false, 'error' => 'File arsip tidak ditemukan atau tidak dapat dibaca.'];
+            return ['ok' => false, 'error' => meel_t_or('upload.archive.not_found', 'File arsip tidak ditemukan atau tidak dapat dibaca.')];
         }
         if (filesize($archivePath) <= 0) {
-            return ['ok' => false, 'error' => 'File arsip kosong.'];
+            return ['ok' => false, 'error' => meel_t_or('upload.archive.empty', 'File arsip kosong.')];
         }
 
         $zip = new ZipArchive();
         $open = @$zip->open($archivePath);
         if ($open !== true) {
-            return ['ok' => false, 'error' => 'Gagal membuka arsip ZIP. File mungkin korup atau bukan ZIP.'];
+            return ['ok' => false, 'error' => meel_t_or('upload.archive.open_failed', 'Gagal membuka arsip ZIP. File mungkin korup atau bukan ZIP.')];
         }
 
         try {
@@ -49,7 +50,7 @@ class ArchiveGuard
 
             $staging = $this->basePath . '/.staging_' . bin2hex(random_bytes(8));
             if (!@mkdir($staging, 0755, true) && !is_dir($staging)) {
-                return ['ok' => false, 'error' => 'Gagal membuat direktori staging.'];
+                return ['ok' => false, 'error' => meel_t_or('upload.archive.staging_failed', 'Gagal membuat direktori staging.')];
             }
 
             try {
@@ -76,16 +77,12 @@ class ArchiveGuard
     {
         $count = $zip->numFiles;
         if ($count === false || $count <= 0) {
-            return ['ok' => false, 'error' => 'Arsip tidak berisi file apapun.'];
+            return ['ok' => false, 'error' => meel_t_or('upload.archive.no_files', 'Arsip tidak berisi file apapun.')];
         }
         if ($count > MAX_ARCHIVE_ENTRIES) {
             return [
                 'ok' => false,
-                'error' => sprintf(
-                    'Arsip terlalu banyak entri (%d; maks %d).',
-                    $count,
-                    MAX_ARCHIVE_ENTRIES
-                ),
+                'error' => meel_t_or('upload.archive.too_many_entries', 'Arsip terlalu banyak entri ({count}; maks {max}).', ['count' => $count, 'max' => MAX_ARCHIVE_ENTRIES]),
             ];
         }
 
@@ -94,7 +91,7 @@ class ArchiveGuard
         for ($i = 0; $i < $count; $i++) {
             $stat = $zip->statIndex($i);
             if ($stat === false) {
-                return ['ok' => false, 'error' => "Entry #{$i} tidak dapat dibaca."];
+                return ['ok' => false, 'error' => meel_t_or('upload.archive.entry_unreadable', 'Entry #{index} tidak dapat dibaca.', ['index' => $i])];
             }
 
             $name = (string) ($stat['name'] ?? '');
@@ -106,17 +103,12 @@ class ArchiveGuard
 
             $entrySize = (int) ($stat['size'] ?? 0);
             if ($entrySize < 0) {
-                return ['ok' => false, 'error' => "Entry '{$name}' memiliki ukuran tidak valid."];
+                return ['ok' => false, 'error' => meel_t_or('upload.archive.entry_invalid_size', "Entry '{name}' memiliki ukuran tidak valid.", ['name' => $name])];
             }
             if ($entrySize > MAX_ARCHIVE_ENTRY_BYTES) {
                 return [
                     'ok' => false,
-                    'error' => sprintf(
-                        "Entry '%s' terlalu besar (%d bytes; maks %d).",
-                        $this->shortName($name),
-                        $entrySize,
-                        MAX_ARCHIVE_ENTRY_BYTES
-                    ),
+                    'error' => meel_t_or('upload.archive.entry_too_large', "Entry '{name}' terlalu besar ({size} bytes; maks {max}).", ['name' => $this->shortName($name), 'size' => $entrySize, 'max' => MAX_ARCHIVE_ENTRY_BYTES]),
                 ];
             }
 
@@ -124,11 +116,7 @@ class ArchiveGuard
             if ($totalUncompressed > MAX_ARCHIVE_UNCOMPRESSED_BYTES) {
                 return [
                     'ok' => false,
-                    'error' => sprintf(
-                        'Total ukuran setelah diekstrak melebihi batas (%d bytes; maks %d).',
-                        $totalUncompressed,
-                        MAX_ARCHIVE_UNCOMPRESSED_BYTES
-                    ),
+                    'error' => meel_t_or('upload.archive.total_too_large', 'Total ukuran setelah diekstrak melebihi batas ({size} bytes; maks {max}).', ['size' => $totalUncompressed, 'max' => MAX_ARCHIVE_UNCOMPRESSED_BYTES]),
                 ];
             }
 
@@ -138,12 +126,7 @@ class ArchiveGuard
                 if ($ratio > MAX_ARCHIVE_COMPRESSION_RATIO) {
                     return [
                         'ok' => false,
-                        'error' => sprintf(
-                            "Entry '%s' memiliki rasio kompresi mencurigakan (%.1fx; maks %d).",
-                            $this->shortName($name),
-                            $ratio,
-                            MAX_ARCHIVE_COMPRESSION_RATIO
-                        ),
+                        'error' => meel_t_or('upload.archive.ratio_suspicious', "Entry '{name}' memiliki rasio kompresi mencurigakan ({ratio}x; maks {max}).", ['name' => $this->shortName($name), 'ratio' => sprintf('%.1f', $ratio), 'max' => MAX_ARCHIVE_COMPRESSION_RATIO]),
                     ];
                 }
             }
@@ -153,11 +136,7 @@ class ArchiveGuard
                 if (!in_array($ext, self::ALLOWED_IMAGE_EXT, true)) {
                     return [
                         'ok' => false,
-                        'error' => sprintf(
-                            "Entry '%s' bertipe %s — hanya file gambar yang diizinkan dalam arsip manga/CBZ.",
-                            $this->shortName($name),
-                            $ext !== '' ? ".{$ext}" : '(tanpa ekstensi)'
-                        ),
+                        'error' => meel_t_or('upload.archive.entry_bad_type', "Entry '{name}' bertipe {ext} — hanya file gambar yang diizinkan dalam arsip manga/CBZ.", ['name' => $this->shortName($name), 'ext' => $ext !== '' ? ".{$ext}" : meel_t_or('upload.archive.no_extension', '(tanpa ekstensi)')]),
                     ];
                 }
             }
@@ -169,21 +148,21 @@ class ArchiveGuard
     private function validateEntryName(string $name): array
     {
         if ($name === '') {
-            return ['ok' => false, 'error' => 'Arsip berisi entry dengan nama kosong.'];
+            return ['ok' => false, 'error' => meel_t_or('upload.archive.empty_name', 'Arsip berisi entry dengan nama kosong.')];
         }
         if (str_contains($name, "\0")) {
-            return ['ok' => false, 'error' => 'Arsip berisi null byte pada nama entry.'];
+            return ['ok' => false, 'error' => meel_t_or('upload.archive.null_byte', 'Arsip berisi null byte pada nama entry.')];
         }
 
         $norm = str_replace('\\', '/', $name);
         if (str_starts_with($norm, '/')) {
-            return ['ok' => false, 'error' => 'Arsip berisi absolute path.'];
+            return ['ok' => false, 'error' => meel_t_or('upload.archive.absolute_path', 'Arsip berisi absolute path.')];
         }
 
         $depth = 0;
         foreach (explode('/', $norm) as $segment) {
             if ($segment === '..') {
-                return ['ok' => false, 'error' => 'Arsip berisi path traversal (..).'];
+                return ['ok' => false, 'error' => meel_t_or('upload.archive.path_traversal', 'Arsip berisi path traversal (..).')];
             }
             if ($segment !== '' && $segment !== '.') {
                 $depth++;
@@ -192,11 +171,7 @@ class ArchiveGuard
         if ($depth > MAX_ARCHIVE_PATH_DEPTH) {
             return [
                 'ok' => false,
-                'error' => sprintf(
-                    'Entry terlalu dalam (%d level; maks %d).',
-                    $depth,
-                    MAX_ARCHIVE_PATH_DEPTH
-                ),
+                'error' => meel_t_or('upload.archive.too_deep', 'Entry terlalu dalam ({depth} level; maks {max}).', ['depth' => $depth, 'max' => MAX_ARCHIVE_PATH_DEPTH]),
             ];
         }
 
@@ -213,7 +188,7 @@ class ArchiveGuard
             $target = $staging . '/' . $norm;
             if (substr($norm, -1) === '/') {
                 if (!@mkdir($target, 0755, true) && !is_dir($target)) {
-                    return ['ok' => false, 'error' => "Gagal membuat direktori '{$this->shortName($name)}'."];
+                    return ['ok' => false, 'error' => meel_t_or('upload.archive.mkdir_entry_failed', "Gagal membuat direktori '{name}'.", ['name' => $this->shortName($name)])];
                 }
                 continue;
             }
@@ -221,19 +196,19 @@ class ArchiveGuard
             $dir = dirname($target);
             if (!is_dir($dir)) {
                 if (!@mkdir($dir, 0755, true) && !is_dir($dir)) {
-                    return ['ok' => false, 'error' => "Gagal membuat direktori '{$this->shortName($name)}'."];
+                    return ['ok' => false, 'error' => meel_t_or('upload.archive.mkdir_entry_failed', "Gagal membuat direktori '{name}'.", ['name' => $this->shortName($name)])];
                 }
             }
 
             $content = $zip->getFromIndex($i);
             if ($content === false) {
-                return ['ok' => false, 'error' => "Gagal membaca entry '{$this->shortName($name)}'."];
+                return ['ok' => false, 'error' => meel_t_or('upload.archive.read_entry_failed', "Gagal membaca entry '{name}'.", ['name' => $this->shortName($name)])];
             }
             if (strlen($content) > MAX_ARCHIVE_ENTRY_BYTES) {
-                return ['ok' => false, 'error' => "Entry '{$this->shortName($name)}' melebihi batas ukuran."];
+                return ['ok' => false, 'error' => meel_t_or('upload.archive.entry_size_exceeded', "Entry '{name}' melebihi batas ukuran.", ['name' => $this->shortName($name)])];
             }
             if (file_put_contents($target, $content, LOCK_EX) === false) {
-                return ['ok' => false, 'error' => "Gagal menulis entry '{$this->shortName($name)}'."];
+                return ['ok' => false, 'error' => meel_t_or('upload.archive.write_entry_failed', "Gagal menulis entry '{name}'.", ['name' => $this->shortName($name)])];
             }
         }
 
@@ -244,7 +219,7 @@ class ArchiveGuard
     {
         if (!is_dir($destDir)) {
             if (!@mkdir($destDir, 0755, true) && !is_dir($destDir)) {
-                return ['ok' => false, 'error' => 'Gagal membuat direktori tujuan.'];
+                return ['ok' => false, 'error' => meel_t_or('upload.archive.mkdir_dest_failed', 'Gagal membuat direktori tujuan.')];
             }
         }
 
@@ -260,7 +235,7 @@ class ArchiveGuard
             if ($item->isDir()) {
                 if (!is_dir($dest)) {
                     if (!@mkdir($dest, 0755, true) && !is_dir($dest)) {
-                        return ['ok' => false, 'error' => "Gagal membuat direktori '{$rel}'."];
+                        return ['ok' => false, 'error' => meel_t_or('upload.archive.mkdir_entry_failed', "Gagal membuat direktori '{name}'.", ['name' => $rel])];
                     }
                 }
                 continue;
@@ -276,7 +251,7 @@ class ArchiveGuard
 
             if (!@rename($item->getPathname(), $dest)) {
                 if (!@copy($item->getPathname(), $dest)) {
-                    return ['ok' => false, 'error' => "Gagal memindahkan '{$rel}' ke tujuan."];
+                    return ['ok' => false, 'error' => meel_t_or('upload.archive.move_failed', "Gagal memindahkan '{name}' ke tujuan.", ['name' => $rel])];
                 }
                 @unlink($item->getPathname());
             }

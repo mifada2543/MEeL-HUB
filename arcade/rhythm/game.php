@@ -2,6 +2,7 @@
 /** @var \mysqli $conn */
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
+require_once __DIR__ . '/../../modules/core/helpers/i18n.php';
 require_once __DIR__ . '/api/config.php';
 require_once __DIR__ . '/../../modules/core/base_url.php';
 $root = meel_base_url_path();
@@ -93,7 +94,7 @@ $song_json = json_encode($song_data, JSON_UNESCAPED_UNICODE);
 $beatmap_json = json_encode($beatmap_data, JSON_UNESCAPED_UNICODE);
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
@@ -109,6 +110,10 @@ $beatmap_json = json_encode($beatmap_data, JSON_UNESCAPED_UNICODE);
   <link href="<?= $root ?>/assets/css/font.css" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/game.css?v=<?= filemtime(__DIR__ . '/assets/css/game.css') ?>" />
   <script>window.MEEL_BASE = <?= json_encode($root) ?>;</script>
+  <?php meel_i18n_script(['common', 'js', 'arcade']); ?>
+  <script src="<?= $root ?>/assets/js/shared/i18n.js<?= meel_asset_version('assets/js/shared/i18n.js') ?>"></script>
+<script>(function(){try{var t=localStorage.getItem("meel_theme");document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark");if(t!=="light")document.documentElement.classList.add("dark");}catch(e){document.documentElement.setAttribute("data-theme","dark");}})();</script>
+  <link rel="stylesheet" href="<?= $root ?>/arcade/assets/css/arcade-theme.css?v=<?= @filemtime(__DIR__ . "/../../arcade/assets/css/arcade-theme.css") ?>" />
 </head>
 <body>
   <div id="bgImage" class="game-bg-image hidden"></div>
@@ -147,9 +152,9 @@ $beatmap_json = json_encode($beatmap_data, JSON_UNESCAPED_UNICODE);
   <div id="startOverlay" class="overlay">
     <div class="overlay-content">
       <div class="overlay-emoji" id="overlayEmoji">♪</div>
-      <div class="overlay-title" id="overlayTitle">Memuat...</div>
-      <div class="overlay-sub" id="overlaySub">BPM: --</div>
-      <div class="overlay-hint">Tekan SPASI atau TAP untuk mulai</div>
+      <div class="overlay-title" id="overlayTitle"><?= meel_te('arcade.rhythm.game.loading') ?></div>
+      <div class="overlay-sub" id="overlaySub"><?= meel_te('arcade.rhythm.game.bpm_placeholder') ?></div>
+      <div class="overlay-hint"><?= meel_te('arcade.rhythm.game.start_hint') ?></div>
       <div class="overlay-controls">
         <div class="key-hint"><span class="key">A</span></div>
         <div class="key-hint"><span class="key">S</span></div>
@@ -160,54 +165,54 @@ $beatmap_json = json_encode($beatmap_data, JSON_UNESCAPED_UNICODE);
   </div>
   <div id="pauseOverlay" class="overlay hidden">
     <div class="pause-card">
-      <div class="pause-title">Menu Jeda</div>
+      <div class="pause-title"><?= meel_te('arcade.rhythm.game.pause_menu') ?></div>
       <div class="pause-buttons">
         <button id="btnResume" class="pause-btn" onclick="resumeGame()">
           <span class="pause-btn-icon">▶</span>
-          <span>Lanjutkan</span>
+          <span><?= meel_te('arcade.rhythm.game.resume') ?></span>
         </button>
         <button class="pause-btn" onclick="restartGame()">
           <span class="pause-btn-icon">↻</span>
-          <span>Mulai Ulang</span>
+          <span><?= meel_te('arcade.rhythm.game.restart') ?></span>
         </button>
         <button class="pause-btn" onclick="toggleAdvanced()">
           <span class="pause-btn-icon">⚙</span>
-          <span>Lanjutan</span>
+          <span><?= meel_te('arcade.rhythm.game.advanced') ?></span>
         </button>
         <button id="btnQuit" class="pause-btn pause-btn-danger" onclick="quitToLobby()">
           <span class="pause-btn-icon">🚪</span>
-          <span>Keluar dari Permainan</span>
+          <span><?= meel_te('arcade.rhythm.game.quit_game') ?></span>
         </button>
       </div>
     </div>
   </div>
   <div id="optionsOverlay" class="overlay hidden">
     <div class="options-card">
-      <div class="options-title">Opsi</div>
+      <div class="options-title"><?= meel_te('arcade.rhythm.game.options') ?></div>
       <div class="options-group">
-        <label class="opt-label">Kecepatan Note</label>
+        <label class="opt-label"><?= meel_te('arcade.rhythm.game.note_speed') ?></label>
         <input type="range" class="opt-slider" id="optSpeed" min="1" max="20" value="10">
       </div>
       <div class="options-group">
-        <label class="opt-label">Redupkan Latar</label>
+        <label class="opt-label"><?= meel_te('arcade.rhythm.game.dim_bg') ?></label>
         <input type="range" class="opt-slider" id="optDim" min="0" max="100" value="70">
       </div>
       <div class="options-group">
-        <label class="opt-label">Volume Permainan</label>
+        <label class="opt-label"><?= meel_te('arcade.rhythm.game.game_volume') ?></label>
         <input type="range" class="opt-slider" id="optVolume" min="0" max="100" value="80">
       </div>
       <div class="options-checks">
-        <label class="opt-check"><input type="checkbox" id="optBlurBg"><span class="check-box"></span>Buramkan Latar</label>
-        <label class="opt-check"><input type="checkbox" id="optFPS"><span class="check-box"></span>Tampilkan FPS</label>
-        <label class="opt-check"><input type="checkbox" id="optLowGfx"><span class="check-box"></span>Grafis Rendah (Efek Mati)</label>
+        <label class="opt-check"><input type="checkbox" id="optBlurBg"><span class="check-box"></span><?= meel_te('arcade.rhythm.game.blur_bg') ?></label>
+        <label class="opt-check"><input type="checkbox" id="optFPS"><span class="check-box"></span><?= meel_te('arcade.rhythm.game.show_fps') ?></label>
+        <label class="opt-check"><input type="checkbox" id="optLowGfx"><span class="check-box"></span><?= meel_te('arcade.rhythm.game.low_gfx') ?></label>
       </div>
       <div class="options-footer">
         <button class="pause-btn" onclick="closeOptions()">
           <span class="pause-btn-icon">←</span>
-          <span>Kembali</span>
+          <span><?= meel_te('arcade.rhythm.game.back') ?></span>
         </button>
         <button class="pause-btn pause-btn-primary" onclick="saveOptions()">
-          <span>Selesai</span>
+          <span><?= meel_te('arcade.rhythm.game.done') ?></span>
         </button>
       </div>
     </div>
@@ -218,7 +223,7 @@ $beatmap_json = json_encode($beatmap_data, JSON_UNESCAPED_UNICODE);
   <div id="resultsOverlay" class="overlay hidden">
     <div class="overlay-content results-content">
       <div class="results-rank" id="resultsRank">S</div>
-      <div class="results-score-label">SKOR AKHIR</div>
+      <div class="results-score-label"><?= meel_te('arcade.rhythm.game.final_score') ?></div>
       <div class="results-score" id="resultsScore">000000</div>
       <div id="newHighScoreBanner" class="new-hs hidden">★ NEW HIGH SCORE ★</div>
       <div class="results-grid">
@@ -230,12 +235,12 @@ $beatmap_json = json_encode($beatmap_data, JSON_UNESCAPED_UNICODE);
         <div class="res-stat"><div class="res-label">MAX COMBO</div><div class="res-val purple" id="resMaxCombo">0</div></div>
       </div>
       <div class="results-acc">
-        <span class="results-acc-label">Akurasi</span>
+        <span class="results-acc-label"><?= meel_te('arcade.rhythm.game.accuracy') ?></span>
         <span class="results-acc-val" id="resultsAcc">0%</span>
       </div>
       <div class="results-actions">
-        <button id="btnRetry" class="result-btn primary">Main Lagi</button>
-        <button id="btnBackLobby" class="result-btn">Kembali ke Lobby</button>
+        <button id="btnRetry" class="result-btn primary"><?= meel_te('arcade.rhythm.game.play_again') ?></button>
+        <button id="btnBackLobby" class="result-btn"><?= meel_te('arcade.rhythm.game.back_lobby') ?></button>
       </div>
     </div>
   </div>

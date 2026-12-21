@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/helpers/i18n.php';
 require_once __DIR__ . '/../auth/RateLimiter.php';
 require_once __DIR__ . '/TranscoderBase.php';
 
@@ -137,7 +138,7 @@ class System
     public function claimQueueSlot(string $table, int $userId, array $extraColumns = [], array $extraValues = []): bool
     {
         if (!in_array($table, ['upload_queue', 'transcode_queue'], true)) {
-            throw new InvalidArgumentException('Tabel antrean tidak dikenal: ' . $table);
+            throw new InvalidArgumentException(meel_t_or('upload.system.unknown_queue_table', 'Tabel antrean tidak dikenal: {table}', ['table' => $table]));
         }
 
         $lockName = 'meel_queue_slot_' . $table;
@@ -162,7 +163,7 @@ class System
 
             foreach ($extraColumns as $idx => $col) {
                 if (!preg_match('/^[a-z_][a-z0-9_]*$/i', $col)) {
-                    throw new InvalidArgumentException('Nama kolom tidak valid: ' . $col);
+                    throw new InvalidArgumentException(meel_t_or('upload.system.invalid_column', 'Nama kolom tidak valid: {col}', ['col' => $col]));
                 }
                 $cols[] = $col;
                 $placeholders[] = '?';

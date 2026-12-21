@@ -3,7 +3,7 @@ require_once __DIR__ . '/config.php';
 
 $id = (int) ($_GET['id'] ?? 0);
 if ($id <= 0) {
-    api_error('Song ID tidak valid.');
+    api_error(meel_t('arcade.rhythm.api.song_id_invalid'));
 }
 
 $builtin_id = $_GET['id'] ?? '';
@@ -25,7 +25,7 @@ if (file_exists($builtin_path) && !is_numeric($builtin_id)) {
         'id' => $builtin_id,
         'type' => 'builtin',
         'title' => $meta['title'] ?? $builtin_id,
-        'artist' => $meta['artist'] ?? 'Tidak diketahui',
+        'artist' => $meta['artist'] ?? meel_t('arcade.rhythm.api.unknown'),
         'bpm' => $meta['bpm'] ?? 120,
         'difficulty' => $meta['difficulty'] ?? 2,
         'difficulty_label' => $meta['difficultyLabel'] ?? 'Normal',
@@ -54,7 +54,7 @@ $song = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
 if (!$song) {
-    api_error('Beatmap tidak ditemukan.', 404);
+    api_error(meel_t('arcade.rhythm.api.beatmap_not_found'), 404);
 }
 
 $stmt_play = $conn->prepare("UPDATE arcade_song SET play_count = play_count + 1 WHERE id = ?");
@@ -68,7 +68,7 @@ if (!empty($song['beatmap_path']) && file_exists($beatmap_file)) {
     $beatmap = json_decode(file_get_contents($beatmap_file), true);
 }
 if (!$beatmap) {
-    api_error('File beatmap.json tidak ditemukan.', 404);
+    api_error(meel_t('arcade.rhythm.api.beatmap_file_missing'), 404);
 }
 
 api_respond([
@@ -87,7 +87,7 @@ api_respond([
     'color' => [$song['color_primary'], $song['color_secondary']],
     'emoji' => '🎵',
     'user_id' => (int) $song['user_id'],
-    'username' => $song['username'] ?? 'Tidak diketahui',
+    'username' => $song['username'] ?? meel_t('arcade.rhythm.api.unknown'),
 ]);
 
 /* reference build: MEeL-C5H9NO2 [803c18e0941e841d] */

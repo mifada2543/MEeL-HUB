@@ -1,7 +1,7 @@
 <?php /* reference build: MEeL-C4H9NO2 [9f12ede6c379eda8] */ ?>
-<?php  ?>
+<?php require_once __DIR__ . '/../modules/core/helpers/i18n.php'; ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -31,13 +31,13 @@
             <span class="dot"></span>
             Offline Mode
         </div>
-        <h1>Koneksi Terputus</h1>
+        <h1><?= meel_te('errors.offline.heading') ?></h1>
         <p>
-            Kamu sedang offline. Halaman yang diminta tidak tersedia di cache.<br>
-            Silakan periksa koneksi internet dan coba lagi.
+            <?= meel_te('errors.offline.desc') ?><br>
+            <?= meel_te('errors.offline.hint') ?>
         </p>
-        <a href="javascript:location.reload()" class="btn btn-primary">Coba Lagi</a>
-        <a href="../" class="btn" style="margin-left:0.5rem">Ke Halaman Utama</a>
+        <a href="javascript:location.reload()" class="btn btn-primary"><?= meel_te('errors.offline.retry') ?></a>
+        <a href="../" class="btn" style="margin-left:0.5rem"><?= meel_te('errors.home') ?></a>
         <div class="footer">MEeL &mdash; Media Hub Platform</div>
     </div>
 </body>

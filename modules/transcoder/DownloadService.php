@@ -151,10 +151,7 @@ class DownloadService extends TranscoderBase
             exec('timeout ' . self::METADATA_TIMEOUT . ' sh -c ' . escapeshellarg($cmd), $output_array, $return_var);
             if ($return_var === 124) {
                 throw new DownloadException(
-                    sprintf(
-                        'yt-dlp tidak merespons dalam %d detik saat mengambil metadata. Coba lagi atau pakai URL lain.',
-                        self::METADATA_TIMEOUT
-                    ),
+                    meel_t_or('upload.download.metadata_timeout', 'yt-dlp tidak merespons dalam {seconds} detik saat mengambil metadata. Coba lagi atau pakai URL lain.', ['seconds' => self::METADATA_TIMEOUT]),
                     $url,
                     'metadata'
                 );
@@ -183,7 +180,7 @@ class DownloadService extends TranscoderBase
         $detail = preg_replace('/\s+/', ' ', $detail);
         $detail = mb_substr($detail, 0, 500);
         throw new ProcessException(
-            "yt-dlp gagal mengambil metadata (exit $return_var): " . ($detail ?: '(no output)'),
+            meel_t_or('upload.download.metadata_failed', 'yt-dlp gagal mengambil metadata (exit {code}): {detail}', ['code' => $return_var, 'detail' => $detail ?: '(no output)']),
             $cmd,
             $return_var,
             $output
@@ -323,7 +320,7 @@ class DownloadService extends TranscoderBase
         $duration = (int) ($meta['duration'] ?? 0);
         if ($duration > $maxSeconds) {
             throw new DownloadException(
-                sprintf('Durasi %d detik melebihi batas %d detik.', $duration, $maxSeconds),
+                meel_t_or('upload.download.duration_limit', 'Durasi {duration} detik melebihi batas {max} detik.', ['duration' => $duration, 'max' => $maxSeconds]),
                 $url,
                 'limits'
             );
@@ -331,7 +328,7 @@ class DownloadService extends TranscoderBase
         $filesize = (int) ($meta['filesize'] ?? ($meta['filesize_approx'] ?? 0));
         if ($filesize > $maxBytes) {
             throw new DownloadException(
-                sprintf('Ukuran %s melebihi batas %s.', self::formatBytes($filesize), self::formatBytes($maxBytes)),
+                meel_t_or('upload.download.size_limit', 'Ukuran {size} melebihi batas {max}.', ['size' => self::formatBytes($filesize), 'max' => self::formatBytes($maxBytes)]),
                 $url,
                 'limits'
             );
@@ -384,7 +381,7 @@ class DownloadService extends TranscoderBase
             $outcome = $this->runDownloadProcess($ctx, $queue_id);
             if ($outcome['status'] === 'spawn_failed') {
                 $this->failQueue($queue_id);
-                $this->emit('error', ['message' => 'Gagal menjalankan yt-dlp. Cek permission atau install yt-dlp.']);
+                $this->emit('error', ['message' => meel_t_or('upload.download.ytdlp_run_failed', 'Gagal menjalankan yt-dlp. Cek permission atau install yt-dlp.')]);
                 return "";
             }
             if (
@@ -460,10 +457,10 @@ class DownloadService extends TranscoderBase
     private function assertDownloadRequest(string $url, string $type): void
     {
         if (!in_array($type, ['video', 'music'], true)) {
-            throw new DownloadException("Tipe media tidak valid.", $url, 'validation');
+            throw new DownloadException(meel_t_or('upload.download.invalid_media_type', 'Tipe media tidak valid.'), $url, 'validation');
         }
         if (strlen($url) > 500) {
-            throw new DownloadException("URL terlalu panjang.", $url, 'validation');
+            throw new DownloadException(meel_t_or('upload.download.url_too_long', 'URL terlalu panjang.'), $url, 'validation');
         }
     }
     private function prepareDownloadTarget(string $url): array
@@ -473,13 +470,13 @@ class DownloadService extends TranscoderBase
             $ssrf->validate($url);
             [$dl_url, $dl_extra] = $ssrf->pinHttpUrl($url);
         } catch (\RuntimeException $e) {
-            throw new DownloadException("URL tidak diizinkan: " . $e->getMessage(), $url, 'validation');
+            throw new DownloadException(meel_t_or('upload.download.url_not_allowed', 'URL tidak diizinkan: {message}', ['message' => $e->getMessage()]), $url, 'validation');
         }
         try {
             $dl_extra = $this->ensureDownloadProxy() . $dl_extra;
         } catch (\RuntimeException $e) {
             throw new DownloadException(
-                "Layanan keamanan download tidak tersedia. Coba lagi nanti.",
+                meel_t_or('upload.download.security_unavailable', 'Layanan keamanan download tidak tersedia. Coba lagi nanti.'),
                 $url,
                 'proxy'
             );
@@ -501,7 +498,7 @@ class DownloadService extends TranscoderBase
         }
         $meta = $this->fetchMetadata($dl_url, $dl_extra);
         if (!$meta) {
-            throw new DownloadException("Gagal ambil metadata dari yt-dlp.", $url, 'metadata');
+            throw new DownloadException(meel_t_or('upload.download.metadata_fetch_failed', 'Gagal ambil metadata dari yt-dlp.'), $url, 'metadata');
         }
         $this->assertWithinDownloadLimits($meta, $url);
         $this->writeCachedMetadata($url, $meta);
@@ -712,7 +709,7 @@ class DownloadService extends TranscoderBase
         }
         if ($outcome['status'] === 'spawn_failed') {
             $this->failQueue($queue_id);
-            $this->emit('error', ['message' => 'Gagal menjalankan yt-dlp. Cek permission atau install yt-dlp.']);
+            $this->emit('error', ['message' => meel_t_or('upload.download.ytdlp_run_failed', 'Gagal menjalankan yt-dlp. Cek permission atau install yt-dlp.')]);
             return '';
         }
         if ($outcome['status'] !== 'ok') {
@@ -898,15 +895,14 @@ class DownloadService extends TranscoderBase
     private function describeDownloadFailure(string $error_log, bool $frag_retry_abort): string
     {
         if ($frag_retry_abort) {
-            return "Timeout: yt-dlp gagal mengunduh fragment berulang kali (retry 1/10, 2/10, dst). "
-                . "Proses dihentikan otomatis. Coba lagi nanti atau gunakan URL lain.";
+            return meel_t_or('upload.download.fragment_retry_timeout', 'Timeout: yt-dlp gagal mengunduh fragment berulang kali (retry 1/10, 2/10, dst). Proses dihentikan otomatis. Coba lagi nanti atau gunakan URL lain.');
         }
         $lines = array_filter(explode("\n", $error_log), fn($l) => $l !== '');
         $lines = array_slice($lines, -10);
         $detail = trim(implode("\n", $lines));
         return $detail !== ''
-            ? "Download gagal:\n" . $detail
-            : 'Download gagal tanpa detail error.';
+            ? meel_t_or('upload.download.failed_detail', "Download gagal:\n{detail}", ['detail' => $detail])
+            : meel_t_or('upload.download.failed_no_detail', 'Download gagal tanpa detail error.');
     }
     private function finalizeMusic(
         string $temp_id,
@@ -925,11 +921,11 @@ class DownloadService extends TranscoderBase
             foreach ($found as $f) {
                 $this->removeFile($f);
             }
-            return "Koneksi upload terputus; file sementara dibersihkan.";
+            return meel_t_or('upload.download.upload_disconnected_temp', 'Koneksi upload terputus; file sementara dibersihkan.');
         }
         if (empty($found)) {
             error_log("[MEeL] finalizeMusic: Tidak ada file temporary yang ditemukan untuk ID: $temp_id");
-            return "File audio tidak ditemukan setelah download.";
+            return meel_t_or('upload.download.audio_missing', 'File audio tidak ditemukan setelah download.');
         }
         $raw_file = "";
         foreach ($found as $f) {
@@ -968,7 +964,7 @@ class DownloadService extends TranscoderBase
             ]));
             return 'ENCODE_MUSIC:' . $raw_file . '|' . $metaPayload;
         }
-        return "File audio tidak ditemukan setelah download.";
+        return meel_t_or('upload.download.audio_missing', 'File audio tidak ditemukan setelah download.');
     }
     private function finalizeVideo(
         string $basename,
@@ -985,7 +981,7 @@ class DownloadService extends TranscoderBase
         $dl_thumb_src = $this->findDownloadedThumbnail($shm_temp, $basename);
 
         if (!file_exists($staging_mp4)) {
-            $this->emit('error', ['message' => "File MP4 staging tidak ditemukan: $staging_mp4"]);
+            $this->emit('error', ['message' => meel_t_or('upload.download.staging_mp4_missing', 'File MP4 staging tidak ditemukan: {path}', ['path' => $staging_mp4])]);
             return "";
         }
         $this->emit('phase', ['phase' => 'transcode']);
@@ -1037,7 +1033,7 @@ class DownloadService extends TranscoderBase
         if (!$paralel['hls']['started']) {
             $this->removeDir($ram_folder);
             $this->removeDir($work_folder);
-            $this->emit('error', ['message' => 'Gagal menjalankan ffmpeg untuk transcode HLS. Cek instalasi ffmpeg.']);
+            $this->emit('error', ['message' => meel_t_or('upload.download.ffmpeg_hls_failed', 'Gagal menjalankan ffmpeg untuk transcode HLS. Cek instalasi ffmpeg.')]);
             return "";
         }
         if (array_key_exists('sprite', $paralel) && !$paralel['sprite']['started']) {
@@ -1050,7 +1046,7 @@ class DownloadService extends TranscoderBase
             $this->removeDir($ram_folder);
             $this->removeDir($work_folder);
             $this->removeFile($staging_mp4);
-            $this->emit('error', ['message' => 'Transcode HLS gagal. File .m3u8 tidak terbentuk.']);
+            $this->emit('error', ['message' => meel_t_or('upload.download.hls_m3u8_missing', 'Transcode HLS gagal. File .m3u8 tidak terbentuk.')]);
             return "";
         }
         if ($hls_exit !== null && $hls_exit !== 0) {
@@ -1060,7 +1056,7 @@ class DownloadService extends TranscoderBase
         $repair_note = null;
         if (!$this->hlsSegmentsAreSelfContained($work_folder, $folder_name, self::ENV_PREFIX)) {
             $needs_repair = true;
-            $repair_note = 'Segmen HLS tidak dapat di-decode mandiri (tidak self-contained); perlu perbaikan manual.';
+            $repair_note = meel_t_or('upload.download.hls_repair_note', 'Segmen HLS tidak dapat di-decode mandiri (tidak self-contained); perlu perbaikan manual.');
             error_log("[MEeL] finalizeVideo: segmen HLS tidak self-contained untuk {$folder_name}; tetap dipublikasikan.");
             $this->emit('phase', ['phase' => 'transcode']);
         }
@@ -1080,7 +1076,7 @@ class DownloadService extends TranscoderBase
             $this->removeDir($ram_folder);
             $this->removeDir($work_folder);
             $this->removeFile($staging_mp4);
-            $this->emit('error', ['message' => 'Koneksi upload terputus; proses dibatalkan sebelum commit.']);
+            $this->emit('error', ['message' => meel_t_or('upload.download.upload_disconnected_commit', 'Koneksi upload terputus; proses dibatalkan sebelum commit.')]);
             return "";
         }
         if (!$this->persistVideoToHdd(
@@ -1522,7 +1518,7 @@ class DownloadService extends TranscoderBase
     ): bool {
         $this->touchAccounting('persisting');
         if (!$this->isClientConnected()) {
-            $this->emit('error', ['message' => 'Koneksi upload terputus sebelum commit.']);
+            $this->emit('error', ['message' => meel_t_or('upload.download.upload_disconnected_before_commit', 'Koneksi upload terputus sebelum commit.')]);
             return false;
         }
         $this->conn->begin_transaction();
@@ -1543,30 +1539,30 @@ class DownloadService extends TranscoderBase
                 }
                 if (!$this->moveFile($work_file, $dest)) {
                     throw new \RuntimeException(
-                        "Gagal memindahkan file ke storage: {$work_file} → {$dest}"
+                        meel_t_or('upload.download.move_storage_failed', 'Gagal memindahkan file ke storage: {from} → {to}', ['from' => $work_file, 'to' => $dest])
                     );
                 }
             }
             $this->removeDir($work_folder);
             if (!meel_storage_ready()) {
-                throw new \RuntimeException('Storage tidak siap (HDD terlepas?) setelah memindahkan file.');
+                throw new \RuntimeException(meel_t_or('upload.download.storage_unready_after', 'Storage tidak siap (HDD terlepas?) setelah memindahkan file.'));
             }
             $hdd_m3u8_full = MEEL_HDD_VIDEO_UPLOAD . $db_filename;
             $hdd_thumb_full = $db_thumb !== '' ? MEEL_HDD_THUMB_DIR . $db_thumb : '';
             if (!file_exists($hdd_m3u8_full) || filesize($hdd_m3u8_full) === 0) {
-                throw new \RuntimeException("File M3U8 tidak ditemukan di HDD setelah dipindahkan: $hdd_m3u8_full");
+                throw new \RuntimeException(meel_t_or('upload.download.m3u8_missing_hdd', 'File M3U8 tidak ditemukan di HDD setelah dipindahkan: {path}', ['path' => $hdd_m3u8_full]));
             }
             $segments = glob($hdd_target_folder . basename($db_filename, '.m3u8') . '_*.ts') ?: [];
             if (empty($segments)) {
-                throw new \RuntimeException("Segmen .ts tidak ditemukan di HDD setelah dipindahkan.");
+                throw new \RuntimeException(meel_t_or('upload.download.ts_missing_hdd', 'Segmen .ts tidak ditemukan di HDD setelah dipindahkan.'));
             }
             foreach ($segments as $segment) {
                 if (!is_file($segment) || filesize($segment) < 1) {
-                    throw new \RuntimeException("Segmen .ts rusak/kosong: " . basename($segment));
+                    throw new \RuntimeException(meel_t_or('upload.download.ts_corrupt_hdd', 'Segmen .ts rusak/kosong: {name}', ['name' => basename($segment)]));
                 }
             }
             if ($thumb_generated && $hdd_thumb_full !== '' && (!file_exists($hdd_thumb_full) || filesize($hdd_thumb_full) === 0)) {
-                throw new \RuntimeException("Thumbnail tidak ditemukan di HDD setelah dipindahkan: $hdd_thumb_full");
+                throw new \RuntimeException(meel_t_or('upload.download.thumbnail_missing_hdd', 'Thumbnail tidak ditemukan di HDD setelah dipindahkan: {path}', ['path' => $hdd_thumb_full]));
             }
             $metadata = generate_search_metadata($title, $artist, $album);
             $views = 0;

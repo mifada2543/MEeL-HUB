@@ -119,7 +119,7 @@ class TranscoderBase
     {
         if (!$this->ytdlp_available) {
             throw new DownloadException(
-                'yt-dlp tidak ditemukan. Pasang yt-dlp atau set MEEL_YTDLP_PATH di auth/settings.php.',
+                meel_t_or('upload.download.ytdlp_missing', 'yt-dlp tidak ditemukan. Pasang yt-dlp atau set MEEL_YTDLP_PATH di auth/settings.php.'),
                 '',
                 'dependency'
             );

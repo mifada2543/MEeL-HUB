@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../core/helpers/i18n.php';
 class MediaInteraction {
     private \mysqli $conn;
     private int $user_id;
@@ -11,11 +12,11 @@ class MediaInteraction {
 
     public function toggleLike(int $media_id, string $media_type, string $like_type): array {
         if (!$this->validateUser()) {
-            return $this->getResponse(false, 'User tidak terautentikasi', 403);
+            return $this->getResponse(false, meel_t_or('upload.interaction.unauthenticated', 'User tidak terautentikasi'), 403);
         }
 
         if (!$this->validateLikeInput($media_id, $media_type, $like_type)) {
-            return $this->getResponse(false, 'Input tidak valid', 400);
+            return $this->getResponse(false, meel_t_or('upload.interaction.invalid_input', 'Input tidak valid'), 400);
         }
 
         try {
@@ -54,11 +55,11 @@ class MediaInteraction {
 
     public function deleteComment(int $comment_id): array {
         if (!$this->validateUser()) {
-            return $this->getResponse(false, 'User tidak terautentikasi', 403);
+            return $this->getResponse(false, meel_t_or('upload.interaction.unauthenticated', 'User tidak terautentikasi'), 403);
         }
 
         if ($comment_id <= 0) {
-            return $this->getResponse(false, 'Comment ID tidak valid', 400);
+            return $this->getResponse(false, meel_t_or('upload.interaction.invalid_comment_id', 'Comment ID tidak valid'), 400);
         }
 
         try {
@@ -73,7 +74,7 @@ class MediaInteraction {
             $stmt->close();
 
             if (!$comment) {
-                return $this->getResponse(false, 'Komentar tidak ditemukan', 404);
+                return $this->getResponse(false, meel_t_or('upload.interaction.comment_not_found', 'Komentar tidak ditemukan'), 404);
             }
 
             $is_owner = ((int)$comment['user_id'] === $this->user_id);
@@ -92,7 +93,7 @@ class MediaInteraction {
             }
 
             if (!$is_owner && !$is_uploader && !$is_admin) {
-                return $this->getResponse(false, 'Komentar tidak ditemukan atau Anda tidak berwenang', 404);
+                return $this->getResponse(false, meel_t_or('upload.interaction.comment_forbidden', 'Komentar tidak ditemukan atau Anda tidak berwenang'), 404);
             }
 
             $stmt = $this->conn->prepare("DELETE FROM comments WHERE id = ?");
@@ -110,10 +111,10 @@ class MediaInteraction {
             $stmt->close();
 
             if ($affected === 0) {
-                return $this->getResponse(false, 'Komentar tidak ditemukan atau Anda tidak berwenang', 404);
+                return $this->getResponse(false, meel_t_or('upload.interaction.comment_forbidden', 'Komentar tidak ditemukan atau Anda tidak berwenang'), 404);
             }
 
-            return $this->getResponse(true, 'Komentar berhasil dihapus', 200);
+            return $this->getResponse(true, meel_t_or('upload.interaction.comment_deleted', 'Komentar berhasil dihapus'), 200);
         } catch (RuntimeException $e) {
             return $this->getResponse(false, $e->getMessage(), 500);
         }
@@ -159,15 +160,15 @@ class MediaInteraction {
 
     private function validateLikeInput(int $media_id, string $media_type, string $like_type): bool {
         if ($media_id <= 0) {
-            $this->error = 'Media ID tidak valid';
+            $this->error = meel_t_or('upload.interaction.invalid_media_id', 'Media ID tidak valid');
             return false;
         }
         if (!in_array($media_type, ['music', 'video'], true)) {
-            $this->error = 'Tipe media tidak valid';
+            $this->error = meel_t_or('upload.interaction.invalid_media_type', 'Tipe media tidak valid');
             return false;
         }
         if (!in_array($like_type, ['like', 'dislike'], true)) {
-            $this->error = 'Tipe like/dislike tidak valid';
+            $this->error = meel_t_or('upload.interaction.invalid_reaction', 'Tipe like/dislike tidak valid');
             return false;
         }
         return true;

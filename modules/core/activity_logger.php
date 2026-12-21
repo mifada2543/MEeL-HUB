@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/helpers/i18n.php';
 require_once __DIR__ . '/proxy.php';
 require_once __DIR__ . '/helpers/datetime.php';
 require_once __DIR__ . '/helpers/url.php';
@@ -199,7 +200,7 @@ class ActivityLogger
                 'ok' => false,
                 'error' => 'ban',
                 'reason' => $reason !== '' ? $reason : 'Pelanggaran kebijakan',
-                'message' => 'Akses diblokir oleh sistem keamanan.',
+                'message' => meel_t_or('upload.security.blocked', 'Akses diblokir oleh sistem keamanan.'),
             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             exit();
         }
@@ -338,7 +339,7 @@ class ActivityLogger
         if (strpos($ua, 'Windows') !== false) return 'Windows PC';
         if (strpos($ua, 'Macintosh') !== false) return 'Mac';
         if (strpos($ua, 'iPhone') !== false) return 'iPhone';
-        return 'Tidak diketahui';
+        return meel_t_or('upload.system.unknown', 'Tidak diketahui');
     }
     private static function resolveCurrentPage(mysqli $conn): string
     {

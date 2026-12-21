@@ -26,7 +26,7 @@ abstract class AbstractWatchController
     {
         if ($this->isLoggedIn() && isset($_POST['send'])) {
             if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-                $_SESSION['error'] = 'CSRF Token tidak valid.';
+                $_SESSION['error'] = meel_t('common.api.csrf_invalid');
                 header('Location: ' . $this->commentRedirectUrl());
                 exit;
             }

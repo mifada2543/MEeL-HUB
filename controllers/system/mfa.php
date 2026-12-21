@@ -11,11 +11,11 @@ if (!isset($_SESSION['user_id'])) {
 
 $user_id = (int)$_SESSION['user_id'];
 $action = $_POST['action'] ?? '';
-$response = ['status' => 'error', 'message' => 'Aksi tidak dikenal.'];
+$response = ['status' => 'error', 'message' => meel_t('common.mfa_api.action_unknown')];
 
 if ($action === 'generate_backup' || $action === 'download_backup') {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        $response['message'] = 'Method tidak diizinkan.';
+        $response['message'] = meel_t('common.mfa_api.method_not_allowed');
     } elseif (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
         $response['message'] = 'Sesi keamanan kadaluarsa. Refresh halaman.';
     } else {
@@ -26,9 +26,9 @@ if ($action === 'generate_backup' || $action === 'download_backup') {
         $stmt->close();
 
         if (!$user_data) {
-            $response['message'] = 'User tidak ditemukan.';
+            $response['message'] = meel_t('common.mfa_api.user_not_found');
         } elseif (!$user_data['mfa_enabled']) {
-            $response['message'] = 'MFA belum diaktifkan.';
+            $response['message'] = meel_t('common.mfa_api.not_enabled');
         } else {
             $password_raw = $_POST['password'] ?? '';
             $stored_hash = $user_data['password'];
@@ -44,7 +44,7 @@ if ($action === 'generate_backup' || $action === 'download_backup') {
                     $_SESSION['backup_pwd_lock_until'] = time() + 300;
                     $_SESSION['backup_pwd_attempts'] = 0;
                 }
-                $response['message'] = 'Kata sandi salah.';
+                $response['message'] = meel_t('common.mfa_api.wrong_password');
             } else {
                 $_SESSION['backup_pwd_attempts'] = 0;
                 unset($_SESSION['backup_pwd_lock_until']);
@@ -67,8 +67,8 @@ if ($action === 'generate_backup' || $action === 'download_backup') {
                         "User: {$username}",
                         "Generated: {$date_text}",
                         "",
-                        "Setiap kode hanya bisa digunakan SEKALI.",
-                        "Simpan di tempat yang aman!",
+                        meel_t('common.mfa_api.backup_once'),
+                        meel_t('common.mfa_api.backup_safe'),
                         "",
                     ];
                     foreach ($backup['plain'] as $code) {
@@ -86,7 +86,7 @@ if ($action === 'generate_backup' || $action === 'download_backup') {
 
                 $response = [
                     'status' => 'success',
-                    'message' => 'Kode cadangan baru berhasil dibuat.',
+                    'message' => meel_t('common.mfa_api.backup_created'),
                     'codes' => $backup['plain'],
                 ];
             }

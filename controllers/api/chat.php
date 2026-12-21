@@ -1,6 +1,9 @@
 <?php
 define('MEEL_API_CONTEXT', true);
 header('Content-Type: application/json; charset=utf-8');
+$t = static function (string $key, array $params = []): string {
+    return function_exists('meel_t') ? meel_t($key, $params) : $key;
+};
 $respond = static function (array $body, int $status = 200): void {
     $json = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     http_response_code($status);
@@ -26,7 +29,7 @@ try {
     require_once __DIR__ . '/../../modules/core/Notification.php';
     require_once __DIR__ . '/../../modules/core/AdminChatStore.php';
     if (!is_admin($conn)) {
-        throw new RuntimeException('Akses ditolak', 403);
+        throw new RuntimeException($t('common.api.access_denied'), 403);
     }
     $action = $_GET['action'] ?? $_POST['action'] ?? '';
     if (!is_string($action)) {
@@ -39,7 +42,7 @@ try {
             throw new RuntimeException('Method not allowed', 405);
         }
         if (!is_string($_POST['csrf_token'] ?? null) || !verify_csrf_token($_POST['csrf_token'])) {
-            throw new RuntimeException('CSRF token tidak valid', 403);
+            throw new RuntimeException($t('common.api.csrf_invalid_lower'), 403);
         }
     } elseif (in_array($action, ['get', 'recent', 'users'], true) && $method !== 'GET') {
         header('Allow: GET');
@@ -107,10 +110,10 @@ try {
             $user = $stmt->get_result()->fetch_assoc();
             $stmt->close();
             if (!$user || (int)$user['is_active'] !== 1) {
-                throw new RuntimeException('Tidak bisa mengirim pesan ke pengguna pending', 403);
+                throw new RuntimeException($t('common.api.cant_message_pending'), 403);
             }
-            $snapshot = $store->send($userId, $message, static function (array $saved) use ($conn, $userId): void {
-                Notification::create($conn, $userId, 'admin_chat', 'Pesan dari Admin', $saved['message'], null, 'chat:' . $saved['id'], $_SESSION['user_id']);
+            $snapshot = $store->send($userId, $message, static function (array $saved) use ($conn, $userId, $t): void {
+                Notification::create($conn, $userId, 'admin_chat', $t('common.api.admin_message_title'), $saved['message'], null, 'chat:' . $saved['id'], $_SESSION['user_id']);
             });
             $respond(['ok' => true, 'revision' => $snapshot['revision']]);
             break;

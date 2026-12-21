@@ -53,7 +53,8 @@ final class TangkapPukulGameTest extends TestCase
         $this->assertStringContainsString('"image" => "tangkap-pukul/assets/img/logo.svg"', $entry);
         $this->assertStringContainsString('"play_url" => "tangkap-pukul/"', $entry);
         $this->assertStringContainsString('"imageFit" => "contain"', $entry);
-        $this->assertStringContainsString('tikus', strtolower($entry));
+        $this->assertStringContainsString("meel_t('arcade.hub.game_10')", $entry);
+        $this->assertStringContainsString('tikus', strtolower($this->source('lang/id/arcade.php')));
 
         preg_match_all('/"id"\s*=>\s*(\d+)/', $catalog, $matches);
         $this->assertSame(range(1, 10), array_map('intval', $matches[1]));
@@ -198,8 +199,10 @@ final class TangkapPukulGameTest extends TestCase
         $this->assertStringContainsString('9 game pages', $arcadeEn);
 
         $admin = $this->source('admin/modules.php');
-        $this->assertStringContainsString('Koleksi 10 mini-game', $admin);
-        $this->assertStringContainsString('Tangkap Pukul', $admin);
+        $this->assertStringContainsString("meel_t('admin.modules_page.arcade_desc')", $admin);
+        $adminLang = $this->source('lang/id/admin.php');
+        $this->assertStringContainsString('Koleksi 10 mini-game', $adminLang);
+        $this->assertStringContainsString('Tangkap Pukul', $adminLang);
 
         $changelog = $this->source('CHANGELOG-arcade.md');
         $this->assertStringContainsString('(10 game:', $changelog);

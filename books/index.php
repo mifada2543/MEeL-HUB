@@ -20,15 +20,15 @@ $bookPage = $meta_books['page'];
 $totalPagesBooks = $meta_books['total_pages'];
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="MEeL - Platform Media Hub Pribadi untuk Streaming Video, Musik, dan E-Book.">
-    <meta property="og:title" content="MEeL | Buku">
-    <meta property="og:description" content="MEeL Books - Perpustakaan digital untuk membaca manga, komik, dan dokumen PDF.">
-    <title>MEeL | Buku</title>
+    <meta name="description" content="<?= meel_te('common.meta.hub_desc') ?>">
+    <meta property="og:title" content="<?= meel_te('books.meta.index_title') ?>">
+    <meta property="og:description" content="<?= meel_te('books.meta.index_desc') ?>">
+    <title><?= meel_te('books.meta.index_title') ?></title>
     <?php include __DIR__ . '/../partials/link.php'; ?>
     <?php meel_css_links('books', '../assets/css/books'); ?>
     <link rel="stylesheet" href="../assets/css/books/index/main.css<?= meel_asset_version('assets/css/books/index/main.css') ?>">
@@ -46,7 +46,7 @@ $totalPagesBooks = $meta_books['total_pages'];
                     <i data-lucide="library" class="w-3.5 h-3.5 text-white fill-current"></i>
                 </div>
                 <span class="text-xs sm:text-sm font-bold tracking-tight text-white uppercase hidden sm:block">
-                    MEeL<span class="text-green-500">Buku</span>
+                    MEeL<span class="text-green-500"><?= meel_te('books.brand') ?></span>
                 </span>
             </a>
             <form
@@ -62,18 +62,18 @@ $totalPagesBooks = $meta_books['total_pages'];
                     <input type="text"
                         id="b-search"
                         name="search"
-                        placeholder="Cari buku..."
-                        title="Cari buku"
-                        aria-label="Cari buku"
+                        placeholder="<?= meel_te('books.search_placeholder') ?>"
+                        title="<?= meel_te('books.search_title') ?>"
+                        aria-label="<?= meel_te('books.search_title') ?>"
                         class="w-full bg-white/[.04] border border-white/[.06] rounded-xl py-2 pl-8 sm:pl-9 pr-3 sm:pr-4 text-xs focus:outline-none focus:border-green-500/40 transition-all text-gray-300"
                         autocomplete="off"
                         enterkeyhint="search">
                 </div>
                 <button type="submit"
-                    title="Cari"
-                    aria-label="Cari buku"
+                    title="<?= meel_te('common.action.search') ?>"
+                    aria-label="<?= meel_te('books.search_title') ?>"
                     class="px-2.5 sm:px-4 py-2 bg-white/[.04] border border-white/[.06] rounded-xl text-[10px] font-bold uppercase tracking-widest text-gray-400 hover:text-green-500 hover:border-green-500/30 transition-all flex-shrink-0">
-                    <span class="hidden sm:inline">Cari</span>
+                    <span class="hidden sm:inline"><?= meel_te('common.action.search') ?></span>
                     <i data-lucide="search" class="w-3.5 h-3.5 sm:hidden"></i>
                 </button>
                 <div id="b-search-indicator" class="htmx-indicator ml-1 sm:ml-2">
@@ -91,29 +91,29 @@ $totalPagesBooks = $meta_books['total_pages'];
 
         <div id="continueBanner" class="continue-banner" role="alert">
             <div class="continue-banner-left">
-                <span class="continue-badge">📖 Lanjutkan</span>
+                <span class="continue-badge"><?= meel_te('books.continue_badge') ?></span>
                 <span class="continue-banner-text" id="continueText">
-                    Membaca <strong id="continueTitle">-</strong>
+                    <?= meel_te('books.continue_reading') ?> <strong id="continueTitle">-</strong>
                 </span>
             </div>
             <a id="continueLink" href="#" class="continue-banner-link">
                 <i data-lucide="arrow-right" class="w-3 h-3"></i>
-                Buka
+                <?= meel_te('books.open') ?>
             </a>
-            <button id="continueClose" class="continue-banner-close" title="Tutup">
+            <button id="continueClose" class="continue-banner-close" title="<?= meel_te('common.action.close') ?>">
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
             </button>
         </div>
 
         <div class="flex items-end justify-between mb-6 pb-4 border-b border-white/[.04]">
             <div>
-                <div class="text-[9px] text-gray-700 uppercase tracking-[.25em] mb-1">Koleksi</div>
-                <div class="section-title">BUKU</div>
+                <div class="text-[9px] text-gray-700 uppercase tracking-[.25em] mb-1"><?= meel_te('books.collection') ?></div>
+                <div class="section-title"><?= meel_te('books.section') ?></div>
             </div>
             <span class="text-[10px] text-gray-700 uppercase tracking-widest">
-                <?= $total ?> items
+                <?= meel_t_plural('books.item_count', (int)$total, ['n' => (int)$total]) ?>
                 <?php if ($totalPagesBooks > 1): ?>
-                    <span class="text-gray-600">· Page <?= $bookPage ?>/<?= $totalPagesBooks ?></span>
+                    <span class="text-gray-600"><?= meel_te('books.page_of', ['page' => $bookPage, 'total' => $totalPagesBooks]) ?></span>
                 <?php endif; ?>
             </span>
         </div>
@@ -145,15 +145,15 @@ $totalPagesBooks = $meta_books['total_pages'];
                         <i data-lucide="book-open" class="w-7 h-7 text-gray-700"></i>
                     </div>
                     <p class="text-gray-600 font-bold uppercase tracking-widest text-xs mb-1">
-                        Belum ada koleksi di sini<?php if (isset($_SESSION['username'])): ?>, <?= htmlspecialchars($_SESSION['username']) ?><?php endif; ?>.
+                        <?= meel_te('books.empty') ?><?php if (isset($_SESSION['username'])): ?>, <?= htmlspecialchars($_SESSION['username']) ?><?php endif; ?>.
                     </p>
                     <p class="text-[10px] text-gray-800 uppercase tracking-widest">
-                        Pustaka masih kosong
+                        <?= meel_te('books.empty_hint') ?>
                     </p>
                     <?php if ($role === 'admin'): ?>
                         <a href="upload"
                             class="mt-6 px-6 py-2.5 bg-green-600 hover:bg-green-500 text-white text-[10px] font-black uppercase tracking-widest rounded-xl transition-all shadow-lg shadow-green-900/30">
-                            Unggah Sekarang
+                            <?= meel_te('books.upload_now') ?>
                         </a>
                     <?php endif; ?>
                 </div>
@@ -167,7 +167,7 @@ $totalPagesBooks = $meta_books['total_pages'];
             <?php if ($bookPage > 1): ?>
                 <a href="?type=<?= $filter ?>&page=<?= $bookPage - 1 ?>"
                     class="px-4 py-2 bg-white/[.04] border border-white/[.06] rounded-xl text-[10px] font-bold uppercase tracking-widest text-gray-400 hover:text-green-500 hover:border-green-500/30 transition-all">
-                    <i data-lucide="chevron-left" class="w-3.5 h-3.5 inline -ml-1"></i> Sebelumnya
+                    <i data-lucide="chevron-left" class="w-3.5 h-3.5 inline -ml-1"></i> <?= meel_te('books.prev') ?>
                 </a>
             <?php endif; ?>
             <?php
@@ -182,7 +182,7 @@ $totalPagesBooks = $meta_books['total_pages'];
             <?php if ($bookPage < $totalPagesBooks): ?>
                 <a href="?type=<?= $filter ?>&page=<?= $bookPage + 1 ?>"
                     class="px-4 py-2 bg-white/[.04] border border-white/[.06] rounded-xl text-[10px] font-bold uppercase tracking-widest text-gray-400 hover:text-green-500 hover:border-green-500/30 transition-all">
-                    Berikutnya <i data-lucide="chevron-right" class="w-3.5 h-3.5 inline -mr-1"></i>
+                    <?= meel_te('books.next') ?> <i data-lucide="chevron-right" class="w-3.5 h-3.5 inline -mr-1"></i>
                 </a>
             <?php endif; ?>
         </div>
@@ -214,7 +214,7 @@ $totalPagesBooks = $meta_books['total_pages'];
                 var label = data.title;
                 if (data.ch) label += ' — ' + data.ch;
                 if (data.type !== 'pdf' && data.page && data.total) {
-                    label += ' (Halaman ' + data.page + '/' + data.total + ')';
+                    label += ' (' + <?= json_encode(meel_t('books.page_label')) ?> + data.page + '/' + data.total + ')';
                 }
                 titleEl.textContent = label;
                 linkEl.href = '<?= base_url('/books/read?id=') ?>' + data.id + (data.ch ? '&ch=' + encodeURIComponent(data.ch) : '');

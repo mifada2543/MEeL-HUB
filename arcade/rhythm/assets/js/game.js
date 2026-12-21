@@ -260,7 +260,7 @@
       if (!idxResp.ok) throw new Error("No _index.json");
       const index = await idxResp.json();
       const meta = (index || []).find((s) => s.id === songId);
-      if (!meta) throw new Error("Lagu tidak ada di indeks");
+      if (!meta) throw new Error(MEEL_I18N.js('arcade.rhythm.game.song_missing', 'Lagu tidak ada di indeks'));
 
       song = {
         id: meta.id,
@@ -766,7 +766,7 @@
         countdownNum.style.animation = "";
         playCountdownBeep(440, 0.15);
       } else if (count === 0) {
-        countdownNum.textContent = "MULAI!";
+        countdownNum.textContent = MEEL_I18N.js('arcade.rhythm.game.start_bang', 'MULAI!');
         countdownNum.className = "countdown-go";
         void countdownNum.offsetWidth;
         countdownNum.style.animation = "none";

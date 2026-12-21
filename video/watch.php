@@ -44,7 +44,7 @@ if ($id > 0 && !empty($v['filename']) && function_exists('meel_register_stream_p
 session_write_close();
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <meta charset="UTF-8">
@@ -61,7 +61,7 @@ session_write_close();
     }
 
     $_META_TITLE = ($v['title'] ?? '') . ' | MEeL Video';
-    $_META_DESC = 'Tonton ' . ($v['title'] ?? '') . ' di MEeL Video - Streaming HLS dengan kualitas terbaik.';
+    $_META_DESC = meel_t('video.watch.meta_desc', ['title' => $v['title'] ?? '']);
     $_META_IMAGE = $__og_image;
     $_META_IMAGE_W = '1280';
     $_META_IMAGE_H = '720';
@@ -100,31 +100,31 @@ session_write_close();
                     <input type="text"
                         id="v-search-watch"
                         name="search"
-                        placeholder="Cari video lain..."
+                        placeholder="<?= meel_te('video.search_other_placeholder') ?>"
                         class="w-full bg-white/[.04] border border-white/[.06] rounded-xl py-2 pl-9 pr-4 text-xs focus:outline-none focus:border-red-500/40 transition-all text-gray-300"
                         autocomplete="off"
                         enterkeyhint="search"
-                        title="Cari Video">
+                        title="<?= meel_te('video.search_title') ?>">
                     <div id="search-indicator" class="htmx-indicator absolute right-3.5 top-1/2 -translate-y-1/2">
                         <div class="animate-spin h-3 w-3 border-2 border-red-500 border-t-transparent rounded-full"></div>
                     </div>
                 </div>
                 <button id="v-search-btn"
                     hx-get="search?exclude=<?= $id ?><?= $semanticParam ?>"
-                    title="Cari"
+                    title="<?= meel_te('common.action.search') ?>"
                     hx-include="#v-search-watch"
                     hx-target="#recommendation-column"
                     hx-indicator="#search-indicator"
                     class="px-3 py-2 bg-white/[.04] border border-white/[.06] rounded-xl text-[10px] font-bold uppercase text-gray-400 hover:text-red-400 hover:border-red-500/30 transition-all flex-shrink-0">
-                    Cari
+                    <?= meel_te('common.action.search') ?>
                 </button>
             </div>
             <div class="flex items-center gap-3 text-[10px] font-bold uppercase tracking-wider flex-shrink-0">
                 <button id="navbar-search-icon-btn"
                     onclick="document.getElementById('mobile-search-overlay').classList.toggle('open')"
                     class="hidden items-center justify-center w-8 h-8 text-gray-400 hover:text-red-400 bg-white/[.04] hover:bg-white/[.08] rounded-xl transition-all"
-                    title="Cari"
-                    aria-label="Cari video">
+                    title="<?= meel_te('common.action.search') ?>"
+                    aria-label="<?= meel_te('video.search_aria') ?>">
                     <i data-lucide="search" class="w-4 h-4"></i>
                 </button>
                 <?php include __DIR__ . '/../partials/nav.php'; ?>
@@ -132,7 +132,7 @@ session_write_close();
         </div>
     </nav>
     <div id="mobile-search-overlay">
-        <button onclick="document.getElementById('mobile-search-overlay').classList.remove('open')" class="text-gray-600 flex-shrink-0" title="Tutup pencarian">
+        <button onclick="document.getElementById('mobile-search-overlay').classList.remove('open')" class="text-gray-600 flex-shrink-0" title="<?= meel_te('video.close_search') ?>">
             <i data-lucide="arrow-left" class="w-5 h-5"></i>
         </button>
         <div class="relative flex-1">
@@ -140,7 +140,7 @@ session_write_close();
             <input type="text"
                 id="v-search-mobile"
                 name="search"
-                placeholder="Cari video..."
+                placeholder="<?= meel_te('video.search_placeholder') ?>"
                 class="w-full bg-white/[.06] border border-white/[.08] rounded-xl py-2.5 pl-9 pr-4 text-sm focus:outline-none focus:border-red-500/40 text-gray-300"
                 hx-get="search?exclude=<?= $id ?><?= $semanticParam ?>"
                 hx-trigger="keyup[key=='Enter']"
@@ -158,7 +158,7 @@ session_write_close();
                         poster="<?= htmlspecialchars($__thumb_path, ENT_QUOTES, 'UTF-8') ?>"
                         data-poster="<?= htmlspecialchars($__thumb_path, ENT_QUOTES, 'UTF-8') ?>"
                         data-src="<?= htmlspecialchars($video_src) ?>"
-                        aria-label="Pemutar video: <?= htmlspecialchars($v['title']) ?>"
+                        aria-label="<?= meel_te('video.watch.player_aria', ['title' => $v['title']]) ?>"
                         data-ishls="<?= $is_hls ? 'true' : 'false' ?>"
                         data-vtt="<?= htmlspecialchars($vtt_src ?? '') ?>"
                         class="w-full block">
@@ -178,21 +178,21 @@ session_write_close();
                         aria-labelledby="resume-modal-title" aria-describedby="resume-countdown">
                         <div class="bg-[#141820] border border-red-600/25 border-t-2 border-t-red-600 rounded-2xl text-center">
                             <div id="resume-modal-title"
-                                class="font-black text-white uppercase tracking-wider mb-2">Lanjutkan Sesi?</div>
+                                class="font-black text-white uppercase tracking-wider mb-2"><?= meel_te('video.resume.title') ?></div>
                             <div class="text-[10px] text-gray-400 uppercase tracking-widest mb-1">
-                                Menit ke‑ <span id="resume-time" class="text-red-400 font-mono">0:00</span>
+                                <?= meel_te('video.resume.minute') ?> <span id="resume-time" class="text-red-400 font-mono">0:00</span>
                             </div>
-                            <p id="resume-countdown" class="text-[10px] text-gray-300 italic mb-5">Otomatis ulang dalam 15s...</p>
+                            <p id="resume-countdown" class="text-[10px] text-gray-300 italic mb-5"><?= meel_te('video.resume.auto') ?></p>
                             <div class="flex gap-2">
                                 <button id="btn-resume"
                                     class="flex-1 bg-red-600 hover:bg-red-500 text-white font-black uppercase tracking-wider rounded-xl transition-all border-none cursor-pointer"
-                                    title="Lanjutkan menonton dari posisi terakhir">
-                                    Lanjut
+                                    title="<?= meel_te('video.resume.resume_title') ?>">
+                                    <?= meel_te('video.resume.resume') ?>
                                 </button>
                                 <button id="btn-restart"
                                     class="flex-1 bg-white/5 hover:bg-white/10 text-gray-400 font-black uppercase tracking-wider rounded-xl border border-white/10 cursor-pointer transition-all"
-                                    title="Mulai ulang dari awal">
-                                    Ulang
+                                    title="<?= meel_te('video.resume.restart_title') ?>">
+                                    <?= meel_te('video.resume.restart') ?>
                                 </button>
                             </div>
                         </div>
@@ -210,8 +210,8 @@ session_write_close();
                     if ($can_edit): ?>
                         <div class="flex gap-2">
                             <?php $edit_url = base_url((($_SESSION['role'] ?? '') === 'admin' ? '/admin' : '/profile') . '/edit-video?id=' . (int)$id); ?>
-                            <a href="<?= $edit_url ?>" title="Edit Video" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all bg-red-600/10 border border-red-600/20 text-red-400 hover:bg-red-600 hover:text-white no-underline">
-                                <i data-lucide="edit" class="w-3.5 h-3.5"></i> Edit Video
+                            <a href="<?= $edit_url ?>" title="<?= meel_te('video.edit') ?>" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all bg-red-600/10 border border-red-600/20 text-red-400 hover:bg-red-600 hover:text-white no-underline">
+                                <i data-lucide="edit" class="w-3.5 h-3.5"></i> <?= meel_te('video.edit') ?>
                             </a>
                         </div>
                     <?php endif; ?>
@@ -221,9 +221,9 @@ session_write_close();
                     <div class="flex items-center gap-3">
                         <a href="../profile/<?= urlencode($v['uploader']) ?>"
                             class="w-10 h-10 rounded-full overflow-hidden border border-red-600/25 flex-shrink-0 block"
-                            aria-label="Lihat profil <?= htmlspecialchars($v['uploader']) ?>">
+                            aria-label="<?= meel_te('video.watch.view_profile', ['username' => $v['uploader']]) ?>">
                             <?php if (!empty($v['uploader_pfp'])): ?>
-                                <img src="<?= htmlspecialchars(meel_profile_image_url($v['uploader_pfp'] ?? '', '../profile/upload/'), ENT_QUOTES, 'UTF-8') ?>" class="w-full h-full object-cover" alt="Foto profil <?= htmlspecialchars($v['uploader']) ?>">
+                                <img src="<?= htmlspecialchars(meel_profile_image_url($v['uploader_pfp'] ?? '', '../profile/upload/'), ENT_QUOTES, 'UTF-8') ?>" class="w-full h-full object-cover" alt="<?= meel_te('video.watch.uploader_pfp', ['username' => $v['uploader']]) ?>">
                             <?php else: ?>
                                 <div class="w-full h-full bg-gradient-to-br from-red-600 to-red-900 flex items-center justify-center text-white text-sm font-bold">
                                     <?= strtoupper(substr($v['uploader'], 0, 1)) ?>
@@ -237,21 +237,21 @@ session_write_close();
                                 <?= htmlspecialchars($v['uploader']) ?>
                             </a>
                             <div class="text-[10px] text-gray-300 mt-0.5">
-                                <?= number_format($v['views'] ?? 0) ?> tayangan &nbsp;•&nbsp; <?= time_ago($v['upload_date']) ?>
+                                <?= meel_t_plural('video.card.views', (int)($v['views'] ?? 0), ['n' => number_format($v['views'] ?? 0)]) ?> &nbsp;•&nbsp; <?= time_ago($v['upload_date']) ?>
                             </div>
                         </div>
                     </div>
                     <div class="flex items-center gap-2 flex-wrap">
                         <button type="button" id="meel-share-btn"
                             class="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all bg-gray-800/50 border border-white/[.05] text-gray-400 hover:bg-gray-700 hover:text-gray-300 cursor-pointer"
-                            title="Bagikan video">
-                            <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Bagikan
+                            title="<?= meel_te('video.share.title_attr') ?>">
+                            <i data-lucide="share-2" class="w-3.5 h-3.5"></i> <?= meel_te('video.share.button') ?>
                         </button>
                         <?php if (isset($_SESSION['username'])): ?>
                             <a href="../transcode?id=<?= $id ?>"
                                 class="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all bg-gray-800/50 border border-white/[.05] text-gray-400 hover:bg-gray-700 hover:text-gray-300 no-underline"
-                                title="Unduh audio saja">
-                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Audio
+                                title="<?= meel_te('video.watch.download_audio_title') ?>">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> <?= meel_te('video.watch.audio') ?>
                             </a>
                             <?php
                             $like_dislike_media_id = $id;
@@ -266,12 +266,12 @@ session_write_close();
                 </div> <?php if (!empty($v['description'])): ?>
                     <div class="bg-[#0d1017] border border-white/[.06] rounded-xl sm:rounded-2xl p-4 sm:p-6" id="desc-wrapper">
                         <div class="text-[10px] font-bold uppercase tracking-[.25em] text-gray-300 mb-3 flex items-center gap-2">
-                            <i data-lucide="align-left" class="w-3.5 h-3.5 text-red-500"></i> Deskripsi
+                            <i data-lucide="align-left" class="w-3.5 h-3.5 text-red-500"></i> <?= meel_te('video.watch.description') ?>
                         </div>
                         <div class="relative">
                             <p id="desc-text" class="text-sm text-gray-400 leading-relaxed break-words whitespace-pre-wrap line-clamp-2 transition-all duration-300"><?= htmlspecialchars($v['description']) ?></p>
-                        </div> <button id="btn-read-more" onclick="toggleDescription()" class="mt-3 text-[10px] font-bold uppercase tracking-wider text-red-500 hover:text-red-400 transition-colors cursor-pointer border-none bg-transparent p-0 hidden" title="Tampilkan deskripsi lengkap">
-                            Selengkapnya
+                        </div> <button id="btn-read-more" onclick="toggleDescription()" class="mt-3 text-[10px] font-bold uppercase tracking-wider text-red-500 hover:text-red-400 transition-colors cursor-pointer border-none bg-transparent p-0 hidden" title="<?= meel_te('video.watch.read_more_title') ?>">
+                            <?= meel_te('video.watch.read_more') ?>
                         </button>
                     </div>
                     <script>
@@ -286,9 +286,9 @@ session_write_close();
                     <section class="bg-[#0d1017] border border-white/[.06] rounded-xl sm:rounded-2xl overflow-hidden" id="comment-section">
                         <button type="button" id="comment-toggle" onclick="toggleCommentSection()" aria-expanded="false"
                             class="w-full px-4 sm:px-6 py-4 border-b border-white/[.04] bg-black/10 flex items-center gap-2 cursor-pointer hover:bg-white/[.08] transition-colors text-left"
-                            title="Buka / tutup komentar">
+                            title="<?= meel_te('video.comment.toggle') ?>">
                             <i data-lucide="message-square" class="w-3.5 h-3.5 text-red-500"></i>
-                            <span class="text-[10px] font-bold uppercase tracking-[.25em] text-gray-300">Komentar</span>
+                            <span class="text-[10px] font-bold uppercase tracking-[.25em] text-gray-300"><?= meel_te('video.comment.heading') ?></span>
                             <i data-lucide="chevron-up" id="comment-chevron-open" class="w-3.5 h-3.5 ml-auto text-gray-400 hidden"></i>
                             <i data-lucide="chevron-down" id="comment-chevron-closed" class="w-3.5 h-3.5 ml-auto text-gray-400"></i>
                         </button>
@@ -299,11 +299,11 @@ session_write_close();
                             ?>
                             <div id="comment-preview-text" class="space-y-1 text-sm text-gray-400 <?= empty($preview_items) ? 'italic' : '' ?>">
                                 <?php if (empty($preview_items)): ?>
-                                    <span>Jadilah komentar pertama</span>
+                                    <span><?= meel_te('video.comment.first') ?></span>
                                 <?php else: foreach ($preview_items as $_pc): ?>
                                     <div class="line-clamp-1"
-                                        title="<?= htmlspecialchars('@' . ($_pc['username'] ?? 'Tamu') . ': ' . preg_replace('/\s+/', ' ', (string)($_pc['comment'] ?? '')), ENT_QUOTES) ?>">
-                                        <span class="font-bold text-red-400">@<?= htmlspecialchars($_pc['username'] ?? 'Tamu') ?></span>: <?= htmlspecialchars(preg_replace('/\s+/', ' ', (string)($_pc['comment'] ?? ''))) ?>
+                                        title="<?= htmlspecialchars('@' . ($_pc['username'] ?? meel_t('common.role.guest')) . ': ' . preg_replace('/\s+/', ' ', (string)($_pc['comment'] ?? '')), ENT_QUOTES) ?>">
+                                        <span class="font-bold text-red-400">@<?= htmlspecialchars($_pc['username'] ?? meel_t('common.role.guest')) ?></span>: <?= htmlspecialchars(preg_replace('/\s+/', ' ', (string)($_pc['comment'] ?? ''))) ?>
                                     </div>
                                 <?php endforeach; endif; ?>
                             </div>
@@ -320,12 +320,12 @@ session_write_close();
                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
                                 <textarea name="comments"
                                     class="w-full bg-black/25 border border-white/[.06] rounded-xl p-3 sm:p-4 text-sm text-gray-300 focus:outline-none focus:border-red-500/40 min-h-[80px] resize-y transition-all"
-                                    placeholder="Tulis komentar..." required></textarea>
+                                    placeholder="<?= meel_te('video.comment.placeholder') ?>" required></textarea>
                                 <div class="flex justify-end mt-2">
                                     <button name="send"
                                         class="bg-red-600 hover:bg-red-500 text-white text-[10px] font-black uppercase tracking-wider px-5 py-2.5 rounded-xl transition-all border-none cursor-pointer"
-                                        title="Kirim komentar">
-                                        Kirim
+                                        title="<?= meel_te('video.comment.send_title') ?>">
+                                        <?= meel_te('video.comment.send') ?>
                                     </button>
                                 </div>
                             </form>
@@ -350,7 +350,7 @@ session_write_close();
         <div id="recommendation-wrapper" class="w-full lg:w-80 flex-shrink-0 space-y-4 px-4 sm:px-5 lg:px-0">
             <div class="text-[9px] text-gray-300 uppercase tracking-[.25em] px-1 flex items-center gap-2 min-w-0" id="rec-title">
                 <i data-lucide="play-circle" class="w-3 h-3 text-red-500 flex-shrink-0"></i>
-                <span id="rec-title-text" class="truncate" title="Video Lainnya">Video Lainnya</span>
+                <span id="rec-title-text" class="truncate" title="<?= meel_te('video.recommendations') ?>"><?= meel_te('video.recommendations') ?></span>
             </div>
             <div id="recommendation-column" class="grid grid-cols-2 lg:grid-cols-1 gap-3 lg:gap-0 lg:space-y-1">
                 <?php $rekom_count = $rekom->num_rows; ?>
@@ -372,8 +372,8 @@ session_write_close();
     <div id="meel-share-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="meel-share-title">
         <div class="meel-share-card">
             <div class="meel-share-head">
-                <div id="meel-share-title" class="meel-share-title">Bagikan</div>
-                <button type="button" id="meel-share-close" class="meel-share-close" aria-label="Tutup">&times;</button>
+                <div id="meel-share-title" class="meel-share-title"><?= meel_te('video.share.button') ?></div>
+                <button type="button" id="meel-share-close" class="meel-share-close" aria-label="<?= meel_te('common.action.close') ?>">&times;</button>
             </div>
             <div class="meel-share-preview">
                 <img id="meel-share-thumb" src="<?= htmlspecialchars($__og_image, ENT_QUOTES, 'UTF-8') ?>" alt="" loading="lazy">
@@ -384,13 +384,13 @@ session_write_close();
                 <div class="meel-share-uploader-name"><?= htmlspecialchars($v['uploader'] ?? '', ENT_QUOTES, 'UTF-8') ?></div>
             </div>
             <div class="meel-share-row">
-                <input type="text" id="meel-share-url" readonly value="" aria-label="Tautan video">
-                <button type="button" id="meel-share-copy">Salin</button>
+                <input type="text" id="meel-share-url" readonly value="" aria-label="<?= meel_te('video.share.link_aria') ?>">
+                <button type="button" id="meel-share-copy"><?= meel_te('video.share.copy') ?></button>
             </div>
             <label class="meel-share-check">
                 <input type="checkbox" id="meel-share-t">
-                <span>Mulai pada</span>
-                <input type="text" id="meel-share-t-time" value="0:00" inputmode="numeric" autocomplete="off" aria-label="Waktu mulai (M:SS atau detik)">
+                <span><?= meel_te('video.share.start_at') ?></span>
+                <input type="text" id="meel-share-t-time" value="0:00" inputmode="numeric" autocomplete="off" aria-label="<?= meel_te('video.share.start_time_aria') ?>">
             </label>
             <div class="meel-share-soc-row">
                 <a class="meel-share-soc" data-net="whatsapp" href="#" target="_blank" rel="noopener"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp</a>
@@ -462,12 +462,12 @@ session_write_close();
             var titleEl = document.getElementById('rec-title-text');
             if (!titleEl) return;
             if (query.length > 0) {
-                var label = 'Hasil pencarian \u201c' + query + '\u201d';
+                var label = <?= json_encode(meel_t('video.search_results_prefix')) ?> + query + '\u201d';
                 titleEl.textContent = label;
                 titleEl.title = label;
             } else {
-                titleEl.textContent = 'Video Lainnya';
-                titleEl.title = 'Video Lainnya';
+                titleEl.textContent = <?= json_encode(meel_t('video.recommendations')) ?>;
+                titleEl.title = <?= json_encode(meel_t('video.recommendations')) ?>;
             }
         });
     </script>

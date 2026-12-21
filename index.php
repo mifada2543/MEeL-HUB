@@ -13,12 +13,12 @@ $library = new MediaLibrary($conn);
 $counts = $library->getCounts();
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <?php
-    $_META_TITLE = 'MEeL | Media Hub';
-    $_META_DESC = 'MEeL - Platform Media Hub Pribadi untuk Streaming Video, Musik, dan E-Book.';
+    $_META_TITLE = meel_t('common.meta.hub_title');
+    $_META_DESC = meel_t('common.meta.hub_desc');
     include __DIR__ . '/partials/head.php';
     ?>
     <link rel="stylesheet" href="assets/css/index(hub).css<?= meel_asset_version('assets/css/index(hub).css') ?>">
@@ -31,6 +31,8 @@ $counts = $library->getCounts();
     <script src="assets/js/shared/state-keys.js?v=<?= filemtime(__DIR__ . '/assets/js/shared/state-keys.js') ?>" defer></script>
     <script src="assets/js/shared/health-reminder.js?v=<?= filemtime(__DIR__ . '/assets/js/shared/health-reminder.js') ?>" defer></script>
     <script src="assets/js/shared/theme.js?v=<?= @filemtime(__DIR__ . '/assets/js/shared/theme.js') ?>" defer></script>
+    <?php meel_i18n_script(['home']); ?>
+    <script src="assets/js/shared/i18n.js<?= meel_asset_version('assets/js/shared/i18n.js') ?>" defer></script>
     <div id="index-data" data-logged-in="<?= $is_logged_in ? '1' : '0' ?>" data-csrf-token="<?= htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES) ?>" style="display:none;"></div>
 </head>
 
@@ -48,9 +50,9 @@ $counts = $library->getCounts();
                     <img src="assets/MEeL.png" class="w-14 h-14 object-contain mx-auto opacity-80" alt="MEeL" title="MEeL">
                 <?php endif; ?>
             </div>
-            <div class="station-id mb-5">Stasiun Media Lokal</div>
+            <div class="station-id mb-5"><?= meel_te('home.station') ?></div>
             <h1 class="hero-title">MEeL <span class="accent">HUB</span></h1>
-            <p onclick="window.location.href='index.html'" class="text-xs text-gray-400 mt-4 tracking-[.25em] uppercase">Platform Streaming &amp; Arsip</p>
+            <p onclick="window.location.href='index.html'" class="text-xs text-gray-400 mt-4 tracking-[.25em] uppercase"><?= meel_te('home.tagline') ?></p>
         </div>
 
         <form action="search" method="get" class="hub-search-form w-full max-w-xl mb-6">
@@ -63,8 +65,8 @@ $counts = $library->getCounts();
                     <i data-lucide="search" aria-hidden="true" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style="color:var(--meel-text-secondary)"></i>
                     <input type="search"
                            name="q"
-                           placeholder="Cari video dan musik…"
-                           aria-label="Cari video dan musik"
+                           placeholder="<?= meel_te('home.search_placeholder') ?>"
+                           aria-label="<?= meel_te('home.search_aria') ?>"
                            class="meel-input w-full rounded-xl py-2.5 pl-9 pr-3 text-xs transition-all"
                            autocomplete="off"
                            enterkeyhint="search">
@@ -72,9 +74,9 @@ $counts = $library->getCounts();
                 <button type="submit"
                         class="meel-input px-4 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all flex-shrink-0"
                         style="color:var(--meel-text-secondary)"
-                        title="Cari"
-                        aria-label="Cari">
-                    Cari
+                        title="<?= meel_te('common.action.search') ?>"
+                        aria-label="<?= meel_te('common.action.search') ?>">
+                    <?= meel_te('common.action.search') ?>
                 </button>
             </div>
         </form>
@@ -90,12 +92,12 @@ $counts = $library->getCounts();
                     </div>
                     <div class="text-right">
                         <div class="card-count" style="color:#f97316"><?= $counts['music'] ?></div>
-                        <div class="card-label">Lagu</div>
+                        <div class="card-label"><?= meel_te('home.music_label') ?></div>
                     </div>
                 </div>
                 <div class="mt-auto">
-                    <div class="card-name">MUSIK</div>
-                    <div class="card-desc">Audio tinggi dengan kualitas terbaik.</div>
+                    <div class="card-name"><?= meel_te('home.music_name') ?></div>
+                    <div class="card-desc"><?= meel_te('home.music_desc') ?></div>
                 </div>
                 <div class="flex justify-end">
                     <div class="card-arrow">
@@ -113,12 +115,12 @@ $counts = $library->getCounts();
                     </div>
                     <div class="text-right">
                         <div class="card-count" style="color:#dc2626"><?= $counts['video'] ?></div>
-                        <div class="card-label">Klip</div>
+                        <div class="card-label"><?= meel_te('home.video_label') ?></div>
                     </div>
                 </div>
                 <div class="mt-auto">
-                    <div class="card-name">VIDEO</div>
-                    <div class="card-desc">Streaming lokal koleksi video.</div>
+                    <div class="card-name"><?= meel_te('home.video_name') ?></div>
+                    <div class="card-desc"><?= meel_te('home.video_desc') ?></div>
                 </div>
                 <div class="flex justify-end">
                     <div class="card-arrow">
@@ -137,12 +139,12 @@ $counts = $library->getCounts();
                         </div>
                         <div class="text-right">
                             <div class="card-count" style="color:#22c55e"><?= $counts['books'] ?></div>
-                            <div class="card-label">Buku</div>
+                            <div class="card-label"><?= meel_te('home.books_label') ?></div>
                         </div>
                     </div>
                     <div class="mt-auto">
-                        <div class="card-name">BUKU</div>
-                        <div class="card-desc">Komik dan buku digital.</div>
+                        <div class="card-name"><?= meel_te('home.books_name') ?></div>
+                        <div class="card-desc"><?= meel_te('home.books_desc') ?></div>
                     </div>
                     <div class="flex justify-end">
                         <div class="card-arrow">
@@ -156,51 +158,51 @@ $counts = $library->getCounts();
         <div class="flex flex-wrap items-center justify-center gap-3">
             <?php if ($is_logged_in && isset($_SESSION['role'])): ?>
                 <?php if ($_SESSION['role'] === 'admin'): ?>
-                    <a href="admin/beranda" class="bottom-link" title="Panel Admin untuk mengelola konten dan pengguna">
-                        <i data-lucide="settings" class="w-3 h-3"></i> Panel Admin
+                    <a href="admin/beranda" class="bottom-link" title="<?= meel_te('home.admin_panel_title') ?>">
+                        <i data-lucide="settings" class="w-3 h-3"></i> <?= meel_te('home.admin_panel') ?>
                     </a>
 
                 <?php endif; ?>
                 <?php if (in_array($_SESSION['role'], ['member', 'admin'], true)): ?>
-                    <a href="drive/beranda" class="bottom-link" title="Akses drive Anda untuk mengelola file dan dokumen">
+                    <a href="drive/beranda" class="bottom-link" title="<?= meel_te('home.drive_title') ?>">
                         <i data-lucide="hard-drive" class="w-3 h-3"></i> Drive
                     </a>
                 <?php endif; ?>
                 <?php if (role_can_upload($_SESSION['role'])): ?>
-                    <a href="upload" class="bottom-link" title="Unggah media baru ke platform">
-                        <i data-lucide="upload-cloud" class="w-3 h-3"></i> Unggah Media
+                    <a href="upload" class="bottom-link" title="<?= meel_te('home.upload_media_title') ?>">
+                        <i data-lucide="upload-cloud" class="w-3 h-3"></i> <?= meel_te('home.upload_media') ?>
                     </a>
                 <?php endif; ?>
             <?php endif; ?>
-            <a href="update" class="bottom-link" title="Lihat perubahan terbaru dan pembaruan platform">
-                <i data-lucide="radio" class="w-3 h-3"></i> Catatan Perubahan
+            <a href="update" class="bottom-link" title="<?= meel_te('home.changelog_title') ?>">
+                <i data-lucide="radio" class="w-3 h-3"></i> <?= meel_te('home.changelog') ?>
             </a>
-            <a href="docs/index.html" class="bottom-link" title="Lihat dokumentasi platform">
-                <i data-lucide="book-open" class="w-3 h-3"></i> Dokumentasi
+            <a href="docs/index.html" class="bottom-link" title="<?= meel_te('home.docs_title') ?>">
+                <i data-lucide="book-open" class="w-3 h-3"></i> <?= meel_te('home.docs') ?>
             </a>
         </div>
 
         <div class="mt-10 flex items-center gap-3">
-            <span class="text-[10px] text-gray-200 uppercase tracking-widest">Mode 20-20-20</span>
+            <span class="text-[10px] text-gray-200 uppercase tracking-widest"><?= meel_te('home.health_mode') ?></span>
             <button id="healthToggle"
                 class="px-3 py-1 rounded-full text-[10px] font-bold border border-white/5 text-gray-300 hover:text-white transition-all"
-                title="Mode Sehat"
-                aria-label="Aktifkan atau nonaktifkan mode sehat 20-20-20">
-                MATI
+                title="<?= meel_te('home.health_mode_title') ?>"
+                aria-label="<?= meel_te('home.health_mode_aria') ?>">
+                <?= meel_te('home.health_off') ?>
             </button>
         </div>
         <?php include __DIR__ . '/partials/footer.php'; ?>
     </main>
 
-    <div id="demoBanner" class="demo-banner" role="alert" aria-label="Pemberitahuan website demo">
+    <div id="demoBanner" class="demo-banner" role="alert" aria-label="<?= meel_te('home.demo.aria') ?>">
         <div class="demo-banner-inner">
             <div class="demo-banner-left">
-                <span class="demo-badge">⚠️ DEMO</span>
+                <span class="demo-badge">⚠️ <?= meel_te('home.demo.badge') ?></span>
                 <span class="demo-banner-text">
-                    <strong>Website Demo</strong> — data, konten, dan pengguna di sini bersifat <u title="diperuntukan untuk penggunaan pribadi">tidak nyata</u>. Hanya untuk keperluan showcase &amp; uji coba.
+                    <strong><?= meel_te('home.demo.title') ?></strong> — <?= meel_t('home.demo.text', ['title' => meel_t('home.demo.fake_title')]) ?>
                 </span>
             </div>
-            <button id="demoBannerClose" class="demo-banner-close" title="Tutup banner" aria-label="Tutup pemberitahuan">
+            <button id="demoBannerClose" class="demo-banner-close" title="<?= meel_te('home.demo.close_title') ?>" aria-label="<?= meel_te('home.demo.close_aria') ?>">
                 <i data-lucide="x" class="w-4 h-4"></i>
             </button>
         </div>

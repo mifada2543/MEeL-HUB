@@ -34,7 +34,7 @@ $result_monitor = $conn->query(
                         <a href="<?= meel_base_url_path() ?>/profile/<?= htmlspecialchars($row['username'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($row['username']) ?></a>
                     </span>
                     <?php if ($row['role'] === 'guest'): ?>
-                        <span class="text-[7px] bg-white/5 text-gray-400 px-1 rounded border border-white/10 uppercase font-black">Tamu</span>
+                        <span class="text-[7px] bg-white/5 text-gray-400 px-1 rounded border border-white/10 uppercase font-black"><?= meel_te('admin.user_page.guest_badge') ?></span>
                     <?php endif; ?>
                 </div>
                 <div class="flex flex-col">
@@ -43,9 +43,9 @@ $result_monitor = $conn->query(
                     </span>
                     <div class="flex items-center gap-1 mt-1 flex-wrap">
                         <?php
-                        $ip_display = $row['ip_address'] ?? 'Tidak diketahui';
+                        $ip_display = $row['ip_address'] ?? meel_t('admin.user_page.unknown');
                         $is_local = ($ip_display === 'LOCAL' || strpos($ip_display, 'Local') !== false);
-                        $ip_type = 'Tidak diketahui';
+                        $ip_type = meel_t('admin.user_page.unknown');
                         $ip_color_class = 'bg-gray-800 text-gray-400 border-gray-700';
                         if ($is_local) {
                             $ip_color_class = 'bg-amber-800 text-amber-300 border-amber-700';
@@ -65,7 +65,7 @@ $result_monitor = $conn->query(
                         </code>
 
                         <?php if ($is_local): ?>
-                            <span class="text-[7px] bg-amber-500/10 text-amber-500 px-1.5 rounded border border-amber-500/30 uppercase font-black tracking-wider">Lokal</span>
+                            <span class="text-[7px] bg-amber-500/10 text-amber-500 px-1.5 rounded border border-amber-500/30 uppercase font-black tracking-wider"><?= meel_te('admin.user_page.local_badge') ?></span>
                         <?php elseif ($ip_type === 'IPv6'): ?>
                             <span class="text-[7px] bg-blue-500/10 text-blue-500 px-1.5 rounded border border-blue-500/30 uppercase font-black tracking-wider">IPv6</span>
                         <?php elseif ($ip_type === 'IPv4'): ?>
@@ -81,7 +81,7 @@ $result_monitor = $conn->query(
             <td class="py-4 px-2">
                 <div class="monitor-status flex items-center gap-2 text-green-500">
                     <span class="monitor-dot h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse"></span>
-                    <span class="monitor-label text-[10px] font-black uppercase tracking-tighter">Online</span>
+                    <span class="monitor-label text-[10px] font-black uppercase tracking-tighter"><?= meel_te('admin.user_page.online') ?></span>
                 </div>
             </td>
             <td class="py-4 px-2">
@@ -93,10 +93,10 @@ $result_monitor = $conn->query(
                     <span class="text-xs text-gray-400 font-mono" data-activity-ts="<?= $act_ts ?>"><?= date('H:i:s', $act_ts) ?></span>
 
                     <?php if ($row['username'] !== $_SESSION['username'] && $row['role'] !== 'guest'): ?>
-                        <form method="POST" class="inline" onsubmit="return meelConfirmForm(event, { title: 'Kick User', text: 'Tendang <?= htmlspecialchars($row['username'], ENT_QUOTES) ?>? User akan langsung offline.', confirmButtonText: 'TENDANG' })">
+                        <form method="POST" class="inline" onsubmit="return meelConfirmForm(event, { title: <?= json_encode(meel_t('admin.user_page.kick_confirm_title')) ?>, text: <?= json_encode(meel_te('admin.user_page.kick_confirm_text', ['username' => $row['username']])) ?>, confirmButtonText: <?= json_encode(meel_t('admin.user_page.kick_confirm_button')) ?> })">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
                             <input type="hidden" name="kick_user" value="<?= htmlspecialchars($row['username'], ENT_QUOTES) ?>">
-                            <button type="submit" class="p-1.5 bg-red-600/10 text-red-500 border border-red-500/20 rounded-lg hover:bg-red-600 hover:text-white transition-all cursor-pointer" title="Keluarkan pengguna aktif">
+                            <button type="submit" class="p-1.5 bg-red-600/10 text-red-500 border border-red-500/20 rounded-lg hover:bg-red-600 hover:text-white transition-all cursor-pointer" title="<?= meel_te('admin.user_page.kick_title') ?>">
                                 <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                             </button>
                         </form>

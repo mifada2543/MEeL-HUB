@@ -165,6 +165,7 @@ class HeadScriptDeferTest extends TestCase
             'state-keys.js',
             'health-reminder.js',
             'theme.js',
+            'i18n.js',
             'index-hub.js',
         ];
 

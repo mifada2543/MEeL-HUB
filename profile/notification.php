@@ -1,5 +1,6 @@
 <?php
 /* reference build: MEeL-C8H11NO2 [1da0c33d1a4d7528] */
+require_once __DIR__ . '/../modules/core/helpers/i18n.php';
 require_once __DIR__ . '/../modules/auth/helpers/session.php';
 meel_boot_session();
 require_once __DIR__ . '/../auth/config.php';
@@ -31,10 +32,10 @@ $ICONS = [
 ];
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 <head>
     <?php
-    $_META_TITLE = 'Notifikasi | MEeL';
+    $_META_TITLE = meel_t('profile.notification.meta_title');
     include __DIR__ . '/../partials/link.php';
     ?>
     <link rel="stylesheet" href="../assets/css/profile/notification.css?v=<?= filemtime(__DIR__ . '/../assets/css/profile/notification.css') ?>">
@@ -44,29 +45,29 @@ $ICONS = [
     <?php include __DIR__ . '/../partials/nav.php'; ?>
     <div class="max-w-2xl mx-auto pt-6">
         <div class="flex items-center gap-3 mb-5">
-            <a href="<?= htmlspecialchars($back_url) ?>" class="p-2 rounded-lg hover:bg-white/[.04] transition" style="color:var(--meel-text-secondary)" aria-label="Kembali">
+            <a href="<?= htmlspecialchars($back_url) ?>" class="p-2 rounded-lg hover:bg-white/[.04] transition" style="color:var(--meel-text-secondary)" aria-label="<?= meel_te('profile.notification.back') ?>">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
             </a>
-            <h1 class="text-lg font-bold" style="color:var(--meel-text-heading)">Notifikasi</h1>
+            <h1 class="text-lg font-bold" style="color:var(--meel-text-heading)"><?= meel_te('profile.notification.title') ?></h1>
             <?php if ($unreadCount > 0): ?>
-                <span class="text-[10px] bg-blue-500/15 text-blue-400 px-2 py-0.5 rounded-full font-bold"><?= $unreadCount ?> baru</span>
+                <span class="text-[10px] bg-blue-500/15 text-blue-400 px-2 py-0.5 rounded-full font-bold"><?= meel_te('profile.notification.new_badge', ['n' => $unreadCount]) ?></span>
             <?php endif; ?>
             <?php if (!empty($notifications)): ?>
-                <button type="button" onclick="deleteAllNotif()" class="notif-clear ml-auto" title="Hapus semua notifikasi" aria-label="Hapus semua notifikasi">Hapus semua</button>
+                <button type="button" onclick="deleteAllNotif()" class="notif-clear ml-auto" title="<?= meel_te('profile.notification.delete_all_title') ?>" aria-label="<?= meel_te('profile.notification.delete_all_title') ?>"><?= meel_te('profile.notification.delete_all') ?></button>
             <?php endif; ?>
         </div>
         <div class="flex gap-2 mb-4 flex-wrap">
-            <a href="notification" class="filter-btn <?= !$typeFilter ? 'active' : '' ?>" <?= !$typeFilter ? 'aria-current="page"' : '' ?>>Semua</a>
-            <a href="notification?type=like" class="filter-btn <?= $typeFilter === 'like' ? 'active' : '' ?>" <?= $typeFilter === 'like' ? 'aria-current="page"' : '' ?>>❤️ Like</a>
-            <a href="notification?type=reply" class="filter-btn <?= $typeFilter === 'reply' ? 'active' : '' ?>" <?= $typeFilter === 'reply' ? 'aria-current="page"' : '' ?>>💬 Reply</a>
-            <a href="notification?type=meelcoin" class="filter-btn <?= $typeFilter === 'meelcoin' ? 'active' : '' ?>" <?= $typeFilter === 'meelcoin' ? 'aria-current="page"' : '' ?>>🪙 Coin</a>
-            <a href="notification?type=admin_chat" class="filter-btn <?= $typeFilter === 'admin_chat' ? 'active' : '' ?>" <?= $typeFilter === 'admin_chat' ? 'aria-current="page"' : '' ?>>✉️ Chat</a>
+            <a href="notification" class="filter-btn <?= !$typeFilter ? 'active' : '' ?>" <?= !$typeFilter ? 'aria-current="page"' : '' ?>><?= meel_te('profile.notification.filter_all') ?></a>
+            <a href="notification?type=like" class="filter-btn <?= $typeFilter === 'like' ? 'active' : '' ?>" <?= $typeFilter === 'like' ? 'aria-current="page"' : '' ?>><?= meel_te('profile.notification.filter_like') ?></a>
+            <a href="notification?type=reply" class="filter-btn <?= $typeFilter === 'reply' ? 'active' : '' ?>" <?= $typeFilter === 'reply' ? 'aria-current="page"' : '' ?>><?= meel_te('profile.notification.filter_reply') ?></a>
+            <a href="notification?type=meelcoin" class="filter-btn <?= $typeFilter === 'meelcoin' ? 'active' : '' ?>" <?= $typeFilter === 'meelcoin' ? 'aria-current="page"' : '' ?>><?= meel_te('profile.notification.filter_coin') ?></a>
+            <a href="notification?type=admin_chat" class="filter-btn <?= $typeFilter === 'admin_chat' ? 'active' : '' ?>" <?= $typeFilter === 'admin_chat' ? 'aria-current="page"' : '' ?>><?= meel_te('profile.notification.filter_chat') ?></a>
         </div>
         <?php if (empty($notifications)): ?>
             <div class="empty-state">
                 <div class="text-3xl mb-3 opacity-30" aria-hidden="true">🔔</div>
-                <p class="text-sm font-medium" style="color:var(--meel-text-secondary)">Tidak ada notifikasi</p>
-                <p class="text-[11px] mt-1" style="color:var(--meel-text-secondary)">Notifikasi akan muncul di sini saat ada aktivitas terkait kamu</p>
+                <p class="text-sm font-medium" style="color:var(--meel-text-secondary)"><?= meel_te('profile.notification.empty') ?></p>
+                <p class="text-[11px] mt-1" style="color:var(--meel-text-secondary)"><?= meel_te('profile.notification.empty_desc') ?></p>
             </div>
         <?php else: ?>
             <div class="space-y-2" id="notif-list">
@@ -99,7 +100,7 @@ $ICONS = [
                             <div class="text-[12px] leading-relaxed" style="color:var(--meel-text-secondary)"><?= htmlspecialchars($n['message']) ?></div>
                             <div class="text-[10px] mt-1.5" style="color:var(--meel-text-muted)"><?= htmlspecialchars(time_ago($n['created_at'])) ?></div>
                         </div>
-                        <button type="button" class="notif-delete" onclick="event.preventDefault(); event.stopPropagation(); deleteNotif(<?= (int)$n['id'] ?>, this)" title="Hapus" aria-label="Hapus notifikasi">
+                        <button type="button" class="notif-delete" onclick="event.preventDefault(); event.stopPropagation(); deleteNotif(<?= (int)$n['id'] ?>, this)" title="<?= meel_te('profile.notification.delete_title') ?>" aria-label="<?= meel_te('profile.notification.delete_aria') ?>">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                         </button>
                     <?php if ($href): ?>

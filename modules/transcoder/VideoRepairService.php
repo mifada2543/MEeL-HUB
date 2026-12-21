@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../core/helpers/i18n.php';
 /* reference build: MEeL-C₄H₉NO₂ [2fdcd7c30a82b653] */
 require_once __DIR__ . '/FfmpegUtils.php';
 
@@ -450,7 +451,7 @@ class VideoRepairService
             $videoId,
             (int)($video['user_id'] ?? 0),
             'Permintaan perbaikan video',
-            'Menunggu antrean: permintaan perbaikan video Anda sedang menunggu proses admin.',
+            meel_t_or('upload.repair.queued', 'Menunggu antrean: permintaan perbaikan video Anda sedang menunggu proses admin.'),
             $userId
         );
         return ['ok' => true, 'status' => 'pending'];
@@ -520,7 +521,7 @@ class VideoRepairService
                 $videoId,
                 (int)($video['user_id'] ?? 0),
                 'Sedang diproses',
-                'Video Anda sedang diproses untuk perbaikan.',
+                meel_t_or('upload.repair.processing', 'Video Anda sedang diproses untuk perbaikan.'),
                 $adminId > 0 ? $adminId : null
             );
         }

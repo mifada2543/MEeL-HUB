@@ -12,7 +12,7 @@ $is_logged_in = isset($_SESSION['user_id']);
 $is_admin = $is_logged_in && is_admin($conn);
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <meta charset="UTF-8">
@@ -35,17 +35,17 @@ $is_admin = $is_logged_in && is_admin($conn);
       }
     })();
     </script>
-    <meta name="description" content="MEeL - Platform Media Hub Pribadi untuk Streaming Video, Musik, dan E-Book.">
-    <meta property="og:title" content="MEeL | Catatan Perubahan">
-    <meta property="og:description" content="Catatan perubahan sistem MEeL. Lihat update terbaru dan riwayat versi platform.">
+    <meta name="description" content="<?= meel_te('update.meta_desc') ?>">
+    <meta property="og:title" content="<?= meel_te('update.og_title') ?>">
+    <meta property="og:description" content="<?= meel_te('update.og_desc') ?>">
     <meta property="og:image" content="<?= htmlspecialchars($og_image_url, ENT_QUOTES, 'UTF-8') ?>">
-    <meta property="og:image:alt" content="MEeL — Catatan Perubahan">
+    <meta property="og:image:alt" content="<?= meel_te('update.og_image_alt') ?>">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:url" content="<?= (function_exists('detectProtocol') ? detectProtocol() : ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https') ? 'https' : 'http')) . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $_SERVER['REQUEST_URI'] ?>">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary_large_image">
-    <title>MEeL | Catatan Perubahan</title>
+    <title><?= meel_te('update.meta_title') ?></title>
     <link rel="icon" type="image/png" href="assets/MEeL.png">
     <link rel="manifest" href="assets/manifest.json">
     <link href="assets/css/tailwind.min.css<?= meel_asset_version('assets/css/tailwind.min.css') ?>" rel="stylesheet">
@@ -54,6 +54,8 @@ $is_admin = $is_logged_in && is_admin($conn);
     <link rel="stylesheet" href="assets/css/shared/theme-tokens.css?v=<?= @filemtime(__DIR__ . '/assets/css/shared/theme-tokens.css') ?>">
     <link rel="stylesheet" href="assets/css/shared/light-theme.css?v=<?= @filemtime(__DIR__ . '/assets/css/shared/light-theme.css') ?>">
     <script src="assets/js/shared/theme.js?v=<?= @filemtime(__DIR__ . '/assets/js/shared/theme.js') ?>" defer></script>
+    <?php if (function_exists('meel_i18n_script')): ?><?php meel_i18n_script(['common', 'js', 'update']); ?><?php endif; ?>
+    <script src="assets/js/shared/i18n.js<?= meel_asset_version('assets/js/shared/i18n.js') ?>"></script>
     <?php include __DIR__ . '/partials/scripts.php'; ?>
     <link rel="stylesheet" href="assets/css/up.css<?= meel_asset_version('assets/css/up.css') ?>">
 </head>
@@ -62,17 +64,17 @@ $is_admin = $is_logged_in && is_admin($conn);
 <?php include __DIR__ . '/partials/skip-link.php'; ?>
     <div class="wrap">
         <header class="masthead">
-            <a href="./" class="masthead-logo" title="Beranda">
+            <a href="./" class="masthead-logo" title="<?= meel_te('update.home_title') ?>">
                 <img src="assets/MEeL.png" alt="MEeL">
             </a>
             <div>
-                <div class="masthead-title">Catatan <span>&</span> Pembaruan</div>
-                <div class="masthead-sub">Catatan Perubahan Sistem MEeL</div>
+                <div class="masthead-title"><?= meel_te('update.masthead_title') ?> <span>&amp;</span> <?= meel_te('update.masthead_title_end') ?></div>
+                <div class="masthead-sub"><?= meel_te('update.masthead_sub') ?></div>
             </div>
             <div class="masthead-meta">
                 <div><?= date('d M Y') ?></div>
-                <div>MEeL Platform</div>
-                <div style="color:var(--orange)">Catatan Rilis</div>
+                <div><?= meel_te('update.platform') ?></div>
+                <div style="color:var(--orange)"><?= meel_te('update.release_notes') ?></div>
             </div>
         </header>
         <?php if ($is_admin): ?>
@@ -81,21 +83,21 @@ $is_admin = $is_logged_in && is_admin($conn);
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                     </svg>
-                    Mode Admin
+                    <?= meel_te('update.admin_mode') ?>
                 </span>
                 <button class="admin-btn" onclick="openModal('modal-add-update')">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5">
                         <line x1="12" y1="5" x2="12" y2="19" />
                         <line x1="5" y1="12" x2="19" y2="12" />
                     </svg>
-                    Tambah Pembaruan
+                    <?= meel_te('update.add_update') ?>
                 </button>
                 <button class="admin-btn" onclick="openModal('modal-edit-sidebar')">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.5">
                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                     </svg>
-                    Edit Sidebar
+                    <?= meel_te('update.edit_sidebar') ?>
                 </button>
             </div>
         <?php endif; ?>
@@ -124,20 +126,20 @@ $is_admin = $is_logged_in && is_admin($conn);
                             <div class="entry-header">
                                 <div style="display:flex;align-items:center;gap:.75rem">
                                     <span class="entry-version"><?= htmlspecialchars($row['version']) ?></span>
-                                    <span class="entry-label">Pembaruan Sistem</span>
+                                    <span class="entry-label"><?= meel_te('update.system_update') ?></span>
                                 </div>
                                 <div style="display:flex;align-items:center;gap:1rem">
                                     <span class="entry-date"><?= date('d M Y', strtotime($row['created_at'])) ?></span>
                                     <?php if ($is_admin): ?>
                                         <div style="display:flex;align-items:center;gap:.5rem">
-                                            <button onclick="openEditModal(<?= htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8') ?>)" style="background:none;border:none;cursor:pointer;color:#60a5fa;" title="Edit Pembaruan">
+                                            <button onclick="openEditModal(<?= htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8') ?>)" style="background:none;border:none;cursor:pointer;color:#60a5fa;" title="<?= meel_te('update.edit_update_title') ?>">
                                                 <i data-lucide="edit-2" style="width:14px;height:14px;"></i>
                                             </button>
-                                            <form action="update" method="POST" onsubmit="return meelConfirmForm(event, { title:'Hapus Update', text:'Apakah Anda yakin ingin menghapus update versi <?= htmlspecialchars($row['version']) ?> ini?', confirmButtonText:'HAPUS' });" style="display:inline;">
+                                            <form action="update" method="POST" onsubmit="return meelConfirmForm(event, { title:'<?= meel_te('update.delete_confirm_title') ?>', text:'<?= meel_te('update.delete_confirm_text', ['version' => htmlspecialchars($row['version'], ENT_QUOTES, 'UTF-8')]) ?>', confirmButtonText:'<?= meel_te('update.delete_confirm_button') ?>' });" style="display:inline;">
                                                 <input type="hidden" name="action" value="delete_update">
                                                 <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
                                                 <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-                                                <button type="submit" style="background:none;border:none;cursor:pointer;color:#ef4444;" title="Hapus Pembaruan">
+                                                <button type="submit" style="background:none;border:none;cursor:pointer;color:#ef4444;" title="<?= meel_te('update.delete_update_title') ?>">
                                                     <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
                                                 </button>
                                             </form>
@@ -151,7 +153,7 @@ $is_admin = $is_logged_in && is_admin($conn);
                         </article>
                     <?php endforeach; ?>
                 <?php else: ?>
-                    <div class="empty">Belum ada catatan pembaruan tersedia.</div>
+                    <div class="empty"><?= meel_te('update.empty') ?></div>
                 <?php endif; ?>
             </main>
             <aside class="sidebar">
@@ -163,7 +165,7 @@ $is_admin = $is_logged_in && is_admin($conn);
                                 <line x1="12" y1="8" x2="12" y2="12" />
                                 <line x1="12" y1="16" x2="12.01" y2="16" />
                             </svg>
-                            Penting
+                            <?= meel_te('update.important') ?>
                         </button>
                         <button class="tab-btn" id="btn-announcement" onclick="switchTab('announcement')">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -171,7 +173,7 @@ $is_admin = $is_logged_in && is_admin($conn);
                                 <path d="M2 8.5c0 4.694 3.582 8.757 8.5 9.5" />
                                 <path d="m15 13-3 9" />
                             </svg>
-                            Pengumuman
+                            <?= meel_te('update.announcement') ?>
                         </button>
                     </div>
                     <div id="pane-important" class="tab-pane active">
@@ -181,9 +183,9 @@ $is_admin = $is_logged_in && is_admin($conn);
                                 <line x1="12" y1="8" x2="12" y2="12" />
                                 <line x1="12" y1="16" x2="12.01" y2="16" />
                             </svg>
-                            Informasi Penting
+                            <?= meel_te('update.important_info') ?>
                         </div>
-                        <?= isset($sidebar_data['important_content']) && $sidebar_data['important_content'] !== '' ? nl2br(htmlspecialchars((string) $sidebar_data['important_content'], ENT_QUOTES, 'UTF-8')) : '<span style="color:var(--muted);font-size:.75rem">Tidak ada konten penting.</span>' ?>
+                        <?= isset($sidebar_data['important_content']) && $sidebar_data['important_content'] !== '' ? nl2br(htmlspecialchars((string) $sidebar_data['important_content'], ENT_QUOTES, 'UTF-8')) : '<span style="color:var(--muted);font-size:.75rem">' . meel_te('update.no_important') . '</span>' ?>
                     </div>
 <!-- reference build: MEeL-C9H11NO2 [857ce7bc510e10e2] -->
                     <div id="pane-announcement" class="tab-pane">
@@ -193,9 +195,9 @@ $is_admin = $is_logged_in && is_admin($conn);
                                 <path d="M2 8.5c0 4.694 3.582 8.757 8.5 9.5" />
                                 <path d="m15 13-3 9" />
                             </svg>
-                            Pengumuman
+                            <?= meel_te('update.announcement') ?>
                         </div>
-                        <?= isset($sidebar_data['announcement_content']) && $sidebar_data['announcement_content'] !== '' ? nl2br(htmlspecialchars((string) $sidebar_data['announcement_content'], ENT_QUOTES, 'UTF-8')) : '<span style="color:var(--muted);font-size:.75rem">Tidak ada pengumuman.</span>' ?>
+                        <?= isset($sidebar_data['announcement_content']) && $sidebar_data['announcement_content'] !== '' ? nl2br(htmlspecialchars((string) $sidebar_data['announcement_content'], ENT_QUOTES, 'UTF-8')) : '<span style="color:var(--muted);font-size:.75rem">' . meel_te('update.no_announcement') . '</span>' ?>
                     </div>
                 </div>
                 <button class="check-btn" hx-get="api/check_update.php" hx-swap="outerHTML">
@@ -203,7 +205,7 @@ $is_admin = $is_logged_in && is_admin($conn);
                         <polyline points="23 4 23 10 17 10" />
                         <path d="M20.49 15a9 9 0 1 1-.08-4.49" />
                     </svg>
-                    Cek Versi Terbaru
+                    <?= meel_te('update.check_latest') ?>
                 </button>
             </aside>
         </div>
@@ -211,77 +213,77 @@ $is_admin = $is_logged_in && is_admin($conn);
     <?php if ($is_admin): ?>
         <div id="modal-add-update" class="modal-backdrop" onclick="handleBackdropClick(event, 'modal-add-update')">
             <div class="modal-box">
-                <div class="modal-title">TAMBAH <span>PEMBARUAN</span></div>
+                <div class="modal-title"><?= meel_te('update.modal_add_title') ?> <span><?= meel_te('update.modal_add_span') ?></span></div>
                 <form action="update" method="POST">
                     <input type="hidden" name="action" value="update">
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
                         <div>
-                            <label class="f-label">Versi</label>
+                            <label class="f-label"><?= meel_te('update.version') ?></label>
                             <input type="text" name="version" class="f-input" placeholder="v1.4.0" required>
                         </div>
                         <div>
-                            <label class="f-label">Tanggal</label>
+                            <label class="f-label"><?= meel_te('update.date') ?></label>
                             <input type="text" class="f-input" value="<?= date('d M Y') ?>" disabled>
                             <input type="hidden" name="created_at" value="<?= date('Y-m-d') ?>">
                         </div>
                     </div>
                     <div style="margin-bottom:1.5rem">
-                        <label class="f-label">Catatan Perubahan</label>
-                        <textarea name="content" class="f-textarea" rows="6" placeholder="- Fitur baru&#10;- Perbaikan bug&#10;- Peningkatan performa" required></textarea>
+                        <label class="f-label"><?= meel_te('update.changelog') ?></label>
+                        <textarea name="content" class="f-textarea" rows="6" placeholder="<?= meel_te('update.content_placeholder') ?>" required></textarea>
                     </div>
                     <div style="display:flex;gap:.75rem">
-                        <button type="submit" class="btn-primary">PUBLIKASIKAN</button>
-                        <button type="button" class="btn-ghost" onclick="closeModal('modal-add-update')">Batal</button>
+                        <button type="submit" class="btn-primary"><?= meel_te('update.publish') ?></button>
+                        <button type="button" class="btn-ghost" onclick="closeModal('modal-add-update')"><?= meel_te('update.cancel') ?></button>
                     </div>
                 </form>
             </div>
         </div>
         <div id="modal-edit-update" class="modal-backdrop" onclick="handleBackdropClick(event, 'modal-edit-update')">
             <div class="modal-box">
-                <div class="modal-title">EDIT <span>PEMBARUAN</span></div>
+                <div class="modal-title"><?= meel_te('update.modal_edit_title') ?> <span><?= meel_te('update.modal_edit_span') ?></span></div>
                 <form action="update" method="POST">
                     <input type="hidden" name="action" value="edit_update">
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                     <input type="hidden" name="id" id="edit-id">
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
                         <div>
-                            <label class="f-label">Versi</label>
+                            <label class="f-label"><?= meel_te('update.version') ?></label>
                             <input type="text" name="version" id="edit-version" class="f-input" required>
                         </div>
                         <div>
-                            <label class="f-label">Tanggal</label>
+                            <label class="f-label"><?= meel_te('update.date') ?></label>
                             <input type="date" name="created_at" id="edit-created-at" class="f-input" required>
                         </div>
                     </div>
                     <div style="margin-bottom:1.5rem">
-                        <label class="f-label">Catatan Perubahan</label>
+                        <label class="f-label"><?= meel_te('update.changelog') ?></label>
                         <textarea name="content" id="edit-content" class="f-textarea" rows="6" required></textarea>
                     </div>
                     <div style="display:flex;gap:.75rem">
-                        <button type="submit" class="btn-primary">SIMPAN PERUBAHAN</button>
-                        <button type="button" class="btn-ghost" onclick="closeModal('modal-edit-update')">Batal</button>
+                        <button type="submit" class="btn-primary"><?= meel_te('update.save_changes') ?></button>
+                        <button type="button" class="btn-ghost" onclick="closeModal('modal-edit-update')"><?= meel_te('update.cancel') ?></button>
                     </div>
                 </form>
             </div>
         </div>
         <div id="modal-edit-sidebar" class="modal-backdrop" onclick="handleBackdropClick(event, 'modal-edit-sidebar')">
             <div class="modal-box">
-                <div class="modal-title">EDIT <span>SIDEBAR</span></div>
+                <div class="modal-title"><?= meel_te('update.modal_sidebar_title') ?> <span><?= meel_te('update.modal_sidebar_span') ?></span></div>
                 <form action="update" method="POST">
                     <input type="hidden" name="action" value="sidebar">
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                     <div style="margin-bottom:1rem">
-                        <label class="f-label" style="color:var(--orange)">Konten Penting</label>
+                        <label class="f-label" style="color:var(--orange)"><?= meel_te('update.important_content') ?></label>
                         <textarea name="important" class="f-textarea" rows="4"><?= htmlspecialchars($sidebar_data['important_content'] ?? '') ?></textarea>
                     </div>
                     <div style="margin-bottom:1.5rem">
-                        <label class="f-label" style="color:var(--blue)">Pengumuman</label>
+                        <label class="f-label" style="color:var(--blue)"><?= meel_te('update.announcement_label') ?></label>
                         <textarea name="announcement" class="f-textarea" rows="4"><?= htmlspecialchars($sidebar_data['announcement_content'] ?? '') ?></textarea>
                     </div>
                     <div style="display:flex;gap:.75rem">
-                        <button type="submit" class="btn-primary">SIMPAN PERUBAHAN</button>
-                        <button type="button" class="btn-ghost" onclick="closeModal('modal-edit-sidebar')">Batal</button>
+                        <button type="submit" class="btn-primary"><?= meel_te('update.save_changes') ?></button>
+                        <button type="button" class="btn-ghost" onclick="closeModal('modal-edit-sidebar')"><?= meel_te('update.cancel') ?></button>
                     </div>
                 </form>
             </div>

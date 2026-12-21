@@ -23,7 +23,7 @@ $is_admin = ($user_role === 'admin');
 
 if (isset($_POST['start_transcode'])) {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-        $alert_message = 'CSRF Token tidak valid.';
+        $alert_message = meel_t('transcode.csrf_invalid');
     } else {
         $video_id = (int)($_POST['video_id'] ?? 0);
         $format = $_POST['format'] ?? 'mp3';
@@ -34,10 +34,9 @@ if (isset($_POST['start_transcode'])) {
             $user_role
         );
         if (!$rateCheck['allowed']) {
-            $alert_message = 'Batas transcode tercapai — coba lagi dalam '
-                . (int)$rateCheck['retry_after'] . ' detik.';
+            $alert_message = meel_t('transcode.rate_limit', ['seconds' => (int)$rateCheck['retry_after']]);
         } elseif ($video_id <= 0) {
-            $alert_message = 'ID Video harus berupa angka valid!';
+            $alert_message = meel_t('transcode.invalid_video_id');
         } else {
             $stmt_title = $conn->prepare("SELECT title FROM video WHERE id = ? LIMIT 1");
             $stmt_title->bind_param("i", $video_id);
@@ -95,19 +94,19 @@ if ($meelcoin_enabled) {
 }
 
 $format_meta = [
-    'mp3' => ['label' => 'MP3', 'desc' => '128 kbps · MPEG Audio', 'color' => '#ef4444', 'dim' => 'rgba(239,68,68,.12)', 'icon' => 'music', 'textClass' => 'text-red-500'],
-    'ogg' => ['label' => 'OGG', 'desc' => 'Opus · Efisien & Modern', 'color' => '#f97316', 'dim' => 'rgba(249,115,22,.12)', 'icon' => 'radio', 'textClass' => 'text-orange-500'],
-    'm4a' => ['label' => 'M4A', 'desc' => 'AAC · Apple Compatible', 'color' => '#a78bfa', 'dim' => 'rgba(167,139,250,.12)', 'icon' => 'headphones', 'textClass' => 'text-purple-400'],
+    'mp3' => ['label' => 'MP3', 'desc' => meel_t('transcode.format_mp3_desc'), 'color' => '#ef4444', 'dim' => 'rgba(239,68,68,.12)', 'icon' => 'music', 'textClass' => 'text-red-500'],
+    'ogg' => ['label' => 'OGG', 'desc' => meel_t('transcode.format_ogg_desc'), 'color' => '#f97316', 'dim' => 'rgba(249,115,22,.12)', 'icon' => 'radio', 'textClass' => 'text-orange-500'],
+    'm4a' => ['label' => 'M4A', 'desc' => meel_t('transcode.format_m4a_desc'), 'color' => '#a78bfa', 'dim' => 'rgba(167,139,250,.12)', 'icon' => 'headphones', 'textClass' => 'text-purple-400'],
 ];
 $chosen = $format_meta[$format] ?? $format_meta['mp3'];
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <?php
-    $_META_TITLE = 'MEeL Transcoder';
-    $_META_DESC = 'MEeL Transcoder - Konversi video ke format audio MP3, OGG, dan M4A. Ekstrak audio dari koleksi video dengan mudah.';
+    $_META_TITLE = meel_t('transcode.meta_title');
+    $_META_DESC = meel_t('transcode.meta_desc');
     include __DIR__ . '/partials/link.php';
     $scripts_root = '';
     include __DIR__ . '/partials/scripts.php';
@@ -160,9 +159,9 @@ $chosen = $format_meta[$format] ?? $format_meta['mp3'];
     <nav class="sticky top-0 z-50 h-[52px] bg-[#080b11]/90 backdrop-blur-md border-b border-white/[.06] flex items-center px-5 gap-2.5">
         <a href="./" class="font-syne text-[13px] font-extrabold text-[#f0f2f7] no-underline tracking-[.05em]">MEeL<span class="text-red-500">.</span></a>
         <div class="w-px h-[18px] bg-white/10"></div>
-        <a href="video/beranda" class="text-[11px] font-semibold text-muted no-underline transition-colors hover:text-red-500">Video</a>
+        <a href="video/beranda" class="text-[11px] font-semibold text-muted no-underline transition-colors hover:text-red-500"><?= meel_te('transcode.video') ?></a>
         <span class="text-[#2c3440] text-[13px]">›</span>
-        <span class="text-[11px] font-semibold text-[#f0f2f7]">Transcoder</span>
+        <span class="text-[11px] font-semibold text-[#f0f2f7]"><?= meel_te('transcode.transcoder') ?></span>
     </nav>
 
     <div class="flex-1 flex items-center justify-center p-4 md:py-12 relative z-10 w-full">
@@ -171,8 +170,8 @@ $chosen = $format_meta[$format] ?? $format_meta['mp3'];
             <?php if ($download_link): ?>
                 <div class="p-7 pb-6 border-b border-white/[.06] flex items-start justify-between gap-3">
                     <div>
-                        <div class="font-syne text-[22px] font-extrabold text-[#f0f2f7] leading-tight">Siap <span class="text-red-500">Diunduh</span></div>
-                        <div class="text-[10px] font-bold uppercase tracking-[.2em] text-muted mt-1">Transcode selesai · File tersedia</div>
+                        <div class="font-syne text-[22px] font-extrabold text-[#f0f2f7] leading-tight"><?= meel_te('transcode.ready_title_prefix') ?> <span class="text-red-500"><?= meel_te('transcode.ready_title_span') ?></span></div>
+                        <div class="text-[10px] font-bold uppercase tracking-[.2em] text-muted mt-1"><?= meel_te('transcode.ready_subtitle') ?></div>
                     </div>
                     <i data-lucide="check-circle" class="w-7 h-7 text-green-500 opacity-60 flex-shrink-0 mt-1"></i>
                 </div>
@@ -202,12 +201,12 @@ $chosen = $format_meta[$format] ?? $format_meta['mp3'];
 
                     <a href="<?= htmlspecialchars($download_link) ?>" download="<?= htmlspecialchars(($video_title ?: pathinfo($output_filename, PATHINFO_FILENAME)) . '.' . pathinfo($output_filename, PATHINFO_EXTENSION)) ?>" class="w-full flex items-center justify-center gap-2.5 p-4 bg-green-500 text-black font-syne text-[12px] font-extrabold tracking-[.12em] uppercase rounded-xl transition-all shadow-[0_4px_20px_rgba(34,197,94,.22)] hover:bg-green-400 hover:-translate-y-[1px] hover:shadow-[0_8px_28px_rgba(34,197,94,.32)]">
                         <i data-lucide="download" class="w-[15px] h-[15px]"></i>
-                        Unduh Sekarang
+                        <?= meel_te('transcode.download_now') ?>
                     </a>
 
                     <div class="text-center">
                         <a href="transcode" class="inline-block text-[10px] font-bold uppercase tracking-[.14em] text-muted transition-colors hover:text-[#f0f2f7]">
-                            ← Transcode video lain
+                            <?= meel_te('transcode.transcode_another') ?>
                         </a>
                     </div>
                 </div>
@@ -215,8 +214,8 @@ $chosen = $format_meta[$format] ?? $format_meta['mp3'];
             <?php else: ?>
                 <div class="p-7 pb-6 border-b border-white/[.06] flex items-start justify-between gap-3">
                     <div>
-                        <div class="font-syne text-[22px] font-extrabold text-[#f0f2f7] leading-tight">Transcode<span class="text-red-500">.</span></div>
-                        <div class="text-[10px] font-bold uppercase tracking-[.2em] text-muted mt-1">Ekstrak audio dari koleksi video</div>
+                        <div class="font-syne text-[22px] font-extrabold text-[#f0f2f7] leading-tight"><?= meel_te('transcode.title') ?><span class="text-red-500">.</span></div>
+                        <div class="text-[10px] font-bold uppercase tracking-[.2em] text-muted mt-1"><?= meel_te('transcode.subtitle') ?></div>
                     </div>
                     <i data-lucide="wand-2" class="w-7 h-7 text-red-500 opacity-40 flex-shrink-0 mt-1"></i>
                 </div>
@@ -226,7 +225,7 @@ $chosen = $format_meta[$format] ?? $format_meta['mp3'];
                         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
 
                         <div class="flex flex-col gap-1.5">
-                            <label class="text-[9px] font-bold uppercase tracking-[.18em] text-muted pl-0.5" for="vid-id">Video ID</label>
+                            <label class="text-[9px] font-bold uppercase tracking-[.18em] text-muted pl-0.5" for="vid-id"><?= meel_te('transcode.video_id_label') ?></label>
                             <input type="number" name="video_id" id="vid-id"
                                 value="<?= htmlspecialchars($video_id_value) ?>"
                                 placeholder="00" min="1" step="1"
@@ -236,14 +235,14 @@ $chosen = $format_meta[$format] ?? $format_meta['mp3'];
                         </div>
 
                         <div class="flex flex-col gap-1.5 mt-1">
-                            <label class="text-[9px] font-bold uppercase tracking-[.18em] text-muted pl-0.5">Format Output</label>
+                            <label class="text-[9px] font-bold uppercase tracking-[.18em] text-muted pl-0.5"><?= meel_te('transcode.format_label') ?></label>
                             <div class="grid grid-cols-3 gap-2">
                                 <?php
                                 $fmts = [
                                     'mp3' => [
                                         'icon' => 'music',
                                         'name' => 'MP3',
-                                        'desc' => "128kbps\nMPEG",
+                                        'desc' => meel_t('transcode.format_mp3_card_desc'),
                                         'activeBorder' => 'has-[:checked]:border-green-500/40',
                                         'activeBg' => 'has-[:checked]:bg-green-500/10',
                                         'iconBg' => 'group-has-[:checked]:bg-green-500/15',
@@ -253,7 +252,7 @@ $chosen = $format_meta[$format] ?? $format_meta['mp3'];
                                     'ogg' => [
                                         'icon' => 'radio',
                                         'name' => 'OGG',
-                                        'desc' => "Opus\nModern",
+                                        'desc' => meel_t('transcode.format_ogg_card_desc'),
                                         'activeBorder' => 'has-[:checked]:border-green-500/40',
                                         'activeBg' => 'has-[:checked]:bg-green-500/10',
                                         'iconBg' => 'group-has-[:checked]:bg-green-500/15',
@@ -263,7 +262,7 @@ $chosen = $format_meta[$format] ?? $format_meta['mp3'];
                                     'm4a' => [
                                         'icon' => 'headphones',
                                         'name' => 'M4A',
-                                        'desc' => "AAC\nApple",
+                                        'desc' => meel_t('transcode.format_m4a_card_desc'),
                                         'activeBorder' => 'has-[:checked]:border-green-500/40',
                                         'activeBg' => 'has-[:checked]:bg-green-500/10',
                                         'iconBg' => 'group-has-[:checked]:bg-green-500/15',
@@ -297,14 +296,14 @@ $chosen = $format_meta[$format] ?? $format_meta['mp3'];
                                             data-coin-api="<?= htmlspecialchars(meel_base_url_path(), ENT_QUOTES) ?>/api/meelcoin"
                                             data-coin-user="<?= (int)($_SESSION['user_id'] ?? 0) ?>"
                                             <?php if (!$is_admin): ?>
-                                                title="<?= $coin_balance >= $coin_max ? 'Saldo penuh' : 'Refill berikutnya: ' . ($coin_countdown > 0 ? floor($coin_countdown / 3600) . 'j ' . floor(($coin_countdown % 3600) / 60) . 'm lagi' : 'Siap refill') ?>"
+                                                title="<?= $coin_balance >= $coin_max ? meel_te('transcode.coin_balance_full') : ($coin_countdown > 0 ? meel_te('transcode.coin_next_refill', ['time' => floor($coin_countdown / 3600) . 'j ' . floor(($coin_countdown % 3600) / 60) . 'm']) : meel_te('transcode.coin_refill_ready')) ?>"
                                             <?php endif; ?>
                                         ><?= $is_admin ? '∞' : $coin_balance ?></div>
                                     </div>
                                 </div>
                                 <?php if (!$is_admin && $coin_cost > 0): ?>
                                     <div class="text-right">
-                                        <div class="text-[9px] font-bold uppercase tracking-[.15em] text-muted">Biaya</div>
+                                        <div class="text-[9px] font-bold uppercase tracking-[.15em] text-muted"><?= meel_te('transcode.coin_cost_label') ?></div>
                                         <div class="text-[13px] font-syne font-extrabold text-orange-400"><?= $coin_cost ?></div>
                                     </div>
                                 <?php endif; ?>
@@ -317,7 +316,7 @@ $chosen = $format_meta[$format] ?? $format_meta['mp3'];
 
                         <button type="submit" name="start_transcode" id="btn-submit" class="w-full flex items-center justify-center gap-2 p-3.5 bg-red-500 text-white font-syne text-[12px] font-extrabold tracking-[.12em] uppercase rounded-xl transition-all shadow-[0_4px_20px_rgba(239,68,68,.22)] hover:bg-red-400 hover:-translate-y-[1px] hover:shadow-[0_8px_28px_rgba(239,68,68,.32)]">
                             <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-                            Mulai Proses
+                            <?= meel_te('transcode.start_process') ?>
                         </button>
                     </form>
                 </div>
@@ -325,9 +324,9 @@ $chosen = $format_meta[$format] ?? $format_meta['mp3'];
             <?php endif; ?>
             <div class="h-px bg-white/[.06]"></div>
             <div class="p-4 pb-5 flex items-center justify-center gap-5">
-                <a href="video/beranda" class="text-[10px] font-bold uppercase tracking-[.14em] text-muted no-underline transition-colors hover:text-[#f0f2f7]">Video</a>
-                <a href="music/beranda" class="text-[10px] font-bold uppercase tracking-[.14em] text-muted no-underline transition-colors hover:text-[#f0f2f7]">Musik</a>
-                <a href="./" class="text-[10px] font-bold uppercase tracking-[.14em] text-red-500 no-underline transition-colors hover:text-red-400">Portal</a>
+                <a href="video/beranda" class="text-[10px] font-bold uppercase tracking-[.14em] text-muted no-underline transition-colors hover:text-[#f0f2f7]"><?= meel_te('transcode.video') ?></a>
+                <a href="music/beranda" class="text-[10px] font-bold uppercase tracking-[.14em] text-muted no-underline transition-colors hover:text-[#f0f2f7]"><?= meel_te('transcode.music') ?></a>
+                <a href="./" class="text-[10px] font-bold uppercase tracking-[.14em] text-red-500 no-underline transition-colors hover:text-red-400"><?= meel_te('transcode.portal') ?></a>
             </div>
         </div>
     </div>
@@ -352,7 +351,7 @@ $chosen = $format_meta[$format] ?? $format_meta['mp3'];
             if (progress) progress.classList.remove('hidden');
 
             if (btn) {
-                btn.innerHTML = '<div class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> Memproses...';
+                btn.innerHTML = '<div class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> ' + <?= json_encode(meel_t('transcode.processing'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?> +';
                 btn.classList.add('opacity-60', 'pointer-events-none');
             }
         }

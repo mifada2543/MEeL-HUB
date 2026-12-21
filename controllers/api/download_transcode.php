@@ -36,13 +36,13 @@ $safe_filename = basename($filename);
 if ($safe_filename !== $filename) {
     http_response_code(400);
     header('Content-Type: text/plain');
-    die('Nama file tidak valid.');
+    die(meel_t('common.api.invalid_filename'));
 }
 
 if (!preg_match('/^[a-zA-Z0-9_\-\x{3000}-\x{9fff}\x{30a0}-\x{30ff}\x{3040}-\x{309f}\x{ff00}-\x{ffef}]+\.[a-z0-9]{2,5}$/u', $safe_filename)) {
     http_response_code(400);
     header('Content-Type: text/plain');
-    die('Nama file tidak valid.');
+    die(meel_t('common.api.invalid_filename'));
 }
 
 $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
@@ -50,7 +50,7 @@ $allowed = ['mp3', 'ogg', 'm4a', 'opus'];
 if (!in_array($ext, $allowed, true)) {
     http_response_code(400);
     header('Content-Type: text/plain');
-    die('Ekstensi file tidak valid.');
+    die(meel_t('common.api.invalid_extension'));
 }
 
 $filename = $safe_filename;
@@ -60,7 +60,7 @@ $transcoder = new Transcoder($conn, $_SESSION['user_id']);
 if (!Transcoder::ownsTranscodeFile($filename)) {
     http_response_code(403);
     header('Content-Type: text/plain');
-    die('File tidak tersedia untuk sesi Anda. Silakan transcode ulang.');
+    die(meel_t('common.api.file_unavailable'));
 }
 
 $file_path = $transcoder->getTranscodeFilePath($filename);
@@ -75,7 +75,7 @@ $file_size = filesize($file_path);
 if ($file_size === false || $file_size < 10240) {
     http_response_code(410);
     header('Content-Type: text/plain');
-    die('File transcode tidak valid atau terlalu kecil. Silakan transcode ulang.');
+    die(meel_t('common.api.invalid_transcode'));
 }
 
 $mime_types = [

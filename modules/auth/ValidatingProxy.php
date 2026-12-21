@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../core/helpers/i18n.php';
 final class ValidatingProxy
 {
     private const START_TIMEOUT_SECONDS = 8;
@@ -13,7 +14,7 @@ final class ValidatingProxy
     {
         $script = __DIR__ . '/validating_proxy_server.php';
         if (!is_file($script)) {
-            throw new \RuntimeException('validating proxy script tidak ditemukan.');
+            throw new \RuntimeException(meel_t_or('upload.download.proxy_script_missing', 'validating proxy script tidak ditemukan.'));
         }
 
         $phpBin = self::resolvePhpBinary();
@@ -27,7 +28,7 @@ final class ValidatingProxy
 
         $this->process = @proc_open($cmd, $descriptor, $this->pipes, dirname(__DIR__, 2));
         if (!is_resource($this->process)) {
-            throw new \RuntimeException('Validating proxy gagal dijalankan.');
+            throw new \RuntimeException(meel_t_or('upload.download.proxy_start_failed', 'Validating proxy gagal dijalankan.'));
         }
 
         fclose($this->pipes[0]);
@@ -50,7 +51,7 @@ final class ValidatingProxy
 
         if ($this->port === null || $this->port <= 0 || $this->port > 65535) {
             $this->stop();
-            throw new \RuntimeException('Validating proxy tidak siap (handshake gagal).');
+            throw new \RuntimeException(meel_t_or('upload.download.proxy_handshake_failed', 'Validating proxy tidak siap (handshake gagal).'));
         }
 
         stream_set_blocking($this->pipes[2], false);
@@ -91,7 +92,7 @@ final class ValidatingProxy
     public function url(): string
     {
         if ($this->port === null) {
-            throw new \RuntimeException('Validating proxy belum siap.');
+            throw new \RuntimeException(meel_t_or('upload.download.proxy_not_ready', 'Validating proxy belum siap.'));
         }
         return 'http://127.0.0.1:' . $this->port;
     }

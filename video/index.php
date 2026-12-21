@@ -16,15 +16,15 @@ $totalPages = $meta['total_pages'];
 
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="MEeL - Platform Media Hub Pribadi untuk Streaming Video, Musik, dan E-Book.">
-    <meta property="og:title" content="MEeL Video | Koleksi">
-    <meta property="og:description" content="Jelajahi koleksi video di MEeL Video. Streaming HLS dengan kualitas terbaik.">
-    <title>MEeL Video | Koleksi</title>
+    <meta name="description" content="<?= meel_te('common.meta.hub_desc') ?>">
+    <meta property="og:title" content="<?= meel_te('video.meta.index_title') ?>">
+    <meta property="og:description" content="<?= meel_te('video.meta.index_desc') ?>">
+    <title><?= meel_te('video.meta.index_title') ?></title>
     <?php include __DIR__ . '/../partials/link.php'; ?>
     <?php meel_css_links('video', '../assets/css/video'); ?>
     <link rel="stylesheet" href="../assets/css/video/index/main.css<?= meel_asset_version('assets/css/video/index/main.css') ?>">
@@ -40,7 +40,7 @@ $totalPages = $meta['total_pages'];
 
     <nav class="meel-nav sticky top-0 z-50" style="border-bottom:1px solid var(--meel-nav-border)">
         <div class="w-full px-3 sm:px-6 xl:px-10 2xl:px-16 h-14 flex items-center justify-between gap-2 sm:gap-4">
-            <a href="../" class="flex items-center gap-1 sm:gap-2.5 flex-shrink-0" title="Kembali ke MEeL HUB">
+            <a href="../" class="flex items-center gap-1 sm:gap-2.5 flex-shrink-0" title="<?= meel_te('video.nav.back_hub') ?>">
                 <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center" style="background:var(--meel-red)">
                     <i data-lucide="play" class="nav-logo-icon w-3.5 h-3.5"></i>
                 </div>
@@ -59,27 +59,27 @@ $totalPages = $meta['total_pages'];
                     || (defined('MEEL_THUMBNAIL_EMBEDDING_URL') && MEEL_THUMBNAIL_EMBEDDING_URL !== ''))): ?>
                     <input type="hidden" name="semantic" value="1">
                 <?php endif; ?>
-                <div class="relative flex-1 group" title="Cari">
+                <div class="relative flex-1 group" title="<?= meel_te('common.action.search') ?>">
                     <i data-lucide="search" class="absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 transition-colors" style="color:var(--meel-text-secondary)"></i>
                     <input type="text"
                         id="v-search"
                         name="search"
-                        placeholder="Cari video..."
-                        title="Cari Video"
-                        aria-label="Cari video"
+                        placeholder="<?= meel_te('video.search_placeholder') ?>"
+                        title="<?= meel_te('video.search_title') ?>"
+                        aria-label="<?= meel_te('video.search_aria') ?>"
                         class="meel-input w-full rounded-xl py-2 pl-8 sm:pl-9 pr-3 sm:pr-4 text-xs transition-all"
                         autocomplete="off"
                         enterkeyhint="search">
                 </div>
 
                 <button type="submit"
-                    title="Cari"
-                    aria-label="Cari video"
+                    title="<?= meel_te('common.action.search') ?>"
+                    aria-label="<?= meel_te('video.search_aria') ?>"
                     class="meel-input px-2.5 sm:px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all flex-shrink-0"
                     style="color:var(--meel-text-secondary)"
                     onmouseover="this.style.color='var(--meel-red)'"
                     onmouseout="this.style.color='var(--meel-text-secondary)'">
-                    <span class="hidden sm:inline">Cari</span>
+                    <span class="hidden sm:inline"><?= meel_te('common.action.search') ?></span>
                     <i data-lucide="search" class="w-3.5 h-3.5 sm:hidden"></i>
                 </button>
 
@@ -98,11 +98,11 @@ $totalPages = $meta['total_pages'];
 
         <div class="flex items-end justify-between mb-6 pb-4 border-b border-white/[.04]">
             <div>
-                <div class="text-[9px] text-gray-300 uppercase tracking-[.25em] mb-1">Koleksi</div>
+                <div class="text-[9px] text-gray-300 uppercase tracking-[.25em] mb-1"><?= meel_te('video.collection') ?></div>
                 <div class="section-title">VIDEO</div>
             </div>
             <span class="text-[10px] text-gray-300 uppercase tracking-widest">
-                <?= $total ?> clips
+                <?= meel_t_plural('video.clip_count', (int)$total, ['n' => (int)$total]) ?>
             </span>
         </div>
 
@@ -114,7 +114,7 @@ $totalPages = $meta['total_pages'];
             <?php else: ?>
 
                 <div class="col-span-full py-16 text-center text-[10px] text-gray-700 uppercase tracking-widest">
-                    Video tidak ditemukan.
+                    <?= meel_te('video.empty') ?>
                 </div>
             <?php endif; ?>
             <?php if ($total > $perPage): ?>
@@ -125,7 +125,7 @@ $totalPages = $meta['total_pages'];
                     hx-swap="outerHTML"
                     hx-trigger="revealed">
                     <div class="animate-spin h-3 w-3 border-2 border-t-transparent rounded-full" style="border-color:var(--meel-red); border-top-color:transparent"></div>
-                    <span class="text-[10px] font-bold uppercase tracking-[.2em] text-gray-300">Memuat...</span>
+                    <span class="text-[10px] font-bold uppercase tracking-[.2em] text-gray-300"><?= meel_te('common.action.loading') ?></span>
                 </div>
             <?php endif; ?>
         </div>

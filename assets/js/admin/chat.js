@@ -1,5 +1,6 @@
 /* reference build: MEeL-C8H11NO2 [75aa6be10a299df0] */
 (function() {
+    var I18N = window.MEEL_I18N || { js: function (key, fallback) { return fallback; } };
     var currentUserId = 0;
     var data = document.getElementById('admin-chat-data');
     var API_BASE = data ? data.dataset.apiBase : window.MEEL_BASE + '/api/chat';
@@ -52,7 +53,7 @@
             }
             return r.json().then(function(d) {
                 if (!r.ok || !d || d.ok !== true) {
-                    var error = new Error(d && d.error || 'Gagal memproses permintaan.');
+                    var error = new Error(d && d.error || I18N.js('js.admin_chat.request_failed', 'Gagal memproses permintaan.'));
                     error.status = r.status;
                     throw error;
                 }
@@ -100,15 +101,15 @@
             .then(function(d) {
                 if (id !== requestId || refreshAfterLoad) return;
                 if (!Array.isArray(d.messages) || typeof d.revision !== 'string' || !/^[a-f0-9]{64}$/.test(d.revision)) {
-                    throw new Error('Gagal memuat pesan: respons tidak valid.');
+                    throw new Error(I18N.js('js.admin_chat.load_invalid', 'Gagal memuat pesan: respons tidak valid.'));
                 }
                 var previousTop = container.scrollTop;
                 var atBottom = container.scrollHeight - container.scrollTop - container.clientHeight <= 60;
                 if (d.messages.length === 0) {
-                    container.innerHTML = '<div class="admin-chat-loading">Belum ada pesan. Kirim pesan pertama!</div>';
+                    container.innerHTML = '<div class="admin-chat-loading">' + I18N.js('js.admin_chat.empty', 'Belum ada pesan. Kirim pesan pertama!') + '</div>';
                 } else container.innerHTML = d.messages.map(function(m, idx) {
                     var isAdmin = m.from === 'admin';
-                    var deleteBtn = isAdmin ? '<button type="button" class="chat-delete-btn" onclick="deleteChatMsg(' + idx + ')" title="Hapus pesan" aria-label="Hapus pesan"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>' : '';
+                    var deleteBtn = isAdmin ? '<button type="button" class="chat-delete-btn" onclick="deleteChatMsg(' + idx + ')" title="' + I18N.js('js.admin_chat.delete_title', 'Hapus pesan') + '" aria-label="' + I18N.js('js.admin_chat.delete_title', 'Hapus pesan') + '"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>' : '';
                     return '<div style="display:flex;gap:10px;margin-bottom:12px;' + (isAdmin ? 'justify-content:flex-end;' : 'justify-content:flex-start;') + '">'
                         + (isAdmin ? '' : '<div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700;flex-shrink:0;">U</div>')
                         + '<div class="' + (isAdmin ? 'chat-bubble-admin' : 'chat-bubble-user') + '">'
@@ -129,7 +130,7 @@
                 status('');
             })
             .catch(function(error) {
-                if (id === requestId) status('Gagal memuat pesan. ' + error.message);
+                if (id === requestId) status(I18N.js('js.admin_chat.load_failed', 'Gagal memuat pesan.') + ' ' + error.message);
             }).finally(function() {
                 if (id !== requestId) return;
                 loading = false;
@@ -143,9 +144,9 @@
     };
     window.deleteChatMsg = function(index) {
         if (!currentUserId || busy || !revision || !Number.isInteger(index) || !displayedMessages[index] || displayedMessages[index].from !== 'admin') return;
-        if (!confirm('Hapus pesan ini?')) return;
+        if (!confirm(I18N.js('js.admin_chat.confirm_delete', 'Hapus pesan ini?'))) return;
         setBusy(true);
-        status('Menghapus pesan…');
+        status(I18N.js('js.admin_chat.deleting', 'Menghapus pesan…'));
         var userId = currentUserId;
         var fd = new FormData();
         fd.append('action', 'delete');
@@ -160,11 +161,11 @@
         }).then(function() {
             if (currentUserId !== userId) return;
             revision = '';
-            status('Pesan dihapus.');
+            status(I18N.js('js.admin_chat.deleted', 'Pesan dihapus.'));
             refreshMessages(false);
         }).catch(function(error) {
             if (currentUserId !== userId) return;
-            status('Gagal menghapus pesan. ' + error.message);
+            status(I18N.js('js.admin_chat.delete_failed', 'Gagal menghapus pesan.') + ' ' + error.message);
             if (error.status === 409) {
                 revision = '';
                 refreshMessages(false);
@@ -181,12 +182,12 @@
         var msg = draft.trim();
         if (!msg || !currentUserId) return false;
         if (Array.from(msg).length > 5000) {
-            status('Pesan maksimal 5000 karakter.');
+            status(I18N.js('js.admin_chat.max_length', 'Pesan maksimal 5000 karakter.'));
             return false;
         }
         var userId = currentUserId;
         setBusy(true);
-        status('Mengirim pesan…');
+        status(I18N.js('js.admin_chat.sending', 'Mengirim pesan…'));
         var fd = new FormData();
         fd.append('action', 'send');
         fd.append('user_id', currentUserId);
@@ -199,10 +200,10 @@
         }).then(function() {
             if (currentUserId !== userId) return;
             if (input.value === draft) input.value = '';
-            status('Pesan terkirim.');
+            status(I18N.js('js.admin_chat.sent', 'Pesan terkirim.'));
             refreshMessages(true);
         }).catch(function(error) {
-            if (currentUserId === userId) status('Gagal mengirim pesan. ' + error.message);
+            if (currentUserId === userId) status(I18N.js('js.admin_chat.send_failed', 'Gagal mengirim pesan.') + ' ' + error.message);
         }).finally(function() {
             setBusy(false);
         });

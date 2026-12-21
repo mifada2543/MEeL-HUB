@@ -38,18 +38,18 @@ if ($all_users) {
 $user_list_json = json_encode($user_list);
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pengaturan MEeLCoin | MEeL Admin</title>
+    <title><?= meel_te('admin.coin_page.meta_title') ?></title>
     <?php include __DIR__ . '/../partials/link.php'; ?>
     <?php meel_css_links('admin', '../assets/css/admin'); ?>
 </head>
 <body class="min-h-screen">
     <?php
     $is_admin = true;
-    $page_title = 'Pengaturan MEeLCoin';
+    $page_title = meel_t('admin.coin_page.title');
     $media_type = 'dashboard';
     $back_url = 'index.php';
     include __DIR__ . '/header-admin.php';
@@ -61,8 +61,8 @@ $user_list_json = json_encode($user_list);
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path><path d="M12 18V6"></path></svg>
             </div>
             <div>
-                <h1 style="font-size:22px;font-weight:800;color:var(--admin-text);line-height:1.2;margin:0;">Pengaturan MEeLCoin</h1>
-                <p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#8b93a1;margin-top:4px;">Sistem Mata Uang Unggah</p>
+                <h1 style="font-size:22px;font-weight:800;color:var(--admin-text);line-height:1.2;margin:0;"><?= meel_te('admin.coin_page.title') ?></h1>
+                <p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#8b93a1;margin-top:4px;"><?= meel_te('admin.coin_page.subtitle') ?></p>
             </div>
         </div>
         <?php if ($msg): ?>
@@ -74,7 +74,7 @@ $user_list_json = json_encode($user_list);
             <div style="padding:24px;border-bottom:1px solid rgba(234,179,8,0.1);background:rgba(234,179,8,0.05);">
                 <div style="display:flex;align-items:center;gap:8px;">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-                    <h3 style="font-size:12px;font-weight:700;color:#eab308;text-transform:uppercase;">Konfigurasi MEeLCoin</h3>
+                    <h3 style="font-size:12px;font-weight:700;color:#eab308;text-transform:uppercase;"><?= meel_te('admin.coin_page.config_title') ?></h3>
                 </div>
             </div>
             <div style="padding:24px;">
@@ -82,8 +82,8 @@ $user_list_json = json_encode($user_list);
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                     <div style="display:flex;align-items:center;justify-content:space-between;padding:16px;border-radius:16px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);">
                         <div>
-                            <div style="font-size:12px;font-weight:700;color:var(--admin-text);">Aktifkan MEeLCoin</div>
-                            <div style="font-size:10px;color:#8b93a1;margin-top:4px;">Gunakan sistem coin untuk upload. Nonaktifkan untuk kembali ke rate limit per jam.</div>
+                            <div style="font-size:12px;font-weight:700;color:var(--admin-text);"><?= meel_te('admin.coin_page.enable_label') ?></div>
+                            <div style="font-size:10px;color:#8b93a1;margin-top:4px;"><?= meel_te('admin.coin_page.enable_desc') ?></div>
                         </div>
                         <label class="admin-toggle">
                             <input type="hidden" name="meelcoin_enabled" value="0">
@@ -94,27 +94,27 @@ $user_list_json = json_encode($user_list);
                     <div id="meelcoin-config" style="<?= $meelcoin_settings['meelcoin_enabled'] !== '1' ? 'display:none;opacity:0.3;pointer-events:none;' : '' ?>">
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
                             <div style="padding:16px;border-radius:16px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);">
-                                <div class="admin-label" style="margin-bottom:12px;">Biaya Unggah</div>
+                                <div class="admin-label" style="margin-bottom:12px;"><?= meel_te('admin.coin_page.upload_cost') ?></div>
                                 <div style="display:flex;flex-direction:column;gap:12px;">
                                     <div class="admin-field">
-                                        <label class="admin-label">Unggah Biasa (koin)</label>
+                                        <label class="admin-label"><?= meel_te('admin.coin_page.upload_normal') ?></label>
                                         <input type="number" name="meelcoin_upload_cost" value="<?= htmlspecialchars($meelcoin_settings['meelcoin_upload_cost']) ?>" min="1" class="admin-input">
                                     </div>
                                     <div class="admin-field">
-                                        <label class="admin-label">Unggah Lanjutan (koin)</label>
+                                        <label class="admin-label"><?= meel_te('admin.coin_page.upload_advanced') ?></label>
                                         <input type="number" name="meelcoin_advanced_cost" value="<?= htmlspecialchars($meelcoin_settings['meelcoin_advanced_cost']) ?>" min="1" class="admin-input">
                                     </div>
                                 </div>
                             </div>
                             <div style="padding:16px;border-radius:16px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);">
-                                <div class="admin-label" style="margin-bottom:12px;">Biaya Transcode</div>
+                                <div class="admin-label" style="margin-bottom:12px;"><?= meel_te('admin.coin_page.transcode_cost') ?></div>
                                 <div style="display:flex;flex-direction:column;gap:12px;">
                                     <div class="admin-field">
-                                        <label class="admin-label">Pengguna (koin)</label>
+                                        <label class="admin-label"><?= meel_te('admin.coin_page.transcode_user') ?></label>
                                         <input type="number" name="meelcoin_transcode_user_cost" value="<?= htmlspecialchars($meelcoin_settings['meelcoin_transcode_user_cost']) ?>" min="0" class="admin-input">
                                     </div>
                                     <div class="admin-field">
-                                        <label class="admin-label">Anggota (koin)</label>
+                                        <label class="admin-label"><?= meel_te('admin.coin_page.transcode_member') ?></label>
                                         <input type="number" name="meelcoin_transcode_member_cost" value="<?= htmlspecialchars($meelcoin_settings['meelcoin_transcode_member_cost']) ?>" min="0" class="admin-input">
                                     </div>
                                 </div>
@@ -122,10 +122,10 @@ $user_list_json = json_encode($user_list);
                         </div>
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;">
                             <div style="padding:16px;border-radius:16px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);">
-                                <div class="admin-label" style="margin-bottom:12px;">Pengaturan Isi Ulang</div>
+                                <div class="admin-label" style="margin-bottom:12px;"><?= meel_te('admin.coin_page.refill_settings') ?></div>
                                 <div style="display:flex;flex-direction:column;gap:12px;">
                                     <div class="admin-field">
-                                        <label class="admin-label">Interval Isi Ulang (jam)</label>
+                                        <label class="admin-label"><?= meel_te('admin.coin_page.refill_interval') ?></label>
                                         <input type="number" name="meelcoin_refill_hours" value="<?= htmlspecialchars($meelcoin_settings['meelcoin_refill_hours']) ?>" min="1" class="admin-input">
                                     </div>
                                 </div>
@@ -133,27 +133,27 @@ $user_list_json = json_encode($user_list);
                         </div>
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;">
                             <div style="padding:16px;border-radius:16px;background:rgba(59,130,246,0.05);border:1px solid rgba(59,130,246,0.2);">
-                                <div style="font-size:10px;font-weight:700;color:#60a5fa;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:12px;">Peran Pengguna</div>
+                                <div style="font-size:10px;font-weight:700;color:#60a5fa;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:12px;"><?= meel_te('admin.coin_page.user_role') ?></div>
                                 <div style="display:flex;flex-direction:column;gap:12px;">
                                     <div class="admin-field">
-                                        <label class="admin-label">Koin Maks</label>
+                                        <label class="admin-label"><?= meel_te('admin.coin_page.max_coins') ?></label>
                                         <input type="number" name="meelcoin_user_max" value="<?= htmlspecialchars($meelcoin_settings['meelcoin_user_max']) ?>" min="1" class="admin-input" style="border-color:rgba(59,130,246,0.3);">
                                     </div>
                                     <div class="admin-field">
-                                        <label class="admin-label">Isi Ulang per Siklus</label>
+                                        <label class="admin-label"><?= meel_te('admin.coin_page.refill_per_cycle') ?></label>
                                         <input type="number" name="meelcoin_user_refill" value="<?= htmlspecialchars($meelcoin_settings['meelcoin_user_refill']) ?>" min="0" class="admin-input" style="border-color:rgba(59,130,246,0.3);">
                                     </div>
                                 </div>
                             </div>
                             <div style="padding:16px;border-radius:16px;background:rgba(168,85,247,0.05);border:1px solid rgba(168,85,247,0.2);">
-                                <div style="font-size:10px;font-weight:700;color:#c084fc;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:12px;">Peran Anggota</div>
+                                <div style="font-size:10px;font-weight:700;color:#c084fc;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:12px;"><?= meel_te('admin.coin_page.member_role') ?></div>
                                 <div style="display:flex;flex-direction:column;gap:12px;">
                                     <div class="admin-field">
-                                        <label class="admin-label">Koin Maks</label>
+                                        <label class="admin-label"><?= meel_te('admin.coin_page.max_coins') ?></label>
                                         <input type="number" name="meelcoin_member_max" value="<?= htmlspecialchars($meelcoin_settings['meelcoin_member_max']) ?>" min="1" class="admin-input" style="border-color:rgba(168,85,247,0.3);">
                                     </div>
                                     <div class="admin-field">
-                                        <label class="admin-label">Isi Ulang per Siklus</label>
+                                        <label class="admin-label"><?= meel_te('admin.coin_page.refill_per_cycle') ?></label>
                                         <input type="number" name="meelcoin_member_refill" value="<?= htmlspecialchars($meelcoin_settings['meelcoin_member_refill']) ?>" min="0" class="admin-input" style="border-color:rgba(168,85,247,0.3);">
                                     </div>
                                 </div>
@@ -161,16 +161,16 @@ $user_list_json = json_encode($user_list);
                         </div>
                     </div>
                     <button type="submit" name="save_meelcoin_settings" class="admin-btn admin-btn-primary admin-btn-block">
-                        Simpan Pengaturan MEeLCoin
+                        <?= meel_te('admin.coin_page.save') ?>
                     </button>
                 </form>
                 <div id="manual-coin" style="margin-top:24px;padding:16px;border-radius:16px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);<?= $meelcoin_settings['meelcoin_enabled'] !== '1' ? 'display:none;opacity:0.3;pointer-events:none;' : '' ?>">
-                    <div class="admin-label" style="margin-bottom:12px;">Penyesuaian Koin Manual</div>
+                    <div class="admin-label" style="margin-bottom:12px;"><?= meel_te('admin.coin_page.manual_adjust') ?></div>
                     <form method="POST" style="display:flex;flex-direction:column;gap:8px;">
                         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                         <div style="display:flex;gap:8px;">
                             <select name="target_user_id" required class="admin-select" style="width:25%;" id="coin-user-select">
-                                <option value="">Pilih Pengguna...</option>
+                                <option value=""><?= meel_te('admin.coin_page.select_user') ?></option>
                                 <?php foreach ($user_list as $u): ?>
                                     <option value="<?= $u['id'] ?>">
                                         #<?= $u['id'] ?> — <?= htmlspecialchars($u['username']) ?> (<?= ucfirst($u['role']) ?>) — <?= $u['meelcoin'] ?> coin (ditahan <?= (int)($u['meelcoin_held'] ?? 0) ?>)
@@ -178,13 +178,13 @@ $user_list_json = json_encode($user_list);
                                 <?php endforeach; ?>
                             </select>
                             <select name="coin_action" class="admin-select" style="width:15%;">
-                                <option value="add">Tambah</option>
-                                <option value="remove">Kurangi</option>
+                                <option value="add"><?= meel_te('admin.coin_page.add') ?></option>
+                                <option value="remove"><?= meel_te('admin.coin_page.remove') ?></option>
                             </select>
-                            <input type="number" name="coin_amount" placeholder="Jumlah" min="1" required class="admin-input" style="width:15%;">
-                            <input type="text" name="coin_reason" maxlength="50" placeholder="Alasan (opsional)" class="admin-input" style="width:30%;">
+                            <input type="number" name="coin_amount" placeholder="<?= meel_te('admin.coin_page.amount_placeholder') ?>" min="1" required class="admin-input" style="width:15%;">
+                            <input type="text" name="coin_reason" maxlength="50" placeholder="<?= meel_te('admin.coin_page.reason_placeholder') ?>" class="admin-input" style="width:30%;">
                             <button type="submit" name="adjust_meelcoin_user" class="admin-btn admin-btn-primary admin-btn-sm" style="width:15%;">
-                                Apply
+                                <?= meel_te('admin.coin_page.apply') ?>
                             </button>
                         </div>
                     </form>
@@ -229,7 +229,7 @@ $user_list_json = json_encode($user_list);
         if (!val) { info.style.display = 'none'; return; }
         var u = __userList.find(function(x){ return x.id === val; });
         if (!u) { info.style.display = 'none'; return; }
-        info.innerHTML = '<strong>' + escapeHtml(u.username) + '</strong> — ID: #' + parseInt(u.id) + ' — Role: ' + escapeHtml(u.role.charAt(0).toUpperCase() + u.role.slice(1)) + ' — Coin total: <strong>' + parseInt(u.meelcoin) + '</strong>' + (parseInt(u.meelcoin_held || 0) > 0 ? ' — ditahan: <strong>' + parseInt(u.meelcoin_held) + '</strong> — tersedia: <strong>' + Math.max(0, parseInt(u.meelcoin) - parseInt(u.meelcoin_held)) + '</strong>' : '');
+        info.innerHTML = '<strong>' + escapeHtml(u.username) + '</strong> — ID: #' + parseInt(u.id) + ' — Role: ' + escapeHtml(u.role.charAt(0).toUpperCase() + u.role.slice(1)) + ' — Coin total: <strong>' + parseInt(u.meelcoin) + '</strong>' + (parseInt(u.meelcoin_held || 0) > 0 ? ' — <?= meel_te('admin.coin_page.js_held') ?> <strong>' + parseInt(u.meelcoin_held) + '</strong> — <?= meel_te('admin.coin_page.js_available') ?> <strong>' + Math.max(0, parseInt(u.meelcoin) - parseInt(u.meelcoin_held)) + '</strong>' : '');
         info.style.display = '';
     });
     </script>

@@ -1,5 +1,11 @@
 (function () {
   "use strict";
+  var I18N = window.MEEL_I18N || { js: function (key, fallback, params) {
+    if (!params) return fallback;
+    return String(fallback).replace(/\{(\w+)\}/g, function (m, n) {
+      return Object.prototype.hasOwnProperty.call(params, n) ? params[n] : m;
+    });
+  } };
   document.addEventListener("DOMContentLoaded", function () {
     if (typeof lucide !== "undefined") lucide.createIcons();
 
@@ -16,7 +22,7 @@
         opt.addEventListener("click", function () {
           var val = this.dataset.value || "";
           if (actionInput) actionInput.value = val;
-          if (actionLabel) actionLabel.textContent = val || "Semua Aksi";
+          if (actionLabel) actionLabel.textContent = val || I18N.js('js.activity_log.all_actions', 'Semua Aksi');
           panel
             .querySelectorAll(".action-dropdown-option")
             .forEach(function (o) {
@@ -97,7 +103,7 @@
     var input = document.getElementById("action-input");
     var label = document.getElementById("action-dropdown-label");
     if (input) input.value = val;
-    if (label) label.textContent = val || "Semua Aksi";
+    if (label) label.textContent = val || I18N.js('js.activity_log.all_actions', 'Semua Aksi');
     var panel = document.getElementById("action-dropdown-panel");
     if (panel) {
       panel.querySelectorAll(".action-dropdown-option").forEach(function (o) {
@@ -170,7 +176,7 @@
     var accentColors = { csv: "#10b981", json: "#0ea5e9", xls: "#8b5cf6" };
     fetch(previewUrl)
       .then(function (res) {
-        if (!res.ok) throw new Error("Gagal memuat preview");
+        if (!res.ok) throw new Error(I18N.js('js.activity_log.preview_failed', 'Gagal memuat preview'));
         return res.json();
       })
       .then(function (data) {
@@ -180,15 +186,13 @@
           .replace(/>/g, "&gt;");
 
         Swal.fire({
-          title: "Pratinjau — " + formatLabels[format],
+          title: I18N.js('js.activity_log.preview_title', 'Pratinjau — {format}', { format: formatLabels[format] }),
           html:
             '<div style="text-align:left">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:.1em;font-weight:800;margin-bottom:10px">' +
-            '<span><svg style="width:12px;height:12px;display:inline;margin-right:4px;vertical-align:middle" data-lucide="list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>Menampilkan ' +
-            data.preview_count +
-            " dari " +
-            data.total +
-            " baris</span>" +
+            '<span><svg style="width:12px;height:12px;display:inline;margin-right:4px;vertical-align:middle" data-lucide="list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>' +
+            I18N.js('js.activity_log.showing_rows', 'Menampilkan {shown} dari {total} baris', { shown: data.preview_count, total: data.total }) +
+            '</span>' +
             '<span style="font-family:ui-monospace,monospace;color:' +
             accentColors[format] +
             '">.' +
@@ -199,9 +203,9 @@
             escaped +
             "</pre>" +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
-            '<span style="font-size:9px;color:#4b5563">Total ' +
-            data.total +
-            " baris</span>" +
+            '<span style="font-size:9px;color:#4b5563">' +
+            I18N.js('js.activity_log.total_rows', 'Total {total} baris', { total: data.total }) +
+            '</span>' +
             '<button id="swal-download-btn" style="background:#1e293b;border:1px solid rgba(255,255,255,.08);color:#fff;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;padding:8px 18px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s" data-href="' +
             downloadUrl +
             '">' +
@@ -239,10 +243,10 @@
       })
       .catch(function (err) {
         Swal.fire({
-          title: "Gagal!",
-          text: "Tidak dapat memuat preview: " + err.message,
+          title: I18N.js('js.activity_log.failed_title', 'Gagal!'),
+          text: I18N.js('js.activity_log.preview_load_error', 'Tidak dapat memuat preview: {message}', { message: err.message }),
           icon: "error",
-          confirmButtonText: "Mengerti",
+          confirmButtonText: I18N.js('js.upload.got_it', 'Mengerti'),
           background: "#0e1118",
           color: "#fff",
           confirmButtonColor: "#2563eb",

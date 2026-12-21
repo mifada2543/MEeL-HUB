@@ -39,15 +39,15 @@ if (count($rows) > 0) {
             hx-get="search?search=<?= urlencode($q) ?>&type=<?= $type ?>&offset=<?= $offset + $limit ?>"
             hx-target="#load-more-book-area"
             hx-swap="outerHTML"
-            title="Muat lebih banyak buku">
+            title="<?= meel_te('books.load_more_title') ?>">
             <span class="text-[10px] font-bold uppercase tracking-[.2em] text-gray-700 group-hover:text-green-500 transition-colors">
-                Muat Lebih Banyak
+                <?= meel_te('books.load_more') ?>
             </span>
         </div>
         <?php
     }
 } elseif ($offset === 0) {
-    echo '<div class="col-span-full py-12 text-center text-[10px] text-gray-700 uppercase tracking-widest">Buku tidak ditemukan.</div>';
+    echo '<div class="col-span-full py-12 text-center text-[10px] text-gray-700 uppercase tracking-widest">' . meel_te('books.not_found') . '</div>';
 }
 
 /* reference build: MEeL-C10H15N [717ad7a300d22ea8] */

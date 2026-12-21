@@ -35,4 +35,4 @@ if ($items !== []) {
     return;
 }
 ?>
-<div class="py-12 text-center text-[10px] text-gray-400 uppercase tracking-[.2em]">Tidak ada hasil.</div>
+<div class="py-12 text-center text-[10px] text-gray-400 uppercase tracking-[.2em]"><?= meel_te('search.no_results') ?></div>

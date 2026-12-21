@@ -1,6 +1,7 @@
 <?php
 /* reference build: MEeL-C4H9NO2 [unified-search-page] */
 
+require_once __DIR__ . '/modules/core/helpers/i18n.php';
 require_once __DIR__ . '/auth/config.php';
 require_once __DIR__ . '/modules/core/proxy.php';
 require_once __DIR__ . '/modules/media/EmbeddingGemmaClient.php';
@@ -20,7 +21,7 @@ $params = ['query' => '', 'valid' => false];
 $u = null;
 
 if (!class_exists('UnifiedSearch')) {
-    $notice = 'Pencarian sementara tidak tersedia.';
+    $notice = meel_t('search.notice_unavailable');
 } else {
     $u = new UnifiedSearch($conn);
     $params = $u->params();
@@ -41,9 +42,9 @@ if (!class_exists('UnifiedSearch')) {
 
     if (!$cacheHit) {
         if (($params['query'] ?? '') === '') {
-            $notice = 'Masukkan kata kunci…';
+            $notice = meel_t('search.notice_enter_keyword');
         } elseif (!($params['valid'] ?? false)) {
-            $notice = 'Kata kunci minimal 2 karakter.';
+            $notice = meel_t('search.notice_min_keyword');
         } else {
             $items = $u->keyword($params, PHP_INT_MAX);
 
@@ -100,12 +101,12 @@ if ($partial) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <?php
-    $_META_TITLE = 'MEeL | Cari Video & Musik';
-    $_META_DESC = 'Cari video dan musik dalam satu halaman: koleksi media lokal MEeL.';
+    $_META_TITLE = meel_t('search.meta_title');
+    $_META_DESC = meel_t('search.meta_desc');
     include __DIR__ . '/partials/head.php';
     ?>
     <link rel="stylesheet" href="assets/css/shared/theme-tokens.css?v=<?= @filemtime(__DIR__ . '/assets/css/shared/theme-tokens.css') ?>">
@@ -127,17 +128,17 @@ if ($partial) {
         <div class="mb-8 text-center">
             <a href="<?= htmlspecialchars(base_url('/'), ENT_QUOTES, 'UTF-8') ?>"
                class="search-logo"
-               title="Kembali ke beranda MEeL"
-               aria-label="Kembali ke beranda MEeL">
+               title="<?= meel_te('search.back_home') ?>"
+               aria-label="<?= meel_te('search.back_home') ?>">
                 <img src="assets/MEeL.png"
                      class="w-12 h-12 sm:w-14 sm:h-14 object-contain opacity-90"
-                     alt="Logo MEeL"
+                     alt="<?= meel_te('search.logo_alt') ?>"
                      width="56" height="56">
             </a>
             <h1 class="text-lg font-bold uppercase tracking-[.25em]" style="color:var(--meel-text-heading)">
-                Cari <span style="color:var(--meel-red)">Video</span> &amp; <span style="color:var(--meel-orange)">Musik</span>
+                <?= meel_te('search.heading_prefix') ?> <span style="color:var(--meel-red)"><?= meel_te('search.video') ?></span> &amp; <span style="color:var(--meel-orange)"><?= meel_te('search.music') ?></span>
             </h1>
-            <p class="mt-2 text-xs" style="color:var(--meel-text-secondary)">Satu pencarian untuk seluruh koleksi media.</p>
+            <p class="mt-2 text-xs" style="color:var(--meel-text-secondary)"><?= meel_te('search.subtitle') ?></p>
         </div>
 
         <form action="search" method="get" class="search-form" role="search">
@@ -148,11 +149,11 @@ if ($partial) {
             <input type="search"
                    name="q"
                    value="<?= htmlspecialchars($query['q'], ENT_QUOTES, 'UTF-8') ?>"
-                   placeholder="Cari video dan musik…"
-                   aria-label="Cari video dan musik"
+                   placeholder="<?= meel_te('search.placeholder') ?>"
+                   aria-label="<?= meel_te('search.aria_search') ?>"
                    autocomplete="off"
                    enterkeyhint="search">
-            <button type="submit" title="Cari" aria-label="Cari">Cari</button>
+            <button type="submit" title="<?= meel_te('search.search_button') ?>" aria-label="<?= meel_te('search.search_button') ?>"><?= meel_te('search.search_button') ?></button>
             <span id="search-indicator" class="htmx-indicator search-spinner" aria-hidden="true"></span>
         </form>
 
@@ -163,7 +164,7 @@ if ($partial) {
                 </div>
             <?php else: ?>
                 <?php if ($total > 0): ?>
-                    <p class="search-count"><?= $total ?> hasil</p>
+                    <p class="search-count"><?= meel_te('search.results', ['n' => $total]) ?></p>
                 <?php endif; ?>
                 <?php if ($u !== null): ?>
                     <?php $u->renderBatch($batch, $offset, $perPage, $total, $query); ?>

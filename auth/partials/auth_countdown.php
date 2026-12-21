@@ -4,10 +4,10 @@ $countdown_color = $countdown_color ?? 'text-red-500';
 ?>
 <div class="text-center py-6 space-y-4">
     <i data-lucide="shield-alert" class="w-12 h-12 text-red-500 mx-auto animate-pulse"></i>
-    <h3 class="text-lg font-bold text-white">Akses Ditangguhkan</h3>
-    <p class="text-xs text-gray-300 leading-relaxed">Terlalu banyak percobaan gagal. Silakan coba lagi dalam:</p>
+    <h3 class="text-lg font-bold text-white"><?= meel_te('auth.countdown.heading') ?></h3>
+    <p class="text-xs text-gray-300 leading-relaxed"><?= meel_te('auth.countdown.too_many') ?></p>
     <div id="countdown" class="text-4xl font-black <?= $countdown_color ?> tracking-widest"><?= $countdown_seconds ?></div>
-    <p class="text-[10px] text-gray-300 uppercase">Detik</p>
+    <p class="text-[10px] text-gray-300 uppercase"><?= meel_te('auth.countdown.seconds') ?></p>
     <?= $countdown_extra ?? '' ?>
 </div>
 <script>

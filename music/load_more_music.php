@@ -28,16 +28,16 @@ if ($data && $data->num_rows > 0):
             hx-swap="outerHTML"
             hx-trigger="revealed">
             <div class="animate-spin h-3 w-3 border-2 border-t-transparent rounded-full" style="border-color:var(--meel-orange); border-top-color:transparent"></div>
-            <span class="text-[10px] font-bold uppercase tracking-[.25em] text-gray-700">Memuat...</span>
+            <span class="text-[10px] font-bold uppercase tracking-[.25em] text-gray-700"><?= meel_te('common.action.loading') ?></span>
         </div>
     <?php else: ?>
         <div class="w-full py-6 text-center border border-dashed border-white/[.04] rounded-xl">
-            <span class="text-[9px] text-gray-800 uppercase tracking-widest">Konten Habis · Semua konten sudah ditampilkan</span>
+            <span class="text-[9px] text-gray-800 uppercase tracking-widest"><?= meel_te('music.content_end') ?></span>
         </div>
     <?php endif;
 else: ?>
     <div class="w-full py-6 text-center border border-dashed border-white/[.04] rounded-xl">
-        <span class="text-[9px] text-gray-800 uppercase tracking-widest">Konten Habis · Semua konten sudah ditampilkan</span>
+        <span class="text-[9px] text-gray-800 uppercase tracking-widest"><?= meel_te('music.content_end') ?></span>
     </div>
 <?php endif;
 

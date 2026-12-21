@@ -19,6 +19,7 @@ $back_url = meel_back_url('../', [
     'auth/register',
 ]);
 $back_is_referer = ($back_url !== '../');
+$lang_is_en = meel_locale() === 'en';
 $target_user = $_GET['u'] ?? '';
 if (empty($target_user)) {
     if ($is_logged_in) {
@@ -29,7 +30,7 @@ if (empty($target_user)) {
     $u = [
         'id' => 0,
         'username' => 'Guest',
-        'bio' => 'Akun Guest',
+        'bio' => meel_t('profile.guest_bio'),
         'role' => 'guest',
         'profile_picture' => 'default_avatar.png',
         'last_activity' => date('Y-m-d H:i:s'),
@@ -44,7 +45,7 @@ if (empty($target_user)) {
     $u = [
         'id' => 0,
         'username' => 'Guest',
-        'bio' => 'Akun Guest',
+        'bio' => meel_t('profile.guest_bio'),
         'role' => 'guest',
         'profile_picture' => 'default_avatar.png',
         'last_activity' => date('Y-m-d H:i:s'),
@@ -91,10 +92,10 @@ if ($coin_is_owner) {
         $coin_refill_hours = MeelCoin::getRefillHours($conn);
     }
 }
-$coin_countdown_label = 'Siap';
+$coin_countdown_label = meel_t('profile.coin_ready');
 if ($coin_is_owner && $user_role !== 'admin') {
     if ($coin_max > 0 && $coin_balance >= $coin_max) {
-        $coin_countdown_label = 'Maks';
+        $coin_countdown_label = meel_t('profile.coin_max');
     } elseif ($coin_countdown > 0) {
         $coin_countdown_label = meel_format_duration($coin_countdown);
     }
@@ -120,7 +121,7 @@ if (!$is_guest_profile) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <meta charset="UTF-8">
@@ -141,11 +142,11 @@ if (!$is_guest_profile) {
     <?php $root = meel_base_url_path(); ?>
     <div class="max-w-5xl mx-auto mt-10 p-4">
         <div class="flex items-center justify-between mb-4">
-            <a href="<?= htmlspecialchars($back_url) ?>" class="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-white/[.04] transition" style="color:var(--meel-text-secondary)" title="<?= $back_is_referer ? 'Kembali ke halaman sebelumnya' : 'Kembali ke beranda' ?>">
+            <a href="<?= htmlspecialchars($back_url) ?>" class="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-white/[.04] transition" style="color:var(--meel-text-secondary)" title="<?= meel_te($back_is_referer ? 'common.action.back_prev' : 'common.action.back_home') ?>">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="m15 18-6-6 6-6" />
                 </svg>
-                <span class="text-xs font-semibold hidden sm:inline"><?= $back_is_referer ? 'Kembali' : 'Beranda' ?></span>
+                <span class="text-xs font-semibold hidden sm:inline"><?= meel_te($back_is_referer ? 'common.action.back' : 'common.action.home') ?></span>
             </a>
             <?php if ($coin_enabled && $coin_is_owner): ?>
                 <div class="coin-indicator <?= ($u['role'] === 'admin') ? 'coin-admin' : ($coin_balance >= $coin_max ? 'coin-maxed' : '') ?>"
@@ -157,7 +158,7 @@ if (!$is_guest_profile) {
                     data-refill-hours="<?= (int)$coin_refill_hours ?>"
                     data-user-id="<?= (int)($_SESSION['user_id'] ?? 0) ?>"
                     data-api-base="<?= htmlspecialchars($root) ?>/api/meelcoin"
-                    title="MEeLCoin saldo Anda">
+                    title="<?= meel_te('profile.coin_title') ?>">
                     <svg class="coin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="10" />
                         <path d="M12 6v12M8 10h8M8 14h8" />
@@ -166,7 +167,7 @@ if (!$is_guest_profile) {
                         <?php if ($u['role'] === 'admin'): ?>
                             ∞
                         <?php else: ?>
-                            <span class="coin-label-text">Saat ini</span> <span id="coin-current"><?= (int)$coin_balance ?></span><span class="coin-sep">/</span><span id="coin-max"><?= (int)$coin_max ?></span> <span class="coin-label-text">Maks</span>
+                            <span class="coin-label-text"><?= meel_te('profile.coin_current') ?></span> <span id="coin-current"><?= (int)$coin_balance ?></span><span class="coin-sep">/</span><span id="coin-max"><?= (int)$coin_max ?></span> <span class="coin-label-text"><?= meel_te('profile.coin_max') ?></span>
                         <?php endif; ?>
                     </span>
                     <?php if ($u['role'] !== 'admin'): ?>
@@ -181,7 +182,7 @@ if (!$is_guest_profile) {
                 </div>
             <?php endif; ?>
             <?php if ($is_logged_in && !$is_guest_profile): ?>
-                <a href="<?= htmlspecialchars($root) ?>/profile/notification" class="flex items-center justify-center w-9 h-9 rounded-xl hover:bg-white/[.04] transition" style="color:var(--meel-text-secondary)" title="Notifikasi">
+                <a href="<?= htmlspecialchars($root) ?>/profile/notification" class="flex items-center justify-center w-9 h-9 rounded-xl hover:bg-white/[.04] transition" style="color:var(--meel-text-secondary)" title="<?= meel_te('common.nav.notification') ?>">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                         <path d="M13.73 21a2 2 0 0 1-3.46 0" />
@@ -195,14 +196,14 @@ if (!$is_guest_profile) {
             $avatar_src = meel_profile_image_url($u['profile_picture'] ?? '', 'upload/');
             ?>
             <div class="relative h-32 w-full overflow-hidden bg-gray-800">
-                <img src="<?= htmlspecialchars($banner_src, ENT_QUOTES, 'UTF-8') ?>" alt="Foto sampul <?= htmlspecialchars($u['username']) ?>" class="block h-full w-full scale-110" style="object-fit:cover;object-position:center;filter:blur(2px)" loading="eager" decoding="async" onerror="this.onerror=null;this.src='upload/default_avatar.png'">
+                <img src="<?= htmlspecialchars($banner_src, ENT_QUOTES, 'UTF-8') ?>" alt="<?= meel_te('profile.cover_alt', ['username' => $u['username']]) ?>" class="block h-full w-full scale-110" style="object-fit:cover;object-position:center;filter:blur(2px)" loading="eager" decoding="async" onerror="this.onerror=null;this.src='upload/default_avatar.png'">
                 <div class="absolute inset-0 profile-banner-gradient"></div>
             </div>
             <div class="px-8 pb-8">
                 <div class="relative flex justify-between items-end -mt-12">
                     <div class="relative">
                         <img src="<?= htmlspecialchars($avatar_src, ENT_QUOTES, 'UTF-8') ?>"
-                            class="w-32 h-32 rounded-3xl border-4 border-[var(--meel-bg,#0b0e14)] object-cover bg-gray-800 shadow-xl" title="Foto profil <?= htmlspecialchars($u['username']) ?>">
+                            class="w-32 h-32 rounded-3xl border-4 border-[var(--meel-bg,#0b0e14)] object-cover bg-gray-800 shadow-xl" title="<?= meel_te('profile.avatar_title', ['username' => $u['username']]) ?>">
                         <?php if ($is_online): ?>
                             <div class="absolute bottom-2 right-2 w-5 h-5 bg-green-500 border-4 border-[var(--meel-bg,#0b0e14)] rounded-full"></div>
                         <?php endif; ?>
@@ -215,45 +216,57 @@ if (!$is_guest_profile) {
                         <div class="grid grid-cols-2 gap-3 mb-2">
                             <a href="../profile/edit"
                                 class="bg-white/10 hover:bg-white/20 text-white px-4 py-3 rounded-2xl text-sm font-bold transition-all flex items-center justify-center gap-2"
-                                title="Edit profil dan bio Anda">
-                                <i data-lucide="edit-3" class="w-4 h-4"></i> Edit Profile
+                                title="<?= meel_te('profile.edit_title') ?>">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i> <?= meel_te('common.action.edit_profile') ?>
                             </a>
                             <a href="manage"
                                 class="bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-600/30 hover:border-blue-500/50 px-4 py-3 rounded-2xl text-sm font-bold transition-all flex items-center justify-center gap-2"
-                                title="Kelola konten video dan musik Anda">
-                                <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Kelola Konten
+                                title="<?= meel_te('profile.manage_title') ?>">
+                                <i data-lucide="layout-dashboard" class="w-4 h-4"></i> <?= meel_te('common.action.manage_content') ?>
                             </a>
                             <a href="../auth/mfa-setup"
                                 class="mfa-switch justify-center"
                                 role="link"
-                                aria-label="MFA: saat ini <?= $_mfa_on ? 'aktif' : 'nonaktif' ?>. Klik untuk kelola."
-                                title="Atur autentikasi dua faktor (MFA)">
+                                aria-label="<?= meel_te('profile.mfa.state_aria', ['state' => $_mfa_on ? meel_t('profile.mfa.active') : meel_t('profile.mfa.inactive')]) ?>"
+                                title="<?= meel_te('profile.mfa.manage_title') ?>">
                                 <span class="mfa-track <?= $_mfa_on ? 'mfa-track--on' : 'mfa-track--off' ?>">
                                     <span class="mfa-knob"></span>
                                 </span>
                                 <span class="mfa-label <?= $_mfa_on ? 'mfa-label--on' : 'mfa-label--off' ?>">
-                                    MFA
-                                    <span class="mfa-label-sub"><?= $_mfa_on ? 'Aktif' : 'Nonaktif' ?></span>
+                                    <?= meel_te('profile.mfa.label') ?>
+                                    <span class="mfa-label-sub"><?= meel_te($_mfa_on ? 'profile.mfa.active' : 'profile.mfa.inactive') ?></span>
                                 </span>
                             </a>
                             <button type="button" id="theme-toggle" onclick="MEELTheme.toggle()"
                                 class="mfa-switch justify-center cursor-pointer ml-auto"
                                 style="background:none;border:none;padding:0;margin-left:auto;outline:none"
-                                title="Ganti tema tampilan">
+                                title="<?= meel_te('common.theme.title') ?>">
                                 <span class="mfa-track mfa-track--off" id="theme-track">
                                     <span id="theme-icon" class="mfa-knob" style="font-size:14px;display:flex;align-items:center;justify-content:center;width:20px;height:20px;line-height:1">🌙</span>
                                 </span>
                                 <span class="mfa-label mfa-label--off" id="theme-text">
-                                    Tema
-                                    <span class="mfa-label-sub" id="theme-label">Gelap</span>
+                                    <?= meel_te('common.theme.label') ?>
+                                    <span class="mfa-label-sub" id="theme-label"><?= meel_te('common.theme.dark') ?></span>
+                                </span>
+                            </button>
+                            <button type="button" id="lang-toggle" onclick="MEEL_I18N.toggle()"
+                                class="mfa-switch justify-center cursor-pointer ml-auto"
+                                style="background:none;border:none;padding:0;margin-left:auto;outline:none"
+                                title="<?= meel_te('common.language.title') ?>">
+                                <span class="mfa-track <?= $lang_is_en ? 'mfa-track--on' : 'mfa-track--off' ?>" id="lang-track">
+                                    <span id="lang-icon" class="mfa-knob" style="font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;width:20px;height:20px;line-height:1"><?= $lang_is_en ? 'EN' : 'ID' ?></span>
+                                </span>
+                                <span class="mfa-label <?= $lang_is_en ? 'mfa-label--on' : 'mfa-label--off' ?>" id="lang-text">
+                                    <?= meel_te('common.language.label') ?>
+                                    <span class="mfa-label-sub" id="lang-label"><?= meel_te('common.language.' . meel_locale()) ?></span>
                                 </span>
                             </button>
                             <?php if ($_mfa_on): ?>
                                 <button type="button" onclick="showBackupModal()"
                                     class="bg-yellow-600/10 hover:bg-yellow-600/20 text-yellow-400 border border-yellow-600/20 hover:border-yellow-500/40 px-4 py-3 rounded-2xl text-sm font-bold transition-all flex items-center justify-center gap-2"
-                                    title="Lihat atau unduh kode cadangan MFA">
+                                    title="<?= meel_te('profile.mfa.backup_title') ?>">
                                     <i data-lucide="key-round" class="w-4 h-4"></i>
-                                    Backup Codes
+                                    <?= meel_te('profile.mfa.backup_codes') ?>
                                 </button>
                             <?php endif; ?>
                         </div>
@@ -262,13 +275,25 @@ if (!$is_guest_profile) {
                             <button type="button" id="theme-toggle" onclick="MEELTheme.toggle()"
                                 class="mfa-switch justify-center cursor-pointer"
                                 style="background:none;border:none;padding:0;outline:none"
-                                title="Ganti tema tampilan">
+                                title="<?= meel_te('common.theme.title') ?>">
                                 <span class="mfa-track mfa-track--off" id="theme-track">
                                     <span id="theme-icon" class="mfa-knob" style="font-size:14px;display:flex;align-items:center;justify-content:center;width:20px;height:20px;line-height:1">🌙</span>
                                 </span>
                                 <span class="mfa-label mfa-label--off" id="theme-text">
-                                    Tema
-                                    <span class="mfa-label-sub" id="theme-label">Gelap</span>
+                                    <?= meel_te('common.theme.label') ?>
+                                    <span class="mfa-label-sub" id="theme-label"><?= meel_te('common.theme.dark') ?></span>
+                                </span>
+                            </button>
+                            <button type="button" id="lang-toggle" onclick="MEEL_I18N.toggle()"
+                                class="mfa-switch justify-center cursor-pointer"
+                                style="background:none;border:none;padding:0;outline:none"
+                                title="<?= meel_te('common.language.title') ?>">
+                                <span class="mfa-track <?= $lang_is_en ? 'mfa-track--on' : 'mfa-track--off' ?>" id="lang-track">
+                                    <span id="lang-icon" class="mfa-knob" style="font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;width:20px;height:20px;line-height:1"><?= $lang_is_en ? 'EN' : 'ID' ?></span>
+                                </span>
+                                <span class="mfa-label <?= $lang_is_en ? 'mfa-label--on' : 'mfa-label--off' ?>" id="lang-text">
+                                    <?= meel_te('common.language.label') ?>
+                                    <span class="mfa-label-sub" id="lang-label"><?= meel_te('common.language.' . meel_locale()) ?></span>
                                 </span>
                             </button>
                         </div>
@@ -278,33 +303,33 @@ if (!$is_guest_profile) {
                     <h1 class="text-3xl font-black text-white tracking-tight italic">
                         <?= htmlspecialchars($u['username']) ?>
                         <?php if ($u['role'] === 'admin'): ?>
-                            <span class="ml-2 text-[10px] bg-blue-500/20 text-blue-400 px-2 py-1 rounded-lg uppercase tracking-widest border border-blue-500/30">Staf</span>
+                            <span class="ml-2 text-[10px] bg-blue-500/20 text-blue-400 px-2 py-1 rounded-lg uppercase tracking-widest border border-blue-500/30"><?= meel_te('common.role.staff') ?></span>
                         <?php elseif ($u['role'] === 'member'): ?>
-                            <span class="ml-2 text-[10px] bg-green-500/20 text-green-400 px-2 py-1 rounded-lg uppercase tracking-widest border border-green-500/30" title="Jadilah member untuk mendapatkan benefit berupa akses Drive dan batasan yang lebih banyak">Berlangganan</span>
+                            <span class="ml-2 text-[10px] bg-green-500/20 text-green-400 px-2 py-1 rounded-lg uppercase tracking-widest border border-green-500/30" title="<?= meel_te('common.role.member_title') ?>"><?= meel_te('common.role.member') ?></span>
                         <?php elseif ($is_guest_profile): ?>
-                            <span class="ml-2 text-[10px] bg-gray-500/20 text-gray-400 px-2 py-1 rounded-lg uppercase tracking-widest border border-gray-500/30">Tamu</span>
+                            <span class="ml-2 text-[10px] bg-gray-500/20 text-gray-400 px-2 py-1 rounded-lg uppercase tracking-widest border border-gray-500/30"><?= meel_te('common.role.guest') ?></span>
                         <?php endif; ?>
                     </h1>
-                    <p class="text-gray-400 text-sm mt-1">@<?= strtolower($u['username']) ?> • Profile</p>
+                    <p class="text-gray-400 text-sm mt-1"><?= meel_te('profile.subtitle', ['username' => '@' . strtolower($u['username'])]) ?></p>
 
                     <div class="mt-6 p-4 bg-white/5 rounded-2xl border border-white/5">
                         <p class="text-gray-400 text-sm italic leading-relaxed">
-                            <?= $is_guest_profile ? 'Akun Guest' : htmlspecialchars($u['bio'] ?: MEEL_DEFAULT_BIO, ENT_QUOTES, 'UTF-8') ?>
+                            <?= $is_guest_profile ? meel_te('profile.guest_bio') : htmlspecialchars($u['bio'] ?: meel_t('profile.default_bio'), ENT_QUOTES, 'UTF-8') ?>
                         </p>
                     </div>
                     <?php if (!$is_guest_profile): ?>
                         <div class="flex gap-4 mt-8">
                             <a href="?tab=all" class="flex-1 glass p-4 rounded-2xl text-center group transition-all <?= $active_tab === 'all' ? 'stat-active-total' : 'stat-total' ?>">
                                 <span class="block text-xl font-bold text-white"><?= $total_uploads ?></span>
-                                <span class="text-[10px] text-gray-400 uppercase tracking-widest transition">Total Unggahan</span>
+                                <span class="text-[10px] text-gray-400 uppercase tracking-widest transition"><?= meel_te('profile.tab_total') ?></span>
                             </a>
                             <a href="?tab=video" class="flex-1 glass p-4 rounded-2xl text-center group transition-all <?= $active_tab === 'video' ? 'stat-active-video' : 'stat-video' ?>">
                                 <span class="block text-xl font-bold text-white"><?= $total_video ?></span>
-                                <span class="text-[10px] text-gray-400 uppercase tracking-widest transition">Video</span>
+                                <span class="text-[10px] text-gray-400 uppercase tracking-widest transition"><?= meel_te('profile.tab_video') ?></span>
                             </a>
                             <a href="?tab=music" class="flex-1 glass p-4 rounded-2xl text-center group transition-all <?= $active_tab === 'music' ? 'stat-active-music' : 'stat-music' ?>">
                                 <span class="block text-xl font-bold text-white"><?= $total_music ?></span>
-                                <span class="text-[10px] text-gray-400 uppercase tracking-widest transition">Musik</span>
+                                <span class="text-[10px] text-gray-400 uppercase tracking-widest transition"><?= meel_te('profile.tab_music') ?></span>
                             </a>
                         </div>
                     <?php endif; ?>
@@ -317,7 +342,7 @@ if (!$is_guest_profile) {
                     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                         <div class="empty-state">
                             <i data-lucide="<?= $active_tab === 'music' ? 'music' : ($active_tab === 'video' ? 'play' : 'inbox') ?>" class="w-10 h-10"></i>
-                            <p><?= $active_tab === 'video' ? 'Belum ada video di sini.' : ($active_tab === 'music' ? 'Belum ada musik di sini.' : 'Belum ada konten di channel ini.') ?></p>
+                            <p><?= meel_te($active_tab === 'video' ? 'profile.empty_video' : ($active_tab === 'music' ? 'profile.empty_music' : 'profile.empty_all')) ?></p>
                         </div>
                     </div>
                 <?php else: ?>
@@ -332,9 +357,9 @@ if (!$is_guest_profile) {
                                 hx-target="#channel-more-area"
                                 hx-swap="outerHTML"
                                 hx-trigger="revealed"
-                                aria-label="Memuat lebih banyak konten">
+                                aria-label="<?= meel_te('profile.loading_more') ?>">
                                 <div class="animate-spin h-3 w-3 border-2 border-t-transparent rounded-full" style="border-color:var(--meel-blue,#3b82f6);border-top-color:transparent"></div>
-                                <span class="text-[10px] font-bold uppercase tracking-[.2em] text-gray-300">Memuat...</span>
+                                <span class="text-[10px] font-bold uppercase tracking-[.2em] text-gray-300"><?= meel_te('common.action.loading') ?></span>
                             </div>
                         <?php endif; ?>
                     </div>
@@ -347,21 +372,23 @@ if (!$is_guest_profile) {
     <script src="../assets/js/compatibilitas/htmx.min.js<?= meel_asset_version('assets/js/compatibilitas/htmx.min.js') ?>"></script>
     <script src="../assets/js/shared/htmx-lucide.js?v=<?= @filemtime(__DIR__ . '/../assets/js/shared/htmx-lucide.js') ?>"></script>
     <script src="../assets/js/shared/sentinel-retry.js<?= meel_asset_version('assets/js/shared/sentinel-retry.js') ?>"></script>
+    <?php meel_i18n_script(['profile']); ?>
+    <script src="../assets/js/shared/i18n.js<?= meel_asset_version('assets/js/shared/i18n.js') ?>"></script>
     <script src="../assets/js/profile/theme-init.js<?= meel_asset_version('assets/js/profile/theme-init.js') ?>"></script>
     <script src="../assets/js/profile/coin-countdown.js<?= meel_asset_version('assets/js/profile/coin-countdown.js') ?>"></script>
     <script>
         function showBackupModal() {
             Swal.fire({
-                title: 'Kode Cadangan MFA',
-                html: '<div style="font-size:12px;color:#9ca3af;margin-bottom:12px">Masukkan <strong style="color:#e5e7eb">kata sandi</strong> untuk verifikasi. Kode cadangan LAMA akan <strong style="color:#fbbf24">dinonaktifkan</strong> dan diganti dengan yang baru.</div>' +
+                title: <?= json_encode(meel_t('profile.backup.modal_title')) ?>,
+                html: '<div style="font-size:12px;color:#9ca3af;margin-bottom:12px">' + <?= json_encode(meel_t('profile.backup.modal_intro')) ?> + '</div>' +
                     '<div style="position:relative">' +
                     '  <i data-lucide="lock" style="position:absolute;left:14px;top:13px;width:16px;height:16px;color:#8b93a1"></i>' +
-                    '  <input id="backup-pwd-input" type="password" placeholder="Kata Sandi Anda" style="width:100%;background:#0b0e14;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px 12px 12px 42px;color:#fff;font-size:14px;outline:none">' +
+                    '  <input id="backup-pwd-input" type="password" placeholder="' + <?= json_encode(meel_t('profile.backup.password_placeholder')) ?> + '" style="width:100%;background:#0b0e14;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px 12px 12px 42px;color:#fff;font-size:14px;outline:none">' +
                     '</div>',
                 focusConfirm: false,
                 showCancelButton: true,
-                confirmButtonText: 'VERIFIKASI',
-                cancelButtonText: 'BATAL',
+                confirmButtonText: <?= json_encode(meel_t('profile.backup.verify')) ?>,
+                cancelButtonText: <?= json_encode(meel_t('profile.backup.cancel')) ?>,
                 background: '#141820',
                 color: '#fff',
                 reverseButtons: true,
@@ -380,7 +407,7 @@ if (!$is_guest_profile) {
                 preConfirm: function() {
                     var pwd = document.getElementById('backup-pwd-input');
                     if (!pwd || !pwd.value) {
-                        Swal.showValidationMessage('Masukkan password Anda');
+                        Swal.showValidationMessage(<?= json_encode(meel_t('profile.backup.password_required')) ?>);
                         return false;
                     }
                     return pwd.value;
@@ -405,14 +432,14 @@ if (!$is_guest_profile) {
                             }).join('');
 
                             Swal.fire({
-                                title: 'Kode Cadangan Baru',
-                                html: '<div style="font-size:11px;color:#fbbf24;margin-bottom:12px;font-weight:700">⚠️ Simpan di tempat aman. Kode TIDAK bisa ditampilkan lagi!</div>' +
+                                title: <?= json_encode(meel_t('profile.backup.new_title')) ?>,
+                                html: '<div style="font-size:11px;color:#fbbf24;margin-bottom:12px;font-weight:700">' + <?= json_encode(meel_t('profile.backup.new_warning')) ?> + '</div>' +
                                     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">' + codesHtml + '</div>' +
                                     '<button onclick="downloadBackupCodes()" style="background:rgba(251,191,36,0.1);color:#fbbf24;border:1px solid rgba(251,191,36,0.2);padding:10px 20px;border-radius:12px;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.2s" onmouseover="this.style.background=\'rgba(251,191,36,0.2)\';" onmouseout="this.style.background=\'rgba(251,191,36,0.1)\'">' +
-                                    ' <i data-lucide="download" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:6px"></i> Download (.txt)' +
+                                    ' <i data-lucide="download" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:6px"></i> ' + <?= json_encode(meel_t('profile.backup.download_txt')) ?> +
                                     '</button>',
                                 showConfirmButton: true,
-                                confirmButtonText: 'SIMPAN',
+                                confirmButtonText: <?= json_encode(meel_t('profile.backup.save')) ?>,
                                 background: '#141820',
                                 color: '#fff',
                                 didOpen: function() {
@@ -431,8 +458,8 @@ if (!$is_guest_profile) {
                         } else {
                             Swal.fire({
                                 icon: 'error',
-                                title: 'Gagal',
-                                text: data.message || 'Terjadi kesalahan.',
+                                title: <?= json_encode(meel_t('profile.backup.failed')) ?>,
+                                text: data.message || <?= json_encode(meel_t('profile.backup.unknown_error')) ?>,
                                 background: '#141820',
                                 color: '#fff',
                                 customClass: {
@@ -444,8 +471,8 @@ if (!$is_guest_profile) {
                     .catch(function() {
                         Swal.fire({
                             icon: 'error',
-                            title: 'Kesalahan',
-                            text: 'Gagal terhubung ke server.',
+                            title: <?= json_encode(meel_t('profile.backup.connection_error')) ?>,
+                            text: <?= json_encode(meel_t('profile.backup.connection_failed')) ?>,
                             background: '#141820',
                             color: '#fff',
                             customClass: {

@@ -8,8 +8,8 @@ function downloadBackupCodes() {
     'User: ' + username,
     'Generated: ' + dateStr,
     '',
-    'Setiap kode hanya bisa digunakan SEKALI.',
-    'Simpan di tempat yang aman!',
+    window.MEEL_I18N ? MEEL_I18N.js('js.backup_codes.once', 'Setiap kode hanya bisa digunakan SEKALI.') : 'Setiap kode hanya bisa digunakan SEKALI.',
+    window.MEEL_I18N ? MEEL_I18N.js('js.backup_codes.safe', 'Simpan di tempat yang aman!') : 'Simpan di tempat yang aman!',
     ''
   ];
   codes.forEach(function (c) {

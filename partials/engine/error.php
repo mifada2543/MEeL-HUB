@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../modules/core/helpers/i18n.php';
 ?>
 
 <div class="meel-phase" id="meel-phase-error">
@@ -8,7 +9,7 @@
       <line x1="6" y1="6" x2="18" y2="18" />
     </svg>
   </div>
-  <div class="meel-label" style="color:#ef4444">Proses Gagal</div>
+  <div class="meel-label" style="color:#ef4444"><?= meel_te('engine.failed') ?></div>
   <div id="meel-error-log" style="width:100%;background:rgba(239,68,68,.06);border:0.5px solid rgba(239,68,68,.18);
        border-radius:6px;padding:10px 12px;max-height:180px;overflow:auto;
        font-size:9px;color:rgba(239,68,68,.65);text-align:left;line-height:1.65;
@@ -19,10 +20,10 @@
         <polyline points="1 4 1 10 7 10" />
         <path d="M3.51 15a9 9 0 1 0 .49-3.28" />
       </svg>
-      Coba Lagi
+      <?= meel_te('common.action.retry') ?>
     </a>
     <a href="./" class="meel-nav-btn" style="color:rgba(255,255,255,.4);border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.04)">
-      Beranda
+      <?= meel_te('common.action.home') ?>
     </a>
   </div>
 </div>

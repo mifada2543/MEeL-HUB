@@ -25,12 +25,12 @@ $cleaned_count = cleanupPendingDeletions();
 $delete_msg = '';
 if (isset($_POST['delete']) && isset($_POST['type']) && isset($_POST['id'])) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        $delete_msg = 'Metode tidak diizinkan.';
+        $delete_msg = meel_t('profile.manage_page.method_not_allowed');
     } else {
         $csrf_input = $_POST['csrf_token'] ?? null;
         $csrf_input = is_string($csrf_input) ? $csrf_input : null;
         if (!verify_csrf_token($csrf_input)) {
-            $delete_msg = 'Token tidak valid.';
+            $delete_msg = meel_t('profile.manage_page.invalid_token');
         } else {
             $del_id = (int)$_POST['id'];
             $del_type = $_POST['type'];
@@ -40,7 +40,7 @@ if (isset($_POST['delete']) && isset($_POST['type']) && isset($_POST['id'])) {
             } elseif ($del_type === 'music') {
                 $result = handleDeleteMusic($del_id, $user_id, $conn);
             } else {
-                $result = ['success' => false, 'message' => 'Tipe tidak dikenal.'];
+                $result = ['success' => false, 'message' => meel_t('profile.manage_page.unknown_type')];
             }
 
             $delete_msg = $result['message'];
@@ -69,15 +69,15 @@ $total_pages = max(1, ceil($total_items / $page_size));
 $back_url = "../profile/" . urlencode($_SESSION['username']);
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="MEeL - Kelola konten Anda.">
-    <meta property="og:title" content="Kelola Konten | MEeL">
-    <meta property="og:description" content="Kelola konten video dan musik Anda di MEeL. Edit, hapus, dan pantau statistik.">
-    <title>Kelola Konten | MEeL</title>
+    <meta name="description" content="<?= meel_te('profile.manage_page.meta_desc') ?>">
+    <meta property="og:title" content="<?= meel_te('profile.manage_page.og_title') ?>">
+    <meta property="og:description" content="<?= meel_te('profile.manage_page.og_desc') ?>">
+    <title><?= meel_te('profile.manage_page.og_title') ?></title>
     <?php include __DIR__ . '/../partials/link.php'; ?>
     <?php meel_css_links('video', '../assets/css/video'); ?>
     <link rel="stylesheet" href="../assets/css/profile/manage.css?v=<?= filemtime(__DIR__ . '/../assets/css/profile/manage.css') ?>">
@@ -87,10 +87,10 @@ $back_url = "../profile/" . urlencode($_SESSION['username']);
     <?php include __DIR__ . '/../partials/skip-link.php'; ?>
     <nav class="border-b border-white/[.04] bg-[#080a0f]/95 sticky top-0 z-50 backdrop-blur-md">
         <div class="w-full px-3 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-4">
-            <a href="<?= $back_url ?>" class="flex items-center gap-2 flex-shrink-0" title="Kembali ke Profil">
-                <img src="../assets/MEeL.png" class="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center" title="MEeL - Kembali ke profil">
+            <a href="<?= $back_url ?>" class="flex items-center gap-2 flex-shrink-0" title="<?= meel_te('profile.manage_page.back_profile') ?>">
+                <img src="../assets/MEeL.png" class="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center" title="<?= meel_te('profile.manage_page.logo_title') ?>">
                 <span class="text-sm font-bold tracking-tight text-white uppercase hidden sm:block">
-                    Kelola<span class="text-blue-500">Konten</span>
+                    <?= meel_te('profile.manage_page.brand') ?><span class="text-blue-500"><?= meel_te('profile.manage_page.brand_accent') ?></span>
                 </span>
             </a>
         </div>
@@ -98,7 +98,7 @@ $back_url = "../profile/" . urlencode($_SESSION['username']);
     <main class="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-20">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
-                <div class="text-[9px] text-gray-700 uppercase tracking-[.25em] mb-1">Dasbor</div>
+                <div class="text-[9px] text-gray-700 uppercase tracking-[.25em] mb-1"><?= meel_te('profile.manage_page.dashboard') ?></div>
                 <h1 class="text-2xl font-black text-white tracking-tight uppercase">
                     <span class="text-blue-500">@<?= htmlspecialchars($username, ENT_QUOTES, 'UTF-8') ?></span>
                 </h1>
@@ -107,18 +107,18 @@ $back_url = "../profile/" . urlencode($_SESSION['username']);
                 <div class="stat-item stat-video">
                     <i data-lucide="play"></i>
                     <span><?= $total_video ?></span>
-                    <span class="text-[9px] font-normal text-gray-600 uppercase">Video</span>
+                    <span class="text-[9px] font-normal text-gray-600 uppercase"><?= meel_te('profile.manage_page.video') ?></span>
                 </div>
                 <div class="stat-item stat-music">
                     <i data-lucide="music"></i>
                     <span><?= $total_music ?></span>
-                    <span class="text-[9px] font-normal text-gray-600 uppercase">Musik</span>
+                    <span class="text-[9px] font-normal text-gray-600 uppercase"><?= meel_te('profile.manage_page.music') ?></span>
                 </div>
                 <?php if ($cleaned_count > 0): ?>
-                    <div class="stat-item text-green-500" title="File lama dibersihkan">
+                    <div class="stat-item text-green-500" title="<?= meel_te('profile.manage_page.cleaned_title') ?>">
                         <i data-lucide="trash-2"></i>
                         <span>+<?= $cleaned_count ?></span>
-                        <span class="text-[9px] font-normal text-gray-600 uppercase">Bersih</span>
+                        <span class="text-[9px] font-normal text-gray-600 uppercase"><?= meel_te('profile.manage_page.cleaned') ?></span>
                     </div>
                 <?php endif; ?>
             </div>
@@ -131,14 +131,14 @@ $back_url = "../profile/" . urlencode($_SESSION['username']);
         <?php endif; ?>
         <div class="manage-tabs mb-6 max-w-sm">
             <a href="?tab=video<?= isset($_GET['csrf_token']) ? '&csrf_token=' . urlencode($_GET['csrf_token']) : '' ?>"
-                class="manage-tab <?= $active_tab === 'video' ? 'active-video' : '' ?>" title="Kelola video Anda">
+                class="manage-tab <?= $active_tab === 'video' ? 'active-video' : '' ?>" title="<?= meel_te('profile.manage_page.manage_video_title') ?>">
                 <i data-lucide="play" class="w-3.5 h-3.5 inline-block -ml-1 mr-1.5"></i>
-                Video
+                <?= meel_te('profile.manage_page.tab_video') ?>
             </a>
             <a href="?tab=music<?= isset($_GET['csrf_token']) ? '&csrf_token=' . urlencode($_GET['csrf_token']) : '' ?>"
-                class="manage-tab <?= $active_tab === 'music' ? 'active-tab' : '' ?>" title="Kelola musik Anda">
+                class="manage-tab <?= $active_tab === 'music' ? 'active-tab' : '' ?>" title="<?= meel_te('profile.manage_page.manage_music_title') ?>">
                 <i data-lucide="music" class="w-3.5 h-3.5 inline-block -ml-1 mr-1.5"></i>
-                Music
+                <?= meel_te('profile.manage_page.tab_music') ?>
             </a>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -161,7 +161,7 @@ $back_url = "../profile/" . urlencode($_SESSION['username']);
                                     <?= htmlspecialchars($v['title']) ?>
                                 </a>
                                 <div class="card-meta">
-                                    <span><?= number_format($v['views'] ?? 0) ?> tayangan</span>
+                                    <span><?= number_format($v['views'] ?? 0) ?> <?= meel_te('profile.manage_page.views') ?></span>
                                     <span class="flex items-center gap-1 text-green-500/80">
                                         <i data-lucide="thumbs-up" class="w-3 h-3"></i>
                                         <?= number_format($v['likes'] ?? 0) ?>
@@ -175,8 +175,8 @@ $back_url = "../profile/" . urlencode($_SESSION['username']);
                                 </div>
                                 <div class="flex gap-2 mt-3 pt-3 border-t border-white/[.04]">
                                     <a href="<?= base_url(($is_admin ? '/admin' : '/profile') . '/edit-video?id=' . (int)$v['id']) ?>"
-                                        class="action-btn action-btn-edit" title="Edit video <?= htmlspecialchars($v['title']) ?>">
-                                        <i data-lucide="edit" class="w-3 h-3"></i> Edit
+                                        class="action-btn action-btn-edit" title="<?= meel_te('profile.manage_page.edit_video_title', ['title' => htmlspecialchars($v['title'])]) ?>">
+                                        <i data-lucide="edit" class="w-3 h-3"></i> <?= meel_te('profile.manage_page.edit') ?>
                                     </a>
                                     <form method="POST" class="inline" action="">
                                         <input type="hidden" name="delete" value="1">
@@ -186,8 +186,8 @@ $back_url = "../profile/" . urlencode($_SESSION['username']);
                                         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                                         <button type="submit"
                                             onclick="return confirmHapus(event, '<?= htmlspecialchars(addslashes($v['title']), ENT_QUOTES) ?>', 'video')"
-                                            class="action-btn action-btn-delete" title="Hapus video <?= htmlspecialchars($v['title']) ?>">
-                                            <i data-lucide="trash-2" class="w-3 h-3"></i> Hapus
+                                            class="action-btn action-btn-delete" title="<?= meel_te('profile.manage_page.delete_video_title', ['title' => htmlspecialchars($v['title'])]) ?>">
+                                            <i data-lucide="trash-2" class="w-3 h-3"></i> <?= meel_te('profile.manage_page.delete') ?>
                                         </button>
                                     </form>
                                 </div>
@@ -197,7 +197,7 @@ $back_url = "../profile/" . urlencode($_SESSION['username']);
                 <?php else: ?>
                     <div class="empty-state">
                         <i data-lucide="play" class="w-10 h-10 text-gray-700 mx-auto mb-4 block"></i>
-                        <p>Belum ada video di sini.</p>
+                        <p><?= meel_te('profile.manage_page.no_videos') ?></p>
                     </div>
                 <?php endif; ?>
             <?php else: ?>
@@ -218,7 +218,7 @@ $back_url = "../profile/" . urlencode($_SESSION['username']);
                                 <div class="card-meta">
                                     <span><?= htmlspecialchars(meel_music_artist($m['artist'] ?? null)) ?></span>
                                     <span>•</span>
-                                    <span><?= number_format($m['views']) ?> tayangan</span>
+                                    <span><?= number_format($m['views']) ?> <?= meel_te('profile.manage_page.views') ?></span>
                                     <span class="flex items-center gap-1 text-green-500/80">
                                         <i data-lucide="thumbs-up" class="w-3 h-3"></i>
                                         <?= number_format($m['likes']) ?>
@@ -230,8 +230,8 @@ $back_url = "../profile/" . urlencode($_SESSION['username']);
                                 </div>
                                 <div class="flex gap-2 mt-3 pt-3 border-t border-white/[.04]">
                                     <a href="<?= base_url(($is_admin ? '/admin' : '/profile') . '/edit-music?id=' . (int)$m['id']) ?>"
-                                        class="action-btn action-btn-edit" title="Edit musik <?= htmlspecialchars($m['title']) ?>">
-                                        <i data-lucide="edit" class="w-3 h-3"></i> Edit
+                                        class="action-btn action-btn-edit" title="<?= meel_te('profile.manage_page.edit_music_title', ['title' => htmlspecialchars($m['title'])]) ?>">
+                                        <i data-lucide="edit" class="w-3 h-3"></i> <?= meel_te('profile.manage_page.edit') ?>
                                     </a>
                                     <form method="POST" class="inline" action="">
                                         <input type="hidden" name="delete" value="1">
@@ -241,8 +241,8 @@ $back_url = "../profile/" . urlencode($_SESSION['username']);
                                         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                                         <button type="submit"
                                             onclick="return confirmHapus(event, '<?= htmlspecialchars(addslashes($m['title']), ENT_QUOTES) ?>', 'music')"
-                                            class="action-btn action-btn-delete" title="Hapus musik <?= htmlspecialchars($m['title']) ?>">
-                                            <i data-lucide="trash-2" class="w-3 h-3"></i> Hapus
+                                            class="action-btn action-btn-delete" title="<?= meel_te('profile.manage_page.delete_music_title', ['title' => htmlspecialchars($m['title'])]) ?>">
+                                            <i data-lucide="trash-2" class="w-3 h-3"></i> <?= meel_te('profile.manage_page.delete') ?>
                                         </button>
                                     </form>
                                 </div>
@@ -252,7 +252,7 @@ $back_url = "../profile/" . urlencode($_SESSION['username']);
                 <?php else: ?>
                     <div class="empty-state">
                         <i data-lucide="music" class="w-10 h-10 text-gray-700 mx-auto mb-4 block"></i>
-                        <p>Belum ada musik di sini.</p>
+                        <p><?= meel_te('profile.manage_page.no_music') ?></p>
                     </div>
                 <?php endif; ?>
             <?php endif; ?>
@@ -261,7 +261,7 @@ $back_url = "../profile/" . urlencode($_SESSION['username']);
             <div class="pagination">
                 <?php for ($i = 1; $i <= $total_pages; $i++): ?>
                     <a href="?tab=<?= $active_tab ?>&p=<?= $i ?>"
-                        class="page-link <?= $i === $page ? 'active-page' : '' ?>" title="Halaman <?= $i ?>">
+                        class="page-link <?= $i === $page ? 'active-page' : '' ?>" title="<?= meel_te('profile.manage_page.page_title', ['n' => $i]) ?>">
                         <?= $i ?>
                     </a>
                 <?php endfor; ?>

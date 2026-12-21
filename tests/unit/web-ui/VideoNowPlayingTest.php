@@ -19,7 +19,8 @@ class VideoNowPlayingTest extends TestCase
         $this->assertStringContainsString('data-video-id=', $src);
         $this->assertStringContainsString('data-video-title=', $src);
         $this->assertStringContainsString('meel-now-playing-badge', $src);
-        $this->assertStringContainsString('Sedang diputar', $src);
+        $this->assertStringContainsString("meel_te('video.card.now_playing')", $src);
+        $this->assertStringContainsString("'now_playing' => 'Sedang diputar'", $this->readSource('lang/id/video.php'));
     }
 
     public function testSharedStateModuleExposesRequiredApi(): void

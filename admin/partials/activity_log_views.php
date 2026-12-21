@@ -12,8 +12,8 @@ $view_stats = MediaViewer::getViewStats($conn);
             <i data-lucide="bar-chart-3" class="w-6 h-6 text-purple-500"></i>
         </div>
         <div>
-            <h1 class="text-3xl md:text-4xl font-extrabold text-white leading-tight tracking-tight">Analitik Tayangan</h1>
-            <p class="text-[10px] font-bold uppercase tracking-widest text-gray-400 mt-1.5">Pemantauan Log Tayangan</p>
+            <h1 class="text-3xl md:text-4xl font-extrabold text-white leading-tight tracking-tight"><?= meel_te('admin.activity_page.views_title') ?></h1>
+            <p class="text-[10px] font-bold uppercase tracking-widest text-gray-400 mt-1.5"><?= meel_te('admin.activity_page.views_subtitle') ?></p>
         </div>
     </div>
     <?php if ($sync_msg): ?>
@@ -24,43 +24,43 @@ $view_stats = MediaViewer::getViewStats($conn);
     <?php endif; ?>
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-5 mb-8">
         <div class="glass p-5 rounded-2xl border-l-4 border-purple-500">
-            <p class="text-[9px] font-bold text-gray-400 uppercase mb-1.5">Total Baris Log</p>
+            <p class="text-[9px] font-bold text-gray-400 uppercase mb-1.5"><?= meel_te('admin.activity_page.total_rows') ?></p>
             <span class="text-2xl font-bold text-white"><?= number_format($view_stats['total_log_rows']) ?></span>
-            <span class="text-[10px] text-gray-400 ml-1.5">baris</span>
+            <span class="text-[10px] text-gray-400 ml-1.5"><?= meel_te('admin.activity_page.rows') ?></span>
         </div>
         <div class="glass p-5 rounded-2xl border-l-4 border-red-500">
-            <p class="text-[9px] font-bold text-gray-400 uppercase mb-1.5">Baris Log Video</p>
+            <p class="text-[9px] font-bold text-gray-400 uppercase mb-1.5"><?= meel_te('admin.activity_page.video_rows') ?></p>
             <span class="text-2xl font-bold text-white"><?= number_format($view_stats['video_log_rows']) ?></span>
-            <span class="text-[10px] text-gray-400 ml-1.5">baris</span>
+            <span class="text-[10px] text-gray-400 ml-1.5"><?= meel_te('admin.activity_page.rows') ?></span>
         </div>
         <div class="glass p-5 rounded-2xl border-l-4 border-orange-500">
-            <p class="text-[9px] font-bold text-gray-400 uppercase mb-1.5">Baris Log Musik</p>
+            <p class="text-[9px] font-bold text-gray-400 uppercase mb-1.5"><?= meel_te('admin.activity_page.music_rows') ?></p>
             <span class="text-2xl font-bold text-white"><?= number_format($view_stats['music_log_rows']) ?></span>
-            <span class="text-[10px] text-gray-400 ml-1.5">baris</span>
+            <span class="text-[10px] text-gray-400 ml-1.5"><?= meel_te('admin.activity_page.rows') ?></span>
         </div>
         <div class="glass p-5 rounded-2xl border-l-4 border-green-500">
-            <p class="text-[9px] font-bold text-gray-400 uppercase mb-1.5">Status Sinkronisasi</p>
+            <p class="text-[9px] font-bold text-gray-400 uppercase mb-1.5"><?= meel_te('admin.activity_page.sync_status') ?></p>
             <?php
             $synced = ($view_stats['video_views_counter'] + $view_stats['music_views_counter']) > 0;
             ?>
             <?php if ($synced): ?>
-                <span class="text-lg font-bold text-green-400"><i data-lucide="check-circle" class="w-5 h-5 inline"></i> Tersinkron</span>
+                <span class="text-lg font-bold text-green-400"><i data-lucide="check-circle" class="w-5 h-5 inline"></i> <?= meel_te('admin.activity_page.synced') ?></span>
             <?php else: ?>
-                <span class="text-lg font-bold text-gray-400"><i data-lucide="minus-circle" class="w-5 h-5 inline"></i> Tidak Ada Data</span>
+                <span class="text-lg font-bold text-gray-400"><i data-lucide="minus-circle" class="w-5 h-5 inline"></i> <?= meel_te('admin.activity_page.no_data') ?></span>
             <?php endif; ?>
         </div>
     </div>
     <!-- reference build: ch2892sa2 [21321343nfrey8] -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 mb-8">
         <div class="glass p-5 rounded-2xl border-l-4 border-red-500">
-            <p class="text-[9px] font-bold text-gray-400 uppercase mb-1.5">Penghitung Tayangan Video</p>
+            <p class="text-[9px] font-bold text-gray-400 uppercase mb-1.5"><?= meel_te('admin.activity_page.video_counter') ?></p>
             <span class="text-2xl font-bold text-white"><?= number_format($view_stats['video_views_counter']) ?></span>
-            <span class="text-[10px] text-gray-400 ml-1.5">tayangan</span>
+            <span class="text-[10px] text-gray-400 ml-1.5"><?= meel_te('admin.activity_page.views_unit') ?></span>
         </div>
         <div class="glass p-5 rounded-2xl border-l-4 border-orange-500">
-            <p class="text-[9px] font-bold text-gray-400 uppercase mb-1.5">Penghitung Tayangan Musik</p>
+            <p class="text-[9px] font-bold text-gray-400 uppercase mb-1.5"><?= meel_te('admin.activity_page.music_counter') ?></p>
             <span class="text-2xl font-bold text-white"><?= number_format($view_stats['music_views_counter']) ?></span>
-            <span class="text-[10px] text-gray-400 ml-1.5">tayangan</span>
+            <span class="text-[10px] text-gray-400 ml-1.5"><?= meel_te('admin.activity_page.views_unit') ?></span>
         </div>
     </div>
     <div class="glass p-6 rounded-2xl mb-8 border border-purple-500/20">
@@ -69,8 +69,8 @@ $view_stats = MediaViewer::getViewStats($conn);
                 <i data-lucide="refresh-cw" class="w-4 h-4 text-purple-400"></i>
             </div>
             <div>
-                <h3 class="text-xs font-bold text-gray-300">Sinkron Manual</h3>
-                <p class="text-[9px] text-gray-400">Sinkronkan penghitung tayangan dari view_logs sekarang. Sinkron otomatis berjalan setiap 1 jam.</p>
+                <h3 class="text-xs font-bold text-gray-300"><?= meel_te('admin.activity_page.sync_manual') ?></h3>
+                <p class="text-[9px] text-gray-400"><?= meel_te('admin.activity_page.sync_manual_desc') ?></p>
             </div>
         </div>
         <form method="POST">
@@ -79,7 +79,7 @@ $view_stats = MediaViewer::getViewStats($conn);
             <button type="submit"
                 class="bg-purple-600/10 text-purple-400 border border-purple-500/20 hover:bg-purple-600 hover:text-white text-[10px] font-bold px-6 py-3 rounded-xl transition-all uppercase tracking-wider inline-flex items-center gap-2">
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                Sinkronkan Sekarang
+                <?= meel_te('admin.activity_page.sync_now') ?>
             </button>
         </form>
     </div>
@@ -90,8 +90,8 @@ $view_stats = MediaViewer::getViewStats($conn);
                     <i data-lucide="trending-up" class="w-4 h-4 text-purple-400"></i>
                 </div>
                 <div>
-                    <h3 class="text-xs font-bold text-gray-300">Pertumbuhan Log Tayangan (30 Hari)</h3>
-                    <p class="text-[9px] text-gray-400">Pertumbuhan jumlah view_logs per hari.</p>
+                    <h3 class="text-xs font-bold text-gray-300"><?= meel_te('admin.activity_page.growth_title') ?></h3>
+                    <p class="text-[9px] text-gray-400"><?= meel_te('admin.activity_page.growth_desc') ?></p>
                 </div>
             </div>
             <div id="view-chart" class="w-full" style="height:280px;"></div>
@@ -116,7 +116,7 @@ $view_stats = MediaViewer::getViewStats($conn);
                         data: {
                             labels: labels,
                             datasets: [{
-                                label: 'Tayangan',
+                                label: <?= json_encode(meel_t('admin.activity_page.chart_label')) ?>,
                                 data: values,
                                 backgroundColor: isLight ? 'rgba(168,85,247,0.55)' : 'rgba(168,85,247,0.4)',
                                 borderColor: 'rgba(168,85,247,1)',

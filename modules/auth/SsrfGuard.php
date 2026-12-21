@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../core/helpers/i18n.php';
 final class SsrfGuard
 {
     private const ALLOWED_SCHEMES = ['http', 'https'];
@@ -26,34 +27,34 @@ final class SsrfGuard
     public function validate(string $url): void
     {
         if (strlen($url) > 2048) {
-            throw new \RuntimeException('URL terlalu panjang.');
+            throw new \RuntimeException(meel_t_or('upload.download.url_too_long', 'URL terlalu panjang.'));
         }
 
         if (!preg_match('#^https?://#i', $url)) {
-            throw new \RuntimeException('Protokol URL tidak didukung.');
+            throw new \RuntimeException(meel_t_or('upload.download.protocol_unsupported', 'Protokol URL tidak didukung.'));
         }
 
         $parts = parse_url($url);
         if ($parts === false || empty($parts['host'])) {
-            throw new \RuntimeException('URL tidak valid.');
+            throw new \RuntimeException(meel_t_or('upload.download.url_invalid', 'URL tidak valid.'));
         }
 
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
         if (!in_array($scheme, self::ALLOWED_SCHEMES, true)) {
-            throw new \RuntimeException('Protokol URL tidak didukung.');
+            throw new \RuntimeException(meel_t_or('upload.download.protocol_unsupported', 'Protokol URL tidak didukung.'));
         }
 
         if (isset($parts['user']) || isset($parts['pass'])) {
-            throw new \RuntimeException('URL tidak valid.');
+            throw new \RuntimeException(meel_t_or('upload.download.url_invalid', 'URL tidak valid.'));
         }
 
         $host = strtolower(rtrim((string) $parts['host'], '.'));
         if ($host === '' || !$this->isAsciiHost($host)) {
-            throw new \RuntimeException('URL tidak valid.');
+            throw new \RuntimeException(meel_t_or('upload.download.url_invalid', 'URL tidak valid.'));
         }
 
         if ($this->isBlockedHostname($host)) {
-            throw new \RuntimeException('Alamat tujuan tidak diizinkan.');
+            throw new \RuntimeException(meel_t_or('upload.download.address_not_allowed', 'Alamat tujuan tidak diizinkan.'));
         }
 
         $this->resolvePublicAddresses($host);
@@ -66,26 +67,26 @@ final class SsrfGuard
         $literal = $this->extractIpLiteral($host);
         if ($literal !== null) {
             if ($this->isPrivateIp($literal)) {
-                throw new \RuntimeException('Alamat tujuan tidak diizinkan.');
+                throw new \RuntimeException(meel_t_or('upload.download.address_not_allowed', 'Alamat tujuan tidak diizinkan.'));
             }
             return [$literal];
         }
 
         if (!$this->isAsciiHost($host)) {
-            throw new \RuntimeException('URL tidak valid.');
+            throw new \RuntimeException(meel_t_or('upload.download.url_invalid', 'URL tidak valid.'));
         }
 
         if ($this->isBlockedHostname($host)) {
-            throw new \RuntimeException('Alamat tujuan tidak diizinkan.');
+            throw new \RuntimeException(meel_t_or('upload.download.address_not_allowed', 'Alamat tujuan tidak diizinkan.'));
         }
 
         if (!function_exists('dns_get_record')) {
-            throw new \RuntimeException('Resolusi alamat tidak tersedia.');
+            throw new \RuntimeException(meel_t_or('upload.download.dns_unavailable', 'Resolusi alamat tidak tersedia.'));
         }
 
         $records = @dns_get_record($host, DNS_A | DNS_AAAA);
         if ($records === false || $records === []) {
-            throw new \RuntimeException('Hostname tidak dapat di-resolve.');
+            throw new \RuntimeException(meel_t_or('upload.download.hostname_unresolved', 'Hostname tidak dapat di-resolve.'));
         }
 
         $addresses = [];
@@ -97,13 +98,13 @@ final class SsrfGuard
             }
         }
         if ($addresses === []) {
-            throw new \RuntimeException('Hostname tidak dapat di-resolve.');
+            throw new \RuntimeException(meel_t_or('upload.download.hostname_unresolved', 'Hostname tidak dapat di-resolve.'));
         }
 
         $addresses = array_values(array_unique($addresses));
         foreach ($addresses as $address) {
             if ($this->isPrivateIp($address)) {
-                throw new \RuntimeException('Alamat tujuan tidak diizinkan.');
+                throw new \RuntimeException(meel_t_or('upload.download.address_not_allowed', 'Alamat tujuan tidak diizinkan.'));
             }
         }
 

@@ -16,9 +16,10 @@ class AdminVerifyGateTest extends TestCase
     public function testPanelPerbaikanTampilDanUiOrphanTetapUtuh(): void
     {
         $src = $this->read('admin/index.php');
-        foreach (['id="video_repair"', 'Video Perlu Perbaikan', 'verify-video.php?id=', '$needs_repair_count'] as $needle) {
+        foreach (['id="video_repair"', "meel_te('admin.index_page.video_repair')", 'verify-video.php?id=', '$needs_repair_count'] as $needle) {
             $this->assertStringContainsString($needle, $src, "Dasbor harus memuat {$needle}.");
         }
+        $this->assertStringContainsString('Video Perlu Perbaikan', $this->read('lang/id/admin.php'));
         foreach (['id="system_check"', 'clean_orphans', 'recheck_orphans'] as $needle) {
             $this->assertStringContainsString($needle, $src, "UI orphan tidak boleh dihapus: {$needle}.");
         }
@@ -27,19 +28,19 @@ class AdminVerifyGateTest extends TestCase
     public function testUploaderRepairRequestsAndAdminStatsEntryPoints(): void
     {
         $edit = $this->read('admin/edit-video.php');
-        foreach (['request_video_repair', 'cancel_video_repair', '$is_owner', '$is_admin', 'Menunggu antrean', 'Sedang diproses', 'Selesai'] as $needle) {
+        foreach (['request_video_repair', 'cancel_video_repair', '$is_owner', '$is_admin', 'admin.edit_video_page.repair_pending', 'admin.edit_video_page.repair_processing', 'admin.edit_video_page.repair_completed'] as $needle) {
             $this->assertStringContainsString($needle, $edit, 'Edit video harus memuat ' . $needle . '.');
         }
 
         $verify = $this->read('admin/verify-video.php');
-        foreach (['repair-request-notice', 'Video ini direquest untuk diperbaiki oleh uploader', '$uploaderName', 'repair-rules', 'Aturan verifikasi', 'mulai-proses', 'Mulai Proses', 'admin_reason', 'Verify video: {alasan admin}'] as $needle) {
+        foreach (['repair-request-notice', 'admin.verify_video_page.requested_by', '$uploaderName', 'repair-rules', 'admin.verify_video_page.rules_title', 'mulai-proses', 'admin.verify_video_page.start_process', 'admin_reason', 'admin.verify_video_page.notify'] as $needle) {
             $this->assertStringContainsString($needle, $verify, 'Verify video harus memuat ' . $needle . '.');
         }
         $this->assertStringContainsString('name="repair_video_encode"', $verify);
-        $this->assertMatchesRegularExpression('/id="mulai-proses"[\s\S]*?Mulai Proses\s*<\/button>/', $verify);
+        $this->assertMatchesRegularExpression('/id="mulai-proses"[\s\S]*?meel_te\(\'admin\.verify_video_page\.start_process\'\)\s*\?>\s*<\/button>/', $verify);
 
         $stats = $this->read('admin/stats.php');
-        foreach (['needs_repair', 'Needs Repair', 'repair_request_status', 'repair_requested_by_name', 'verify-video?id=', "'pending', 'processing', 'completed'"] as $needle) {
+        foreach (['needs_repair', 'chip_needs_repair', 'repair_request_status', 'repair_requested_by_name', 'verify-video?id=', "'pending', 'processing', 'completed'"] as $needle) {
             $this->assertStringContainsString($needle, $stats, 'Admin stats harus memuat ' . $needle . '.');
         }
 
@@ -161,8 +162,8 @@ class AdminVerifyGateTest extends TestCase
             'plyr.min.js',
             'video/watch/main.js',
             'name="csrf_token"',
-            'Tandai lolos',
-            'Mulai Proses',
+            'admin.verify_video_page.publish',
+            'admin.verify_video_page.start_process',
             'name="delete_verified_video"',
         ] as $needle) {
             $this->assertStringContainsString($needle, $src, "verify-video.php harus memuat {$needle}.");

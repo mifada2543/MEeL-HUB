@@ -1,4 +1,5 @@
 (function() {
+    var I18N = window.MEEL_I18N || { js: function (key, fallback) { return fallback; } };
     var el = document.getElementById('reader-data');
     if (!el) return;
     var bookId = parseInt(el.dataset.bookId) || 0;
@@ -152,7 +153,9 @@
         var href = link.getAttribute('href');
         if (!href || !href.includes('ch=')) return;
         var text = link.textContent.trim();
-        if (!text.includes('Selanjutnya') && !text.includes('Sebelumnya')) return;
+        var nextLabel = I18N.js('books.read.next_chapter', 'Selanjutnya');
+        var prevLabel = I18N.js('books.prev', 'Sebelumnya');
+        if (!text.includes(nextLabel) && !text.includes(prevLabel)) return;
         e.preventDefault();
         window.navigateChapter(link.href);
     });
@@ -215,11 +218,11 @@
         var key = e.key.toLowerCase();
         if (key === 'arrowleft' || key === 'a') {
             var prevLink = document.querySelector('a[href*="ch="]:first-child');
-            if (prevLink && prevLink.textContent.includes('Sebelumnya')) { e.preventDefault(); window.navigateChapter(prevLink.href); }
+            if (prevLink && prevLink.textContent.includes(I18N.js('books.prev', 'Sebelumnya'))) { e.preventDefault(); window.navigateChapter(prevLink.href); }
         }
         if (key === 'arrowright' || key === 'd') {
             var links = document.querySelectorAll('a[href*="ch="]');
-            var nextLink = Array.from(links).find(function(el) { return el.textContent.includes('Selanjutnya'); });
+            var nextLink = Array.from(links).find(function(el) { return el.textContent.includes(I18N.js('books.read.next_chapter', 'Selanjutnya')); });
             if (nextLink) { e.preventDefault(); window.navigateChapter(nextLink.href); }
         }
         if (key === 'escape') window.location.href = '..';

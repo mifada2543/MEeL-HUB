@@ -10,6 +10,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 > masalah, aturan yang berlaku, dan detail implementasi ada di
 > [docs/](docs/) — bukan di berkas ini.
 
+## [2.7.0] - belum dirilis
+
+### Added
+
+- **Antarmuka bilingual ID/EN (bertahap):** teks antarmuka kini memakai katalog `lang/{id,en}`, bahasa diganti dari tombol **Bahasa** di halaman profil (disimpan di `localStorage` + cookie `meel_lang`), dan `<html lang>`, meta OG, serta waktu relatif mengikuti bahasa aktif. Rollout mencakup modul core, jalur upload/transcode/engine, serta arcade (halaman PHP dan game statis lewat kamus `arcade-i18n.js` + tema terang).
+
 ## [2.6.2] - 2026-12-14
 
 ### Added

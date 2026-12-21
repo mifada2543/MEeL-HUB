@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/i18n.php';
 if (!function_exists('check_disk_space')) {
     function check_disk_space(int $required_bytes, string $path): array
     {
@@ -17,7 +18,7 @@ if (!function_exists('check_disk_space')) {
                 'free' => 0,
                 'required' => $required_bytes,
                 'path' => $path,
-                'error' => 'Tidak dapat membaca kapasitas disk.',
+                'error' => meel_t_or('upload.storage.disk_read_failed', 'Tidak dapat membaca kapasitas disk.'),
             ];
         }
         return [
@@ -37,9 +38,9 @@ if (!function_exists('require_disk_space')) {
 
         $free_gb = sprintf('%.1f', $result['free'] / (1024 ** 3));
         $need_gb = sprintf('%.1f', $result['required'] / (1024 ** 3));
-        $error_ms = $result['error'] ?? "Hanya tersedia {$free_gb} GB, butuh minimal {$need_gb} GB";
+        $error_ms = $result['error'] ?? meel_t_or('upload.storage.disk_insufficient', 'Hanya tersedia {free} GB, butuh minimal {need} GB', ['free' => $free_gb, 'need' => $need_gb]);
 
-        throw new \RuntimeException("Ruang {$label} tidak mencukupi! {$error_ms}");
+        throw new \RuntimeException(meel_t_or('upload.storage.space_insufficient', 'Ruang {label} tidak mencukupi! {message}', ['label' => $label, 'message' => $error_ms]));
     }
 }
 if (!function_exists('dir_size')) {

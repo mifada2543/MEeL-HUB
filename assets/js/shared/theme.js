@@ -1,5 +1,8 @@
 window.MEELTheme = (function () {
   'use strict';
+  function t(key, fallback) {
+    return window.MEEL_I18N && typeof window.MEEL_I18N.js === 'function' ? window.MEEL_I18N.js(key, fallback) : fallback;
+  }
 
   var STORAGE_KEY = 'meel_theme';
   var currentTheme = 'dark';
@@ -24,7 +27,7 @@ window.MEELTheme = (function () {
 
     var buttons = document.querySelectorAll('#theme-toggle, .meel-theme-toggle');
     for (var i = 0; i < buttons.length; i++) {
-      buttons[i].setAttribute('title', theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode');
+      buttons[i].setAttribute('title', theme === 'dark' ? t('js.theme.switch_light', 'Switch to Light Mode') : t('js.theme.switch_dark', 'Switch to Dark Mode'));
     }
 
     var track = document.getElementById('theme-track');
@@ -49,7 +52,7 @@ window.MEELTheme = (function () {
       }
     }
     if (label) {
-      label.textContent = theme === 'dark' ? 'Gelap' : 'Terang';
+      label.textContent = theme === 'dark' ? t('js.theme.dark', 'Gelap') : t('js.theme.light', 'Terang');
     }
 
     var metaTheme = document.querySelector('meta[name="theme-color"]');

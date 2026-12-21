@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/i18n.php';
 if (!function_exists('meel_cache_is_fresh')) {
     function meel_cache_is_fresh(array $server, string $etag, int $mtime): bool
     {
@@ -75,23 +76,23 @@ if (!function_exists('meel_resolve_media_path')) {
         $baseReal = realpath($base);
         if ($baseReal === false) {
             http_response_code(503);
-            exit('Storage tidak tersedia.');
+            exit(meel_t_or('upload.storage.unavailable', 'Storage tidak tersedia.'));
         }
         $relPath = str_replace('\\', '/', (string) $relPath);
         $relPath = ltrim($relPath, '/');
         if ($relPath === '' || str_contains($relPath, '..') || str_contains($relPath, "\0")) {
             http_response_code(403);
-            exit('Akses ditolak.');
+            exit(meel_t_or('upload.storage.access_denied', 'Akses ditolak.'));
         }
         $full = $base . '/' . $relPath;
         $realFull = realpath($full);
         if ($realFull === false || !str_starts_with($realFull, $baseReal . DIRECTORY_SEPARATOR)) {
             http_response_code(404);
-            exit('File tidak ditemukan.');
+            exit(meel_t_or('upload.storage.file_not_found', 'File tidak ditemukan.'));
         }
         if (!is_file($realFull) || !is_readable($realFull)) {
             http_response_code(404);
-            exit('File tidak ditemukan.');
+            exit(meel_t_or('upload.storage.file_not_found', 'File tidak ditemukan.'));
         }
 
         return ['relPath' => $relPath, 'realFull' => $realFull];
@@ -173,7 +174,7 @@ if (!function_exists('meel_stream_media_bytes')) {
         $fp = @fopen($realFull, 'rb');
         if ($fp === false) {
             http_response_code(500);
-            exit('Gagal membuka file.');
+            exit(meel_t_or('upload.storage.open_failed', 'Gagal membuka file.'));
         }
         if ($start > 0) {
             fseek($fp, $start);
@@ -204,7 +205,7 @@ if (!function_exists('meel_serve_media_file')) {
         $mimeMap = meel_media_type_map();
         if (!isset($mimeMap[$ext])) {
             http_response_code(403);
-            exit('Tipe file tidak diizinkan.');
+            exit(meel_t_or('upload.storage.type_not_allowed', 'Tipe file tidak diizinkan.'));
         }
         $mime = $mimeMap[$ext];
 

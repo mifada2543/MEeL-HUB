@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  var I18N = window.MEEL_I18N || { js: function (key, fallback) { return fallback; } };
 
   window.setupImageDragDrop = function (wrapId, inputId, previewId, badgeId, onChange) {
     var wrap = document.getElementById(wrapId);
@@ -31,8 +32,8 @@
       if (!looksLikeImage) {
         if (typeof window.meelAlert === 'function') {
           window.meelAlert({
-            title: 'Format Tidak Didukung',
-            text: 'Gunakan JPEG, PNG, WebP, GIF, AVIF, BMP, atau ICO.',
+            title: I18N.js('js.upload.format_unsupported', 'Format Tidak Didukung'),
+            text: I18N.js('js.upload.image_formats', 'Gunakan JPEG, PNG, WebP, GIF, AVIF, BMP, atau ICO.'),
             icon: 'error'
           });
         }
@@ -41,8 +42,8 @@
       if (file.size > 5 * 1024 * 1024) {
         if (typeof window.meelAlert === 'function') {
           window.meelAlert({
-            title: 'File Terlalu Besar',
-            text: 'Ukuran thumbnail maksimal 5MB.',
+            title: I18N.js('js.upload.file_too_large', 'File Terlalu Besar'),
+            text: I18N.js('js.upload.thumbnail_max_size', 'Ukuran thumbnail maksimal 5MB.'),
             icon: 'error'
           });
         }
@@ -56,8 +57,8 @@
       } catch (err) {
         if (typeof window.meelAlert === 'function') {
           window.meelAlert({
-            title: 'Gagal Menempel File',
-            text: 'Browser ini tidak mendukung drag & drop. Klik area thumbnail untuk memilih file.',
+            title: I18N.js('js.upload.paste_failed', 'Gagal Menempel File'),
+            text: I18N.js('js.upload.dragdrop_thumbnail', 'Browser ini tidak mendukung drag & drop. Klik area thumbnail untuk memilih file.'),
             icon: 'error'
           });
         }

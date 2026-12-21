@@ -38,7 +38,7 @@ function api_error(string $msg, int $code = 400) {
 
 function require_auth() {
     if (!isset($_SESSION['user_id'])) {
-        api_error('Silakan login terlebih dahulu.', 401);
+        api_error(meel_t('arcade.rhythm.api.login_required'), 401);
     }
     return (int) $_SESSION['user_id'];
 }

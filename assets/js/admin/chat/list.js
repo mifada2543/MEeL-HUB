@@ -1,5 +1,6 @@
 /* reference build: MEeL-C₉H₁₁NO₂ [2c64f7c640acfe20] */
 (function () {
+  var I18N = window.MEEL_I18N || { js: function (key, fallback) { return fallback; } };
   var el = document.getElementById('admin-chat-data');
   if (!el) return;
   var API_BASE = el.dataset.apiBase;
@@ -14,11 +15,11 @@
     return fetch(url, { credentials: 'same-origin', cache: 'no-store', signal: signal })
       .then(function (response) {
         if ((response.headers.get('content-type') || '').indexOf('json') === -1) {
-          throw new Error('Respons tidak valid');
+          throw new Error(I18N.js('js.admin_chat_list.invalid_response', 'Respons tidak valid'));
         }
         return response.json().then(function (data) {
           if (!response.ok || !data || data.ok !== true || !Array.isArray(data.list)) {
-            throw new Error('Gagal memuat daftar');
+            throw new Error(I18N.js('js.admin_chat_list.load_list_failed', 'Gagal memuat daftar'));
           }
           return data.list;
         });
@@ -50,17 +51,17 @@
       container.innerHTML = '';
       return;
     }
-    notice(container, 'Mencari pengguna…');
+    notice(container, I18N.js('js.admin_chat_list.searching', 'Mencari pengguna…'));
     searchTimer = setTimeout(function () {
       searchController = new AbortController();
       request(API_BASE + '?action=users&q=' + encodeURIComponent(q), searchController.signal)
         .then(function (list) {
           if (sequence !== searchSequence) return;
-          if (!list.length) notice(container, 'Pengguna tidak ditemukan.');
+          if (!list.length) notice(container, I18N.js('js.admin_chat_list.user_not_found', 'Pengguna tidak ditemukan.'));
           else container.innerHTML = list.map(function (user) { return card(user, false); }).join('');
         })
         .catch(function (error) {
-          if (sequence === searchSequence && error.name !== 'AbortError') notice(container, 'Gagal mencari pengguna. Coba lagi.');
+          if (sequence === searchSequence && error.name !== 'AbortError') notice(container, I18N.js('js.admin_chat_list.search_failed', 'Gagal mencari pengguna. Coba lagi.'));
         });
     }, 300);
   };
@@ -70,10 +71,10 @@
     recentLoading = true;
     request(API_BASE + '?action=recent')
       .then(function (list) {
-        if (!list.length) notice(container, 'Belum ada percakapan');
+        if (!list.length) notice(container, I18N.js('js.admin_chat_list.no_conversations', 'Belum ada percakapan'));
         else container.innerHTML = list.map(function (user) { return card(user, true); }).join('');
       })
-      .catch(function () { notice(container, 'Gagal memuat percakapan. Mencoba lagi otomatis.'); })
+      .catch(function () { notice(container, I18N.js('js.admin_chat_list.load_conversations_failed', 'Gagal memuat percakapan. Mencoba lagi otomatis.')); })
       .finally(function () { recentLoading = false; });
   }
   loadRecent();
