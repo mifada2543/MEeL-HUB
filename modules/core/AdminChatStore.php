@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/helpers/i18n.php';
 
 final class AdminChatStore
 {
@@ -46,10 +47,10 @@ final class AdminChatStore
             }
             $messages = $snapshot['messages'];
             if (!isset($messages[$index])) {
-                throw new RuntimeException('Pesan tidak ditemukan', 404);
+                throw new RuntimeException(meel_t_or('upload.chat.message_not_found', 'Pesan tidak ditemukan'), 404);
             }
             if ($messages[$index]['from'] !== 'admin') {
-                throw new RuntimeException('Hanya bisa hapus pesan admin', 403);
+                throw new RuntimeException(meel_t_or('upload.chat.admin_only_delete', 'Hanya bisa hapus pesan admin'), 403);
             }
             $deleted = $messages[$index];
             array_splice($messages, $index, 1);

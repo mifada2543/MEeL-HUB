@@ -1,10 +1,11 @@
 <?php
+require_once __DIR__ . '/../../modules/core/helpers/i18n.php';
 $auth_extra_style = $auth_extra_style ?? '';
 $auth_extra_head = $auth_extra_head ?? '';
 $auth_og_image = (function_exists('detectProtocol') ? detectProtocol() : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . (function_exists('base_url') ? base_url('/assets/og-image.png') : '/assets/og-image.png');
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -42,6 +43,8 @@ $auth_og_image = (function_exists('detectProtocol') ? detectProtocol() : 'http')
     <link rel="stylesheet" href="../assets/css/shared/theme-tokens.css?v=<?= @filemtime(__DIR__ . '/../../assets/css/shared/theme-tokens.css') ?>">
     <link rel="stylesheet" href="../assets/css/shared/light-theme.css?v=<?= @filemtime(__DIR__ . '/../../assets/css/shared/light-theme.css') ?>">
     <script src="../assets/js/compatibilitas/lucide.js<?= meel_asset_version('assets/js/compatibilitas/lucide.js') ?>"></script>
+    <?php if (function_exists('meel_i18n_script')) meel_i18n_script(['common', 'js']); ?>
+    <script src="../assets/js/shared/i18n.js<?= meel_asset_version('assets/js/shared/i18n.js') ?>"></script>
     <link rel="stylesheet" href="../assets/css/auth/base.css?v=<?= @filemtime(__DIR__ . '/../../assets/css/auth/base.css') ?>">
     <style><?= $auth_extra_style ?></style>
     <?= $auth_extra_head ?>

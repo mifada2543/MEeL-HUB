@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  var I18N = window.MEEL_I18N || { js: function (key, fallback) { return fallback; } };
 
   var currentMode = "simple";
   var audioEl = null;
@@ -140,16 +141,16 @@
       var activeClass = i === activeLineIdx ? " active-line" : "";
       html += '<div class="synced-line-row' + activeClass + '" data-idx="' + i + '">';
       html += '  <div class="synced-time-col">';
-      html += '    <div class="synced-time-badge' + (hasTime ? " has-time" : "") + '" onclick="markLineTime(' + i + ')" title="Klik untuk tandai waktu">';
+      html += '    <div class="synced-time-badge' + (hasTime ? " has-time" : "") + '" onclick="markLineTime(' + i + ')" title="' + I18N.js('js.lrc_editor.mark_time', 'Klik untuk tandai waktu') + '">';
       html += '      <i data-lucide="clock" style="width:11px;height:11px;"></i>';
       html += '      <span>' + timeStr + '</span>';
       html += '    </div>';
       html += '  </div>';
       html += '  <div class="synced-text-col">';
-      html += '    <input type="text" class="synced-text-input" value="' + escapeAttr(line.text) + '" placeholder="Teks lirik..." onchange="updateLineText(' + i + ', this.value)">';
+      html += '    <input type="text" class="synced-text-input" value="' + escapeAttr(line.text) + '" placeholder="' + I18N.js('js.lrc_editor.lyrics_placeholder', 'Teks lirik...') + '" onchange="updateLineText(' + i + ', this.value)">';
       html += '  </div>';
       html += '  <div class="synced-actions-col">';
-      html += '    <button type="button" class="synced-action-btn delete-btn" onclick="removeSyncedLine(' + i + ')" title="Hapus baris">';
+      html += '    <button type="button" class="synced-action-btn delete-btn" onclick="removeSyncedLine(' + i + ')" title="' + I18N.js('js.lrc_editor.delete_line', 'Hapus baris') + '">';
       html += '      <i data-lucide="trash-2" style="width:12px;height:12px;"></i>';
       html += '    </button>';
       html += '  </div>';

@@ -79,7 +79,7 @@ class Uploader
         ];
         $process = @proc_open($args, $descriptors, $pipes, null, $this->processEnv());
         if (!is_resource($process)) {
-            $output[] = 'Gagal menjalankan FFmpeg.';
+            $output[] = meel_t_or('upload.uploader.ffmpeg_run_failed', 'Gagal menjalankan FFmpeg.');
             return 127;
         }
         stream_set_blocking($pipes[1], false);
@@ -264,7 +264,7 @@ class Uploader
         }
         $reserved = meel_reserve_unique_filename($target_dir, $clean, $ext);
         if ($reserved === null) {
-            throw new \RuntimeException('Gagal membuat nama file unik. Cek izin folder penyimpanan.');
+            throw new \RuntimeException(meel_t_or('upload.uploader.unique_filename_failed', 'Gagal membuat nama file unik. Cek izin folder penyimpanan.'));
         }
         return $reserved;
     }
@@ -310,22 +310,22 @@ class Uploader
                 $this->removeFile($base_dir . 'upload/thumbnail/' . $thumb_name);
             }
             error_log('[MEeL] Konversi upload musik gagal: ' . $e->getMessage());
-            return ['status' => 'error', 'msg' => 'Gagal mengonversi audio ke Opus. Upload dibatalkan; silakan coba lagi.', 'alert' => true];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.uploader.opus_convert_failed', 'Gagal mengonversi audio ke Opus. Upload dibatalkan; silakan coba lagi.'), 'alert' => true];
         }
         $target_file = $base_dir . "upload/file/" . $file_name;
         $this->trackCleanup([$target_file]);
         if (!meel_storage_ready()) {
             $this->removeFile($target_file);
-            return ['status' => 'error', 'msg' => 'Storage musik tidak siap (HDD terlepas?). Upload dibatalkan.', 'alert' => true];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.uploader.music_storage_unready', 'Storage musik tidak siap (HDD terlepas?). Upload dibatalkan.'), 'alert' => true];
         }
         if (!is_file($target_file) || filesize($target_file) < 1) {
-            return ['status' => 'error', 'msg' => 'File musik final tidak ditemukan setelah upload.', 'alert' => true];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.uploader.music_final_missing', 'File musik final tidak ditemukan setelah upload.'), 'alert' => true];
         }
         if ($thumb_name !== 'music_default.png') {
             $thumb_path = $base_dir . "upload/thumbnail/" . $thumb_name;
             if (!is_file($thumb_path) || filesize($thumb_path) < 1) {
                 $this->removeFile($target_file);
-                return ['status' => 'error', 'msg' => 'Thumbnail musik tidak ditemukan setelah upload.', 'alert' => true];
+                return ['status' => 'error', 'msg' => meel_t_or('upload.uploader.music_thumbnail_missing', 'Thumbnail musik tidak ditemukan setelah upload.'), 'alert' => true];
             }
         }
         $meta = generate_search_metadata($title, $artist, $album);
@@ -344,7 +344,7 @@ class Uploader
                 $duration > 0 ? $duration : null
             );
             if (!(($ins[0] ?? false))) {
-                throw new \RuntimeException((string) ($ins[1] ?? 'Insert musik gagal.'));
+                throw new \RuntimeException((string) ($ins[1] ?? meel_t_or('upload.uploader.insert_music_failed', 'Insert musik gagal.')));
             }
             $music_id = (int)$this->conn->insert_id;
             if ($this->coin_hold_id > 0) {
@@ -368,7 +368,7 @@ class Uploader
             if ($thumb_name !== 'music_default.png') {
                 $this->removeFile($base_dir . "upload/thumbnail/" . $thumb_name);
             }
-            return ['status' => 'error', 'msg' => 'Upload musik gagal diverifikasi: ' . $e->getMessage()];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.uploader.music_verify_failed', 'Upload musik gagal diverifikasi: {message}', ['message' => $e->getMessage()])];
         }
         try {
             if ($music_id > 0) {
@@ -383,7 +383,7 @@ class Uploader
     {
         $limit = $this->checkRateLimit('music');
         if (!$limit['allowed']) {
-            return ['status' => 'error', 'msg' => "Batas upload tercapai! Tunggu {$limit['minutes']} menit lagi.", 'alert' => true];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.uploader.upload_limit_reached', 'Batas upload tercapai! Tunggu {minutes} menit lagi.', ['minutes' => $limit['minutes']]), 'alert' => true];
         }
         if (!$this->checkActiveUploadLimit()) {
             return ['status' => 'error', 'msg' => 'Terlalu banyak proses upload bersamaan. Coba lagi nanti.', 'alert' => true];
@@ -398,21 +398,21 @@ class Uploader
     private function validateMusicUpload(array $files, int $max_size): array
     {
         if (empty($files['media']['name'])) {
-            return ['error' => ['status' => 'no_file', 'msg' => 'File audio tidak ditemukan.']];
+            return ['error' => ['status' => 'no_file', 'msg' => meel_t_or('upload.uploader.audio_file_missing', 'File audio tidak ditemukan.')]];
         }
         $raw_filename = pathinfo($files['media']['name'], PATHINFO_FILENAME);
         $ext = strtolower(pathinfo($files['media']['name'], PATHINFO_EXTENSION));
         $clean_name = getRomajiName($raw_filename);
         $allowed_ext = ['mp3', 'opus', 'ogg', 'm4a', 'wav', 'flac'];
         if (!in_array($ext, $allowed_ext, true) || preg_match('/\.(php\d?|phtml|sh)(\.|$)/i', $files['media']['name']) || str_contains($files['media']['name'], "\0")) {
-            return ['error' => ['status' => 'error', 'msg' => "Security Error / Format ditolak!"]];
+            return ['error' => ['status' => 'error', 'msg' => meel_t_or('upload.uploader.security_format_rejected', 'Security Error / Format ditolak!')]];
         }
         if ((int)($files['media']['size'] ?? 0) > $max_size) {
-            return ['error' => ['status' => 'error', 'msg' => "File terlalu besar!", 'alert' => true]];
+            return ['error' => ['status' => 'error', 'msg' => meel_t_or('upload.uploader.file_too_large', 'File terlalu besar!'), 'alert' => true]];
         }
         $magic_err = meel_magic_extension_ok($files['media']['tmp_name'], $ext, 'audio');
         if ($magic_err !== '') {
-            return ['error' => ['status' => 'error', 'msg' => "File tidak valid sebagai audio.", 'alert' => true]];
+            return ['error' => ['status' => 'error', 'msg' => meel_t_or('upload.uploader.invalid_audio', 'File tidak valid sebagai audio.'), 'alert' => true]];
         }
 
         return ['ext' => $ext, 'clean_name' => $clean_name];
@@ -423,21 +423,21 @@ class Uploader
         $target_file = $base_dir . "upload/file/" . $file_name;
         if (!move_uploaded_file($files['media']['tmp_name'], $target_file)) {
             @unlink($target_file);
-            return ['error' => ['status' => 'upload_failed', 'msg' => 'Gagal memindahkan file upload ke server.']];
+            return ['error' => ['status' => 'upload_failed', 'msg' => meel_t_or('upload.uploader.move_upload_failed', 'Gagal memindahkan file upload ke server.')]];
         }
         if (filesize($target_file) > $max_size) {
             unlink($target_file);
-            return ['error' => ['status' => 'error', 'msg' => "File terlalu besar!", 'alert' => true]];
+            return ['error' => ['status' => 'error', 'msg' => meel_t_or('upload.uploader.file_too_large', 'File terlalu besar!'), 'alert' => true]];
         }
         $duration = $this->probeDuration($target_file);
         if ($duration <= 0) {
             unlink($target_file);
-            return ['error' => ['status' => 'error', 'msg' => "Gagal memverifikasi durasi file. File mungkin korup atau tidak valid.", 'alert' => true]];
+            return ['error' => ['status' => 'error', 'msg' => meel_t_or('upload.uploader.duration_verify_failed', 'Gagal memverifikasi durasi file. File mungkin korup atau tidak valid.'), 'alert' => true]];
         }
         $max_dur = ($this->user_role === 'admin') ? 3600 : 300;
         if ($duration > $max_dur) {
             unlink($target_file);
-            return ['error' => ['status' => 'error', 'msg' => "Durasi maksimal " . (int) round($max_dur / 60) . ' menit!', 'alert' => true]];
+            return ['error' => ['status' => 'error', 'msg' => meel_t_or('upload.uploader.max_duration', 'Durasi maksimal {minutes} menit!', ['minutes' => (int) round($max_dur / 60)]), 'alert' => true]];
         }
         return ['filename' => $file_name, 'path' => $target_file, 'duration' => (int) round($duration)];
     }
@@ -568,12 +568,12 @@ class Uploader
             return $err;
         }
         if (empty($files['video']['tmp_name']) || !is_uploaded_file($files['video']['tmp_name'])) {
-            return ['status' => 'error', 'msg' => 'Tidak ada file video yang diterima.', 'alert' => true];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.uploader.no_video_file', 'Tidak ada file video yang diterima.'), 'alert' => true];
         }
         $video_name_orig = $files['video']['name'];
         $ext = strtolower(pathinfo($video_name_orig, PATHINFO_EXTENSION));
         if (!in_array($ext, ['mp4', 'webm', 'mkv'], true)) {
-            return ['status' => 'error', 'msg' => "Format video tidak didukung! Gunakan MP4, WebM, atau MKV.", 'alert' => true];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.uploader.video_format_unsupported', 'Format video tidak didukung! Gunakan MP4, WebM, atau MKV.'), 'alert' => true];
         }
         $temp_video = $files['video']['tmp_name'];
         $codec = $this->inspectVideoCodecs($temp_video);
@@ -593,7 +593,7 @@ class Uploader
         $staged_video = $work_folder . $clean_name . "_staged." . $ext;
         if (!copy($temp_video, $staged_video)) {
             $this->removeDir($work_folder);
-            return ['status' => 'error', 'msg' => 'Gagal menyalin file upload ke staging area.', 'alert' => true];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.uploader.copy_staging_failed', 'Gagal menyalin file upload ke staging area.'), 'alert' => true];
         }
         $this->touchAccounting('video_copied');
         $thumb = $this->buildVideoThumbnail($files, $folder_name, $work_folder, $staged_video);
@@ -627,7 +627,7 @@ class Uploader
             && !$this->hlsSegmentsAreSelfContained($work_folder, $folder_name, $this->getEnvPrefix())
         ) {
             $needs_repair = true;
-            $repair_note = 'Segmen HLS tidak dapat di-decode mandiri (tidak self-contained); perlu perbaikan manual.';
+            $repair_note = meel_t_or('upload.uploader.hls_repair_note', 'Segmen HLS tidak dapat di-decode mandiri (tidak self-contained); perlu perbaikan manual.');
             error_log("[MEeL] Segmen HLS tidak self-contained untuk {$folder_name}; ditandai needs_repair untuk perbaikan manual.");
         }
 
@@ -649,7 +649,7 @@ class Uploader
         $this->touchAccounting('video_moving');
         if (!meel_storage_ready()) {
             $this->removeDir($work_folder);
-            return ['status' => 'error', 'msg' => 'Storage video tidak siap (HDD terlepas?). Upload dibatalkan.', 'alert' => true];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.uploader.video_storage_unready', 'Storage video tidak siap (HDD terlepas?). Upload dibatalkan.'), 'alert' => true];
         }
         if (!$this->moveVideoFilesToHdd($work_folder, $hdd_target_folder, $hdd_thumb_dir, $thumb_name, $sm_name, $thumb_from_user)) {
             $this->removeDir($hdd_target_folder);
@@ -659,7 +659,7 @@ class Uploader
             if ($sm_name !== '' && !meel_is_default_thumbnail($sm_name)) {
                 $this->removeFile($hdd_thumb_dir . $sm_name);
             }
-            return ['status' => 'error', 'msg' => 'Gagal memindahkan file ke storage. Cek permission HDD.', 'alert' => true];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.uploader.move_storage_failed', 'Gagal memindahkan file ke storage. Cek permission HDD.'), 'alert' => true];
         }
         if (!$this->verifyHlsArtifacts($hdd_target_folder, $folder_name, $hdd_thumb_dir, $thumb_name)) {
             $this->removeDir($hdd_target_folder);
@@ -669,7 +669,7 @@ class Uploader
             if ($sm_name !== '' && !meel_is_default_thumbnail($sm_name)) {
                 $this->removeFile($hdd_thumb_dir . $sm_name);
             }
-            return ['status' => 'error', 'msg' => 'Verifikasi file HLS gagal setelah pemindahan ke storage. Upload dibatalkan.', 'alert' => true];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.uploader.hls_verify_failed', 'Verifikasi file HLS gagal setelah pemindahan ke storage. Upload dibatalkan.'), 'alert' => true];
         }
         $title = trim($post['title'] ?? 'Untitled Video');
         $description = trim($post['description'] ?? '');
@@ -701,7 +701,7 @@ class Uploader
     {
         $limit = $this->checkRateLimit('video');
         if (!$limit['allowed']) {
-            return ['status' => 'error', 'msg' => "Batas upload tercapai! Tunggu {$limit['minutes']} menit lagi.", 'alert' => true];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.uploader.upload_limit_reached', 'Batas upload tercapai! Tunggu {minutes} menit lagi.', ['minutes' => $limit['minutes']]), 'alert' => true];
         }
         if (!$this->checkActiveUploadLimit()) {
             return ['status' => 'error', 'msg' => 'Terlalu banyak proses upload bersamaan. Coba lagi nanti.', 'alert' => true];
@@ -720,7 +720,7 @@ class Uploader
     private function inspectVideoCodecs(string $temp_video): array
     {
         if (!$this->validateVideoMagicBytes($temp_video)) {
-            return ['error' => "File tidak valid sebagai video (magic bytes mismatch)."];
+            return ['error' => meel_t_or('upload.helper.invalid_video_magic', 'File tidak valid sebagai video (magic bytes mismatch).')];
         }
         $codec_error = $this->validateVideoCodec($temp_video);
         if ($codec_error !== '') {
@@ -753,7 +753,7 @@ class Uploader
         $lock_file = sys_get_temp_dir() . '/meel_upload_video.lock';
         $lock_fp = fopen($lock_file, 'c');
         if (!$lock_fp) {
-            return ['error' => ['status' => 'error', 'msg' => 'Gagal menginisialisasi lock file.', 'alert' => true]];
+            return ['error' => ['status' => 'error', 'msg' => meel_t_or('upload.uploader.lock_init_failed', 'Gagal menginisialisasi lock file.'), 'alert' => true]];
         }
         flock($lock_fp, LOCK_EX);
         try {

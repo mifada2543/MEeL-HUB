@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"
+     role="img" aria-labelledby="logo-title">
+  <title id="logo-title">Logo Tangkap Pukul</title>
+  <desc>Ilustrasi tikus cokelat lucu yang muncul dari lubang rumput, dengan palu kayu kartun, bintang emas, dan tanda seru merah.</desc>
+
+  <defs>
+    <linearGradient id="tp-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd98a"/>
+      <stop offset="1" stop-color="#ffb02e"/>
+    </linearGradient>
+    <radialGradient id="tp-fur" cx="35%" cy="24%" r="82%">
+      <stop offset="0" stop-color="#b07a47"/>
+      <stop offset=".62" stop-color="#86532c"/>
+      <stop offset="1" stop-color="#603816"/>
+    </radialGradient>
+    <linearGradient id="tp-wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8a552"/>
+      <stop offset="1" stop-color="#a8561e"/>
+    </linearGradient>
+    <linearGradient id="tp-wood-head" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8a552"/>
+      <stop offset="1" stop-color="#b3651f"/>
+    </linearGradient>
+    <radialGradient id="tp-pit" cx="50%" cy="25%" r="78%">
+      <stop offset="0" stop-color="#160b04"/>
+      <stop offset=".55" stop-color="#3b2110"/>
+      <stop offset="1" stop-color="#6b4526"/>
+    </radialGradient>
+    <linearGradient id="tp-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7cc94f"/>
+      <stop offset="1" stop-color="#4f9c31"/>
+    </linearGradient>
+    <clipPath id="tp-clip">
+      <circle cx="256" cy="256" r="234"/>
+    </clipPath>
+  </defs>
+
+  <!-- Lencana bundar kuning-oranye dengan rangka cokelat tebal -->
+  <circle cx="256" cy="256" r="246" fill="#4a2e18"/>
+  <circle cx="256" cy="256" r="234" fill="url(#tp-bg)"/>
+
+  <g clip-path="url(#tp-clip)" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Bukit rumput -->
+    <path d="M -10,424 Q 120,346 256,352 Q 392,346 522,424 L 522,540 L -10,540 Z"
+          fill="#6fcf4f" stroke="#4a2e18" stroke-width="10"/>
+    <path d="M -10,474 Q 130,412 256,416 Q 382,412 522,474 L 522,540 L -10,540 Z"
+          fill="#4f9c31" opacity=".55"/>
+    <path d="M 58,414 l -8,-17 M 58,414 l 4,-19 M 58,414 l 12,-14"
+          fill="none" stroke="#3c7a28" stroke-width="6"/>
+    <path d="M 452,414 l -8,-17 M 452,414 l 4,-19 M 452,414 l 12,-14"
+          fill="none" stroke="#3c7a28" stroke-width="6"/>
+
+    <!-- Bintang kecil untuk target emas -->
+    <g transform="translate(96 138) rotate(-10) scale(1.05)">
+      <path d="M 0,-30 L 7.05,-9.71 L 28.53,-9.27 L 11.41,3.71 L 17.63,24.27
+               L 0,12 L -17.63,24.27 L -11.41,3.71 L -28.53,-9.27 L -7.05,-9.71 Z"
+            fill="#ffd23f" stroke="#4a2e18" stroke-width="6"/>
+    </g>
+    <path d="M 146,106 L 146,122 M 138,114 L 154,114"
+          fill="none" stroke="#fff4d6" stroke-width="5"/>
+
+    <!-- Tanda seru merah untuk target bom -->
+    <circle cx="94" cy="306" r="25" fill="#fff4d6" stroke="#4a2e18" stroke-width="7"/>
+    <path d="M 94,293 L 94,310" fill="none" stroke="#e8433a" stroke-width="9"/>
+    <circle cx="94" cy="319" r="5" fill="#e8433a"/>
+
+    <!-- Palu kayu kartun di kanan atas, siap memukul -->
+    <path d="M 392,168 L 330,286" fill="none" stroke="#4a2e18" stroke-width="46"/>
+    <path d="M 392,168 L 330,286" fill="none" stroke="url(#tp-wood)" stroke-width="32"/>
+    <g transform="rotate(-25 372 132)">
+      <rect x="300" y="92" width="144" height="80" rx="32"
+            fill="url(#tp-wood-head)" stroke="#4a2e18" stroke-width="10"/>
+      <rect x="326" y="96" width="14" height="72" rx="6" fill="#8a4a1c" opacity=".45"/>
+      <rect x="402" y="96" width="14" height="72" rx="6" fill="#8a4a1c" opacity=".45"/>
+      <rect x="316" y="102" width="112" height="12" rx="6" fill="#ffffff" opacity=".3"/>
+    </g>
+
+    <!-- Lubang gelap -->
+    <ellipse cx="210" cy="390" rx="138" ry="48"
+             fill="url(#tp-pit)" stroke="#3a2110" stroke-width="10"/>
+
+    <!-- Tikus: telinga di belakang badan -->
+    <circle cx="136" cy="210" r="34" fill="#7a4a27" stroke="#4a2e18" stroke-width="9"/>
+    <circle cx="136" cy="210" r="16" fill="#c98a5e"/>
+    <circle cx="284" cy="210" r="34" fill="#7a4a27" stroke="#4a2e18" stroke-width="9"/>
+    <circle cx="284" cy="210" r="16" fill="#c98a5e"/>
+
+    <!-- Badan tikus -->
+    <path d="M 130,440 C 118,330 126,230 170,202 C 188,188 232,188 250,202
+             C 294,230 302,330 290,440 Z"
+          fill="url(#tp-fur)" stroke="#4a2e18" stroke-width="10"/>
+
+    <!-- Wajah -->
+    <ellipse cx="210" cy="296" rx="80" ry="72" fill="#dda975" stroke="#a86b3c" stroke-width="4"/>
+    <path d="M 162,252 Q 178,242 194,252 M 226,252 Q 242,242 258,252"
+          fill="none" stroke="#4a2e18" stroke-width="6"/>
+    <ellipse cx="178" cy="280" rx="17" ry="19" fill="#2a1608"/>
+    <ellipse cx="242" cy="280" rx="17" ry="19" fill="#2a1608"/>
+    <circle cx="173" cy="274" r="5.5" fill="#ffffff"/>
+    <circle cx="237" cy="274" r="5.5" fill="#ffffff"/>
+
+    <ellipse cx="210" cy="338" rx="50" ry="32" fill="#f4d3a4" stroke="#a86b3c" stroke-width="5"/>
+    <ellipse cx="210" cy="326" rx="19" ry="14" fill="#e4576b" stroke="#9c3345" stroke-width="4"/>
+    <ellipse cx="205" cy="321" rx="5" ry="3" fill="#ffffff" opacity=".8"/>
+    <path d="M 194,350 Q 210,363 226,350" fill="none" stroke="#4a2e18" stroke-width="6"/>
+    <path d="M 166,336 L 140,330 M 166,345 L 138,349 M 254,336 L 280,330 M 254,345 L 282,349"
+          fill="none" stroke="#4a2e18" stroke-width="5" opacity=".7"/>
+
+    <!-- Bibir lubang bagian depan: menutup kaki tikus -->
+    <path d="M 72,392 Q 210,425 348,392 L 348,540 L 72,540 Z" fill="url(#tp-rim)"/>
+    <path d="M 72,392 Q 210,425 348,392" fill="none" stroke="#4a2e18" stroke-width="10"/>
+  </g>
+
+  <!-- Cincin dalam kream sebagai pembatas -->
+  <circle cx="256" cy="256" r="230" fill="none" stroke="#fff4d6" stroke-width="6" opacity=".9"/>
+</svg>

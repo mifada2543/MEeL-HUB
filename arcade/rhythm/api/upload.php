@@ -10,7 +10,7 @@ $user_role = get_user_role($conn, $user_id);
 $is_admin = ($user_role === 'admin');
 
 if (!verify_csrf_token()) {
-    api_error('CSRF token tidak valid.');
+    api_error(meel_t('arcade.rhythm.api.csrf_invalid'));
 }
 
 if (!$is_admin) {
@@ -20,47 +20,47 @@ if (!$is_admin) {
     $cnt = $stmt->get_result()->fetch_assoc()['cnt'] ?? 0;
     $stmt->close();
     if ($cnt >= 10) {
-        api_error('Batas upload tercapai (10/jam). Coba lagi nanti.');
+        api_error(meel_t('arcade.rhythm.api.upload_limit'));
     }
 }
 
 $title = trim($_POST['title'] ?? '');
-$artist = trim($_POST['artist'] ?? 'Artis Tidak Diketahui');
+$artist = trim($_POST['artist'] ?? meel_t('arcade.rhythm.api.unknown_artist'));
 $bpm = (int) ($_POST['bpm'] ?? 0);
 $difficulty = (int) ($_POST['difficulty'] ?? 2);
 $beatmap_json = $_POST['beatmap_json'] ?? '';
 $color_primary = $_POST['color_primary'] ?? '#ec4899';
 $color_secondary = $_POST['color_secondary'] ?? '#a855f7';
 
-if (empty($title)) api_error('Judul wajib diisi.');
-if (strlen($title) > 120) api_error('Judul maksimal 120 karakter.');
-if ($bpm < 60 || $bpm > 300) api_error('BPM harus antara 60-300.');
-if ($difficulty < 1 || $difficulty > 5) api_error('Difficulty harus antara 1-5.');
+if (empty($title)) api_error(meel_t('arcade.rhythm.api.title_required'));
+if (strlen($title) > 120) api_error(meel_t('arcade.rhythm.api.title_too_long'));
+if ($bpm < 60 || $bpm > 300) api_error(meel_t('arcade.rhythm.api.bpm_range'));
+if ($difficulty < 1 || $difficulty > 5) api_error(meel_t('arcade.rhythm.api.difficulty_range'));
 
 $beatmap = json_decode($beatmap_json, true);
 if (!$beatmap || !isset($beatmap['notes']) || !is_array($beatmap['notes'])) {
-    api_error('Beatmap JSON tidak valid.');
+    api_error(meel_t('arcade.rhythm.api.json_invalid'));
 }
 if (count($beatmap['notes']) < 10) {
-    api_error('Minimal 10 notes dalam beatmap.');
+    api_error(meel_t('arcade.rhythm.api.min_notes'));
 }
 if (count($beatmap['notes']) > 5000) {
-    api_error('Maksimal 5000 notes dalam beatmap.');
+    api_error(meel_t('arcade.rhythm.api.max_notes'));
 }
 
 foreach ($beatmap['notes'] as $i => $note) {
     if (!isset($note['t']) || !isset($note['l'])) {
-        api_error("Note ke-" . ($i + 1) . " format tidak valid (butuh 't' dan 'l').");
+        api_error(meel_t('arcade.rhythm.api.note_invalid', ['n' => $i + 1]));
     }
     $t = (int) $note['t'];
     $l = (int) $note['l'];
-    if ($t < 0) api_error("Note ke-" . ($i + 1) . " waktu negatif.");
-    if ($l < 0 || $l > 3) api_error("Note ke-" . ($i + 1) . " lane harus 0-3.");
+    if ($t < 0) api_error(meel_t('arcade.rhythm.api.note_negative', ['n' => $i + 1]));
+    if ($l < 0 || $l > 3) api_error(meel_t('arcade.rhythm.api.note_lane', ['n' => $i + 1]));
 
     if (isset($note['e'])) {
         $e = (int) $note['e'];
-        if ($e <= $t) api_error("Note ke-" . ($i + 1) . " hold end time harus lebih besar dari start time.");
-        if ($e > $MAX_DURATION * 1000) api_error("Note ke-" . ($i + 1) . " hold end time melebihi durasi maksimal.");
+        if ($e <= $t) api_error(meel_t('arcade.rhythm.api.note_hold_end', ['n' => $i + 1]));
+        if ($e > $MAX_DURATION * 1000) api_error(meel_t('arcade.rhythm.api.note_hold_max', ['n' => $i + 1]));
     }
 }
 
@@ -79,7 +79,7 @@ if (!preg_match('/^#[0-9a-fA-F]{6}$/', $color_secondary)) $color_secondary = '#a
 
 if (!isset($_FILES['audio']) || $_FILES['audio']['error'] !== UPLOAD_ERR_OK) {
     $err_code = $_FILES['audio']['error'] ?? -1;
-    api_error('File audio tidak diterima. Error code: ' . $err_code);
+    api_error(meel_t('arcade.rhythm.api.audio_rejected', ['code' => $err_code]));
 }
 
 $audio_tmp = $_FILES['audio']['tmp_name'];
@@ -88,31 +88,31 @@ $audio_size = $_FILES['audio']['size'];
 $audio_ext = strtolower(pathinfo($audio_name, PATHINFO_EXTENSION));
 
 if (!in_array($audio_ext, $ALLOWED_AUDIO_EXT, true)) {
-    api_error('Format audio tidak didukung. Gunakan: MP3, OGG, OPUS, FLAC, WAV.');
+    api_error(meel_t('arcade.rhythm.api.audio_format'));
 }
 
 if ($audio_size > $MAX_AUDIO_SIZE) {
-    api_error('File audio terlalu besar (maksimal 20MB).');
+    api_error(meel_t('arcade.rhythm.api.audio_too_large'));
 }
 
 $mime = validate_audio_mime($audio_tmp);
 if (!$mime) {
-    api_error('Tipe MIME audio tidak valid. File mungkin bukan audio.');
+    api_error(meel_t('arcade.rhythm.api.audio_mime'));
 }
 
 $handle = fopen($audio_tmp, 'rb');
 $header = fread($handle, 16);
 fclose($handle);
 if ($header === false || strlen($header) < 4) {
-    api_error('File audio tidak dapat dibaca.');
+    api_error(meel_t('arcade.rhythm.api.audio_unreadable'));
 }
 
 $duration = probe_duration($audio_tmp);
 if ($duration <= 0) {
-    api_error('Gagal membaca durasi audio. File mungkin korup.');
+    api_error(meel_t('arcade.rhythm.api.audio_duration_failed'));
 }
 if ($duration > $MAX_DURATION) {
-    api_error('Durasi audio maksimal 5 menit (' . round($duration, 1) . ' detik).');
+    api_error(meel_t('arcade.rhythm.api.audio_duration_max', ['n' => round($duration, 1)]));
 }
 
 $audio_info = probe_audio_info($audio_tmp);
@@ -145,7 +145,7 @@ if ($audio_ext === 'flac') {
 } else {
     $filename = unique_filename($clean_name, $final_ext, $AUDIO_DIR);
     if (!move_uploaded_file($audio_tmp, $AUDIO_DIR . $filename)) {
-        api_error('Gagal menyimpan file audio.');
+        api_error(meel_t('arcade.rhythm.api.audio_save_failed'));
     }
     $clean_name = pathinfo($filename, PATHINFO_FILENAME);
 }
@@ -161,10 +161,10 @@ if (isset($_FILES['cover']) && $_FILES['cover']['error'] === UPLOAD_ERR_OK) {
     $cover_mime = $cover_finfo->file($cover_tmp);
     $allowed_cover = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
     if (!in_array($cover_mime, $allowed_cover, true)) {
-        api_error('Cover harus berupa gambar (JPG, PNG, GIF, WebP).');
+        api_error(meel_t('arcade.rhythm.api.cover_invalid'));
     }
     if ($cover_size > 5 * 1024 * 1024) {
-        api_error('Cover terlalu besar (maksimal 5MB).');
+        api_error(meel_t('arcade.rhythm.api.cover_too_large'));
     }
 
     $mime_to_ext = [
@@ -222,8 +222,8 @@ if ($is_edit) {
     $chk->execute();
     $existing = $chk->get_result()->fetch_assoc();
     $chk->close();
-    if (!$existing) api_error('Beatmap tidak ditemukan.');
-    if ($existing['user_id'] != $user_id && !$is_admin) api_error('Tidak punya akses.');
+    if (!$existing) api_error(meel_t('arcade.rhythm.api.beatmap_not_found'));
+    if ($existing['user_id'] != $user_id && !$is_admin) api_error(meel_t('arcade.rhythm.api.no_access'));
 }
 
 $conn->begin_transaction();
@@ -291,14 +291,14 @@ try {
     api_respond([
         'success' => true,
         'song_id' => $song_id,
-        'message' => 'Beatmap berhasil diupload!',
+        'message' => meel_t('arcade.rhythm.api.uploaded'),
     ]);
 } catch (Throwable $e) {
     $conn->rollback();
     @unlink($AUDIO_DIR . $audio_filename);
     if ($cover_filename) @unlink($COVER_DIR . $cover_filename);
     if (isset($beatmap_filepath)) @unlink($beatmap_filepath);
-    api_error('Database error: ' . $e->getMessage(), 500);
+    api_error(meel_t('arcade.rhythm.api.db_error', ['error' => $e->getMessage()]), 500);
 }
 
 /* reference build: MEeL-C4H9NO2 [f1df8c2691ce1687] */

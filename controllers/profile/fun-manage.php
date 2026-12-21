@@ -12,11 +12,11 @@ function handleDeleteVideo(int $id, int $user_id, mysqli $conn): array
     $video = $stmt->get_result()->fetch_assoc();
 
     if (!$video) {
-        return ['success' => false, 'message' => 'Video tidak ditemukan.'];
+        return ['success' => false, 'message' => meel_t('profile.manage_controller.video_not_found')];
     }
 
     if ((int)$video['user_id'] !== $user_id) {
-        return ['success' => false, 'message' => 'Anda tidak memiliki akses ke video ini.'];
+        return ['success' => false, 'message' => meel_t('profile.manage_controller.video_no_access')];
     }
 
     $pending = [
@@ -51,7 +51,7 @@ function handleDeleteVideo(int $id, int $user_id, mysqli $conn): array
     $stmt_del = $conn->prepare("DELETE FROM video WHERE id = ? AND user_id = ?");
     $stmt_del->bind_param("ii", $id, $user_id);
     if (!$stmt_del->execute()) {
-        return ['success' => false, 'message' => 'Gagal menghapus dari database.'];
+        return ['success' => false, 'message' => meel_t('profile.manage_controller.delete_db_failed')];
     }
     meel_invalidate_media_stats_cache('video');
 
@@ -69,10 +69,10 @@ function handleDeleteMusic(int $id, int $user_id, mysqli $conn): array
     $stmt->execute();
     $music = $stmt->get_result()->fetch_assoc();
     if (!$music) {
-        return ['success' => false, 'message' => 'Musik tidak ditemukan.'];
+        return ['success' => false, 'message' => meel_t('profile.manage_controller.music_not_found')];
     }
     if ((int)$music['user_id'] !== $user_id) {
-        return ['success' => false, 'message' => 'Anda tidak memiliki akses ke musik ini.'];
+        return ['success' => false, 'message' => meel_t('profile.manage_controller.music_no_access')];
     }
     $pending = [
         'timestamp' => time(),
@@ -91,7 +91,7 @@ function handleDeleteMusic(int $id, int $user_id, mysqli $conn): array
     $stmt_del = $conn->prepare("DELETE FROM music WHERE id = ? AND user_id = ?");
     $stmt_del->bind_param("ii", $id, $user_id);
     if (!$stmt_del->execute()) {
-        return ['success' => false, 'message' => 'Gagal menghapus dari database.'];
+        return ['success' => false, 'message' => meel_t('profile.manage_controller.delete_db_failed')];
     }
     meel_invalidate_media_stats_cache('music');
     if (!empty($pending['files'])) {

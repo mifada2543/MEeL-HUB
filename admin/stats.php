@@ -223,16 +223,16 @@ if ($repair_count) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="MEeL Admin - Analitik Media. Monitor dan kelola seluruh konten video dan musik, lihat statistik views, likes, dan dislikes.">
-    <meta property="og:title" content="MEeL | Analitik Media">
-    <meta property="og:description" content="Panel admin MEeL untuk memonitor dan menganalisis statistik konten video dan musik.">
-    <title>MEeL | Analitik Media</title>
+    <meta name="description" content="<?= meel_te('admin.stats_page.meta_desc') ?>">
+    <meta property="og:title" content="<?= meel_te('admin.stats_page.meta_title') ?>">
+    <meta property="og:description" content="<?= meel_te('admin.stats_page.og_desc') ?>">
+    <title><?= meel_te('admin.stats_page.meta_title') ?></title>
     <link rel="icon" type="image/png" href="../assets/MEeL.png">
     <?php include __DIR__ . '/../partials/link.php'; ?>
     <?php meel_css_links('admin', '../assets/css/admin'); ?>
@@ -249,7 +249,7 @@ if ($repair_count) {
     <!-- reference build: MEeL-C2H5NO2 [1332c720962ac63b] -->
     <?php
     $is_admin = true;
-    $page_title = 'Analitik Media';
+    $page_title = meel_t('admin.stats_page.title');
     $media_type = 'analytics';
     include __DIR__ . '/header-admin.php';
     ?>
@@ -259,8 +259,8 @@ if ($repair_count) {
                 <i data-lucide="bar-chart-2" class="text-blue-500" style="width:22px;height:22px;"></i>
             </div>
             <div>
-                <h1 class="text-[22px] font-extrabold text-white leading-tight">Analitik Media</h1>
-                <p class="text-[10px] font-bold uppercase tracking-widest text-[#455060] mt-0.5">Pantau & Kelola Seluruh Konten</p>
+                <h1 class="text-[22px] font-extrabold text-white leading-tight"><?= meel_te('admin.stats_page.title') ?></h1>
+                <p class="text-[10px] font-bold uppercase tracking-widest text-[#455060] mt-0.5"><?= meel_te('admin.stats_page.subtitle') ?></p>
             </div>
         </div>
         <?php if ($delete_msg): ?>
@@ -272,10 +272,10 @@ if ($repair_count) {
         <div class="flex gap-2.5 flex-wrap mb-6">
             <?php
             $chips = [
-                'all' => ['label' => 'Semua Media', 'color' => '#2563eb', 'bg' => 'rgba(37,99,235,.1)', 'border' => 'rgba(37,99,235,.2)', 'icon' => 'layers'],
-                'video' => ['label' => 'Video', 'color' => '#ef4444', 'bg' => 'rgba(239,68,68,.1)', 'border' => 'rgba(239,68,68,.2)', 'icon' => 'film'],
-                'music' => ['label' => 'Musik', 'color' => '#f97316', 'bg' => 'rgba(249,115,22,.1)', 'border' => 'rgba(249,115,22,.2)', 'icon' => 'music'],
-                'needs_repair' => ['label' => 'Needs Repair', 'color' => '#facc15', 'bg' => 'rgba(250,204,21,.1)', 'border' => 'rgba(250,204,21,.2)', 'icon' => 'wrench'],
+                'all' => ['label' => meel_t('admin.stats_page.chip_all'), 'color' => '#2563eb', 'bg' => 'rgba(37,99,235,.1)', 'border' => 'rgba(37,99,235,.2)', 'icon' => 'layers'],
+                'video' => ['label' => meel_t('admin.stats_page.chip_video'), 'color' => '#ef4444', 'bg' => 'rgba(239,68,68,.1)', 'border' => 'rgba(239,68,68,.2)', 'icon' => 'film'],
+                'music' => ['label' => meel_t('admin.stats_page.chip_music'), 'color' => '#f97316', 'bg' => 'rgba(249,115,22,.1)', 'border' => 'rgba(249,115,22,.2)', 'icon' => 'music'],
+                'needs_repair' => ['label' => meel_t('admin.stats_page.chip_needs_repair'), 'color' => '#facc15', 'bg' => 'rgba(250,204,21,.1)', 'border' => 'rgba(250,204,21,.2)', 'icon' => 'wrench'],
             ];
             foreach ($chips as $key => $chip): ?>
                 <a href="?sort=<?= urlencode($sort) ?>&dir=<?= urlencode($sort_dir) ?>&type=<?= urlencode($key) ?>&search=<?= urlencode($search) ?>"
@@ -300,14 +300,14 @@ if ($repair_count) {
                         <input type="hidden" name="sort" value="<?= htmlspecialchars($sort, ENT_QUOTES, 'UTF-8') ?>">
                         <input type="hidden" name="dir" value="<?= htmlspecialchars($sort_dir, ENT_QUOTES, 'UTF-8') ?>">
                         <input type="hidden" name="type" value="<?= htmlspecialchars($type_filter, ENT_QUOTES, 'UTF-8') ?>">
-                        <input type="text" name="search" placeholder="Cari judul, romaji, atau ID..."
+                        <input type="text" name="search" placeholder="<?= meel_te('admin.stats_page.search_placeholder') ?>"
                             value="<?= htmlspecialchars($search) ?>"
                             class="admin-search-input">
                     </form>
                 </div>
                 <?php
-                $type_labels = ['all' => 'Semua', 'video' => 'Video', 'music' => 'Musik', 'needs_repair' => 'Needs Repair'];
-                $current_type_label = $type_labels[$type_filter] ?? 'Semua';
+                $type_labels = ['all' => meel_t('admin.stats_page.type_all'), 'video' => meel_t('admin.stats_page.chip_video'), 'music' => meel_t('admin.stats_page.chip_music'), 'needs_repair' => meel_t('admin.stats_page.chip_needs_repair')];
+                $current_type_label = $type_labels[$type_filter] ?? meel_t('admin.stats_page.type_all');
                 ?>
                 <div class="type-dropdown" id="type-dropdown">
                     <div class="type-trigger" id="type-trigger">
@@ -326,11 +326,11 @@ if ($repair_count) {
                 </div>
                 <div class="ml-auto flex items-center gap-3">
                     <div class="text-[11px] font-semibold text-[#455060]">
-                        <?= $result_media ? $result_media->num_rows : 0 ?> item ditemukan
+                        <?= meel_te('admin.stats_page.items_found', ['n' => $result_media ? $result_media->num_rows : 0]) ?>
                     </div>
                     <?php if (!empty($search)): ?>
                         <a href="?sort=<?= urlencode($sort) ?>&dir=<?= urlencode($sort_dir) ?>&type=<?= urlencode($type_filter) ?>" class="btn-clear-filter">
-                            <i data-lucide="x" class="w-3 h-3"></i> Hapus Filter
+                            <i data-lucide="x" class="w-3 h-3"></i> <?= meel_te('admin.stats_page.clear_filter') ?>
                         </a>
                     <?php endif; ?>
                 </div>
@@ -343,29 +343,29 @@ if ($repair_count) {
                                 <th class="th-center text-left">
                                     <a href="?sort=id&dir=<?= $sort === 'id' ? ($sort_dir === 'asc' ? 'desc' : 'asc') : 'asc' ?>&type=<?= urlencode($type_filter) ?>&search=<?= urlencode($search) ?>"
                                         class="sort-link" data-sort="id">
-                                        Konten
+                                        <?= meel_te('admin.stats_page.col_content') ?>
                                     </a>
                                 </th>
                                 <th class="th-center">
                                     <a href="?sort=views&dir=<?= $sort === 'views' ? ($sort_dir === 'asc' ? 'desc' : 'asc') : 'desc' ?>&type=<?= urlencode($type_filter) ?>&search=<?= urlencode($search) ?>"
                                         class="sort-link" data-sort="views">
-                                        Views
+                                        <?= meel_te('admin.stats_page.col_views') ?>
                                     </a>
                                 </th>
                                 <th class="th-center">
                                     <a href="?sort=likes&dir=<?= $sort === 'likes' ? ($sort_dir === 'asc' ? 'desc' : 'asc') : 'desc' ?>&type=<?= urlencode($type_filter) ?>&search=<?= urlencode($search) ?>"
                                         class="sort-link" data-sort="likes">
-                                        Likes
+                                        <?= meel_te('admin.stats_page.col_likes') ?>
                                     </a>
                                 </th>
                                 <th class="th-center">
                                     <a href="?sort=dislikes&dir=<?= $sort === 'dislikes' ? ($sort_dir === 'asc' ? 'desc' : 'asc') : 'desc' ?>&type=<?= urlencode($type_filter) ?>&search=<?= urlencode($search) ?>"
                                         class="sort-link" data-sort="dislikes">
-                                        Dislikes
+                                        <?= meel_te('admin.stats_page.col_dislikes') ?>
                                     </a>
                                 </th>
-                                <th class="th-center">Tipe</th>
-                                <th class="th-right">Aksi</th>
+                                <th class="th-center"><?= meel_te('admin.stats_page.col_type') ?></th>
+                                <th class="th-right"><?= meel_te('admin.stats_page.col_action') ?></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -432,17 +432,17 @@ if ($repair_count) {
                                                     in_array($row['encode_status'] ?? 'ok', ['needs_repair', 'repairing', 'failed'], true)
                                                     || in_array($row['repair_request_status'] ?? 'idle', ['pending', 'processing', 'completed'], true)
                                                 )): ?>
-                                                    <a href="<?= base_url('/admin/verify-video?id=' . (int)$row['id']) ?>" title="Verifikasi permintaan perbaikan" class="action-btn action-btn-edit">
-                                                        <i data-lucide="wrench" class="w-2.5 h-2.5"></i> Verify
+                                                    <a href="<?= base_url('/admin/verify-video?id=' . (int)$row['id']) ?>" title="<?= meel_te('admin.stats_page.verify_title') ?>" class="action-btn action-btn-edit">
+                                                        <i data-lucide="wrench" class="w-2.5 h-2.5"></i> <?= meel_te('admin.stats_page.verify') ?>
                                                     </a>
                                                 <?php endif; ?>
-                                                <a href="<?= $edit_url ?>" title="Edit" class="action-btn action-btn-edit">
-                                                    <i data-lucide="edit-2" class="w-2.5 h-2.5"></i> Edit
+                                                <a href="<?= $edit_url ?>" title="<?= meel_te('admin.stats_page.edit_title') ?>" class="action-btn action-btn-edit">
+                                                    <i data-lucide="edit-2" class="w-2.5 h-2.5"></i> <?= meel_te('admin.stats_page.edit') ?>
                                                 </a>
-                                                <button type="button" title="Hapus"
+                                                <button type="button" title="<?= meel_te('admin.stats_page.delete_title') ?>"
                                                     onclick="confirmDelete(<?= (int)$row['id'] ?>, '<?= htmlspecialchars($row['media_type'], ENT_QUOTES, 'UTF-8') ?>', '<?= addslashes(htmlspecialchars($row['title'])) ?>', <?= (int)($row['views'] ?? 0) ?>, <?= (int)($row['likes'] ?? 0) ?>, <?= (int)($row['dislikes'] ?? 0) ?>, '<?= htmlspecialchars($media_thumb, ENT_QUOTES, 'UTF-8') ?>')"
                                                     class="action-btn action-btn-delete border-0 cursor-pointer">
-                                                    <i data-lucide="trash-2" class="w-2.5 h-2.5"></i> Hapus
+                                                    <i data-lucide="trash-2" class="w-2.5 h-2.5"></i> <?= meel_te('admin.stats_page.delete') ?>
                                                 </button>
                                             </div>
                                         </td>
@@ -450,7 +450,7 @@ if ($repair_count) {
                                 <?php endwhile;
                             else: ?>
                                 <tr>
-                                    <td colspan="6" class="empty-state">Tidak ada media ditemukan.</td>
+                                    <td colspan="6" class="empty-state"><?= meel_te('admin.stats_page.empty') ?></td>
                                 </tr>
                             <?php endif; ?>
                         </tbody>
@@ -464,8 +464,8 @@ if ($repair_count) {
             <div class="modal-icon-wrap">
                 <i data-lucide="trash-2" class="text-red-500" style="width:22px;height:22px;"></i>
             </div>
-            <h3 class="modal-title">Hapus Konten?</h3>
-            <p style="font-size:13px;color:#8b93a1;margin:0 0 10px;">Anda akan menghapus:</p>
+            <h3 class="modal-title"><?= meel_te('admin.stats_page.modal_title') ?></h3>
+            <p style="font-size:13px;color:#8b93a1;margin:0 0 10px;"><?= meel_te('admin.stats_page.modal_intro') ?></p>
             <div class="modal-media-preview">
                 <img id="modal-thumb" src="" alt="" class="modal-thumb-img">
                 <div class="modal-media-info">
@@ -487,7 +487,7 @@ if ($repair_count) {
                     </div>
                 </div>
             </div>
-            <p class="modal-warning">Tindakan ini tidak dapat dibatalkan. File dan semua data terkait akan dihapus permanen.</p>
+            <p class="modal-warning"><?= meel_te('admin.stats_page.modal_warning') ?></p>
             <form method="POST" id="delete-form">
                 <?php if (isset($_SESSION['csrf_token'])): ?>
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
@@ -496,8 +496,8 @@ if ($repair_count) {
                 <input type="hidden" name="media_id" id="modal-media-id">
                 <input type="hidden" name="media_type" id="modal-media-type">
                 <div class="modal-actions">
-                    <button type="button" onclick="closeDeleteModal()" class="btn-modal-cancel">Batal</button>
-                    <button type="submit" class="btn-modal-delete">Ya, Hapus</button>
+                    <button type="button" onclick="closeDeleteModal()" class="btn-modal-cancel"><?= meel_te('admin.stats_page.cancel') ?></button>
+                    <button type="submit" class="btn-modal-delete"><?= meel_te('admin.stats_page.confirm_delete') ?></button>
                 </div>
             </form>
         </div>

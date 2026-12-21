@@ -42,12 +42,12 @@ if (!$is_admin && !$is_owner) {
 $status = "";
 $error_message = "";
 if (meel_post_upload_too_large()) {
-    $error_message = 'Ukuran upload melebihi batas server (post_max_size = ' . ini_get('post_max_size') . ').';
+    $error_message = meel_t('admin.edit_music_page.post_max_size', ['size' => ini_get('post_max_size')]);
 }
 $cfg = meel_editor_media_config('music');
 if (isset($_POST['delete_lyrics_lang']) && $_POST['delete_lyrics_lang'] !== '') {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-        $error_message = "CSRF Token tidak valid.";
+        $error_message = meel_t('admin.edit_music_page.csrf_invalid');
     } else {
         $del_lang = sanitize_subtitle_lang($_POST['delete_lyrics_lang'], 'und');
         delete_music_lyrics($id, $del_lang);
@@ -56,7 +56,7 @@ if (isset($_POST['delete_lyrics_lang']) && $_POST['delete_lyrics_lang'] !== '') 
 }
 if (isset($_POST['update'])) {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-        $error_message = "CSRF Token tidak valid.";
+        $error_message = meel_t('admin.edit_music_page.csrf_invalid');
     } else {
         $title = trim($_POST['title'] ?? '');
         $artist = meel_music_artist($_POST['artist'] ?? null);
@@ -70,7 +70,7 @@ if (isset($_POST['update'])) {
             $error_message = $thumb_upload['error'];
         }
         if ($title === '') {
-            $error_message = "Judul lagu tidak boleh kosong.";
+            $error_message = meel_t('admin.edit_music_page.title_required');
         } elseif ($error_message === '') {
             $meta = generate_search_metadata($title, $artist, $album);
             if ($adminMedia->updateMusic($id, $title, $artist, $album, $description, $thumbnail_url, $meta)) {
@@ -87,7 +87,7 @@ if (isset($_POST['update'])) {
                     }
                 }
             } else {
-                $error_message = "Gagal menyimpan perubahan ke database.";
+                $error_message = meel_t('admin.edit_music_page.save_failed');
             }
         }
     }
@@ -98,12 +98,12 @@ $thumb_src = !empty($music['thumbnail'])
     : '../assets/img/placeholder-music.svg';
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <?php
-    $_META_TITLE = 'Edit Musik | MEeL Admin';
-    $_META_DESC = 'Edit detail musik di MEeL. Ubah judul, artis, album, deskripsi, dan cover art.';
+    $_META_TITLE = meel_t('admin.edit_music_page.meta_title');
+    $_META_DESC = meel_t('admin.edit_music_page.meta_desc');
     include __DIR__ . '/../partials/link.php';
     ?>
     <link rel="stylesheet" href="../assets/css/shared/design-tokens.css?v=<?= filemtime(__DIR__ . '/../assets/css/shared/design-tokens.css') ?>">
@@ -116,7 +116,7 @@ $thumb_src = !empty($music['thumbnail'])
 <body class="theme-music">
     <div class="page-wrap">
         <?php
-        $page_title = 'Edit Musik';
+        $page_title = meel_t('admin.edit_music_page.page_title');
         $media_type = 'music';
         include __DIR__ . '/header-admin.php';
         ?>
@@ -124,17 +124,17 @@ $thumb_src = !empty($music['thumbnail'])
             <aside class="sidebar-panel">
                 <div class="cover-wrap" id="cover-wrap">
                     <img src="<?= htmlspecialchars($thumb_src, ENT_QUOTES, 'UTF-8') ?>"
-                        alt="Sampul <?= htmlspecialchars($music['title']) ?>"
+                        alt="<?= meel_te('admin.edit_music_page.alt_cover', ['title' => $music['title']]) ?>"
                         class="cover-img"
                         id="cover-preview">
                     <div class="cover-overlay">
                         <div class="cover-overlay-icon">
                             <i data-lucide="image" style="width:20px;height:20px;color:#fff;"></i>
                         </div>
-                        <div class="cover-overlay-text">Klik atau jatuhkan<br>untuk ganti cover</div>
+                        <div class="cover-overlay-text"><?= meel_te('admin.edit_music_page.cover_overlay') ?></div>
                     </div>
-                    <span class="cover-badge" id="cover-badge">Cover Art</span>
-                    <span class="cover-changed-badge" id="cover-changed-badge">✓ Baru</span>
+                    <span class="cover-badge" id="cover-badge"><?= meel_te('admin.edit_music_page.cover_badge') ?></span>
+                    <span class="cover-changed-badge" id="cover-changed-badge"><?= meel_te('admin.edit_music_page.new_badge') ?></span>
                 </div>
                 <?php include __DIR__ . '/partials/edit_media_uploader_card.php'; ?>
                 <div class="meta-info">
@@ -143,7 +143,7 @@ $thumb_src = !empty($music['thumbnail'])
                             <i data-lucide="music" style="width:13px;height:13px;color:var(--accent)"></i>
                         </div>
                         <div>
-                            <div class="meta-label">Judul Lagu</div>
+                            <div class="meta-label"><?= meel_te('admin.edit_music_page.meta_song_title') ?></div>
                             <div class="meta-value" id="sidebar-title"><?= htmlspecialchars($music['title']) ?></div>
                         </div>
                     </div>
@@ -152,7 +152,7 @@ $thumb_src = !empty($music['thumbnail'])
                             <i data-lucide="mic-2" style="width:13px;height:13px;color:var(--accent)"></i>
                         </div>
                         <div>
-                            <div class="meta-label">Artis</div>
+                            <div class="meta-label"><?= meel_te('admin.edit_music_page.artist') ?></div>
                             <div class="meta-value" id="sidebar-artist"><?= htmlspecialchars(meel_music_artist($music['artist'] ?? null)) ?></div>
                         </div>
                     </div>
@@ -161,7 +161,7 @@ $thumb_src = !empty($music['thumbnail'])
                             <i data-lucide="disc" style="width:13px;height:13px;color:var(--accent)"></i>
                         </div>
                         <div>
-                            <div class="meta-label">Album</div>
+                            <div class="meta-label"><?= meel_te('admin.edit_music_page.album') ?></div>
                             <div class="meta-value" id="sidebar-album"><?= htmlspecialchars($music['album'] ?? '—') ?></div>
                         </div>
                     </div>
@@ -170,7 +170,7 @@ $thumb_src = !empty($music['thumbnail'])
                             <i data-lucide="calendar" style="width:13px;height:13px;color:var(--accent)"></i>
                         </div>
                         <div>
-                            <div class="meta-label">Tanggal Unggah</div>
+                            <div class="meta-label"><?= meel_te('admin.edit_music_page.upload_date') ?></div>
                             <div class="meta-value"><?= !empty($music['upload_date']) ? date('d M Y', strtotime($music['upload_date'])) : '—' ?></div>
                         </div>
                     </div>
@@ -178,15 +178,15 @@ $thumb_src = !empty($music['thumbnail'])
                 <?php include __DIR__ . '/partials/edit_media_stats.php'; ?>
                 <div style="display:flex;flex-direction:column;gap:8px;margin-top:auto">
                     <a href="<?= base_url('/music/watch?v=' . (int)$id) ?>" class="btn-secondary" style="justify-content:center;">
-                        <i data-lucide="arrow-left" style="width:13px;height:13px;"></i> Lihat Musik
+                        <i data-lucide="arrow-left" style="width:13px;height:13px;"></i> <?= meel_te('admin.edit_music_page.view_music') ?>
                     </a>
                     <?php if ($is_admin): ?>
                         <a href="." class="btn-secondary" style="justify-content:center;">
-                            <i data-lucide="layout-dashboard" style="width:13px;height:13px;"></i> Dasbor Admin
+                            <i data-lucide="layout-dashboard" style="width:13px;height:13px;"></i> <?= meel_te('admin.edit_music_page.admin_dashboard') ?>
                         </a>
                     <?php else: ?>
                         <a href="../profile/" class="btn-secondary" style="justify-content:center;">
-                            <i data-lucide="user" style="width:13px;height:13px;"></i> Profil Saya
+                            <i data-lucide="user" style="width:13px;height:13px;"></i> <?= meel_te('admin.edit_music_page.my_profile') ?>
                         </a>
                     <?php endif; ?>
                 </div>
@@ -194,15 +194,15 @@ $thumb_src = !empty($music['thumbnail'])
             <section class="form-panel">
                 <div class="form-header">
                     <div>
-                        <h1 class="form-title">Edit <span>Musik</span></h1>
-                        <p class="form-subtitle"><?= $is_admin && !$is_owner ? 'Edit sebagai Admin · Milik @' . htmlspecialchars($music['uploader']) : 'Ubah keterangan &amp; detail lagu' ?></p>
+                        <h1 class="form-title"><?= meel_te('admin.edit_music_page.form_title') ?> <span><?= meel_te('admin.edit_music_page.form_title_accent') ?></span></h1>
+                        <p class="form-subtitle"><?= $is_admin && !$is_owner ? meel_te('admin.edit_music_page.subtitle_admin', ['uploader' => $music['uploader']]) : meel_t('admin.edit_music_page.subtitle') ?></p>
                     </div>
                     <i data-lucide="music-2" style="width:36px;height:36px;color:var(--accent);opacity:.3;flex-shrink:0;margin-top:4px;"></i>
                 </div>
                 <?php if ($status === "success"): ?>
                     <div class="alert alert-success" style="margin-bottom:20px;">
                         <i data-lucide="check-circle" style="width:15px;height:15px;flex-shrink:0;"></i>
-                        Detail musik berhasil diperbarui!
+                        <?= meel_te('admin.edit_music_page.success_alert') ?>
                     </div>
                 <?php endif; ?>
                 <?php if ($error_message !== ""): ?>
@@ -218,43 +218,43 @@ $thumb_src = !empty($music['thumbnail'])
                         accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.bmp,.ico,image/*"
                         id="cover-file-hidden" style="display:none">
                     <div class="field-group">
-                        <label class="field-label" for="f-title">Judul Lagu</label>
-                        <input type="text" id="f-title" name="title" placeholder="Masukkan judul lagu..."
+                        <label class="field-label" for="f-title"><?= meel_te('admin.edit_music_page.field_title') ?></label>
+                        <input type="text" id="f-title" name="title" placeholder="<?= meel_te('admin.edit_music_page.title_placeholder') ?>"
                             required class="field-input"
                             value="<?= htmlspecialchars($music['title']) ?>"
                             oninput="document.getElementById('sidebar-title').textContent = this.value || '—'">
                     </div>
                     <div class="two-col">
                         <div class="field-group">
-                            <label class="field-label" for="f-artist">Artis</label>
-                            <input type="text" id="f-artist" name="artist" placeholder="Artis..."
+                            <label class="field-label" for="f-artist"><?= meel_te('admin.edit_music_page.field_artist') ?></label>
+                            <input type="text" id="f-artist" name="artist" placeholder="<?= meel_te('admin.edit_music_page.artist_placeholder') ?>"
                                 required class="field-input"
                                 value="<?= htmlspecialchars(meel_music_artist($music['artist'] ?? null)) ?>"
                                 oninput="document.getElementById('sidebar-artist').textContent = this.value.trim() || '<?= htmlspecialchars(MEEL_DEFAULT_ARTIST, ENT_QUOTES) ?>'">
                         </div>
                         <div class="field-group">
-                            <label class="field-label" for="f-album">Album</label>
-                            <input type="text" id="f-album" name="album" placeholder="Album..."
+                            <label class="field-label" for="f-album"><?= meel_te('admin.edit_music_page.field_album') ?></label>
+                            <input type="text" id="f-album" name="album" placeholder="<?= meel_te('admin.edit_music_page.album_placeholder') ?>"
                                 class="field-input"
                                 value="<?= htmlspecialchars($music['album'] ?? '') ?>"
                                 oninput="document.getElementById('sidebar-album').textContent = this.value || '—'">
                         </div>
                     </div>
                     <div class="field-group" style="flex:1;display:flex;flex-direction:column;">
-                        <label class="field-label" for="f-desc">Deskripsi / Keterangan</label>
-                        <textarea id="f-desc" name="description" placeholder="Masukkan deskripsi musik..."
+                        <label class="field-label" for="f-desc"><?= meel_te('admin.edit_music_page.field_desc') ?></label>
+                        <textarea id="f-desc" name="description" placeholder="<?= meel_te('admin.edit_music_page.desc_placeholder') ?>"
                             class="field-input" style="flex:1;min-height:120px;resize:none;"><?= htmlspecialchars($music['description'] ?? '') ?></textarea>
                     </div>
                     <div class="divider" style="margin:0;"></div>
                     <div class="lyrics-section">
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
                             <div>
-                                <div style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;">Lirik</div>
-                                <div class="lyrics-subtitle">Kelola lirik untuk fitur karaoke</div>
+                                <div style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;"><?= meel_te('admin.edit_music_page.lyrics') ?></div>
+                                <div class="lyrics-subtitle"><?= meel_te('admin.edit_music_page.lyrics_subtitle') ?></div>
                             </div>
                             <a href="<?= base_url('/' . ($_EDIT_CONTEXT === 'admin' ? 'admin' : 'profile') . '/lrc-editor?id=' . (int)$id) ?>"
                                 class="btn-secondary" style="font-size:10px;padding:6px 12px;text-decoration:none;display:inline-flex;align-items:center;gap:5px;">
-                                <i data-lucide="pen-tool" style="width:12px;height:12px;"></i> LRC Editor
+                                <i data-lucide="pen-tool" style="width:12px;height:12px;"></i> <?= meel_te('admin.edit_music_page.lrc_editor') ?>
                             </a>
                         </div>
                         <?php
@@ -267,7 +267,7 @@ $thumb_src = !empty($music['thumbnail'])
                                     <div class="lyrics-row">
                                         <i data-lucide="file-text" style="width:13px;height:13px;color:var(--accent);flex-shrink:0;"></i>
                                         <span class="lyrics-filename"><?= htmlspecialchars($_ly['file']) ?></span>
-                                        <button type="button" class="lyrics-delete-btn" title="Hapus lirik"
+                                        <button type="button" class="lyrics-delete-btn" title="<?= meel_te('admin.edit_music_page.delete_lyrics_title') ?>"
                                             data-lang="<?= htmlspecialchars($_ly['lang']) ?>"
                                             data-csrf="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
                                             <i data-lucide="trash-2" style="width:12px;height:12px;"></i>
@@ -276,13 +276,13 @@ $thumb_src = !empty($music['thumbnail'])
                                 <?php endforeach; ?>
                             </div>
                         <?php else: ?>
-                            <div class="lyrics-empty">Belum ada lirik. Tambahkan via LRC Editor.</div>
+                            <div class="lyrics-empty"><?= meel_te('admin.edit_music_page.no_lyrics') ?></div>
                         <?php endif; ?>
                     </div>
                     <div class="form-actions">
                         <button type="submit" name="update" id="btn-save" class="btn-primary">
                             <i data-lucide="save" style="width:15px;height:15px;"></i>
-                            Simpan Perubahan
+                            <?= meel_te('admin.edit_music_page.save') ?>
                         </button>
                     </div>
                 </form>
@@ -301,7 +301,7 @@ $thumb_src = !empty($music['thumbnail'])
             btn.addEventListener('click', async function() {
                 const lang = this.dataset.lang;
                 const csrf = this.dataset.csrf;
-                if (!lang || !confirm('Hapus lirik ini?')) return;
+                if (!lang || !confirm(<?= json_encode(meel_t('admin.edit_music_page.confirm_delete_lyrics')) ?>)) return;
 
                 const formData = new FormData();
                 formData.append('csrf_token', csrf);
@@ -312,17 +312,17 @@ $thumb_src = !empty($music['thumbnail'])
                     if (res.ok) {
                         window.location.reload();
                     } else {
-                        Swal.fire('Gagal', 'Gagal menghapus lirik.', 'error');
+                        Swal.fire(<?= json_encode(meel_t('admin.edit_music_page.delete_failed_title')) ?>, <?= json_encode(meel_t('admin.edit_music_page.delete_failed_text')) ?>, 'error');
                     }
                 } catch (e) {
-                    Swal.fire('Error', 'Terjadi kesalahan jaringan.', 'error');
+                    Swal.fire(<?= json_encode(meel_t('admin.edit_music_page.network_error_title')) ?>, <?= json_encode(meel_t('admin.edit_music_page.network_error_text')) ?>, 'error');
                 }
             });
         });
         <?php if ($status === "success"): ?>
             Swal.fire({
-                title: 'Berhasil!',
-                text: 'Detail musik telah diperbarui.',
+                title: <?= json_encode(meel_t('admin.edit_music_page.success_title')) ?>,
+                text: <?= json_encode(meel_t('admin.edit_music_page.success_text')) ?>,
                 icon: 'success',
                 confirmButtonColor: '#c2410c',
                 background: '#0e1118',
@@ -331,8 +331,8 @@ $thumb_src = !empty($music['thumbnail'])
         <?php endif; ?>
         <?php if ($status === "lyrics_deleted"): ?>
             Swal.fire({
-                title: 'Dihapus!',
-                text: 'Lirik berhasil dihapus.',
+                title: <?= json_encode(meel_t('admin.edit_music_page.deleted_title')) ?>,
+                text: <?= json_encode(meel_t('admin.edit_music_page.deleted_text')) ?>,
                 icon: 'success',
                 confirmButtonColor: '#c2410c',
                 background: '#0e1118',

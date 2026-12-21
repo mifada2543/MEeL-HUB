@@ -1,5 +1,6 @@
 <?php
 /* reference build: MEeL-C5H9NO2 [355612b2e1204125] */
+require_once __DIR__ . '/../modules/core/helpers/i18n.php';
 require_once __DIR__ . '/../modules/core/base_url.php';
 require_once __DIR__ . '/../modules/core/helpers/url.php';
 $meel_base = meel_base_url_path();
@@ -29,98 +30,98 @@ $types = [
     'denied' => [
         'status' => 403,
         'protocol' => '403_Forbidden',
-        'title' => 'Access Denied',
-        'desc' => 'Kredensial atau peran akun Anda tidak memiliki otorisasi untuk membuka berkas/halaman ini.',
+        'title' => meel_t('errors.types.denied.title'),
+        'desc' => meel_t('errors.types.denied.desc'),
         'icon' => 'shield-ban',
         'dot' => 'RESTRICTED',
         'accent' => '#3b82f6',
         'accent2' => '#06b6d4',
-        'meta_t' => 'Access Denied | MEeL',
-        'meta_d' => 'Akses ditolak. Anda tidak memiliki izin untuk mengakses halaman ini.',
+        'meta_t' => meel_t('errors.types.denied.meta_t'),
+        'meta_d' => meel_t('errors.types.denied.meta_d'),
     ],
     'not_found' => [
         'status' => 404,
         'protocol' => '404_Not_Found',
-        'title' => 'Not Found',
-        'desc' => 'Halaman atau berkas yang Anda cari tidak dapat ditemukan di server. Mungkin telah dipindahkan, dihapus, atau URL tidak valid.',
+        'title' => meel_t('errors.types.not_found.title'),
+        'desc' => meel_t('errors.types.not_found.desc'),
         'icon' => 'search-x',
         'dot' => 'MISSING',
         'accent' => '#eab308',
         'accent2' => '#f59e0b',
-        'meta_t' => '404 Not Found | MEeL',
-        'meta_d' => 'MEeL - Halaman tidak ditemukan.',
+        'meta_t' => meel_t('errors.types.not_found.meta_t'),
+        'meta_d' => meel_t('errors.types.not_found.meta_d'),
     ],
     'banned' => [
         'status' => 403,
         'protocol' => '403_Banned',
-        'title' => 'Akses Dibatasi',
-        'desc' => 'Akses Anda ke MEeL telah dibatasi oleh sistem keamanan.',
+        'title' => meel_t('errors.types.banned.title'),
+        'desc' => meel_t('errors.types.banned.desc'),
         'icon' => 'ban',
         'dot' => 'BLOCKED',
         'accent' => '#ef4444',
         'accent2' => '#f97316',
-        'meta_t' => 'Akses Dibatasi | MEeL',
-        'meta_d' => 'Akses Anda ke MEeL telah dibatasi oleh sistem keamanan.',
+        'meta_t' => meel_t('errors.types.banned.meta_t'),
+        'meta_d' => meel_t('errors.types.banned.meta_d'),
     ],
     'revoked' => [
         'status' => 401,
         'protocol' => '401_Revoked',
-        'title' => 'Session Revoked',
-        'desc' => 'Sesi Anda telah dicabut. Silakan masuk kembali untuk melanjutkan aktivitas.',
+        'title' => meel_t('errors.types.revoked.title'),
+        'desc' => meel_t('errors.types.revoked.desc'),
         'icon' => 'key-round',
         'dot' => 'EXPIRED',
         'accent' => '#f43f5e',
         'accent2' => '#ef4444',
-        'meta_t' => 'Session Revoked | MEeL',
-        'meta_d' => 'Sesi Anda telah dicabut.',
+        'meta_t' => meel_t('errors.types.revoked.meta_t'),
+        'meta_d' => meel_t('errors.types.revoked.meta_d'),
     ],
     'maintance' => [
         'status' => 503,
         'protocol' => '503_Maintenance',
-        'title' => 'Sedang Maintenance',
-        'desc' => 'Server sedang dalam perawatan. Silakan kembali beberapa saat lagi.',
+        'title' => meel_t('errors.types.maintance.title'),
+        'desc' => meel_t('errors.types.maintance.desc'),
         'icon' => 'wrench',
         'dot' => 'MAINTENANCE',
         'accent' => '#f97316',
         'accent2' => '#fb923c',
-        'meta_t' => 'Maintenance | MEeL',
-        'meta_d' => 'MEeL sedang dalam perawatan.',
+        'meta_t' => meel_t('errors.types.maintance.meta_t'),
+        'meta_d' => meel_t('errors.types.maintance.meta_d'),
     ],
     'storage' => [
         'status' => 503,
         'protocol' => '503_Storage_Unavailable',
-        'title' => 'Storage Belum Siap',
-        'desc' => 'Volume penyimpanan media belum ter-mount di server. Halaman ini akan kembali normal otomatis setelah storage tersedia.',
+        'title' => meel_t('errors.types.storage.title'),
+        'desc' => meel_t('errors.types.storage.desc'),
         'icon' => 'hard-drive-download',
         'dot' => 'OFFLINE',
         'accent' => '#f97316',
         'accent2' => '#fbbf24',
-        'meta_t' => 'Storage Belum Siap | MEeL',
-        'meta_d' => 'Penyimpanan media belum ter-mount. Coba lagi beberapa saat lagi.',
+        'meta_t' => meel_t('errors.types.storage.meta_t'),
+        'meta_d' => meel_t('errors.types.storage.meta_d'),
     ],
     'server_error' => [
         'status' => 500,
         'protocol' => '500_Server_Error',
-        'title' => 'Kesalahan Server',
-        'desc' => 'Terjadi kesalahan saat memproses permintaan Anda. Silakan coba lagi beberapa saat lagi.',
+        'title' => meel_t('errors.types.server_error.title'),
+        'desc' => meel_t('errors.types.server_error.desc'),
         'icon' => 'server-crash',
         'dot' => 'ERROR',
         'accent' => '#ef4444',
         'accent2' => '#f87171',
-        'meta_t' => 'Kesalahan Server | MEeL',
-        'meta_d' => 'Terjadi kesalahan server. Silakan coba lagi.',
+        'meta_t' => meel_t('errors.types.server_error.meta_t'),
+        'meta_d' => meel_t('errors.types.server_error.meta_d'),
     ],
     'db_unavailable' => [
         'status' => 503,
         'protocol' => '503_Database_Unavailable',
-        'title' => 'Database Tidak Tersedia',
-        'desc' => 'Server tidak dapat terhubung ke database. Layanan sedang dipulihkan — silakan coba lagi beberapa saat lagi.',
+        'title' => meel_t('errors.types.db_unavailable.title'),
+        'desc' => meel_t('errors.types.db_unavailable.desc'),
         'icon' => 'database',
         'dot' => 'DB_DOWN',
         'accent' => '#f97316',
         'accent2' => '#fbbf24',
-        'meta_t' => 'Database Tidak Tersedia | MEeL',
-        'meta_d' => 'Layanan database sedang tidak tersedia. Silakan coba lagi nanti.',
+        'meta_t' => meel_t('errors.types.db_unavailable.meta_t'),
+        'meta_d' => meel_t('errors.types.db_unavailable.meta_d'),
     ],
 ];
 $types['ban'] = $types['banned'];
@@ -139,8 +140,8 @@ $modules = [
     'music' => ['accent' => '#f97316', 'accent2' => '#fb923c', 'label' => 'Music Library', 'back' => '../music/beranda'],
     'books' => ['accent' => '#eab308', 'accent2' => '#facc15', 'label' => 'Book Library', 'back' => '../books/beranda'],
     'drive' => ['accent' => '#3b82f6', 'accent2' => '#60a5fa', 'label' => 'Drive', 'back' => '../drive/beranda'],
-    'admin' => ['accent' => '#a855f7', 'accent2' => '#c084fc', 'label' => 'Dasbor Admin', 'back' => '../admin/beranda'],
-    'profile' => ['accent' => '#22d3ee', 'accent2' => '#67e8f9', 'label' => 'Profil', 'back' => '../profile/'],
+    'admin' => ['accent' => '#a855f7', 'accent2' => '#c084fc', 'label' => meel_t('errors.modules.admin'), 'back' => '../admin/beranda'],
+    'profile' => ['accent' => '#22d3ee', 'accent2' => '#67e8f9', 'label' => meel_t('errors.modules.profile'), 'back' => '../profile/'],
 ];
 $module = null;
 $ref_path = '';
@@ -160,7 +161,7 @@ $reason = (isset($_GET['reason']) && is_string($_GET['reason']))
     : '';
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <meta charset="UTF-8">
@@ -229,14 +230,14 @@ $reason = (isset($_GET['reason']) && is_string($_GET['reason']))
             </p>
             <?php if ($reason !== ''): ?>
                 <div class="mb-6 mx-auto max-w-xs text-left text-[10px] leading-relaxed text-slate-500 font-mono border border-white/10 rounded-xl px-4 py-3">
-                    <span style="color: var(--acc2-text)">alasan:</span> <?= $reason ?>
+                    <span style="color: var(--acc2-text)"><?= meel_te('errors.reason') ?>:</span> <?= $reason ?>
                 </div>
             <?php endif; ?>
             <div class="flex flex-col gap-3 mb-4">
                 <a href="<?= htmlspecialchars($meel_base . '/') ?>"
                     class="group relative w-full inline-flex items-center justify-center gap-3 px-8 py-4 back-btn text-white font-bold uppercase tracking-widest text-xs rounded-2xl">
                     <i data-lucide="home" class="w-4 h-4 transition-transform duration-300 group-hover:-translate-y-1"></i>
-                    Ke Halaman Utama
+                    <?= meel_te('errors.home') ?>
                 </a>
             </div>
             <div class="pt-4 border-t border-white/10 text-[9px] text-slate-500 font-mono tracking-wider flex justify-between items-center px-2">

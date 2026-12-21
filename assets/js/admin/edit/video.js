@@ -1,6 +1,7 @@
 /* reference build: MEeL-C6H9N3O3 [48f50a052373b0ca] */
 (function () {
   "use strict";
+  var I18N = window.MEEL_I18N || { js: function (key, fallback) { return fallback; } };
 
   window.handleSubtitleFile = function (input) {
     if (!input.files || !input.files[0]) return;
@@ -10,8 +11,8 @@
     if (allowed.indexOf(ext) === -1) {
       if (typeof meelAlert !== "undefined") {
         meelAlert({
-          title: "Format Ditolak",
-          text: "Gunakan VTT atau SRT.",
+          title: I18N.js('js.upload.format_rejected', 'Format Ditolak'),
+          text: I18N.js('js.upload.use_vtt_srt', 'Gunakan VTT atau SRT.'),
           icon: "error",
         });
       }
@@ -24,7 +25,7 @@
     if (label) label.textContent = file.name;
     if (sub)
       sub.textContent =
-        ext === "srt" ? "SRT · akan dikonversi otomatis" : "VTT";
+        ext === "srt" ? I18N.js('js.upload.srt_autoconvert', 'SRT · akan dikonversi otomatis') : "VTT";
     if (zone) zone.classList.add("has-file");
 
     var langWrap = document.getElementById("subtitle-lang-wrap");

@@ -57,7 +57,7 @@
       job.time.remove();
       job.sound.setAttribute("aria-pressed", "false");
       job.volume.value = "1";
-      job.toggle.setAttribute("aria-label", "Putar pratinjau");
+      job.toggle.setAttribute("aria-label", MEEL_I18N.js('js.media_preview.play', 'Putar pratinjau'));
     }
     delete job.card.dataset.previewActive;
     job.card.removeAttribute("data-preview-paused");
@@ -124,7 +124,7 @@
       progress.step = "any";
       progress.value = "0";
       progress.hidden = true;
-      progress.setAttribute("aria-label", "Posisi pratinjau video");
+      progress.setAttribute("aria-label", MEEL_I18N.js('js.media_preview.position', 'Posisi pratinjau video'));
       const time = document.createElement("span");
       time.className = "meel-video-preview-time";
       time.hidden = true;
@@ -145,7 +145,7 @@
         const elapsed = formatTime(position);
         const total = formatTime(video.duration);
         progress.style.setProperty("--preview-progress", `${position / video.duration * 100}%`);
-        progress.setAttribute("aria-valuetext", `${elapsed} dari ${total}`);
+        progress.setAttribute("aria-valuetext", MEEL_I18N.js('js.media_preview.elapsed_of', '{elapsed} dari {total}', { elapsed: elapsed, total: total }));
         time.textContent = `${elapsed} / ${total}`;
       }
       function updateTime() {
@@ -191,7 +191,7 @@
       const updatePlayState = () => {
         if (current !== job) return;
         job.card.toggleAttribute("data-preview-paused", video.paused);
-        job.toggle.setAttribute("aria-label", video.paused ? "Putar pratinjau" : "Jeda pratinjau");
+        job.toggle.setAttribute("aria-label", video.paused ? MEEL_I18N.js('js.media_preview.play', 'Putar pratinjau') : MEEL_I18N.js('js.media_preview.pause', 'Jeda pratinjau'));
       };
       video.addEventListener("play", updatePlayState);
       video.addEventListener("pause", updatePlayState);

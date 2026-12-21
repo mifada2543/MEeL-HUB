@@ -1,0 +1,27 @@
+<?php
+/* reference build: MEeL-C8H11NO2 [search-id] */
+return [
+    'meta_title' => 'MEeL | Cari Video & Musik',
+    'meta_desc' => 'Cari video dan musik dalam satu halaman: koleksi media lokal MEeL.',
+    'back_home' => 'Kembali ke beranda MEeL',
+    'heading_prefix' => 'Cari',
+    'video' => 'Video',
+    'music' => 'Musik',
+    'subtitle' => 'Satu pencarian untuk seluruh koleksi media.',
+    'placeholder' => 'Cari video dan musik…',
+    'aria_search' => 'Cari video dan musik',
+    'search_button' => 'Cari',
+    'notice_unavailable' => 'Pencarian sementara tidak tersedia.',
+    'notice_enter_keyword' => 'Masukkan kata kunci…',
+    'notice_min_keyword' => 'Kata kunci minimal 2 karakter.',
+    'results' => '{n} hasil',
+    'no_results' => 'Tidak ada hasil.',
+    'badge_music' => 'MUSIK',
+    'badge_video' => 'VIDEO',
+    'matched_thumbnail' => 'Cocok dari thumbnail',
+    'views' => '{views} tayangan',
+    'load_more_aria' => 'Memuat lebih banyak…',
+    'loading' => 'Memuat…',
+    'logo_alt' => 'Logo MEeL',
+    'by_uploader' => 'By Uploader',
+];

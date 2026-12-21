@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#5a3618" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>Roket</title>
+  <path d="M12 2c3 2 5 5.5 5 9l-2.5 4h-5L7 11c0-3.5 2-7 5-9z" fill="#ffb02e" fill-opacity="0.3"/>
+  <circle cx="12" cy="9" r="2" stroke="#d4471f"/>
+  <path d="M7 12 4 15v4l4-2M17 12l3 3v4l-4-2M10 17l2 4 2-4"/>
+  <path d="M11 19h2l-1 3z" fill="#d4471f" stroke="none"/>
+</svg>

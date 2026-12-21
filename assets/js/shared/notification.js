@@ -26,7 +26,7 @@
         const container = document.getElementById(containerId);
         if (!container) return;
         if (!list || list.length === 0) {
-            container.innerHTML = '<div class="notif-empty">Tidak ada notifikasi</div>';
+            container.innerHTML = '<div class="notif-empty">' + MEEL_I18N.js('js.notification.empty', 'Tidak ada notifikasi') + '</div>';
             return;
         }
         container.innerHTML = list.map(n => `

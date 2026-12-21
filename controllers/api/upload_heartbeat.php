@@ -23,16 +23,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 
 $userId = (int)($_SESSION['user_id'] ?? 0);
 if ($userId <= 0) {
-    meel_heartbeat_json(401, ['ok' => false, 'status' => 'unauthorized', 'error' => 'Sesi tidak valid.']);
+    meel_heartbeat_json(401, ['ok' => false, 'status' => 'unauthorized', 'error' => meel_t('common.api.session_invalid_short')]);
 }
 
 if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-    meel_heartbeat_json(403, ['ok' => false, 'status' => 'csrf', 'error' => 'CSRF token tidak valid.']);
+    meel_heartbeat_json(403, ['ok' => false, 'status' => 'csrf', 'error' => meel_t('common.api.csrf_invalid_lower')]);
 }
 
 $token = trim((string)($_POST['upload_attempt'] ?? ''));
 if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
-    meel_heartbeat_json(400, ['ok' => false, 'status' => 'invalid_token', 'error' => 'Token upload tidak valid.']);
+    meel_heartbeat_json(400, ['ok' => false, 'status' => 'invalid_token', 'error' => meel_t('common.api.invalid_upload_token')]);
 }
 
 if (session_status() === PHP_SESSION_ACTIVE) {
@@ -40,7 +40,7 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 }
 
 if (!MeelCoin::isEligibleUser($conn, $userId)) {
-    meel_heartbeat_json(403, ['ok' => false, 'status' => 'ineligible', 'error' => 'Akun tidak aktif atau guest.']);
+    meel_heartbeat_json(403, ['ok' => false, 'status' => 'ineligible', 'error' => meel_t('common.api.account_ineligible')]);
 }
 
 $abort = isset($_POST['upload_abort']) && (string)$_POST['upload_abort'] === '1';
@@ -50,7 +50,7 @@ if ($abort) {
         meel_heartbeat_json(404, [
             'ok' => false,
             'status' => 'not_found',
-            'error' => 'Sesi upload tidak ditemukan atau sudah selesai.',
+            'error' => meel_t('common.api.upload_session_missing'),
         ]);
     }
     if (!UploadAttempt::canAbortFromClient($attempt)) {

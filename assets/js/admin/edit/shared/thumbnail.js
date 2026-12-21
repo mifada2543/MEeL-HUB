@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  var I18N = window.MEEL_I18N || { js: function (key, fallback) { return fallback; } };
 
   function showThumbnailError(title, text) {
     if (typeof window.meelAlert === "function") {
@@ -22,14 +23,14 @@
     if (!isSupportedImage(file)) {
       input.value = "";
       showThumbnailError(
-        "Format Tidak Didukung",
-        "Gunakan JPEG, PNG, WebP, GIF, AVIF, BMP, atau ICO."
+        I18N.js('js.upload.format_unsupported', 'Format Tidak Didukung'),
+        I18N.js('js.upload.image_formats', 'Gunakan JPEG, PNG, WebP, GIF, AVIF, BMP, atau ICO.')
       );
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       input.value = "";
-      showThumbnailError("File Terlalu Besar", "Ukuran thumbnail maksimal 5MB.");
+      showThumbnailError(I18N.js('js.upload.file_too_large', 'File Terlalu Besar'), I18N.js('js.upload.thumbnail_max_size', 'Ukuran thumbnail maksimal 5MB.'));
       return;
     }
     var reader = new FileReader();

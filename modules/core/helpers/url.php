@@ -108,14 +108,22 @@ if (!function_exists('detectProtocol')) {
 if (!function_exists('time_ago')) {
     function time_ago(string|int $timestamp): string
     {
-        $time_diff = time() - (is_int($timestamp) ? $timestamp : strtotime($timestamp));
-        if ($time_diff < 1) return 'Baru saja';
-        $condition = [31104000 => 'tahun', 2592000 => 'bulan', 86400 => 'hari', 3600 => 'jam', 60 => 'menit', 1 => 'detik'];
-        foreach ($condition as $secs => $str) {
-            $d = $time_diff / $secs;
-            if ($d >= 1) return round($d) . ' ' . $str . ' yang lalu';
+        if (!function_exists('meel_t_plural')) {
+            require_once __DIR__ . '/i18n.php';
         }
-        return 'Baru saja';
+        $time_diff = time() - (is_int($timestamp) ? $timestamp : strtotime($timestamp));
+        if ($time_diff < 1) {
+            return meel_t('common.time_ago.now');
+        }
+        $condition = [31104000 => 'year', 2592000 => 'month', 86400 => 'day', 3600 => 'hour', 60 => 'minute', 1 => 'second'];
+        foreach ($condition as $secs => $unit) {
+            $d = $time_diff / $secs;
+            if ($d >= 1) {
+                $amount = (int) round($d);
+                return meel_t_plural('common.time_ago.' . $unit, $amount, ['n' => $amount]);
+            }
+        }
+        return meel_t('common.time_ago.now');
     }
 }
 

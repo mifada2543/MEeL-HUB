@@ -14,6 +14,7 @@ class SwPrecache
             'assets/css/shared/light-theme.css',
             'assets/js/compatibilitas/lucide.js',
             'assets/js/shared/theme.js',
+            'assets/js/shared/i18n.js',
             'assets/css/font/latin.woff2',
             'assets/css/font/inter-latin.woff2',
             'assets/MEeL.png',

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#5a3618" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <title>Sumbu</title>
+  <path d="M24 42V20"/>
+  <path d="M24 20c-4-4 4-7 0-12" stroke="#d4471f"/>
+  <path d="M24 8l2-4 2 4 4 1-4 2-2 4-2-4-4-2z" fill="#ffb02e" stroke="#d4471f" stroke-width="2"/>
+  <circle cx="24" cy="42" r="3" fill="#5a3618" stroke="none"/>
+</svg>

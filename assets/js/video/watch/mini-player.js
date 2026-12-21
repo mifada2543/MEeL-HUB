@@ -1,3 +1,6 @@
+function __meelMiniT(key, fallback) {
+  return window.MEEL_I18N && typeof window.MEEL_I18N.js === "function" ? window.MEEL_I18N.js(key, fallback) : fallback;
+}
 let isMiniPlayerActive = !1,
   watchUrl = window.location.href,
   savedWatchScrollY = 0,
@@ -264,7 +267,7 @@ function updateMiniMuteBtn() {
   if (!e) return;
   const t = !!(player && (player.muted || player.volume === 0));
   ((e.innerHTML = t ? MINI_ICON_MUTED : MINI_ICON_VOLUME),
-    (e.title = t ? "Suarakan" : "Bisukan"),
+    (e.title = t ? __meelMiniT("js.video_player.unmute", "Suarakan") : __meelMiniT("js.video_player.mute", "Bisukan")),
     e.setAttribute("aria-label", e.title));
 }
 let _miniMuteWiredPlayer = null;
@@ -305,7 +308,7 @@ function getMiniShell() {
   const t = document.createElement("button");
   ((t.id = "mini-expand-btn"),
     (t.type = "button"),
-    (t.title = "Perlebar player"),
+    (t.title = __meelMiniT("js.video_player.expand_mini", "Perlebar player")),
     (t.innerHTML = MINI_ICON_EXPAND),
     t.addEventListener("click", (e) => {
       (e.stopPropagation(), toggleMiniPlayer());
@@ -313,18 +316,18 @@ function getMiniShell() {
   const n = document.createElement("button");
   ((n.id = "mini-close-btn"),
     (n.type = "button"),
-    (n.title = "Tutup mini player"),
+    (n.title = __meelMiniT("js.video_player.close_mini", "Tutup mini player")),
     (n.innerHTML = MINI_ICON_CLOSE),
     n.addEventListener("click", (e) => {
       (e.stopPropagation(), closeMiniPlayer());
     }));
   const o = document.createElement("div");
-  ((o.id = "mini-player-info"), (o.title = "Kembali ke video"));
+  ((o.id = "mini-player-info"), (o.title = __meelMiniT("js.video_player.back_to_video", "Kembali ke video")));
   const l = buildMiniInfo(),
     a = document.createElement("button");
   ((a.id = "mini-mute-btn"),
     (a.type = "button"),
-    (a.title = "Bisukan"),
+    (a.title = __meelMiniT("js.video_player.mute", "Bisukan")),
     (a.innerHTML = MINI_ICON_VOLUME),
     a.addEventListener("click", (e) => {
       (e.stopPropagation(),

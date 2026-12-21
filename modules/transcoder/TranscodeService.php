@@ -96,8 +96,8 @@ class TranscodeService extends TranscoderBase
                 $this->removeFile($concat_list_path);
                 return $this->failJob(
                     $queue_id,
-                    'FFmpeg gagal dijalankan.',
-                    ['status' => 'error', 'msg' => 'FFmpeg gagal dijalankan.'],
+                    meel_t_or('upload.transcode.ffmpeg_run_failed', 'FFmpeg gagal dijalankan.'),
+                    ['status' => 'error', 'msg' => meel_t_or('upload.transcode.ffmpeg_run_failed', 'FFmpeg gagal dijalankan.')],
                     [$concat_list_path, $marker_file]
                 );
             }
@@ -105,8 +105,8 @@ class TranscodeService extends TranscoderBase
                 $this->removeFile($concat_list_path);
                 return $this->failJob(
                     $queue_id,
-                    'FFmpeg gagal memproses audio (exit code: ' . $exit . ').',
-                    ['status' => 'error', 'msg' => 'FFmpeg gagal memproses audio (exit code: ' . $exit . ').'],
+                    meel_t_or('upload.transcode.ffmpeg_audio_failed', 'FFmpeg gagal memproses audio (exit code: {code}).', ['code' => $exit]),
+                    ['status' => 'error', 'msg' => meel_t_or('upload.transcode.ffmpeg_audio_failed', 'FFmpeg gagal memproses audio (exit code: {code}).', ['code' => $exit])],
                     [$output_path, $concat_list_path, $marker_file]
                 );
             }
@@ -116,8 +116,8 @@ class TranscodeService extends TranscoderBase
 
             if (!file_exists($output_path) || filesize($output_path) === 0) {
                 $this->setQueueStatus($queue_id, 'failed');
-                $this->emit('error', ['message' => 'FFmpeg gagal menghasilkan file output.']);
-                return ['status' => 'error', 'msg' => 'FFmpeg gagal menghasilkan file.'];
+                $this->emit('error', ['message' => meel_t_or('upload.transcode.ffmpeg_no_output', 'FFmpeg gagal menghasilkan file output.')]);
+                return ['status' => 'error', 'msg' => meel_t_or('upload.transcode.ffmpeg_no_file', 'FFmpeg gagal menghasilkan file.')];
             }
 
             $this->setQueueStatus($queue_id, 'completed');
@@ -138,8 +138,7 @@ class TranscodeService extends TranscoderBase
         if ($shm_free !== false && $shm_free < self::SHM_MIN_BYTES) {
             return [
                 'status' => 'error',
-                'msg' => 'RAM disk tidak mencukupi untuk transcode. Hanya tersedia '
-                    . sprintf('%.1f', $shm_free / (1024 ** 3)) . ' GB.',
+                'msg' => meel_t_or('upload.transcode.ram_disk_insufficient', 'RAM disk tidak mencukupi untuk transcode. Hanya tersedia {available} GB.', ['available' => sprintf('%.1f', $shm_free / (1024 ** 3))]),
             ];
         }
 
@@ -176,7 +175,7 @@ class TranscodeService extends TranscoderBase
         $stmt->close();
 
         if (!$res || $res->num_rows === 0) {
-            return ['error' => ['status' => 'error', 'msg' => 'ID Video tidak ditemukan!']];
+            return ['error' => ['status' => 'error', 'msg' => meel_t_or('upload.transcode.video_id_missing', 'ID Video tidak ditemukan!')]];
         }
 
         $v_data = $res->fetch_assoc();
@@ -184,12 +183,12 @@ class TranscodeService extends TranscoderBase
         $m3u8_path = $hls_base . $v_data['filename'];
 
         if (!file_exists($m3u8_path)) {
-            return ['error' => ['status' => 'error', 'msg' => "File HLS tidak ditemukan di: $m3u8_path"]];
+            return ['error' => ['status' => 'error', 'msg' => meel_t_or('upload.transcode.hls_missing', 'File HLS tidak ditemukan di: {path}', ['path' => $m3u8_path])]];
         }
 
         $ts_files = glob(dirname($m3u8_path) . "/" . "*.ts");
         if (empty($ts_files)) {
-            return ['error' => ['status' => 'error', 'msg' => 'File segmen HLS (.ts) tidak ditemukan!']];
+            return ['error' => ['status' => 'error', 'msg' => meel_t_or('upload.transcode.hls_segments_missing', 'File segmen HLS (.ts) tidak ditemukan!')]];
         }
         natsort($ts_files);
         $ts_files = array_values($ts_files);
@@ -212,10 +211,10 @@ class TranscodeService extends TranscoderBase
 
         $reasons = [];
         if ($total_size > self::SOURCE_SIZE_LIMIT) {
-            $reasons[] = 'ukuran ' . round($total_size / (1024 * 1024), 1) . 'MB (maks 200MB)';
+            $reasons[] = meel_t_or('upload.transcode.reason_size', 'ukuran {size}MB (maks 200MB)', ['size' => round($total_size / (1024 * 1024), 1)]);
         }
         if ($file_dur > self::SOURCE_DURATION_LIMIT) {
-            $reasons[] = 'durasi ' . round($file_dur / 60, 1) . ' menit (maks 10 menit)';
+            $reasons[] = meel_t_or('upload.transcode.reason_duration', 'durasi {minutes} menit (maks 10 menit)', ['minutes' => round($file_dur / 60, 1)]);
         }
 
         if ($reasons === []) {
@@ -224,7 +223,7 @@ class TranscodeService extends TranscoderBase
 
         return [
             'status' => 'error',
-            'msg' => 'File tidak memenuhi syarat: ' . implode(' dan ', $reasons) . '.',
+            'msg' => meel_t_or('upload.transcode.not_eligible', 'File tidak memenuhi syarat: {reasons}.', ['reasons' => implode(meel_t_or('upload.transcode.and_joiner', ' dan '), $reasons)]),
         ];
     }
 
@@ -268,7 +267,7 @@ class TranscodeService extends TranscoderBase
             }
 
             if (file_exists($marker_file) && time() - filemtime($marker_file) < self::MARKER_STALE_SECONDS) {
-                return ['status' => 'error', 'msg' => 'Output sedang diproses oleh antrean lain. Tunggu beberapa saat.'];
+                return ['status' => 'error', 'msg' => meel_t_or('upload.transcode.output_busy', 'Output sedang diproses oleh antrean lain. Tunggu beberapa saat.')];
             }
 
             if (!touch($marker_file)) {
@@ -285,7 +284,7 @@ class TranscodeService extends TranscoderBase
         $sys = new System($this->conn);
         if (!$sys->claimQueueSlot('transcode_queue', $this->user_id)) {
             $this->removeFile($marker_file);
-            return ['status' => 'error', 'msg' => 'Silahkan Menunggu. Server sedang sibuk memproses antrean lain.'];
+            return ['status' => 'error', 'msg' => meel_t_or('upload.transcode.server_busy', 'Silahkan Menunggu. Server sedang sibuk memproses antrean lain.')];
         }
         $queue_id = (int) $this->conn->insert_id;
 

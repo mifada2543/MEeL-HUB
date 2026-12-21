@@ -51,19 +51,19 @@ if ($result['count'] > 0) {
                 hx-swap="outerHTML"
                 hx-trigger="revealed">
                 <div class="animate-spin h-3 w-3 border-2 border-t-transparent rounded-full" style="border-color:var(--meel-orange); border-top-color:transparent"></div>
-                <span class="text-[10px] font-bold uppercase tracking-[.25em] text-gray-700">Memuat...</span>
+                <span class="text-[10px] font-bold uppercase tracking-[.25em] text-gray-700"><?= meel_te('common.action.loading') ?></span>
             </div>
             <?php
         } elseif ((int)$result['offset'] > 0) {
             ?>
             <div class="w-full py-6 text-center border border-dashed border-white/[.04] rounded-xl">
-                <span class="text-[9px] text-gray-800 uppercase tracking-widest">Konten Habis · Semua konten sudah ditampilkan</span>
+                <span class="text-[9px] text-gray-800 uppercase tracking-widest"><?= meel_te('music.content_end') ?></span>
             </div>
             <?php
         }
     }
 } elseif ($related !== []) {
-    echo '<h2 class="col-span-full text-sm font-bold mb-1">Lagu terkait</h2>';
+    echo '<h2 class="col-span-full text-sm font-bold mb-1">' . meel_te('music.related') . '</h2>';
     foreach ($related as $v) {
         if ($result['sidebar']) {
             meel_render_music_rec_card($v, true);
@@ -72,11 +72,11 @@ if ($result['count'] > 0) {
         }
     }
 } elseif (!$result['valid']) {
-    echo '<div class="py-16 text-center text-[10px] text-gray-700 uppercase tracking-widest">Kata kunci minimal 2 karakter.</div>';
+    echo '<div class="py-16 text-center text-[10px] text-gray-700 uppercase tracking-widest">' . meel_te('music.min_keyword') . '</div>';
 } elseif ($result['offset'] === 0) {
-    echo '<div class="py-16 text-center text-[10px] text-gray-700 uppercase tracking-widest">Tidak ada lagu ditemukan.</div>';
+    echo '<div class="py-16 text-center text-[10px] text-gray-700 uppercase tracking-widest">' . meel_te('music.empty') . '</div>';
 } else {
-    echo '<div class="w-full py-6 text-center border border-dashed border-white/[.04] rounded-xl"><span class="text-[9px] text-gray-800 uppercase tracking-widest">Konten Habis · Semua konten sudah ditampilkan</span></div>';
+    echo '<div class="w-full py-6 text-center border border-dashed border-white/[.04] rounded-xl"><span class="text-[9px] text-gray-800 uppercase tracking-widest">' . meel_te('music.content_end') . '</span></div>';
 }
 
 /* reference build: MEeL-C3H7NO2S [99a46c42bbb00181] */

@@ -44,7 +44,7 @@ $save_status = "";
 $error_msg = "";
 if (isset($_POST['save_lyrics'])) {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-        $error_msg = "CSRF token tidak valid.";
+        $error_msg = meel_t('admin.lrc_editor_page.csrf_invalid');
     } else {
         $lang = 'id';
         $title = trim($_POST['song_title'] ?? $music['title']);
@@ -69,7 +69,7 @@ if (isset($_POST['save_lyrics'])) {
             if (!empty($lrc_lines)) {
                 $lrc_content = generate_lrc($lrc_lines, $title, $artist);
                 save_music_lyrics($edit_id, $lang, $lrc_content);
-                $save_status = "Lirik berhasil disimpan!";
+                $save_status = meel_t('admin.lrc_editor_page.save_success');
             }
         }
     }
@@ -101,11 +101,11 @@ $search_query = urlencode($music['title'] . ($music['album'] ? ' ' . $music['alb
 $search_url = "https://www.google.com/search?q={$search_query}+lirik";
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LRC Editor — <?= htmlspecialchars($music['title']) ?> — MEeL Music</title>
+    <title><?= meel_te('admin.lrc_editor_page.title_template', ['title' => $music['title']]) ?></title>
     <?php include __DIR__ . '/../partials/link.php'; ?>
     <link rel="stylesheet" href="../assets/css/shared/design-tokens.css<?= meel_asset_version('assets/css/shared/design-tokens.css') ?>">
     <link rel="stylesheet" href="../assets/css/shared/upload-form.css<?= meel_asset_version('assets/css/shared/upload-form.css') ?>">
@@ -118,13 +118,13 @@ $search_url = "https://www.google.com/search?q={$search_query}+lirik";
 <?php include __DIR__ . '/../partials/skip-link.php'; ?>
     <div class="page-wrap">
             <nav class="top-nav">
-                <a href="../" class="nav-brand">MEeL<span>Musik</span></a>
+                <a href="../" class="nav-brand">MEeL<span><?= meel_te('admin.lrc_editor_page.brand') ?></span></a>
                 <div class="nav-sep"></div>
-                <a href="beranda" class="nav-crumb">Koleksi</a>
+                <a href="beranda" class="nav-crumb"><?= meel_te('admin.lrc_editor_page.collection') ?></a>
                 <span class="nav-chevron">›</span>
                 <a href="<?= base_url('/music/watch?v=' . (int)$edit_id) ?>" class="nav-crumb"><?= htmlspecialchars(mb_strimwidth($music['title'], 0, 30, '...')) ?></a>
                 <span class="nav-chevron">›</span>
-                <a href="<?= base_url('/' . ($_LRC_CONTEXT === 'admin' ? 'admin' : 'profile') . '/edit-music?id=' . (int)$edit_id) ?>" class="nav-crumb">Edit Musik</a>
+                <a href="<?= base_url('/' . ($_LRC_CONTEXT === 'admin' ? 'admin' : 'profile') . '/edit-music?id=' . (int)$edit_id) ?>" class="nav-crumb"><?= meel_te('admin.lrc_editor_page.edit_music') ?></a>
                 <span class="nav-chevron">›</span>
                 <span class="nav-crumb-current">LRC Editor</span>
                 <?php if ($is_admin): ?>
@@ -144,20 +144,20 @@ $search_url = "https://www.google.com/search?q={$search_query}+lirik";
             <?php endif; ?>
             <div class="editor-top-bar">
                 <div class="editor-top-left">
-                    <a href="<?= base_url('/' . ($_LRC_CONTEXT === 'admin' ? 'admin' : 'profile') . '/edit-music?id=' . (int)$edit_id) ?>" class="editor-back-btn" title="Kembali">
+                    <a href="<?= base_url('/' . ($_LRC_CONTEXT === 'admin' ? 'admin' : 'profile') . '/edit-music?id=' . (int)$edit_id) ?>" class="editor-back-btn" title="<?= meel_te('admin.lrc_editor_page.back') ?>">
                         <i data-lucide="x" style="width:18px;height:18px;"></i>
                     </a>
                     <div class="editor-mode-tabs">
-                        <button type="button" class="editor-mode-tab active" data-mode="simple" onclick="switchMode('simple')">Sederhana</button>
-                        <button type="button" class="editor-mode-tab" data-mode="synced" onclick="switchMode('synced')">Disinkronkan</button>
-                        <button type="button" class="editor-mode-tab" onclick="window.open('<?= $search_url ?>', '_blank')" title="Cari lirik di Google">
-                            <i data-lucide="search"></i> Cari Lirik
+                        <button type="button" class="editor-mode-tab active" data-mode="simple" onclick="switchMode('simple')"><?= meel_te('admin.lrc_editor_page.mode_simple') ?></button>
+                        <button type="button" class="editor-mode-tab" data-mode="synced" onclick="switchMode('synced')"><?= meel_te('admin.lrc_editor_page.mode_synced') ?></button>
+                        <button type="button" class="editor-mode-tab" onclick="window.open('<?= $search_url ?>', '_blank')" title="<?= meel_te('admin.lrc_editor_page.search_lyrics_title') ?>">
+                            <i data-lucide="search"></i> <?= meel_te('admin.lrc_editor_page.search_lyrics') ?>
                         </button>
-                        <button type="button" class="editor-mode-tab simple-only" onclick="openPasteModal()" title="Buka dialog tempel lirik">
-                            <i data-lucide="clipboard"></i> Tempel Lirik
+                        <button type="button" class="editor-mode-tab simple-only" onclick="openPasteModal()" title="<?= meel_te('admin.lrc_editor_page.paste_lyrics_title') ?>">
+                            <i data-lucide="clipboard"></i> <?= meel_te('admin.lrc_editor_page.paste_lyrics') ?>
                         </button>
-                        <button type="button" class="editor-mode-tab simple-only" id="btn-copy-lyrics" onclick="copyLyrics()" <?= $has_existing_lyrics ? '' : 'disabled' ?> title="<?= $has_existing_lyrics ? 'Salin lirik yang ada ke clipboard' : 'Tidak ada lirik untuk disalin' ?>">
-                            <i data-lucide="copy"></i> Salin Lirik
+                        <button type="button" class="editor-mode-tab simple-only" id="btn-copy-lyrics" onclick="copyLyrics()" <?= $has_existing_lyrics ? '' : 'disabled' ?> title="<?= $has_existing_lyrics ? meel_t('admin.lrc_editor_page.copy_title_has') : meel_t('admin.lrc_editor_page.copy_title_none') ?>">
+                            <i data-lucide="copy"></i> <?= meel_te('admin.lrc_editor_page.copy_lyrics') ?>
                         </button>
                     </div>
                 </div>
@@ -174,9 +174,9 @@ $search_url = "https://www.google.com/search?q={$search_query}+lirik";
                 <input type="hidden" name="song_artist" value="<?= htmlspecialchars($music['artist'] ?? '') ?>">
                 <div id="mode-simple" class="editor-mode-panel" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
                     <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;padding:16px;">
-                        <label style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.15em;color:var(--admin-muted);margin-bottom:8px;">Lirik Tertanam</label>
+                        <label style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.15em;color:var(--admin-muted);margin-bottom:8px;"><?= meel_te('admin.lrc_editor_page.embedded_lyrics') ?></label>
                         <textarea name="lyrics_content" id="lyrics-textarea" class="editor-textarea"
-                            placeholder="Paste atau ketik lirik di sini...&#10;&#10;Format: satu baris per lirik.&#10;Bisa langsung paste dari website lirik."
+                            placeholder="<?= meel_te('admin.lrc_editor_page.lyrics_placeholder') ?>"
                             style="flex:1;border-radius:12px;padding:16px;font-size:14px;line-height:1.8;resize:none;font-family:inherit;"><?= htmlspecialchars($current_content) ?></textarea>
                     </div>
                 </div>
@@ -185,7 +185,7 @@ $search_url = "https://www.google.com/search?q={$search_query}+lirik";
                     </div>
                     <div style="padding:12px 16px;border-top:1px solid rgba(255,255,255,0.06);background:rgba(0,0,0,0.2);flex-shrink:0;">
                         <button type="button" class="editor-add-line-btn" onclick="addSyncedLine()">
-                            <i data-lucide="plus" style="width:14px;height:14px;"></i> Tambah Baris
+                            <i data-lucide="plus" style="width:14px;height:14px;"></i> <?= meel_te('admin.lrc_editor_page.add_line') ?>
                         </button>
                     </div>
                 </div>
@@ -196,13 +196,13 @@ $search_url = "https://www.google.com/search?q={$search_query}+lirik";
                         oninput="editorSeek(this.value)" style="width:100%;">
                 </div>
                 <div class="editor-player-controls">
-                    <button type="button" class="editor-ctrl-btn" onclick="editorSkipBack()" title="-5 detik">
+                    <button type="button" class="editor-ctrl-btn" onclick="editorSkipBack()" title="<?= meel_te('admin.lrc_editor_page.skip_back') ?>">
                         <i data-lucide="skip-back" style="width:16px;height:16px;"></i>
                     </button>
-                    <button type="button" class="editor-ctrl-btn editor-play-btn" onclick="editorPlayPause()" id="editor-play-btn" title="Putar / Jeda">
+                    <button type="button" class="editor-ctrl-btn editor-play-btn" onclick="editorPlayPause()" id="editor-play-btn" title="<?= meel_te('admin.lrc_editor_page.play_pause') ?>">
                         <i data-lucide="play" style="width:20px;height:20px;"></i>
                     </button>
-                    <button type="button" class="editor-ctrl-btn" onclick="editorSkipForward()" title="+5 detik">
+                    <button type="button" class="editor-ctrl-btn" onclick="editorSkipForward()" title="<?= meel_te('admin.lrc_editor_page.skip_forward') ?>">
                         <i data-lucide="skip-forward" style="width:16px;height:16px;"></i>
                     </button>
                     <div class="editor-time-display">
@@ -244,15 +244,15 @@ $search_url = "https://www.google.com/search?q={$search_query}+lirik";
             modal.innerHTML = 
                 '<div style="background:#141820;border:1px solid rgba(255,255,255,0.08);border-radius:16px;width:100%;max-width:560px;max-height:80vh;overflow:hidden;display:flex;flex-direction:column;">' +
                 '  <div style="padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between;">' +
-                '    <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#f97316;">Tempel Lirik</span>' +
-                '    <button onclick="closePasteModal()" style="background:none;border:none;color:#888;cursor:pointer;padding:4px;" title="Tutup"><i data-lucide="x" style="width:20px;height:20px;"></i></button>' +
+                '    <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#f97316;"><?= meel_te('admin.lrc_editor_page.paste_modal_title') ?></span>' +
+                '    <button onclick="closePasteModal()" style="background:none;border:none;color:#888;cursor:pointer;padding:4px;" title="<?= meel_te('admin.lrc_editor_page.close') ?>"><i data-lucide="x" style="width:20px;height:20px;"></i></button>' +
                 '  </div>' +
                 '  <div style="padding:20px;overflow:auto;flex:1;">' +
-                '    <textarea id="paste-lyrics-textarea" placeholder="Paste lirik mentah di sini (tanpa timestamp)...&#10;&#10;Setiap baris akan jadi satu lirik.&#10;Timestamp akan ditambahkan otomatis saat disimpan." style="width:100%;min-height:280px;border-radius:10px;padding:16px;font-size:14px;line-height:1.8;resize:none;font-family:inherit;background:#0d1017;border:1px solid rgba(255,255,255,0.06);color:#e5e7eb;outline:none;box-sizing:border-box;"></textarea>' +
+                '    <textarea id="paste-lyrics-textarea" placeholder="<?= meel_te('admin.lrc_editor_page.paste_placeholder') ?>" style="width:100%;min-height:280px;border-radius:10px;padding:16px;font-size:14px;line-height:1.8;resize:none;font-family:inherit;background:#0d1017;border:1px solid rgba(255,255,255,0.06);color:#e5e7eb;outline:none;box-sizing:border-box;"></textarea>' +
                 '  </div>' +
                 '  <div style="padding:16px 20px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:flex-end;gap:12px;">' +
-                '    <button onclick="closePasteModal()" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#aaa;padding:10px 20px;border-radius:10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;">Batal</button>' +
-                '    <button onclick="applyPasteLyricsFromModal()" style="background:#f97316;border:none;color:#000;padding:10px 20px;border-radius:10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;"><i data-lucide="check" style="width:14px;height:14px;vertical-align:middle;"></i> Gunakan Lirik Ini</button>' +
+                '    <button onclick="closePasteModal()" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#aaa;padding:10px 20px;border-radius:10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;"><?= meel_te('admin.lrc_editor_page.cancel') ?></button>' +
+                '    <button onclick="applyPasteLyricsFromModal()" style="background:#f97316;border:none;color:#000;padding:10px 20px;border-radius:10px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;"><i data-lucide="check" style="width:14px;height:14px;vertical-align:middle;"></i> <?= meel_te('admin.lrc_editor_page.use_lyrics') ?></button>' +
                 '  </div>' +
                 '</div>';
             document.body.appendChild(modal);
@@ -277,21 +277,21 @@ $search_url = "https://www.google.com/search?q={$search_query}+lirik";
                 if (content) {
                     mainTextarea.value = content;
                     closePasteModal();
-                    showToast('Lirik diterapkan ke mode Sederhana');
+                    showToast(<?= json_encode(meel_t('admin.lrc_editor_page.toast_applied')) ?>);
                 } else {
-                    showToast('Tidak ada lirik untuk diterapkan');
+                    showToast(<?= json_encode(meel_t('admin.lrc_editor_page.toast_nothing_apply')) ?>);
                 }
             }
         }
         function copyLyrics() {
             if (!HAS_EXISTING_LYRICS || !CURRENT_CONTENT.trim()) {
-                showToast('Tidak ada lirik untuk disalin');
+                showToast(<?= json_encode(meel_t('admin.lrc_editor_page.toast_nothing_copy')) ?>);
                 return;
             }
             navigator.clipboard.writeText(CURRENT_CONTENT).then(function() {
-                showToast('Lirik berhasil disalin ke clipboard');
+                showToast(<?= json_encode(meel_t('admin.lrc_editor_page.toast_copied')) ?>);
             }).catch(function() {
-                showToast('Gagal menyalin lirik');
+                showToast(<?= json_encode(meel_t('admin.lrc_editor_page.toast_copy_failed')) ?>);
             });
         }
         function showToast(message) {

@@ -131,8 +131,7 @@ $send_coin_notification = static function (string $detail) use ($conn, $coin_cos
             $conn,
             (int)$_SESSION['user_id'],
             'meelcoin',
-            'Penggunaan MEeLCoin',
-            $detail . ' — Biaya: ' . $coin_cost . ' MEeLCoin (Sisa: ' . $summary['total'] . ', tersedia: ' . $summary['available'] . ')'
+            meel_t('upload_advanced.coin_usage_title'), meel_t('upload_advanced.coin_usage_body', ['detail' => $detail, 'cost' => $coin_cost, 'total' => $summary['total'], 'available' => $summary['available']])
         );
     } catch (\Throwable $e) {
         error_log('[MEeL-Upload] Gagal membuat notifikasi MEeLCoin: ' . $e->getMessage());
@@ -140,7 +139,7 @@ $send_coin_notification = static function (string $detail) use ($conn, $coin_cos
 };
 $is_confirmed_download_failure = static function (string $msg): bool {
     if ($msg === '' || $msg === 'DISCONNECTED') return true;
-    foreach (['Download gagal', 'File audio tidak ditemukan'] as $prefix) {
+    foreach (['Download gagal', 'Download failed', 'File audio tidak ditemukan', 'The audio file was not found'] as $prefix) {
         if (str_starts_with($msg, $prefix)) return true;
     }
     return false;
@@ -159,7 +158,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['url'])) {
         if ($coin_active) {
             if ($coin_available < $coin_cost) {
                 $message = 'rate_limit';
-                $rate_limit_msg = "MEeLCoin tersedia tidak cukup! Dibutuhkan {$coin_cost} coin, tersedia: {$coin_available} (saldo total {$coin_balance}, ditahan {$coin_held}).";
+                $rate_limit_msg = meel_t('upload_advanced.coin_not_enough', ['needed' => $coin_cost, 'available' => $coin_available, 'total' => $coin_balance, 'held' => $coin_held]);
             }
         }
         if ($message === '') {
@@ -177,7 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['url'])) {
                 }
                 if ($attempt === null) {
                     $message = 'rate_limit';
-                    $rate_limit_msg = 'Sesi upload tidak valid. Muat ulang halaman lalu coba lagi.';
+                    $rate_limit_msg = meel_t('upload_advanced.rate_limit_session_invalid');
                 } else {
                     $upload_attempt_id = (int)$attempt['id'];
                     $hold = MeelCoin::hold($conn, (int)$_SESSION['user_id'], $coin_cost, 'upload_advanced', 'advanced');
@@ -192,7 +191,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['url'])) {
                             UploadAttempt::fail($conn, $upload_attempt_id, 'attempt_bind_failed');
                             $coin_hold_id = 0;
                             $message = 'rate_limit';
-                            $rate_limit_msg = 'Gagal mengikat sesi upload ke reservasi MEeLCoin. Coba lagi.';
+                            $rate_limit_msg = meel_t('upload_advanced.rate_limit_bind_failed');
                         } else {
                             UploadAttempt::registerShutdownGuard($conn, $upload_attempt_id);
                             UploadAttempt::setStage($conn, $upload_attempt_id, 'starting');
@@ -212,7 +211,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['url'])) {
                 $limit = $sys->checkRateLimit($_SESSION['user_id'], $limit_table, $user_role);
                 if (!$limit['allowed']) {
                     $message = 'rate_limit';
-                    $rate_limit_msg = "Batas upload tercapai! Tunggu {$limit['minutes']} menit lagi.";
+                    $rate_limit_msg = meel_t('upload_advanced.rate_limit_upload', ['minutes' => $limit['minutes']]);
                 }
             }
             if ($message === '') {
@@ -256,7 +255,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['url'])) {
                             );
                     } catch (\Throwable $e) {
                         error_log('[MEeL-Upload] encodeMusic exception: ' . $e->getMessage());
-                        $result = ['status' => 'error', 'msg' => 'Gagal mengonversi audio: ' . $e->getMessage()];
+                        $result = ['status' => 'error', 'msg' => meel_t('upload_advanced.encode_failed', ['message' => $e->getMessage()])];
                     }
                     if ($result['status'] === 'success') {
                         $already_processed = !empty($result['already_processed']);
@@ -264,7 +263,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['url'])) {
                             $hold = MeelCoin::getHold($conn, $coin_hold_id);
                             if ($hold === null || (string)$hold['status'] !== 'captured') {
                                 $fail_upload_attempt('coin_not_captured');
-                                $err_msg = json_encode('Upload musik tidak dapat diverifikasi; MEeLCoin tidak dipotong.', JSON_HEX_TAG | JSON_HEX_AMP);
+                                $err_msg = json_encode(meel_t('upload_advanced.coin_not_captured'), JSON_HEX_TAG | JSON_HEX_AMP);
                                 echo '<script>if(typeof meelError==="function"){meelError(' . $err_msg . ');}</script>';
                                 echo str_repeat(' ', 1024);
                                 flush();
@@ -288,10 +287,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['url'])) {
                            . '</script>';
                     } else {
                         $fail_upload_attempt('encode_failed');
-                        $err_msg = json_encode($result['msg'] ?? 'Gagal mengonversi audio.', JSON_HEX_TAG | JSON_HEX_AMP);
+                        $err_msg = json_encode($result['msg'] ?? meel_t('upload_advanced.encode_failed_generic'), JSON_HEX_TAG | JSON_HEX_AMP);
                         echo '<script>'
                            . 'if(typeof meelError==="function"){meelError(' . $err_msg . ');}'
-                           . 'else{document.open();document.write("<pre style=\\"padding:2em;font:13px/1.6 monospace;color:#e55;background:#1a0000;white-space:pre-wrap;word-break:break-all\\">"+"<b style=\\"color:#f44\\">⚠ Encode Gagal</b><br><br>"+document.createTextNode(' . $err_msg . ').textContent.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</pre>");document.close();}'
+                           . 'else{document.open();document.write("<pre style=\\"padding:2em;font:13px/1.6 monospace;color:#e55;background:#1a0000;white-space:pre-wrap;word-break:break-all\\">"+"<b style=\\"color:#f44\\">⚠ ' . meel_t('upload_advanced.encode_failed_label') . '</b><br><br>"+document.createTextNode(' . $err_msg . ').textContent.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</pre>");document.close();}'
                            . '</script>';
                     }
                     echo str_repeat(' ', 1024);
@@ -352,17 +351,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['url'])) {
                     $fail_upload_attempt('download_failed');
                 }
                 if (is_string($message) && $message === 'DISCONNECTED') {
-                    $err_msg = json_encode('Download terputus; proses dihentikan tanpa memotong MEeLCoin.', JSON_HEX_TAG | JSON_HEX_AMP);
+                    $err_msg = json_encode(meel_t('upload_advanced.download_disconnected'), JSON_HEX_TAG | JSON_HEX_AMP);
                     echo '<script>'
                        . 'if(typeof meelError==="function"){meelError(' . $err_msg . ',"upload_advanced.php");}'
-                       . 'else{document.open();document.write("<pre style=\\"padding:2em;font:13px/1.6 monospace;color:#e55;background:#1a0000;white-space:pre-wrap;word-break:break-all\\">"+"<b style=\\"color:#f44\\">⚠ Download Terputus</b><br><br>"+document.createTextNode(' . $err_msg . ').textContent.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</pre>");document.close();}'
+                       . 'else{document.open();document.write("<pre style=\\"padding:2em;font:13px/1.6 monospace;color:#e55;background:#1a0000;white-space:pre-wrap;word-break:break-all\\">"+"<b style=\\"color:#f44\\">⚠ ' . meel_t('upload_advanced.download_disconnected_label') . '</b><br><br>"+document.createTextNode(' . $err_msg . ').textContent.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</pre>");document.close();}'
                        . '</script>';
                     echo str_repeat(' ', 1024);
                     flush();
                     exit;
                 }
-                $err_msg = $message !== '' ? json_encode($message, JSON_HEX_TAG | JSON_HEX_AMP) : '"Download gagal: media tidak tersimpan di server."';
-                $err_label = 'Download Gagal';
+                $err_msg = $message !== '' ? json_encode($message, JSON_HEX_TAG | JSON_HEX_AMP) : json_encode(meel_t('upload_advanced.download_failed'), JSON_HEX_TAG | JSON_HEX_AMP);
+                $err_label = meel_t('upload_advanced.download_failed_label');
                 echo '<script>'
                    . 'if(typeof meelError==="function"){meelError(' . $err_msg . ');}'
                    . 'else{document.open();document.write("<pre style=\\"padding:2em;font:13px/1.6 monospace;color:#e55;background:#1a0000;white-space:pre-wrap;word-break:break-all\\">"+"<b style=\\"color:#f44\\">⚠ ' . $err_label . '</b><br><br>"+document.createTextNode(' . $err_msg . ').textContent.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</pre>");document.close();}'
@@ -378,7 +377,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['url'])) {
                 if ($is_admin) {
                     $msg = $e->getMessage();
                     $json_msg = json_encode($msg, JSON_HEX_TAG | JSON_HEX_AMP);
-                    echo '<script>if(typeof meelError==="function"){meelError(' . $json_msg . ')}else{document.open();document.write("<pre style=\"padding:2em;font:13px/1.6 monospace;color:#e55;background:#1a0000;white-space:pre-wrap;word-break:break-all\">"+"<b style=\"color:#f44\">⚠ Download Gagal</b><br><br>"+document.createTextNode(' . $json_msg . ').textContent.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</pre>");document.close();}</script>';
+                    echo '<script>if(typeof meelError==="function"){meelError(' . $json_msg . ')}else{document.open();document.write("<pre style=\"padding:2em;font:13px/1.6 monospace;color:#e55;background:#1a0000;white-space:pre-wrap;word-break:break-all\">"+"<b style=\"color:#f44\">⚠ ' . meel_t('upload_advanced.download_failed_label') . '</b><br><br>"+document.createTextNode(' . $json_msg . ').textContent.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</pre>");document.close();}</script>';
                 } else {
                     header('Location: err/index.php?code=server_error');
                     exit;
@@ -394,7 +393,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['url'])) {
                 if ($is_admin) {
                     $msg = $e->getMessage();
                     $json_msg = json_encode($msg, JSON_HEX_TAG | JSON_HEX_AMP);
-                    echo '<script>if(typeof meelError==="function"){meelError(' . $json_msg . ')}else{document.open();document.write("<pre style=\"padding:2em;font:13px/1.6 monospace;color:#e55;background:#1a0000;white-space:pre-wrap;word-break:break-all\">"+"<b style=\"color:#f44\">⚠ Download Gagal</b><br><br>"+document.createTextNode(' . $json_msg . ').textContent.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</pre>");document.close();}</script>';
+                    echo '<script>if(typeof meelError==="function"){meelError(' . $json_msg . ')}else{document.open();document.write("<pre style=\"padding:2em;font:13px/1.6 monospace;color:#e55;background:#1a0000;white-space:pre-wrap;word-break:break-all\">"+"<b style=\"color:#f44\">⚠ ' . meel_t('upload_advanced.download_failed_label') . '</b><br><br>"+document.createTextNode(' . $json_msg . ').textContent.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</pre>");document.close();}</script>';
                 } else {
                     header('Location: err/index.php?code=server_error');
                     exit;
@@ -409,12 +408,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['url'])) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
 <?php
-$_META_TITLE = 'MEeL — Advanced Upload';
-$_META_DESC = 'MEeL - Platform Media Hub Pribadi untuk Streaming Video, Musik, dan E-Book.';
+$_META_TITLE = meel_t('upload_advanced.meta_title');
+$_META_DESC = meel_t('upload_advanced.meta_desc');
 include __DIR__ . '/partials/link.php';
 $scripts_root = '';
 include __DIR__ . '/partials/scripts.php';
@@ -436,8 +435,8 @@ include __DIR__ . '/partials/scripts.php';
                     <img src="assets/MEeL.png" alt="MEeL">
                 </a>
                 <div>
-                    <div class="masthead-title">Lanjutan<span>Unggah</span></div>
-                    <div class="masthead-sub">MEeL Engine · yt-dlp + FFmpeg</div>
+                    <div class="masthead-title"><?= meel_te('upload_advanced.masthead_title') ?><span><?= meel_te('upload_advanced.masthead_span') ?></span></div>
+                    <div class="masthead-sub"><?= meel_te('upload_advanced.masthead_sub') ?></div>
                 </div>
                 <div class="masthead-meta">
                     <div><?= htmlspecialchars($_SESSION['username'] ?? '—') ?></div>
@@ -453,10 +452,10 @@ include __DIR__ . '/partials/scripts.php';
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                         </svg>
-                        Admin Mode
+                        <?= meel_te('upload_advanced.admin_mode') ?>
                     </span>
                     <span style="font-family:var(--font-mono);font-size:.6rem;color:var(--muted);letter-spacing:.1em;">
-                        No queue limit · Extended timeout · Priority processing
+                        <?= meel_te('upload_advanced.admin_note') ?>
                     </span>
                     <a href="admin/beranda" class="admin-btn" style="margin-left:auto;">
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -465,7 +464,7 @@ include __DIR__ . '/partials/scripts.php';
                             <rect x="14" y="14" width="7" height="7" />
                             <rect x="3" y="14" width="7" height="7" />
                         </svg>
-                        Dasbor
+                        <?= meel_te('upload_advanced.dashboard') ?>
                     </a>
                 </div>
             <?php endif; ?>
@@ -477,8 +476,8 @@ include __DIR__ . '/partials/scripts.php';
                                 <polyline points="20 6 9 17 4 12" />
                             </svg>
                             <div>
-                                <div style="font-weight:700;letter-spacing:.1em;margin-bottom:3px;">PROSES SELESAI</div>
-                                <div style="color:rgba(74,222,128,.7);">Media berhasil diunduh dan disimpan ke koleksi.</div>
+                                <div style="font-weight:700;letter-spacing:.1em;margin-bottom:3px;"><?= meel_te('upload_advanced.done_title') ?></div>
+                                <div style="color:rgba(74,222,128,.7);"><?= meel_te('upload_advanced.done_desc') ?></div>
                             </div>
                         </div>
                     <?php elseif ($message === 'busy'): ?>
@@ -489,8 +488,8 @@ include __DIR__ . '/partials/scripts.php';
                                 <line x1="12" y1="16" x2="12.01" y2="16" />
                             </svg>
                             <div>
-                                <div style="font-weight:700;letter-spacing:.1em;margin-bottom:3px;">SERVER SEDANG SIBUK</div>
-                                <div style="color:rgba(251,146,60,.7);">Sistem sedang memproses antrean lain. Coba lagi beberapa saat.</div>
+                                <div style="font-weight:700;letter-spacing:.1em;margin-bottom:3px;"><?= meel_te('upload_advanced.busy_title') ?></div>
+                                <div style="color:rgba(251,146,60,.7);"><?= meel_te('upload_advanced.busy_desc') ?></div>
                             </div>
                         </div>
                     <?php elseif ($message === 'rate_limit'): ?>
@@ -501,7 +500,7 @@ include __DIR__ . '/partials/scripts.php';
                                 <line x1="12" y1="16" x2="12.01" y2="16" />
                             </svg>
                             <div>
-                                <div style="font-weight:700;letter-spacing:.1em;margin-bottom:3px;">BATAS UNGGAH TERCAPAI</div>
+                                <div style="font-weight:700;letter-spacing:.1em;margin-bottom:3px;"><?= meel_te('upload_advanced.rate_limit_title') ?></div>
                                 <div style="color:rgba(251,146,60,.7);"><?= htmlspecialchars($rate_limit_msg) ?></div>
                             </div>
                         </div>
@@ -513,8 +512,8 @@ include __DIR__ . '/partials/scripts.php';
                                 <line x1="12" y1="17" x2="12.01" y2="17"/>
                             </svg>
                             <div>
-                                <div style="font-weight:700;letter-spacing:.1em;margin-bottom:3px;">CSRF TOKEN TIDAK VALID</div>
-                                <div style="color:rgba(248,113,113,.7);">Sesi Anda kedaluwarsa. Muat ulang halaman lalu coba lagi.</div>
+                                <div style="font-weight:700;letter-spacing:.1em;margin-bottom:3px;"><?= meel_te('upload_advanced.csrf_title') ?></div>
+                                <div style="color:rgba(248,113,113,.7);"><?= meel_te('upload_advanced.csrf_desc') ?></div>
                             </div>
                         </div>
                     <?php endif; ?>
@@ -522,17 +521,17 @@ include __DIR__ . '/partials/scripts.php';
                         <div class="form-card-header">
                             <div>
                                 <div style="font-family:var(--font-mono);font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem;">
-                                    MEeL Engine · yt-dlp
+                                    <?= meel_te('upload_advanced.engine_label') ?>
                                 </div>
                                 <div style="font-family:var(--font-display);font-size:1.4rem;letter-spacing:.06em;color:var(--white);line-height:1.1;">
-                                    Unduh & <span style="color:#3b82f6;">Proses</span>
+                                    <?= meel_te('upload_advanced.card_title') ?> <span style="color:#3b82f6;"><?= meel_te('upload_advanced.card_title_span') ?></span>
                                 </div>
                             </div>
                             <div class="queue-chip" style="<?= $is_busy
                                                                 ? 'background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.2);color:#f97316;'
                                                                 : 'background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);color:#22c55e;' ?>">
                                 <div class="status-dot <?= $is_busy ? 'dot-orange' : 'dot-green' ?>"></div>
-                                <?= $is_busy ? 'Sibuk' : 'Siap' ?>
+                                <?= $is_busy ? meel_te('upload_advanced.busy') : meel_te('upload_advanced.ready') ?>
                             </div>
                         </div>
                         <div class="form-card-body">
@@ -544,7 +543,7 @@ include __DIR__ . '/partials/scripts.php';
                                     value="<?= htmlspecialchars($upload_attempt_token, ENT_QUOTES) ?>"
                                     data-heartbeat-url="api/upload-heartbeat">
                                 <div>
-                                    <label class="f-label">URL Sumber</label>
+                                    <label class="f-label"><?= meel_te('upload_advanced.url_label') ?></label>
                                     <div class="url-wrap">
                                         <i data-lucide="link-2" class="url-icon" style="width:16px;height:16px;"></i>
                                         <input type="url" name="url" id="url-input"
@@ -555,14 +554,14 @@ include __DIR__ . '/partials/scripts.php';
                                     <div id="url-preview" style="display:none;margin-top:8px;padding:8px 12px;border-radius:10px;background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.15);font-family:var(--font-mono);font-size:.65rem;color:#60a5fa;word-break:break-all;"></div>
                                 </div>
                                 <div>
-                                    <label class="f-label">Tipe Media</label>
+                                    <label class="f-label"><?= meel_te('upload_advanced.media_type') ?></label>
                                     <div class="type-grid">
                                         <label class="type-label video-label">
                                             <input type="radio" name="type" value="video" checked>
                                             <div class="type-icon-wrap">
                                                 <i data-lucide="clapperboard" style="width:20px;height:20px;color:#ef4444;"></i>
                                             </div>
-                                            <div class="type-label-text">Video</div>
+                                            <div class="type-label-text"><?= meel_te('upload_advanced.video') ?></div>
                                             <div class="type-ext">MP4 → HLS</div>
                                         </label>
                                         <label class="type-label music-label">
@@ -570,7 +569,7 @@ include __DIR__ . '/partials/scripts.php';
                                             <div class="type-icon-wrap">
                                                 <i data-lucide="music-2" style="width:20px;height:20px;color:#f97316;"></i>
                                             </div>
-                                            <div class="type-label-text">Musik</div>
+                                            <div class="type-label-text"><?= meel_te('upload_advanced.music') ?></div>
                                             <div class="type-ext">Audio → Opus</div>
                                         </label>
                                     </div>
@@ -578,7 +577,7 @@ include __DIR__ . '/partials/scripts.php';
                                 <button type="submit" class="submit-btn" id="submit-btn"
                                     <?= $is_busy ? 'disabled' : '' ?>>
                                     <i data-lucide="download-cloud" style="width:16px;height:16px;"></i>
-                                    <?= $is_busy ? 'Server Sibuk' : 'Mulai Proses' ?>
+                                    <?= $is_busy ? meel_te('upload_advanced.server_busy') : meel_te('upload_advanced.start_process') ?>
                                 </button>
                             </form>
                         </div>
@@ -590,16 +589,16 @@ include __DIR__ . '/partials/scripts.php';
                                 <line x1="12" y1="16" x2="12" y2="12" />
                                 <line x1="12" y1="8" x2="12.01" y2="8" />
                             </svg>
-                            Catatan Penting
+                            <?= meel_te('upload_advanced.important_notes') ?>
                         </div>
                         <div style="display:flex;flex-direction:column;gap:.65rem;">
                             <?php
                             $tips = [
-                                ['icon' => 'wifi', 'text' => 'Membutuhkan koneksi internet stabil di server untuk mengunduh.'],
-                                ['icon' => 'clock', 'text' => 'Proses bisa memakan waktu cukup lama tergantung durasi dan kualitas video.'],
-                                ['icon' => 'shield-alert', 'text' => 'Jangan tutup tab ini selama proses berlangsung — overlay akan memberitahu jika selesai.'],
-                                ['icon' => 'layers', 'text' => 'Video akan otomatis di-transcode ke format HLS untuk streaming adaptif.'],
-                                ['icon' => 'circle-alert', 'text' => 'Ada beberapa video yang tidak kompatibel dengan engine ini, jika terjadi stuck harap matikan server dan hapus queue yang berjalan']
+                                ['icon' => 'wifi', 'text' => meel_t('upload_advanced.tip_internet')],
+                                ['icon' => 'clock', 'text' => meel_t('upload_advanced.tip_duration')],
+                                ['icon' => 'shield-alert', 'text' => meel_t('upload_advanced.tip_keep_open')],
+                                ['icon' => 'layers', 'text' => meel_t('upload_advanced.tip_hls')],
+                                ['icon' => 'circle-alert', 'text' => meel_t('upload_advanced.tip_incompatible')]
                             ];
                             foreach ($tips as $tip): ?>
                                 <div style="display:flex;align-items:flex-start;gap:.65rem;">
@@ -621,25 +620,25 @@ include __DIR__ . '/partials/scripts.php';
                                 <line x1="6" y1="6" x2="6.01" y2="6" />
                                 <line x1="6" y1="18" x2="6.01" y2="18" />
                             </svg>
-                            Status Server
+                            <?= meel_te('upload_advanced.server_status') ?>
                         </div>
                         <div class="side-card-body" style="display:flex;flex-direction:column;gap:.85rem;">
                             <div style="display:flex;align-items:center;justify-content:space-between;">
-                                <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);">Mesin</span>
+                                <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);"><?= meel_te('upload_advanced.engine') ?></span>
                                 <span style="font-family:var(--font-mono);font-size:.7rem;color:#22c55e;display:flex;align-items:center;gap:5px;">
-                                    <div class="status-dot dot-green"></div> Online
+                                    <div class="status-dot dot-green"></div> <?= meel_te('upload_advanced.online') ?>
                                 </span>
                             </div>
                             <div style="display:flex;align-items:center;justify-content:space-between;">
-                                <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);">Antrean Aktif</span>
+                                <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);"><?= meel_te('upload_advanced.active_queue') ?></span>
                                 <span style="font-family:var(--font-mono);font-size:.7rem;color:<?= $active_count > 0 ? '#f97316' : 'var(--muted)' ?>;">
-                                    <?= $active_count ?> proses
+                                    <?= meel_te('upload_advanced.processes', ['n' => $active_count]) ?>
                                 </span>
                             </div>
                             <div style="display:flex;align-items:center;justify-content:space-between;">
-                                <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);">Status</span>
+                                <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);"><?= meel_te('upload_advanced.status') ?></span>
                                 <span style="font-family:var(--font-mono);font-size:.7rem;color:<?= $is_busy ? '#f97316' : '#22c55e' ?>;">
-                                    <?= $is_busy ? 'Sibuk' : 'Siap Proses' ?>
+                                    <?= $is_busy ? meel_te('upload_advanced.busy') : meel_te('upload_advanced.ready_process') ?>
                                 </span>
                             </div>
                             <div style="height:1px;background:var(--border);"></div>
@@ -650,46 +649,46 @@ include __DIR__ . '/partials/scripts.php';
                                     </div>
                                     <div style="display:flex;flex-direction:column;gap:.6rem;">
                                         <div style="display:flex;align-items:center;justify-content:space-between;">
-                                            <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);">Saldo</span>
+                                            <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);"><?= meel_te('upload_advanced.balance') ?></span>
                                             <span id="coin-balance"
                                                 data-coin-api="<?= htmlspecialchars(meel_base_url_path(), ENT_QUOTES) ?>/api/meelcoin"
                                                 data-coin-user="<?= (int)($_SESSION['user_id'] ?? 0) ?>"
                                                 style="font-family:var(--font-mono);font-size:.85rem;color:#facc15;font-weight:700;cursor:help;"
-                                                title="<?= $is_admin ? '' : ($coin_balance >= $coin_max ? 'Saldo penuh' : 'Refill berikutnya: ' . ($coin_countdown > 0 ? floor($coin_countdown / 3600) . 'j ' . floor(($coin_countdown % 3600) / 60) . 'm lagi' : 'Siap refill')) ?>"
+                                                title="<?= $is_admin ? '' : ($coin_balance >= $coin_max ? meel_te('upload_advanced.balance_full') : ($coin_countdown > 0 ? meel_te('upload_advanced.next_refill', ['time' => floor($coin_countdown / 3600) . 'j ' . floor(($coin_countdown % 3600) / 60) . 'm']) : meel_te('upload_advanced.refill_ready'))) ?>"
                                             ><?= $is_admin ? '∞' : $coin_balance ?></span>
                                         </div>
                                         <?php if (!$is_admin): ?>
                                         <div style="display:flex;align-items:center;justify-content:space-between;">
-                                            <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);">Ditahan</span>
-                                            <span id="coin-held" style="font-family:var(--font-mono);font-size:.7rem;color:#fb923c;"><?= (int)$coin_held ?> coin</span>
+                                            <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);"><?= meel_te('upload_advanced.held') ?></span>
+                                            <span id="coin-held" style="font-family:var(--font-mono);font-size:.7rem;color:#fb923c;"><?= meel_te('upload_advanced.coin_unit', ['n' => (int)$coin_held]) ?></span>
                                         </div>
                                         <div style="display:flex;align-items:center;justify-content:space-between;">
-                                            <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);">Tersedia</span>
-                                            <span id="coin-available" style="font-family:var(--font-mono);font-size:.7rem;color:#4ade80;"><?= (int)$coin_available ?> coin</span>
+                                            <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);"><?= meel_te('upload_advanced.available') ?></span>
+                                            <span id="coin-available" style="font-family:var(--font-mono);font-size:.7rem;color:#4ade80;"><?= meel_te('upload_advanced.coin_unit', ['n' => (int)$coin_available]) ?></span>
                                         </div>
                                         <div style="display:flex;align-items:center;justify-content:space-between;">
-                                            <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);">Biaya</span>
-                                            <span style="font-family:var(--font-mono);font-size:.7rem;color:#f97316;"><?= $coin_cost ?> coin</span>
+                                            <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);"><?= meel_te('upload_advanced.cost') ?></span>
+                                            <span style="font-family:var(--font-mono);font-size:.7rem;color:#f97316;"><?= meel_te('upload_advanced.coin_unit', ['n' => $coin_cost]) ?></span>
                                         </div>
                                         <div style="display:flex;align-items:center;justify-content:space-between;">
-                                            <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);">Maks</span>
-                                            <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);"><?= $coin_max ?> coin</span>
+                                            <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);"><?= meel_te('upload_advanced.max') ?></span>
+                                            <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--muted);"><?= meel_te('upload_advanced.coin_unit', ['n' => $coin_max]) ?></span>
                                         </div>
                                         <?php endif; ?>
                                     </div>
                                 <?php else: ?>
                                     <div style="font-family:var(--font-mono);font-size:.55rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem;">
-                                        Sisa Kuota · <?= $user_role === 'admin' ? 'Tak terbatas' : "{$upload_max} upload/jam" ?>
+                                        <?= meel_te('upload_advanced.quota_left') ?> <?= $user_role === 'admin' ? meel_te('upload_advanced.unlimited') : meel_te('upload_advanced.uploads_per_hour', ['n' => $upload_max]) ?>
                                     </div>
                                     <div style="display:flex;flex-direction:column;gap:.4rem;">
                                         <?php
                                         $quotas = [
-                                            ['label' => 'Video', 'used' => $quota_video_used, 'remaining' => $quota_video_remaining, 'color' => '#ef4444'],
-                                            ['label' => 'Music', 'used' => $quota_music_used, 'remaining' => $quota_music_remaining, 'color' => '#f97316'],
+                                            ['label' => meel_t('upload_advanced.video'), 'used' => $quota_video_used, 'remaining' => $quota_video_remaining, 'color' => '#ef4444'],
+                                            ['label' => meel_t('upload_advanced.music_label'), 'used' => $quota_music_used, 'remaining' => $quota_music_remaining, 'color' => '#f97316'],
                                         ];
                                         foreach ($quotas as $q):
                                             $pct = ($user_role !== 'admin' && $upload_max > 0) ? round(($q['used'] / $upload_max) * 100) : 0;
-                                            $stat = $user_role === 'admin' ? '∞' : ($q['remaining'] > 0 ? "{$q['used']}/{$upload_max}" : 'Penuh');
+                                            $stat = $user_role === 'admin' ? '∞' : ($q['remaining'] > 0 ? "{$q['used']}/{$upload_max}" : meel_t('upload_advanced.quota_full'));
                                             $stat_color = $user_role === 'admin' ? 'var(--muted)' : ($q['remaining'] <= 0 ? '#ef4444' : '#4ade80');
                                         ?>
                                             <div>
@@ -715,7 +714,7 @@ include __DIR__ . '/partials/scripts.php';
                                         <polyline points="15 3 21 3 21 9" />
                                         <line x1="10" y1="14" x2="21" y2="3" />
                                     </svg>
-                                    Kelola Queue
+                                    <?= meel_te('upload_advanced.manage_queue') ?>
                                 </a>
                             <?php endif; ?>
                         </div>
@@ -725,16 +724,16 @@ include __DIR__ . '/partials/scripts.php';
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
                             </svg>
-                            Sumber Didukung
+                            <?= meel_te('upload_advanced.supported_sources') ?>
                         </div>
                         <div class="side-card-body">
                             <?php
                             $sources = [
-                                ['name' => 'YouTube', 'badge' => 'Video + Audio', 'bc' => 'rgba(239,68,68,.1)', 'tc' => '#ef4444'],
-                                ['name' => 'SoundCloud', 'badge' => 'Audio', 'bc' => 'rgba(249,115,22,.1)', 'tc' => '#f97316'],
-                                ['name' => 'Twitter/X', 'badge' => 'Video', 'bc' => 'rgba(59,130,246,.1)', 'tc' => '#60a5fa'],
-                                ['name' => 'Instagram', 'badge' => 'Video', 'bc' => 'rgba(168,85,247,.1)', 'tc' => '#c084fc'],
-                                ['name' => 'yt-dlp compatible', 'badge' => '1000+ situs', 'bc' => 'rgba(34,197,94,.1)', 'tc' => '#4ade80'],
+                                ['name' => 'YouTube', 'badge' => meel_t('upload_advanced.badge_video_audio'), 'bc' => 'rgba(239,68,68,.1)', 'tc' => '#ef4444'],
+                                ['name' => 'SoundCloud', 'badge' => meel_t('upload_advanced.badge_audio'), 'bc' => 'rgba(249,115,22,.1)', 'tc' => '#f97316'],
+                                ['name' => 'Twitter/X', 'badge' => meel_t('upload_advanced.badge_video'), 'bc' => 'rgba(59,130,246,.1)', 'tc' => '#60a5fa'],
+                                ['name' => 'Instagram', 'badge' => meel_t('upload_advanced.badge_video'), 'bc' => 'rgba(168,85,247,.1)', 'tc' => '#c084fc'],
+                                ['name' => 'yt-dlp compatible', 'badge' => meel_t('upload_advanced.badge_sites'), 'bc' => 'rgba(34,197,94,.1)', 'tc' => '#4ade80'],
                             ];
                             foreach ($sources as $s): ?>
                                 <div class="support-row">
@@ -752,24 +751,20 @@ include __DIR__ . '/partials/scripts.php';
                                 <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
                                 <polyline points="14 2 14 8 20 8" />
                             </svg>
-                            Format Output
+                            <?= meel_te('upload_advanced.output_format') ?>
                         </div>
                         <div class="side-card-body" style="display:flex;flex-direction:column;gap:.85rem;">
                             <div>
-                                <div style="font-family:var(--font-mono);font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:#ef4444;margin-bottom:.5rem;">Video</div>
+                                <div style="font-family:var(--font-mono);font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:#ef4444;margin-bottom:.5rem;"><?= meel_te('upload_advanced.output_video') ?></div>
                                 <div style="font-family:var(--font-mono);font-size:.7rem;color:var(--text);line-height:1.7;">
-                                    MP4 → <strong style="color:var(--white);">HLS (.m3u8)</strong><br>
-                                    Resolusi adaptif · TS segments<br>
-                                    Sprite VTT preview
+                                    <?= meel_te('upload_advanced.output_video_desc') ?>
                                 </div>
                             </div>
                             <div style="height:1px;background:var(--border);"></div>
                             <div>
-                                <div style="font-family:var(--font-mono);font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:#f97316;margin-bottom:.5rem;">Audio</div>
+                                <div style="font-family:var(--font-mono);font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:#f97316;margin-bottom:.5rem;"><?= meel_te('upload_advanced.output_audio') ?></div>
                                 <div style="font-family:var(--font-mono);font-size:.7rem;color:var(--text);line-height:1.7;">
-                                    Audio → <strong style="color:var(--white);">Opus (.ogg)</strong><br>
-                                    128kbps · Metadata preserved<br>
-                                    Cover art extracted
+                                    <?= meel_te('upload_advanced.output_audio_desc') ?>
                                 </div>
                             </div>
                         </div>
@@ -780,7 +775,7 @@ include __DIR__ . '/partials/scripts.php';
                                 <path d="M3 12L12 3l9 9" />
                                 <path d="M9 21V12h6v9" />
                             </svg>
-                            Portal
+                            <?= meel_te('upload_advanced.portal') ?>
                         </a>
                         <a href="video/beranda" class="check-btn" style="flex:1;">
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -795,7 +790,7 @@ include __DIR__ . '/partials/scripts.php';
                                 <circle cx="6" cy="18" r="3" />
                                 <circle cx="18" cy="16" r="3" />
                             </svg>
-                            Music
+                            <?= meel_te('upload_advanced.music_nav') ?>
                         </a>
                     </div>
                 </aside>

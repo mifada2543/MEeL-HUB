@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../modules/core/helpers/i18n.php';
 ?>
 
 <div class="meel-phase" id="meel-phase-sprite">
@@ -7,13 +8,13 @@
       <rect x="3" y="3" width="18" height="14" rx="2" />
       <path d="M3 9h18" />
     </svg>
-    <span class="meel-label" style="color:#a78bfa">Pratinjau Sprite &amp; VTT</span>
+    <span class="meel-label" style="color:#a78bfa"><?= meel_te('engine.sprite_preview') ?></span>
   </div>
   <div class="meel-track">
     <div class="meel-bar" id="meel-sp-bar" style="background:#a78bfa"></div>
     <div class="meel-scan" style="background:linear-gradient(90deg,transparent,rgba(167,139,250,.25),transparent)"></div>
   </div>
-  <div class="meel-pct"><span id="meel-sp-pct" style="width:100%;text-align:center">Membuat thumbnail.vtt...</span></div>
+  <div class="meel-pct"><span id="meel-sp-pct" style="width:100%;text-align:center"><?= meel_te('engine.building_vtt') ?></span></div>
 </div>
 
 <!-- reference build: MEeL-C5H9NO2 [b2e1c614fbc66f39] -->

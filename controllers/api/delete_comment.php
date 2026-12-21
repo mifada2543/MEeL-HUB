@@ -33,9 +33,9 @@ if (!isset($_POST['csrf_token']) || !verify_csrf_token($_POST['csrf_token'])) {
         http_response_code(403);
         header('HX-Retarget: #comment-alert');
         header('HX-Reswap: innerHTML');
-        echo '<div class="p-3 rounded-xl text-[10px] font-bold uppercase tracking-wider border border-red-500/30 bg-red-500/10 text-red-400">CSRF Token tidak valid. Muat ulang halaman.</div>';
+        echo '<div class="p-3 rounded-xl text-[10px] font-bold uppercase tracking-wider border border-red-500/30 bg-red-500/10 text-red-400">' . meel_te('common.api.csrf_invalid_reload') . '</div>';
     } else {
-        $_SESSION['error'] = 'CSRF Token tidak valid.';
+        $_SESSION['error'] = meel_t('common.api.csrf_invalid');
         header('Location: ' . safe_comment_back_url());
     }
     exit;
@@ -83,7 +83,7 @@ if ($is_ajax) {
         http_response_code(400);
         header('HX-Retarget: #comment-alert');
         header('HX-Reswap: innerHTML');
-        echo '<div class="p-3 rounded-xl text-[10px] font-bold uppercase tracking-wider border border-red-500/30 bg-red-500/10 text-red-400">Media tidak valid.</div>';
+        echo '<div class="p-3 rounded-xl text-[10px] font-bold uppercase tracking-wider border border-red-500/30 bg-red-500/10 text-red-400">' . meel_te('common.api.media_invalid') . '</div>';
         exit;
     }
     $playlist_context = (int)($_POST['playlist_id'] ?? 0);

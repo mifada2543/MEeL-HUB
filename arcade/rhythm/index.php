@@ -2,6 +2,7 @@
 /** @var \mysqli $conn */
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
+require_once __DIR__ . '/../../modules/core/helpers/i18n.php';
 require_once __DIR__ . '/api/config.php';
 $root = meel_base_url_path();
 $og_image_url = (function_exists('detectProtocol') ? detectProtocol() : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $root . '/assets/og-image.png';
@@ -24,7 +25,7 @@ if (file_exists($index_path)) {
                 'artist' => $s['artist'],
                 'bpm' => $s['bpm'],
                 'difficulty' => $s['difficulty'],
-                'difficulty_label' => $s['difficultyLabel'] ?? 'Normal',
+                'difficulty_label' => $s['difficultyLabel'] ?? meel_t('arcade.rhythm.lobby.normal'),
                 'duration' => $s['duration'] ?? 60,
                 'note_count' => $s['noteCount'] ?? 0,
                 'color' => $s['color'] ?? ['#ec4899', '#a855f7'],
@@ -71,7 +72,7 @@ if ($conn && $conn->connect_errno === 0) {
                 'cover_url' => $cover_url,
                 'audio_url' => 'uploads/audio/' . $row['audio_file'],
                 'user_id' => (int) $row['user_id'],
-                'username' => $row['username'] ?? 'Tidak diketahui',
+                'username' => $row['username'] ?? meel_t('arcade.rhythm.lobby.unknown_user'),
                 'play_count' => (int) $row['play_count'],
                 'created_at' => $row['created_at'],
             ];
@@ -82,15 +83,15 @@ $all_songs = array_merge($builtin_songs, $custom_songs);
 $songs_json = json_encode($all_songs, JSON_UNESCAPED_UNICODE);
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <meta name="description" content="MEeL!Mania — Rhythm game 4-lane. Pilih lagu, atur kecepatan, dan mainkan!" />
-  <meta property="og:title" content="MEeL!Mania — Rhythm Arcade" />
-  <meta property="og:description" content="Rhythm game 4-lane terinspirasi osu!mania. Tangkap note, raih skor tertinggi!" />
+  <meta name="description" content="<?= meel_te('arcade.rhythm.lobby.meta_desc') ?>" />
+  <meta property="og:title" content="<?= meel_te('arcade.rhythm.lobby.og_title') ?>" />
+  <meta property="og:description" content="<?= meel_te('arcade.rhythm.lobby.og_desc') ?>" />
   <meta property="og:image" content="<?= htmlspecialchars($og_image_url, ENT_QUOTES, 'UTF-8') ?>" />
-  <meta property="og:image:alt" content="MEeL!Mania — Rhythm Arcade" />
+  <meta property="og:image:alt" content="<?= meel_te('arcade.rhythm.lobby.og_title') ?>" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -100,13 +101,17 @@ $songs_json = json_encode($all_songs, JSON_UNESCAPED_UNICODE);
   <link href="<?= $root ?>/assets/css/font.css" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/lobby.css?v=<?= filemtime(__DIR__ . '/assets/css/lobby.css') ?>" />
   <script>window.MEEL_BASE = <?= json_encode($root) ?>;</script>
+  <?php meel_i18n_script(['common', 'js', 'arcade']); ?>
+  <script src="<?= $root ?>/assets/js/shared/i18n.js<?= meel_asset_version('assets/js/shared/i18n.js') ?>"></script>
+<script>(function(){try{var t=localStorage.getItem("meel_theme");document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark");if(t!=="light")document.documentElement.classList.add("dark");}catch(e){document.documentElement.setAttribute("data-theme","dark");}})();</script>
+  <link rel="stylesheet" href="<?= $root ?>/arcade/assets/css/arcade-theme.css?v=<?= @filemtime(__DIR__ . "/../../arcade/assets/css/arcade-theme.css") ?>" />
 </head>
 <body>
 <!-- reference build: MEeL-C8H11NO2 [3c4dc6d7024644fc] -->
   <canvas id="bgCanvas"></canvas>
   <div class="bg-overlay"></div>
   <nav class="nav-bar">
-    <a href="../" class="nav-back" title="Kembali ke Arcade">
+    <a href="../" class="nav-back" title="<?= meel_te('arcade.rhythm.lobby.back_arcade') ?>">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
     </a>
     <div class="nav-brand">
@@ -115,14 +120,14 @@ $songs_json = json_encode($all_songs, JSON_UNESCAPED_UNICODE);
     </div>
     <div class="nav-actions">
       <?php if ($is_logged_in): ?>
-        <a href="manage/" class="nav-btn" title="Kelola Beatmap" style="text-decoration:none;">
+        <a href="manage/" class="nav-btn" title="<?= meel_te('arcade.rhythm.lobby.manage_beatmap') ?>" style="text-decoration:none;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
         </a>
       <?php endif; ?>
-      <button id="btnSettings" class="nav-btn" title="Pengaturan">
+      <button id="btnSettings" class="nav-btn" title="<?= meel_te('arcade.rhythm.lobby.settings') ?>">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
       </button>
-      <button id="btnStats" class="nav-btn" title="Statistik">
+      <button id="btnStats" class="nav-btn" title="<?= meel_te('arcade.rhythm.lobby.stats') ?>">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
       </button>
     </div>
@@ -134,51 +139,51 @@ $songs_json = json_encode($all_songs, JSON_UNESCAPED_UNICODE);
         <span class="hero-note">♪</span>
         MEeL<span class="hero-accent">!Mania</span>
       </h1>
-      <p class="hero-sub">Rhythm Game 4-Lane &middot; Tekan A S K L atau sentuh layar</p>
+      <p class="hero-sub"><?= meel_te('arcade.rhythm.lobby.hero_sub') ?></p>
     </section>
     <section class="song-section">
       <div class="section-header">
-        <h2 class="section-title">Pilih Lagu</h2>
+        <h2 class="section-title"><?= meel_te('arcade.rhythm.lobby.pick_song') ?></h2>
         <div class="sort-group">
-          <button class="sort-btn active" data-sort="default">Bawaan</button>
+          <button class="sort-btn active" data-sort="default"><?= meel_te('arcade.rhythm.lobby.sort_default') ?></button>
           <button class="sort-btn" data-sort="bpm">BPM</button>
-          <button class="sort-btn" data-sort="difficulty">Sulit</button>
+          <button class="sort-btn" data-sort="difficulty"><?= meel_te('arcade.rhythm.lobby.sort_hard') ?></button>
         </div>
       </div>
       <div id="songGrid" class="song-grid"></div>
     </section>
     <section class="speed-section">
-      <h3 class="speed-title">Pengubah Kecepatan</h3>
+      <h3 class="speed-title"><?= meel_te('arcade.rhythm.lobby.speed_title') ?></h3>
       <div class="speed-options">
-        <button class="speed-btn" data-speed="1.0"><span class="speed-icon">○</span><span class="speed-label">Santai</span><span class="speed-val">1.0×</span></button>
-        <button class="speed-btn selected" data-speed="1.5"><span class="speed-icon">◎</span><span class="speed-label">Normal</span><span class="speed-val">1.5×</span></button>
-        <button class="speed-btn" data-speed="2.0"><span class="speed-icon">●</span><span class="speed-label">Cepat</span><span class="speed-val">2.0×</span></button>
-        <button class="speed-btn" data-speed="2.5"><span class="speed-icon">◉</span><span class="speed-label">Gila</span><span class="speed-val">2.5×</span></button>
+        <button class="speed-btn" data-speed="1.0"><span class="speed-icon">○</span><span class="speed-label"><?= meel_te('arcade.rhythm.lobby.speed_chill') ?></span><span class="speed-val">1.0×</span></button>
+        <button class="speed-btn selected" data-speed="1.5"><span class="speed-icon">◎</span><span class="speed-label"><?= meel_te('arcade.rhythm.lobby.normal') ?></span><span class="speed-val">1.5×</span></button>
+        <button class="speed-btn" data-speed="2.0"><span class="speed-icon">●</span><span class="speed-label"><?= meel_te('arcade.rhythm.lobby.speed_fast') ?></span><span class="speed-val">2.0×</span></button>
+        <button class="speed-btn" data-speed="2.5"><span class="speed-icon">◉</span><span class="speed-label"><?= meel_te('arcade.rhythm.lobby.speed_insane') ?></span><span class="speed-val">2.5×</span></button>
       </div>
     </section>
     <div class="play-area">
       <button id="btnPlay" class="play-btn" disabled>
         <span class="play-btn-glow"></span>
         <svg class="play-icon" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        <span class="play-text">PILIH LAGU DULU</span>
+        <span class="play-text"><?= meel_te('arcade.rhythm.lobby.pick_song_first') ?></span>
       </button>
     </div>
   </main>
   <div id="settingsPanel" class="panel-overlay hidden">
     <div class="panel settings-panel">
-      <div class="panel-header"><h2>Pengaturan</h2><button class="panel-close" id="closeSettings">✕</button></div>
+      <div class="panel-header"><h2><?= meel_te('arcade.rhythm.lobby.settings') ?></h2><button class="panel-close" id="closeSettings">✕</button></div>
       <div class="panel-body">
-        <div class="setting-row"><label>Volume SFX</label><input type="range" id="sfxVolume" min="0" max="100" value="70" class="slider" /><span id="sfxVolumeVal" class="slider-val">70%</span></div>
-        <div class="setting-row"><label>Volume BGM</label><input type="range" id="bgmVolume" min="0" max="100" value="50" class="slider" /><span id="bgmVolumeVal" class="slider-val">50%</span></div>
-        <div class="setting-row"><label>Ukuran Note</label><div class="radio-group"><button class="radio-btn" data-note-size="small">Kecil</button><button class="radio-btn active" data-note-size="normal">Normal</button><button class="radio-btn" data-note-size="large">Besar</button></div></div>
-        <div class="setting-row"><label>Redupkan Latar</label><input type="range" id="bgDim" min="0" max="100" value="80" class="slider" /><span id="bgDimVal" class="slider-val">80%</span></div>
-        <div class="setting-row"><label>Reset Semua Data</label><button id="btnResetAll" class="btn-danger">Hapus Semua Skor</button></div>
+        <div class="setting-row"><label><?= meel_te('arcade.rhythm.lobby.volume_sfx') ?></label><input type="range" id="sfxVolume" min="0" max="100" value="70" class="slider" /><span id="sfxVolumeVal" class="slider-val">70%</span></div>
+        <div class="setting-row"><label><?= meel_te('arcade.rhythm.lobby.volume_bgm') ?></label><input type="range" id="bgmVolume" min="0" max="100" value="50" class="slider" /><span id="bgmVolumeVal" class="slider-val">50%</span></div>
+        <div class="setting-row"><label><?= meel_te('arcade.rhythm.lobby.note_size') ?></label><div class="radio-group"><button class="radio-btn" data-note-size="small"><?= meel_te('arcade.rhythm.lobby.note_small') ?></button><button class="radio-btn active" data-note-size="normal"><?= meel_te('arcade.rhythm.lobby.normal') ?></button><button class="radio-btn" data-note-size="large"><?= meel_te('arcade.rhythm.lobby.note_large') ?></button></div></div>
+        <div class="setting-row"><label><?= meel_te('arcade.rhythm.lobby.bg_dim') ?></label><input type="range" id="bgDim" min="0" max="100" value="80" class="slider" /><span id="bgDimVal" class="slider-val">80%</span></div>
+        <div class="setting-row"><label><?= meel_te('arcade.rhythm.lobby.reset_all') ?></label><button id="btnResetAll" class="btn-danger"><?= meel_te('arcade.rhythm.lobby.reset_scores') ?></button></div>
       </div>
     </div>
   </div>
   <div id="statsPanel" class="panel-overlay hidden">
     <div class="panel stats-panel">
-      <div class="panel-header"><h2>Statistik Pemain</h2><button class="panel-close" id="closeStats">✕</button></div>
+      <div class="panel-header"><h2><?= meel_te('arcade.rhythm.lobby.player_stats') ?></h2><button class="panel-close" id="closeStats">✕</button></div>
       <div class="panel-body" id="statsBody"></div>
     </div>
   </div>

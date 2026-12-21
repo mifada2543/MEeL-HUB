@@ -14,16 +14,16 @@ $_head_root_path = str_replace('\\', '/', dirname(__DIR__));
 $_head_doc_root = str_replace('\\', '/', $_SERVER['DOCUMENT_ROOT'] ?? '/');
 $_head_root_rel = str_replace(rtrim($_head_doc_root, '/'), '', $_head_root_path);
 $_head_root = $_head_proto . '://' . $_head_host . rtrim($_head_root_rel, '/\\');
-$_META_TITLE = $_META_TITLE ?? 'MEeL | Media Hub';
-$_META_DESC = $_META_DESC ?? 'Platform Media Hub Pribadi untuk Streaming Video, Musik, dan E-Book.';
+$_META_TITLE = $_META_TITLE ?? (function_exists('meel_t') ? meel_t('common.meta.hub_title') : 'MEeL | Media Hub');
+$_META_DESC = $_META_DESC ?? (function_exists('meel_t') ? meel_t('common.meta.hub_desc') : 'Platform Media Hub Pribadi untuk Streaming Video, Musik, dan E-Book.');
 $_META_IMAGE = $_META_IMAGE ?? $_head_root . '/assets/og-image.png';
-$_META_IMAGE_ALT = $_META_IMAGE_ALT ?? 'MEeL — Media Hub pribadi untuk streaming video, musik, buku digital, dan cloud drive';
+$_META_IMAGE_ALT = $_META_IMAGE_ALT ?? (function_exists('meel_t') ? meel_t('common.meta.hub_image_alt') : 'MEeL — Media Hub pribadi untuk streaming video, musik, buku digital, dan cloud drive');
 $_META_IMAGE_W = $_META_IMAGE_W ?? '1200';
 $_META_IMAGE_H = $_META_IMAGE_H ?? '630';
 $_META_TYPE = $_META_TYPE ?? 'website';
 $_META_URL = $_META_URL ?? $_head_base . ($_SERVER['REQUEST_URI'] ?? '/');
 $_META_SITE_NAME = $_META_SITE_NAME ?? 'MEeL';
-$_META_LOCALE = $_META_LOCALE ?? 'id_ID';
+$_META_LOCALE = $_META_LOCALE ?? ((function_exists('meel_locale') && meel_locale() === 'en') ? 'en_US' : 'id_ID');
 $_META_TWITTER_SITE = $_META_TWITTER_SITE ?? '@meel_hub';
 $_META_THEME_COLOR = $_META_THEME_COLOR ?? '#05070c';
 $_META_ROBOTS = $_META_ROBOTS ?? 'index, follow';
@@ -61,6 +61,17 @@ $_e_robots = htmlspecialchars($_META_ROBOTS, ENT_QUOTES, 'UTF-8');
     document.documentElement.setAttribute('data-theme', 'dark');
     document.documentElement.classList.add('dark');
   }
+})();
+</script>
+<script>
+(function(){
+  try {
+    var l = localStorage.getItem('meel_lang');
+    if (l !== 'id' && l !== 'en') return;
+    var c = document.cookie.match(/(?:^|; )meel_lang=([^;]*)/);
+    if (c && decodeURIComponent(c[1]) === l) return;
+    document.cookie = 'meel_lang=' + l + ';path=' + <?= json_encode('/' . trim(str_replace('\\', '/', $_head_root_rel), '/')) ?> + ';max-age=31536000;SameSite=Lax';
+  } catch(e) {}
 })();
 </script>
 <title><?= $_e_title ?></title>
@@ -105,7 +116,7 @@ $_e_robots = htmlspecialchars($_META_ROBOTS, ENT_QUOTES, 'UTF-8');
   "description": <?= json_encode($_META_DESC, JSON_UNESCAPED_UNICODE) ?>,
   "url": <?= json_encode($_META_URL, JSON_UNESCAPED_SLASHES) ?>,
   "image": <?= json_encode($_META_IMAGE, JSON_UNESCAPED_SLASHES) ?>,
-  "inLanguage": "id-ID",
+  "inLanguage": <?= json_encode((function_exists('meel_locale') && meel_locale() === 'en') ? 'en-US' : 'id-ID') ?>,
   "isAccessibleForFree": true,
   "potentialAction": {
     "@type": "SearchAction",
@@ -167,6 +178,8 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 <script>window.MEEL_BASE = <?= json_encode(rtrim($_head_root_rel, '/')) ?>;window.MEEL_CSRF = <?= json_encode($_SESSION['csrf_token'] ?? '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
+<?php if (function_exists('meel_i18n_script')): ?><?php meel_i18n_script(['common', 'js']); ?><?php endif; ?>
+<script src="<?= rtrim($_head_root_rel, '/') ?>/assets/js/shared/i18n.js?v=<?= @filemtime(__DIR__ . '/../assets/js/shared/i18n.js') ?>"></script>
 <?= $_META_EXTRA ?>
 <?php
 unset(

@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  var I18N = window.MEEL_I18N || { js: function (key, fallback) { return fallback; } };
   var lyricsData = [];
   var currentLangIdx = 0;
   var activeLineIdx = -1;
@@ -41,7 +42,7 @@
     var data = lyricsData[langIdx];
     if (!data || !data.lines || data.lines.length === 0) {
       scrollEl.innerHTML =
-        '<div class="karaoke-empty"><i data-lucide="file-text" style="width:32px;height:32px;display:inline-block;"></i><div>Tidak ada lirik tersedia</div></div>';
+        '<div class="karaoke-empty"><i data-lucide="file-text" style="width:32px;height:32px;display:inline-block;"></i><div>' + I18N.js('js.music_watch.no_lyrics', 'Tidak ada lirik tersedia') + '</div></div>';
       if (typeof lucide !== "undefined") lucide.createIcons({}, scrollEl);
       return;
     }
@@ -175,11 +176,11 @@
       var canEdit = config && config.canEditLyrics;
       triggerBtn.style.display = (lyricsData.length > 0 || canEdit) ? "" : "none";
       if (lyricsData.length === 0 && canEdit) {
-        triggerBtn.innerHTML = '<i data-lucide="plus" class="w-3 h-3"></i>Tambahkan Lirik';
+        triggerBtn.innerHTML = '<i data-lucide="plus" class="w-3 h-3"></i>' + I18N.js('js.music_watch.add_lyrics', 'Tambahkan Lirik');
         triggerBtn.onclick = function() { location.href = config.lyricEditorUrl || "/profile/lrc-editor?id=" + config.id; };
         if (typeof lucide !== "undefined") lucide.createIcons({}, triggerBtn);
       } else if (lyricsData.length > 0) {
-        triggerBtn.innerHTML = '<i data-lucide="mic" class="w-3 h-3"></i>Lirik';
+        triggerBtn.innerHTML = '<i data-lucide="mic" class="w-3 h-3"></i>' + I18N.js('js.music_watch.lyrics', 'Lirik');
         triggerBtn.onclick = window.openKaraoke;
         if (typeof lucide !== "undefined") lucide.createIcons({}, triggerBtn);
       }

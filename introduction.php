@@ -13,12 +13,12 @@ $back_url = meel_back_url('index.php', [
 ]);
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <?php
-    $_META_TITLE = 'MEeL | Panduan Penggunaan';
-    $_META_DESC = 'Panduan penggunaan fitur video & musik MEeL.';
+    $_META_TITLE = meel_t('introduction.meta.title');
+    $_META_DESC = meel_t('introduction.meta.desc');
     include __DIR__ . '/partials/link.php';
     $scripts_root = '';
     include __DIR__ . '/partials/scripts.php';
@@ -30,7 +30,7 @@ $back_url = meel_back_url('index.php', [
 <body>
     <?php include __DIR__ . '/partials/skip-link.php'; ?>
     <div id="reading-progress"></div>
-    <button id="hamburger" onclick="toggleSidebar()" aria-label="Buka atau tutup menu samping" title="Buka menu samping">
+    <button id="hamburger" onclick="toggleSidebar()" aria-label="<?= meel_te('introduction.sidebar.menu_aria') ?>" title="<?= meel_te('introduction.sidebar.menu_title') ?>">
         <i data-lucide="menu"></i>
     </button>
     <div id="sidebar-overlay" onclick="toggleSidebar()"></div>
@@ -42,23 +42,23 @@ $back_url = meel_back_url('index.php', [
                 </div>
                 <div>
                     <div class="brand-title">MEeL <span>Guide</span></div>
-                    <div class="brand-sub">Pusat Bantuan</div>
+                    <div class="brand-sub"><?= meel_te('introduction.sidebar.help_center') ?></div>
                 </div>
             </a>
         </div>
         <nav class="sidebar-nav">
-            <div class="nav-section-label">Panduan</div>
-            <button class="nav-btn active-video" id="nav-video" onclick="showGuide('video', this)" title="Panduan fitur Video">
+            <div class="nav-section-label"><?= meel_te('introduction.sidebar.section') ?></div>
+            <button class="nav-btn active-video" id="nav-video" onclick="showGuide('video', this)" title="<?= meel_te('introduction.sidebar.video_title') ?>">
                 <div class="nav-btn-icon">
                     <i data-lucide="play-square" style="width:15px;height:15px;color:#ef4444;"></i>
                 </div>
-                <span class="nav-btn-label">Video</span>
+                <span class="nav-btn-label"><?= meel_te('introduction.sidebar.video') ?></span>
             </button>
-            <button class="nav-btn" id="nav-music" onclick="showGuide('music', this)" title="Panduan fitur Musik">
+            <button class="nav-btn" id="nav-music" onclick="showGuide('music', this)" title="<?= meel_te('introduction.sidebar.music_title') ?>">
                 <div class="nav-btn-icon">
                     <i data-lucide="music-2" style="width:15px;height:15px;color:#f97316;"></i>
                 </div>
-                <span class="nav-btn-label">Musik</span>
+                <span class="nav-btn-label"><?= meel_te('introduction.sidebar.music') ?></span>
             </button>
         </nav>
         <div class="sidebar-footer">
@@ -72,9 +72,9 @@ $back_url = meel_back_url('index.php', [
         <div class="main-inner">
             <div id="guide-video" class="guide-section active">
                 <div class="guide-header">
-                    <div class="guide-eyebrow">Dokumentasi · Fitur</div>
-                    <h1 class="guide-title">Panduan <span class="red">Video</span></h1>
-                    <p class="guide-desc">Kenali cara bernavigasi dan menggunakan fitur pemutar video MEeL.</p>
+                    <div class="guide-eyebrow"><?= meel_te('introduction.eyebrow') ?></div>
+                    <h1 class="guide-title"><?= meel_t('introduction.video.title') ?></h1>
+                    <p class="guide-desc"><?= meel_te('introduction.video.desc') ?></p>
                 </div>
                 <div class="content-card">
                     <div class="content-card-header">
@@ -82,22 +82,22 @@ $back_url = meel_back_url('index.php', [
                             <i data-lucide="layout-grid" style="width:14px;height:14px;color:#ef4444;"></i>
                         </div>
                         <div>
-                            <div class="card-header-title">Halaman Beranda</div>
-                            <div class="card-header-sub">Tampilan daftar & navigasi utama</div>
+                            <div class="card-header-title"><?= meel_te('introduction.heading.home') ?></div>
+                            <div class="card-header-sub"><?= meel_te('introduction.video.index_sub') ?></div>
                         </div>
                     </div>
                     <div class="screenshot-wrap">
-                        <img src="assets/img/screen-video-library.webp" alt="Beranda Video" class="screenshot-img"
-                            onclick="openLightbox(this.src)" loading="lazy" title="Klik untuk memperbesar">
+                        <img src="assets/img/screen-video-library.webp" alt="<?= meel_te('introduction.alt.video_home') ?>" class="screenshot-img"
+                            onclick="openLightbox(this.src)" loading="lazy" title="<?= meel_te('introduction.zoom_title') ?>">
                     </div>
                     <div class="annotation-list">
                         <?php
                         $video_index = [
-                            ['Menu HUB', 'Kembali ke halaman utama MEeL', '#ef4444'],
-                            ['Cari', 'Cari video berdasarkan judul atau kata kunci', '#f97316'],
-                            ['Menu Navigasi', 'Berpindah antar halaman — Video, Buku, FikaAI', '#3b82f6'],
-                            ['Daftar Video', 'Grid video yang tersedia di koleksi', '#a78bfa'],
-                            ['Muat Lebih Banyak', 'Memuat kumpulan video berikutnya secara lazy', '#22c55e'],
+                            [meel_t('introduction.video_index.0.label'), meel_t('introduction.video_index.0.desc'), '#ef4444'],
+                            [meel_t('introduction.video_index.1.label'), meel_t('introduction.video_index.1.desc'), '#f97316'],
+                            [meel_t('introduction.video_index.2.label'), meel_t('introduction.video_index.2.desc'), '#3b82f6'],
+                            [meel_t('introduction.video_index.3.label'), meel_t('introduction.video_index.3.desc'), '#a78bfa'],
+                            [meel_t('introduction.video_index.4.label'), meel_t('introduction.video_index.4.desc'), '#22c55e'],
                         ];
                         foreach ($video_index as $a): ?>
                             <div class="annotation-item">
@@ -114,24 +114,24 @@ $back_url = meel_back_url('index.php', [
                             <i data-lucide="play-circle" style="width:14px;height:14px;color:#ef4444;"></i>
                         </div>
                         <div>
-                            <div class="card-header-title">Halaman Pemutaran</div>
-                            <div class="card-header-sub">Pemutar video dengan Plyr HLS</div>
+                            <div class="card-header-title"><?= meel_te('introduction.heading.watch') ?></div>
+                            <div class="card-header-sub"><?= meel_te('introduction.video.watch_sub') ?></div>
                         </div>
                     </div>
                     <div class="screenshot-wrap">
-                        <img src="assets/img/screen-video-player.webp" alt="Pemutaran Video" class="screenshot-img"
-                            onclick="openLightbox(this.src)" loading="lazy" title="Klik untuk memperbesar">
-                        <img src="assets/img/screen-video-player-2.webp" alt="Pemutaran Video" class="screenshot-img"
-                            onclick="openLightbox(this.src)" loading="lazy" title="Klik untuk memperbesar">
-                        <img src="assets/img/screen-video-player-3.webp" alt="Pemutaran Video" class="screenshot-img"
-                            onclick="openLightbox(this.src)" loading="lazy" title="Klik untuk memperbesar">
+                        <img src="assets/img/screen-video-player.webp" alt="<?= meel_te('introduction.alt.video_player') ?>" class="screenshot-img"
+                            onclick="openLightbox(this.src)" loading="lazy" title="<?= meel_te('introduction.zoom_title') ?>">
+                        <img src="assets/img/screen-video-player-2.webp" alt="<?= meel_te('introduction.alt.video_player') ?>" class="screenshot-img"
+                            onclick="openLightbox(this.src)" loading="lazy" title="<?= meel_te('introduction.zoom_title') ?>">
+                        <img src="assets/img/screen-video-player-3.webp" alt="<?= meel_te('introduction.alt.video_player') ?>" class="screenshot-img"
+                            onclick="openLightbox(this.src)" loading="lazy" title="<?= meel_te('introduction.zoom_title') ?>">
                     </div>
                     <div class="annotation-list">
                         <?php
                         $video_watch = [
-                            ['Kembali ke Beranda', 'Tombol navigasi ke halaman daftar video', '#ef4444'],
-                            ['Pemutar Video', 'Pemutar video HLS adaptif berbasis Plyr', '#f97316'],
-                            ['Cari', 'Cari video lain tanpa keluar dari halaman', '#3b82f6'],
+                            [meel_t('introduction.video_watch.0.label'), meel_t('introduction.video_watch.0.desc'), '#ef4444'],
+                            [meel_t('introduction.video_watch.1.label'), meel_t('introduction.video_watch.1.desc'), '#f97316'],
+                            [meel_t('introduction.video_watch.2.label'), meel_t('introduction.video_watch.2.desc'), '#3b82f6'],
                         ];
                         foreach ($video_watch as $a): ?>
                             <div class="annotation-item">
@@ -148,28 +148,28 @@ $back_url = meel_back_url('index.php', [
                             <i data-lucide="keyboard" style="width:14px;height:14px;color:#60a5fa;"></i>
                         </div>
                         <div>
-                            <div class="card-header-title">Kontrol Papan Ketik</div>
-                            <div class="card-header-sub">Pintasan untuk pemutar video</div>
+                            <div class="card-header-title"><?= meel_te('introduction.heading.keyboard') ?></div>
+                            <div class="card-header-sub"><?= meel_te('introduction.video.shortcut_sub') ?></div>
                         </div>
                     </div>
                     <div class="shortcuts-grid">
                         <?php
                         $shortcuts_video = [
-                            ['0–9', 'Loncat ke 0–90% durasi'],
-                            ['Spasi / K', 'Putar / Jeda'],
-                            ['←', 'Mundur (seekTime)'],
-                            ['→', 'Maju (seekTime)'],
-                            ['↑', 'Volume naik'],
-                            ['↓', 'Volume turun'],
-                            ['M', 'Bisukan / Suarakan'],
-                            ['F', 'Layar penuh'],
-                            ['C', 'Alihkan teks'],
-                            ['L', 'Alihkan pengulangan'],
-                            ['A', 'Alihkan lanjut otomatis'],
-                            ['S', 'Alihkan AI Upscale'],
-                            ['B', 'Alihkan Ambient Glow'],
-                            ['N', 'Video berikutnya'],
-                            ['I', 'Pemutar mini'],
+                            [meel_t('introduction.shortcuts_video.0.label'), meel_t('introduction.shortcuts_video.0.desc')],
+                            [meel_t('introduction.shortcuts_video.1.label'), meel_t('introduction.shortcuts_video.1.desc')],
+                            [meel_t('introduction.shortcuts_video.2.label'), meel_t('introduction.shortcuts_video.2.desc')],
+                            [meel_t('introduction.shortcuts_video.3.label'), meel_t('introduction.shortcuts_video.3.desc')],
+                            [meel_t('introduction.shortcuts_video.4.label'), meel_t('introduction.shortcuts_video.4.desc')],
+                            [meel_t('introduction.shortcuts_video.5.label'), meel_t('introduction.shortcuts_video.5.desc')],
+                            [meel_t('introduction.shortcuts_video.6.label'), meel_t('introduction.shortcuts_video.6.desc')],
+                            [meel_t('introduction.shortcuts_video.7.label'), meel_t('introduction.shortcuts_video.7.desc')],
+                            [meel_t('introduction.shortcuts_video.8.label'), meel_t('introduction.shortcuts_video.8.desc')],
+                            [meel_t('introduction.shortcuts_video.9.label'), meel_t('introduction.shortcuts_video.9.desc')],
+                            [meel_t('introduction.shortcuts_video.10.label'), meel_t('introduction.shortcuts_video.10.desc')],
+                            [meel_t('introduction.shortcuts_video.11.label'), meel_t('introduction.shortcuts_video.11.desc')],
+                            [meel_t('introduction.shortcuts_video.12.label'), meel_t('introduction.shortcuts_video.12.desc')],
+                            [meel_t('introduction.shortcuts_video.13.label'), meel_t('introduction.shortcuts_video.13.desc')],
+                            [meel_t('introduction.shortcuts_video.14.label'), meel_t('introduction.shortcuts_video.14.desc')],
                         ];
                         foreach ($shortcuts_video as $s): ?>
                             <div class="shortcut-item">
@@ -185,19 +185,19 @@ $back_url = meel_back_url('index.php', [
                             <i data-lucide="rotate-ccw" style="width:14px;height:14px;color:#ef4444;"></i>
                         </div>
                         <div>
-                            <div class="card-header-title">Modal Lanjutkan Sesi</div>
-                            <div class="card-header-sub">Muncul saat ada posisi putar tersimpan</div>
+                            <div class="card-header-title"><?= meel_te('introduction.resume.heading') ?></div>
+                            <div class="card-header-sub"><?= meel_te('introduction.resume.sub') ?></div>
                         </div>
                     </div>
                     <div class="annotation-list">
                         <?php
                         $resume_modal = [
-                            ['←', 'Pilih tombol "Lanjut" (sebelah kiri)'],
-                            ['→', 'Pilih tombol "Ulang" (sebelah kanan)'],
-                            ['Enter', 'Jalankan pilihan yang sedang disorot'],
-                            ['Spasi', 'Jalankan pilihan yang sedang disorot'],
-                            ['Esc', 'Tetap berfungsi — keluar dari layar penuh'],
-                            ['↑ ↓', 'Tidak aktif selama modal terbuka'],
+                            [meel_t('introduction.resume_modal.0.label'), meel_t('introduction.resume_modal.0.desc')],
+                            [meel_t('introduction.resume_modal.1.label'), meel_t('introduction.resume_modal.1.desc')],
+                            [meel_t('introduction.resume_modal.2.label'), meel_t('introduction.resume_modal.2.desc')],
+                            [meel_t('introduction.resume_modal.3.label'), meel_t('introduction.resume_modal.3.desc')],
+                            [meel_t('introduction.resume_modal.4.label'), meel_t('introduction.resume_modal.4.desc')],
+                            [meel_t('introduction.resume_modal.5.label'), meel_t('introduction.resume_modal.5.desc')],
                         ];
                         foreach ($resume_modal as $a): ?>
                             <div class="annotation-item">
@@ -210,22 +210,22 @@ $back_url = meel_back_url('index.php', [
                     <div class="annotation-list">
                         <div class="annotation-item">
                             <div class="annotation-dot" style="background:#f97316;box-shadow:0 0 5px #f97316;"></div>
-                            <div class="annotation-key">Kontrol dikunci</div>
-                            <div class="annotation-val">Selama modal terbuka, pintasan playback (Spasi, K, ↑ ↓, L, F, B, angka 0–9, dll.) dinonaktifkan agar video tidak berjalan di belakang pilihan Anda. Jika Anda tidak memilih apa pun, video otomatis diputar dari awal setelah 15 detik.</div>
+                            <div class="annotation-key"><?= meel_te('introduction.resume.locked') ?></div>
+                            <div class="annotation-val"><?= meel_te('introduction.resume.locked_desc') ?></div>
                         </div>
                         <div class="annotation-item">
                             <div class="annotation-dot" style="background:#22c55e;box-shadow:0 0 5px #22c55e;"></div>
-                            <div class="annotation-key">Bisa di layar penuh</div>
-                            <div class="annotation-val">Modal tetap terlihat dan dapat dipilih dengan keyboard maupun mouse baik dalam tampilan normal maupun layar penuh.</div>
+                            <div class="annotation-key"><?= meel_te('introduction.resume.fullscreen') ?></div>
+                            <div class="annotation-val"><?= meel_te('introduction.resume.fullscreen_desc') ?></div>
                         </div>
                     </div>
                 </div>
             </div>
             <div id="guide-music" class="guide-section">
                 <div class="guide-header">
-                    <div class="guide-eyebrow">Dokumentasi · Fitur</div>
-                    <h1 class="guide-title">Panduan <span class="orange">Musik</span></h1>
-                    <p class="guide-desc">Kenali cara bernavigasi dan menggunakan fitur pemutar musik MEeL.</p>
+                    <div class="guide-eyebrow"><?= meel_te('introduction.eyebrow') ?></div>
+                    <h1 class="guide-title"><?= meel_t('introduction.music.title') ?></h1>
+                    <p class="guide-desc"><?= meel_te('introduction.music.desc') ?></p>
                 </div>
                 <div class="content-card">
                     <div class="content-card-header">
@@ -233,23 +233,23 @@ $back_url = meel_back_url('index.php', [
                             <i data-lucide="layout-grid" style="width:14px;height:14px;color:#f97316;"></i>
                         </div>
                         <div>
-                            <div class="card-header-title">Halaman Beranda</div>
-                            <div class="card-header-sub">Tampilan koleksi & navigasi musik</div>
+                            <div class="card-header-title"><?= meel_te('introduction.heading.home') ?></div>
+                            <div class="card-header-sub"><?= meel_te('introduction.music.index_sub') ?></div>
                         </div>
                     </div>
                     <div class="screenshot-wrap">
-                        <img src="assets/img/screen-music-library.webp" alt="Beranda Musik" class="screenshot-img"
-                            onclick="openLightbox(this.src)" loading="lazy" title="Klik untuk memperbesar">
-                        <img src="assets/img/screen-music-library-light.webp" alt="Beranda Musik" class="screenshot-img"
-                            onclick="openLightbox(this.src)" loading="lazy" title="Klik untuk memperbesar">
+                        <img src="assets/img/screen-music-library.webp" alt="<?= meel_te('introduction.alt.music_home') ?>" class="screenshot-img"
+                            onclick="openLightbox(this.src)" loading="lazy" title="<?= meel_te('introduction.zoom_title') ?>">
+                        <img src="assets/img/screen-music-library-light.webp" alt="<?= meel_te('introduction.alt.music_home') ?>" class="screenshot-img"
+                            onclick="openLightbox(this.src)" loading="lazy" title="<?= meel_te('introduction.zoom_title') ?>">
                     </div>
                     <div class="annotation-list">
                         <?php
                         $music_index = [
-                            ['Menu HUB', 'Kembali ke halaman utama MEeL', '#f97316'],
-                            ['Cari', 'Cari lagu berdasarkan judul, artis, atau album', '#ef4444'],
-                            ['Menu Navigasi', 'Berpindah antar halaman — Video, Buku, FikaAI', '#3b82f6'],
-                            ['Daftar Musik', 'Grid lagu yang tersedia di koleksi musik', '#a78bfa'],
+                            [meel_t('introduction.music_index.0.label'), meel_t('introduction.music_index.0.desc'), '#f97316'],
+                            [meel_t('introduction.music_index.1.label'), meel_t('introduction.music_index.1.desc'), '#ef4444'],
+                            [meel_t('introduction.music_index.2.label'), meel_t('introduction.music_index.2.desc'), '#3b82f6'],
+                            [meel_t('introduction.music_index.3.label'), meel_t('introduction.music_index.3.desc'), '#a78bfa'],
                         ];
                         foreach ($music_index as $a): ?>
                             <div class="annotation-item">
@@ -266,20 +266,20 @@ $back_url = meel_back_url('index.php', [
                             <i data-lucide="headphones" style="width:14px;height:14px;color:#f97316;"></i>
                         </div>
                         <div>
-                            <div class="card-header-title">Halaman Pemutaran</div>
-                            <div class="card-header-sub">Pemutar musik dengan Plyr</div>
+                            <div class="card-header-title"><?= meel_te('introduction.heading.watch') ?></div>
+                            <div class="card-header-sub"><?= meel_te('introduction.music.watch_sub') ?></div>
                         </div>
                     </div>
                     <div class="screenshot-wrap">
-                        <img src="assets/img/screen-music-player.webp" alt="Pemutaran Musik" class="screenshot-img"
-                            onclick="openLightbox(this.src)" loading="lazy" title="Klik untuk memperbesar">
+                        <img src="assets/img/screen-music-player.webp" alt="<?= meel_te('introduction.alt.music_player') ?>" class="screenshot-img"
+                            onclick="openLightbox(this.src)" loading="lazy" title="<?= meel_te('introduction.zoom_title') ?>">
                     </div>
                     <div class="annotation-list">
                         <?php
                         $music_watch = [
-                            ['Kembali ke Beranda', 'Tombol navigasi ke halaman koleksi musik', '#f97316'],
-                            ['Pemutar Musik', 'Pemutar audio Opus berbasis Plyr', '#ef4444'],
-                            ['Cari', 'Cari lagu lain tanpa keluar dari halaman', '#3b82f6'],
+                            [meel_t('introduction.music_watch.0.label'), meel_t('introduction.music_watch.0.desc'), '#f97316'],
+                            [meel_t('introduction.music_watch.1.label'), meel_t('introduction.music_watch.1.desc'), '#ef4444'],
+                            [meel_t('introduction.music_watch.2.label'), meel_t('introduction.music_watch.2.desc'), '#3b82f6'],
                         ];
                         foreach ($music_watch as $a): ?>
                             <div class="annotation-item">
@@ -296,24 +296,24 @@ $back_url = meel_back_url('index.php', [
                             <i data-lucide="keyboard" style="width:14px;height:14px;color:#60a5fa;"></i>
                         </div>
                         <div>
-                            <div class="card-header-title">Kontrol Papan Ketik</div>
-                            <div class="card-header-sub">Pintasan untuk pemutar musik</div>
+                            <div class="card-header-title"><?= meel_te('introduction.heading.keyboard') ?></div>
+                            <div class="card-header-sub"><?= meel_te('introduction.music.shortcut_sub') ?></div>
                         </div>
                     </div>
                     <div class="shortcuts-grid">
                         <?php
                         $shortcuts_music = [
-                            ['0–9', 'Loncat ke 0–90% durasi'],
-                            ['Spasi / K', 'Putar / Jeda'],
-                            ['←', 'Mundur (seekTime)'],
-                            ['→', 'Maju (seekTime)'],
-                            ['↑', 'Volume naik'],
-                            ['↓', 'Volume turun'],
-                            ['M', 'Bisukan / Suarakan'],
-                            ['L', 'Alihkan pengulangan'],
-                            ['E', 'Alihkan equalizer'],
-                            ['V', 'Alihkan visualisasi'],
-                            ['I', 'Pemutar mini'],
+                            [meel_t('introduction.shortcuts_music.0.label'), meel_t('introduction.shortcuts_music.0.desc')],
+                            [meel_t('introduction.shortcuts_music.1.label'), meel_t('introduction.shortcuts_music.1.desc')],
+                            [meel_t('introduction.shortcuts_music.2.label'), meel_t('introduction.shortcuts_music.2.desc')],
+                            [meel_t('introduction.shortcuts_music.3.label'), meel_t('introduction.shortcuts_music.3.desc')],
+                            [meel_t('introduction.shortcuts_music.4.label'), meel_t('introduction.shortcuts_music.4.desc')],
+                            [meel_t('introduction.shortcuts_music.5.label'), meel_t('introduction.shortcuts_music.5.desc')],
+                            [meel_t('introduction.shortcuts_music.6.label'), meel_t('introduction.shortcuts_music.6.desc')],
+                            [meel_t('introduction.shortcuts_music.7.label'), meel_t('introduction.shortcuts_music.7.desc')],
+                            [meel_t('introduction.shortcuts_music.8.label'), meel_t('introduction.shortcuts_music.8.desc')],
+                            [meel_t('introduction.shortcuts_music.9.label'), meel_t('introduction.shortcuts_music.9.desc')],
+                            [meel_t('introduction.shortcuts_music.10.label'), meel_t('introduction.shortcuts_music.10.desc')],
                         ];
                         foreach ($shortcuts_music as $s): ?>
                             <div class="shortcut-item">
@@ -326,11 +326,11 @@ $back_url = meel_back_url('index.php', [
             </div>
         </div>
     </main>
-    <div id="lightbox" onclick="closeLightbox()" title="Klik untuk menutup">
-        <div id="lightbox-close" onclick="closeLightbox()" title="Tutup">
+    <div id="lightbox" onclick="closeLightbox()" title="<?= meel_te('introduction.lightbox.close_title') ?>">
+        <div id="lightbox-close" onclick="closeLightbox()" title="<?= meel_te('introduction.lightbox.close') ?>">
             <i data-lucide="x" style="width:14px;height:14px;color:#9ca3af;"></i>
         </div>
-        <img id="lightbox-img" src="" alt="Pratinjau" onclick="event.stopPropagation()">
+        <img id="lightbox-img" src="" alt="<?= meel_te('introduction.alt.lightbox') ?>" onclick="event.stopPropagation()">
     </div>
     <script>
         lucide.createIcons();

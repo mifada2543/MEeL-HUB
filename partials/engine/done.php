@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../modules/core/helpers/i18n.php';
 ?>
 
 <div class="meel-phase" id="meel-phase-done">
@@ -7,7 +8,7 @@
       <polyline points="20 6 9 17 4 12" />
     </svg>
   </div>
-  <div class="meel-label" style="color:#22c55e">Selesai</div>
+  <div class="meel-label" style="color:#22c55e"><?= meel_te('engine.done') ?></div>
   <div id="meel-done-title" style="font-size:11px;color:rgba(255,255,255,.4);letter-spacing:.05em;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
 
   <div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;justify-content:center" id="meel-nav-btns">

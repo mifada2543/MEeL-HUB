@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../modules/core/helpers/i18n.php';
 ?>
 
 <div class="meel-phase" id="meel-phase-download">
@@ -10,7 +11,7 @@
     </svg>
   </div>
   <div>
-    <div class="meel-label" style="color:#3b82f6;margin-bottom:6px;">Mengunduh</div>
+    <div class="meel-label" style="color:#3b82f6;margin-bottom:6px;"><?= meel_te('engine.downloading') ?></div>
     <div id="meel-dl-url" style="font-size:11px;color:rgba(255,255,255,.28);letter-spacing:.04em;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
   </div>
   <div style="width:100%;">
@@ -25,19 +26,19 @@
   </div>
   <div class="dl-stats-grid">
     <div class="dl-stat">
-      <div class="dl-stat-label">Ukuran</div>
+      <div class="dl-stat-label"><?= meel_te('engine.size') ?></div>
       <div class="dl-stat-val" id="meel-dl-size">—</div>
     </div>
     <div class="dl-stat">
-      <div class="dl-stat-label">Kecepatan</div>
+      <div class="dl-stat-label"><?= meel_te('engine.speed') ?></div>
       <div class="dl-stat-val" id="meel-dl-speed">—</div>
     </div>
     <div class="dl-stat">
-      <div class="dl-stat-label">Fragmen</div>
+      <div class="dl-stat-label"><?= meel_te('engine.fragments') ?></div>
       <div class="dl-stat-val" id="meel-dl-frag">—</div>
     </div>
   </div>
-  <div style="font-size:10px;color:rgba(255,255,255,.15);letter-spacing:.08em;font-style:italic;">Jangan tutup tab ini selama proses berlangsung</div>
+  <div style="font-size:10px;color:rgba(255,255,255,.15);letter-spacing:.08em;font-style:italic;"><?= meel_te('engine.keep_tab_open') ?></div>
 </div>
 
 <!-- reference build: MEeL-C9H11NO2 [1c1d1e7c147f01e6] -->

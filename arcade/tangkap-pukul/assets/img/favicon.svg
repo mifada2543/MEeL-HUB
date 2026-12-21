@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"
+     role="img" aria-labelledby="fav-title">
+  <title id="fav-title">Logo Tangkap Pukul</title>
+
+  <defs>
+    <linearGradient id="fav-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd98a"/>
+      <stop offset="1" stop-color="#ffb02e"/>
+    </linearGradient>
+    <clipPath id="fav-clip">
+      <rect x="1" y="1" width="62" height="62" rx="16"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#fav-clip)" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="1" y="1" width="62" height="62" fill="url(#fav-bg)"/>
+
+    <!-- Rumput dan lubang -->
+    <path d="M 2,50 Q 32,41 62,50 L 62,64 L 2,64 Z" fill="#6fcf4f"/>
+    <ellipse cx="32" cy="50" rx="21" ry="7.5" fill="#3b2110" stroke="#2a1608" stroke-width="2.5"/>
+
+    <!-- Telinga -->
+    <circle cx="22" cy="22" r="5.8" fill="#7a4a27" stroke="#4a2e18" stroke-width="2.4"/>
+    <circle cx="42" cy="22" r="5.8" fill="#7a4a27" stroke="#4a2e18" stroke-width="2.4"/>
+    <circle cx="22" cy="22" r="2.6" fill="#c98a5e"/>
+    <circle cx="42" cy="22" r="2.6" fill="#c98a5e"/>
+
+    <!-- Badan dan wajah tikus -->
+    <path d="M 20,54 C 18,36 21,25 27,21 C 29,19 35,19 37,21
+             C 43,25 46,36 44,54 Z"
+          fill="#86532c" stroke="#4a2e18" stroke-width="2.6"/>
+    <ellipse cx="32" cy="34" rx="11" ry="9" fill="#dda975"/>
+    <circle cx="27" cy="32" r="2.5" fill="#2a1608"/>
+    <circle cx="37" cy="32" r="2.5" fill="#2a1608"/>
+    <ellipse cx="32" cy="41" rx="7" ry="4.5" fill="#f4d3a4" stroke="#a86b3c" stroke-width="1.2"/>
+    <ellipse cx="32" cy="39" rx="2.8" ry="1.9" fill="#e4576b"/>
+    <path d="M 29,43 Q 32,46 35,43" fill="none" stroke="#4a2e18" stroke-width="1.6"/>
+
+    <!-- Bibir lubang depan -->
+    <path d="M 11,50 Q 32,56 53,50 L 53,66 L 11,66 Z" fill="#6fcf4f"/>
+    <path d="M 11,50 Q 32,56 53,50" fill="none" stroke="#4a2e18" stroke-width="2.6"/>
+  </g>
+
+  <rect x="1.5" y="1.5" width="61" height="61" rx="15.5"
+        fill="none" stroke="#4a2e18" stroke-width="3"/>
+</svg>

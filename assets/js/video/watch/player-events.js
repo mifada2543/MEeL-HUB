@@ -115,7 +115,7 @@ function setupMeelPlayerEvents() {
           o.replace(/"/g, "&quot;") +
           '</div><div class="autonext-uploader">' +
           a.replace(/"/g, "&quot;") +
-          '</div></div></div><div class="autonext-actions"><button class="autonext-cancel">Batal</button></div></div>';
+          '</div></div></div><div class="autonext-actions"><button class="autonext-cancel">' + (window.MEEL_I18N ? window.MEEL_I18N.js('js.video_player.cancel', 'Batal') : 'Batal') + '</button></div></div>';
         r.appendChild(i);
         document.body.classList.add("meel-autonext-active");
         requestAnimationFrame(() => {
@@ -594,7 +594,7 @@ function setupMeelPlayerEvents() {
           window.meelResumeModal({
             storageKey: storageKeyVideo,
             durationMargin: 10,
-            countdownPrefix: "Otomatis ulang dari awal dalam",
+            countdownPrefix: window.MEEL_I18N ? window.MEEL_I18N.js('js.video_player.restart_from_start_in', 'Otomatis ulang dari awal dalam') : 'Otomatis ulang dari awal dalam',
             onShow: () => {
               player.pause();
             },

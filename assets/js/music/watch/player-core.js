@@ -1,12 +1,18 @@
 (function () {
   "use strict";
+  var I18N = window.MEEL_I18N || { js: function (key, fallback, params) {
+    if (!params) return fallback;
+    return String(fallback).replace(/\{(\w+)\}/g, function (m, n) {
+      return Object.prototype.hasOwnProperty.call(params, n) ? params[n] : m;
+    });
+  } };
   var isWatchDocFreshLoad = true;
   function updateVisualizerUI(on) {
     const btn = document.getElementById("btn-vis"),
       label = document.getElementById("vis-text"),
       cava = document.getElementById("cava-container");
     _setTogglePillUI(btn, on);
-    if (label) label.innerText = on ? "Vis Aktif" : "Vis Mati";
+    if (label) label.innerText = on ? I18N.js('js.music_watch.vis_on', 'Vis Aktif') : I18N.js('js.music_watch.vis_off', 'Vis Mati');
     if (cava) {
       cava.style.display = on ? "flex" : "none";
       cava.classList.toggle("hidden", !on);
@@ -188,7 +194,7 @@
       hideLoadingOverlay();
       console.error("❌ Audio error [" + code + "]:", audio.error ? audio.error.message : "Gagal memuat audio");
       if (isFlacNow()) {
-        showLoadingOverlay("⚠️ FLAC tidak dapat dimuat. Coba refresh halaman atau gunakan format lain.");
+        showLoadingOverlay(I18N.js('js.music_watch.flac_load_failed', '⚠️ FLAC tidak dapat dimuat. Coba refresh halaman atau gunakan format lain.'));
       }
     });
     audio.addEventListener('stalled', function () {
@@ -242,7 +248,7 @@
       }
       overlay.style.display = "flex";
       const txt = document.getElementById("flac-loading-text");
-      if (txt) txt.textContent = msg || "Memuat audio...";
+      if (txt) txt.textContent = msg || I18N.js('js.music_watch.loading_audio', 'Memuat audio...');
     }
     function hideLoadingOverlay() {
       const overlay = document.getElementById("flac-loading-overlay");
@@ -258,7 +264,7 @@
       const LOADING_TIMEOUT_MS = isFlac ? 20000 : 10000;
       loadingTimeout = setTimeout(function () {
         if (!metadataLoaded && !errorHandled) {
-          showLoadingOverlay("Memuat file besar... (" + (isFlac ? "FLAC" : "audio") + ")");
+          showLoadingOverlay(I18N.js('js.music_watch.loading_large', 'Memuat file besar... ({format})', { format: isFlac ? "FLAC" : "audio" }));
           if (isFlac && !loadRetried) {
             loadRetried = true;
             audio.load();
@@ -266,7 +272,7 @@
           secondaryTimeout = setTimeout(function () {
             if (!metadataLoaded && !errorHandled) {
               hideLoadingOverlay();
-              showLoadingOverlay("⚠️ Waktu muat habis. Silakan refresh halaman atau coba format lain.");
+              showLoadingOverlay(I18N.js('js.music_watch.load_timeout', '⚠️ Waktu muat habis. Silakan refresh halaman atau coba format lain.'));
             }
           }, LOADING_TIMEOUT_MS);
         }
@@ -607,8 +613,8 @@
         return window.meelResumeModal({
           storageKey: storageKeyMusic,
           durationMargin: 5,
-          countdownPrefix: "Otomatis putar dari awal dalam",
-          countdownDoneText: "Otomatis putar dari awal...",
+          countdownPrefix: I18N.js('js.music_watch.restart_from_start_in', 'Otomatis putar dari awal dalam'),
+          countdownDoneText: I18N.js('js.music_watch.restart_from_start_done', 'Otomatis putar dari awal...'),
           skipOnce: function () {
             if (skipResumeModalOnce || window.__meelResumeSessionActive) {
               skipResumeModalOnce = false;

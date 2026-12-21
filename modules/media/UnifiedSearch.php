@@ -8,6 +8,7 @@ require_once __DIR__ . '/../core/helpers/url.php';
 require_once __DIR__ . '/../core/helpers/storage_paths.php';
 require_once __DIR__ . '/../core/helpers/storage_media_urls.php';
 require_once __DIR__ . '/../core/helpers/metadata.php';
+require_once __DIR__ . '/../core/helpers/i18n.php';
 
 /**
  * Pencarian video + musik dalam satu kumpulan hasil.
@@ -137,16 +138,16 @@ final class UnifiedSearch
                 ? meel_music_artist(isset($item['artist']) ? (string)$item['artist'] : null)
                 : trim((string)($item['artist'] ?? ''));
             if ($artist === '') {
-                $artist = 'By Uploader';
+                $artist = meel_t_or('search.by_uploader', 'By Uploader');
             }
-            $badge = 'MUSIK';
+            $badge = meel_t_or('search.badge_music', 'MUSIK');
             $kindAttr = 'music';
         } else {
             $uploader = (string)($item['uploader_name'] ?? $item['uploader'] ?? '');
-            $badge = 'VIDEO';
+            $badge = meel_t_or('search.badge_video', 'VIDEO');
             $kindAttr = 'video';
         }
-        $label = $isMusic ? 'Musik' : 'Video';
+        $label = $isMusic ? meel_t_or('search.music', 'Musik') : meel_t_or('search.video', 'Video');
         ?>
         <a href="<?= htmlspecialchars($href, ENT_QUOTES, 'UTF-8') ?>"
            class="search-card group"
@@ -164,9 +165,9 @@ final class UnifiedSearch
                 <span class="search-card-title"><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></span>
                 <span class="search-card-sub<?= $isMusic ? ' search-card-artist' : '' ?>"><?= htmlspecialchars($isMusic ? $artist : $uploader, ENT_QUOTES, 'UTF-8') ?></span>
                 <?php if (!empty($item['_thumbnail_match'])): ?>
-                    <span class="search-card-sub">Cocok dari thumbnail</span>
+                    <span class="search-card-sub"><?= meel_te('search.matched_thumbnail') ?></span>
                 <?php endif; ?>
-                <span class="search-card-views"><?= htmlspecialchars($views . ' tayangan', ENT_QUOTES, 'UTF-8') ?></span>
+                <span class="search-card-views"><?= htmlspecialchars(meel_t_or('search.views', '{views} tayangan', ['views' => $views]), ENT_QUOTES, 'UTF-8') ?></span>
             </span>
         </a>
         <?php
@@ -197,9 +198,9 @@ final class UnifiedSearch
              hx-trigger="revealed"
              hx-indicator="#search-indicator"
              role="status"
-             aria-label="Memuat lebih banyak…">
+             aria-label="<?= meel_te('search.load_more_aria') ?>">
             <span class="search-spinner" aria-hidden="true"></span>
-            <span class="search-sentinel-label">Memuat…</span>
+            <span class="search-sentinel-label"><?= meel_te('search.loading') ?></span>
         </div>
         <?php
     }

@@ -31,13 +31,13 @@ function renderLibraryContent(string $artist_filter, int $total_music, \mysqli_r
 
     <div class="flex items-end justify-between mb-6 pb-4 border-b border-white/[.04]">
         <div>
-            <div class="text-[9px] text-gray-700 uppercase tracking-[.25em] mb-1">Koleksi</div>
+            <div class="text-[9px] text-gray-700 uppercase tracking-[.25em] mb-1"><?= meel_te('music.collection') ?></div>
             <div class="section-title">
                 <?= $artist_filter === 'all' ? 'DISCOVERY' : strtoupper(htmlspecialchars($artist_filter)) ?>
             </div>
         </div>
         <span class="text-[10px] text-gray-700 uppercase tracking-widest">
-            <?= $total_music ?> tracks
+            <?= meel_t_plural('music.track_count', (int)$total_music, ['n' => (int)$total_music]) ?>
         </span>
     </div>
 
@@ -54,12 +54,12 @@ function renderLibraryContent(string $artist_filter, int $total_music, \mysqli_r
                     hx-swap="outerHTML"
                     hx-trigger="revealed">
                     <div class="animate-spin h-3 w-3 border-2 border-t-transparent rounded-full" style="border-color:var(--meel-orange); border-top-color:transparent"></div>
-                    <span class="text-[10px] font-bold uppercase tracking-[.25em] text-gray-700">Memuat...</span>
+                    <span class="text-[10px] font-bold uppercase tracking-[.25em] text-gray-700"><?= meel_te('common.action.loading') ?></span>
                 </div>
             <?php endif; ?>
         <?php else: ?>
             <div class="py-16 text-center text-[10px] text-gray-700 uppercase tracking-widest">
-                Tidak ada lagu ditemukan.
+                <?= meel_te('music.empty') ?>
             </div>
         <?php endif; ?>
     </div>
@@ -80,14 +80,14 @@ if (isset($_GET['content_only'])) {
 
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <?php
-    $_META_TITLE = 'MEeL Music | Library';
-    $_META_DESC = 'Jelajahi koleksi musik di MEeL Music Library. Streaming audio lossless dengan kualitas terbaik.';
+    $_META_TITLE = meel_t('music.meta.index_title');
+    $_META_DESC = meel_t('music.meta.index_desc');
     ?>
     <?php include __DIR__ . '/../partials/link.php'; ?>
     <?php meel_css_links('music', '../assets/css/music'); ?>
@@ -105,7 +105,7 @@ if (isset($_GET['content_only'])) {
                     <i data-lucide="music" class="nav-logo-icon w-3.5 h-3.5"></i>
                 </div>
                 <span class="nav-logo-text text-xs sm:text-sm font-bold tracking-tight uppercase hidden sm:block">
-                    MEeL<span style="color:var(--meel-orange)">Musik</span>
+                    MEeL<span style="color:var(--meel-orange)"><?= meel_te('music.brand') ?></span>
                 </span>
             </a>
 
@@ -123,19 +123,19 @@ if (isset($_GET['content_only'])) {
                     <input type="text"
                         id="m-search"
                         name="search"
-                        placeholder="Cari lagu..."
+                        placeholder="<?= meel_te('music.search_placeholder') ?>"
                         class="meel-input w-full rounded-xl py-2 pl-8 sm:pl-9 pr-3 sm:pr-4 text-xs transition-all"
                         autocomplete="off"
                         enterkeyhint="search">
                 </div>
                 <button type="submit"
-                    title="Cari lagu"
-                    aria-label="Cari lagu"
+                    title="<?= meel_te('music.search_title') ?>"
+                    aria-label="<?= meel_te('music.search_title') ?>"
                     class="meel-input px-2.5 sm:px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all flex-shrink-0"
                     style="color:var(--meel-text-secondary)"
                     onmouseover="this.style.color='var(--meel-orange)'"
                     onmouseout="this.style.color='var(--meel-text-secondary)'">
-                    <span class="hidden sm:inline">Cari</span>
+                    <span class="hidden sm:inline"><?= meel_te('common.action.search') ?></span>
                     <i data-lucide="search" class="w-3.5 h-3.5 sm:hidden"></i>
                 </button>
                 <div id="search-indicator" class="htmx-indicator ml-1 sm:ml-2">
@@ -162,7 +162,7 @@ if (isset($_GET['content_only'])) {
                             hx-target="#library-container"
                             hx-select="#library-container"
                             hx-swap="outerHTML"
-                            class="format-pill <?= $format_filter === 'all' ? 'active-orange' : '' ?>">Semua</a>
+                            class="format-pill <?= $format_filter === 'all' ? 'active-orange' : '' ?>"><?= meel_te('music.filter_all') ?></a>
                         <a href="beranda?format=ogg&artist=<?= urlencode($artist_filter) ?>"
                             hx-get="beranda?format=ogg&artist=<?= urlencode($artist_filter) ?>" hx-push-url="true"
                             hx-target="#library-container"
@@ -196,7 +196,7 @@ if (isset($_GET['content_only'])) {
                             hx-swap="outerHTML"
                             class="sidebar-link flex items-center justify-between px-3 py-2.5 rounded-lg text-[11px] font-bold transition-all
                                  <?= $artist_filter === 'all' ? 'active' : 'text-gray-600 hover:text-gray-300 hover:bg-white/[.03]' ?>">
-                            <span>Semua Koleksi</span>
+                            <span><?= meel_te('music.all_collections') ?></span>
                         </a>
                         <?php
                         $artists->data_seek(0);
@@ -257,7 +257,7 @@ if (isset($_GET['content_only'])) {
                             hx-target="#library-container"
                             hx-select="#library-container"
                             hx-swap="outerHTML"
-                            class="format-pill <?= $format_filter === 'all' ? 'active-orange' : '' ?>">Semua</a>
+                            class="format-pill <?= $format_filter === 'all' ? 'active-orange' : '' ?>"><?= meel_te('music.filter_all') ?></a>
                         <a href="beranda?format=ogg&artist=<?= urlencode($artist_filter) ?>"
                             hx-get="beranda?format=ogg&artist=<?= urlencode($artist_filter) ?>" hx-push-url="true"
                             hx-target="#library-container"
@@ -288,7 +288,7 @@ if (isset($_GET['content_only'])) {
 
                                 <button type="button"
                                     onclick="toggleArtistDropdown()"
-                                    title="Filter berdasarkan artis"
+                                    title="<?= meel_te('music.filter_artist_title') ?>"
                                     class="w-full bg-white/[.03] border border-white/[.06] rounded-xl pl-3.5 pr-10 py-2.5 text-xs text-gray-300 focus:outline-none focus:border-orange-500/40 cursor-pointer flex items-center justify-between transition-all hover:bg-white/[.05] hover:border-white/[.1] relative z-[100]">
                                     <span class="truncate"><?= $artist_filter === 'all' ? 'All Collections' : htmlspecialchars($artist_filter) ?></span>
                                     <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-400"></i>
@@ -327,9 +327,9 @@ if (isset($_GET['content_only'])) {
                                 <div class="relative w-full z-[100]" id="custom-playlist-dropdown">
                                     <button type="button"
                                         onclick="togglePlaylistDropdown()"
-                                        title="Pilih daftar putar"
+                                        title="<?= meel_te('music.select_playlist_title') ?>"
                                         class="w-full bg-white/[.03] border border-white/[.06] rounded-xl pl-3.5 pr-10 py-2.5 text-xs text-gray-300 focus:outline-none focus:border-orange-500/40 cursor-pointer flex items-center justify-between transition-all hover:bg-white/[.05] hover:border-white/[.1] relative z-[100]">
-                                        <span class="truncate" id="playlist-dropdown-label">Pilih Daftar Putar...</span>
+                                        <span class="truncate" id="playlist-dropdown-label"><?= meel_te('music.select_playlist') ?></span>
                                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-400"></i>
                                     </button>
                                     <div id="playlist-options" class="hidden absolute left-0 right-0 mt-1 bg-[#0d1017] border border-white/[.08] rounded-xl shadow-2xl z-[100] max-h-60 overflow-y-auto no-scrollbar backdrop-blur-xl">
@@ -360,9 +360,9 @@ if (isset($_GET['content_only'])) {
         </main>
     </div>
 
-    <div id="mini-player-index" aria-label="Pemutar Mini">
+    <div id="mini-player-index" aria-label="<?= meel_te('music.mini.aria') ?>">
 
-        <div class="mp-seekbar" id="mp-seekbar-index" onclick="event.stopPropagation(); miniSeekIndex(event);" title="Klik untuk seek">
+        <div class="mp-seekbar" id="mp-seekbar-index" onclick="event.stopPropagation(); miniSeekIndex(event);" title="<?= meel_te('music.mini.seek_title') ?>">
             <div class="mp-seekbar-fill" id="mp-seekbar-fill-index"></div>
             <div class="mp-seekbar-thumb" id="mp-seekbar-thumb-index"></div>
         </div>
@@ -371,28 +371,28 @@ if (isset($_GET['content_only'])) {
 
             <div class="mp-track">
                 <div class="mp-art" onclick="expandPlayerFromMiniPlayer()">
-                    <img id="mini-thumbnail-index" title="Buka player penuh" src="<?= htmlspecialchars(music_thumbnail_url('default.png')) ?>" alt="Sampul lagu" width="256" height="256" loading="eager" decoding="async">
+                    <img id="mini-thumbnail-index" title="<?= meel_te('music.mini.expand') ?>" src="<?= htmlspecialchars(music_thumbnail_url('default.png')) ?>" alt="<?= meel_te('music.mini.art_alt') ?>" width="256" height="256" loading="eager" decoding="async">
                     <div class="mp-art-overlay">
                         <i data-lucide="maximize-2" style="width:14px;height:14px;"></i>
                     </div>
                 </div>
                 <div class="mp-meta">
-                    <div class="mp-title" id="mini-title-index">Tidak ada musik</div>
+                    <div class="mp-title" id="mini-title-index"><?= meel_te('music.mini.empty') ?></div>
                     <div class="mp-artist" id="mini-artist-index"><?= htmlspecialchars(MEEL_DEFAULT_ARTIST) ?></div>
                 </div>
             </div>
 
             <div class="mp-controls">
-                <button class="mp-btn mp-btn-ghost" id="mini-loop-btn-index" onclick="toggleMiniLoopIndex()" title="Ulangi lagu" aria-label="Ulang">
+                <button class="mp-btn mp-btn-ghost" id="mini-loop-btn-index" onclick="toggleMiniLoopIndex()" title="<?= meel_te('music.mini.loop_title') ?>" aria-label="<?= meel_te('music.mini.loop_aria') ?>">
                     <i data-lucide="repeat" style="width:15px;height:15px;"></i>
                 </button>
-                <button class="mp-btn mp-btn-ghost" onclick="miniPrevIndex()" id="mp-prev-btn-index" title="Sebelumnya" aria-label="Lagu Sebelumnya">
+                <button class="mp-btn mp-btn-ghost" onclick="miniPrevIndex()" id="mp-prev-btn-index" title="<?= meel_te('music.mini.prev_title') ?>" aria-label="<?= meel_te('music.mini.prev_aria') ?>">
                     <i data-lucide="skip-back" style="width:16px;height:16px;"></i>
                 </button>
-                <button class="mp-btn mp-btn-primary" onclick="miniPlayPauseIndex()" id="mini-play-btn-index" title="Putar / Jeda" aria-label="Putar atau jeda">
+                <button class="mp-btn mp-btn-primary" onclick="miniPlayPauseIndex()" id="mini-play-btn-index" title="<?= meel_te('music.mini.play_title') ?>" aria-label="<?= meel_te('music.mini.play_aria') ?>">
                     <i data-lucide="play" style="width:18px;height:18px;"></i>
                 </button>
-                <button class="mp-btn mp-btn-ghost" onclick="miniNextIndex()" id="mp-next-btn-index" title="Berikutnya" aria-label="Lagu Berikutnya">
+                <button class="mp-btn mp-btn-ghost" onclick="miniNextIndex()" id="mp-next-btn-index" title="<?= meel_te('music.mini.next_title') ?>" aria-label="<?= meel_te('music.mini.next_aria') ?>">
                     <i data-lucide="skip-forward" style="width:16px;height:16px;"></i>
                 </button>
             </div>
@@ -405,7 +405,7 @@ if (isset($_GET['content_only'])) {
                 </div>
                 <input type="range" id="mini-volume-index" class="mp-volume" min="0" max="1" step="0.01" value="1"
                        aria-label="Volume" title="Volume" oninput="miniSetVolumeIndex(this.value)">
-                <button class="mp-btn mp-btn-ghost mp-close" onclick="closeMiniPlayerIndex()" title="Tutup mini player" aria-label="Tutup mini player">
+                <button class="mp-btn mp-btn-ghost mp-close" onclick="closeMiniPlayerIndex()" title="<?= meel_te('music.mini.close_title') ?>" aria-label="<?= meel_te('music.mini.close_title') ?>">
                     <i data-lucide="x" style="width:16px;height:16px;"></i>
                 </button>
             </div>

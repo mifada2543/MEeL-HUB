@@ -2,7 +2,7 @@
 if (empty($files)): ?>
     <div class="flex flex-col items-center justify-center py-20 opacity-20">
         <i data-lucide="folder-open" class="w-16 h-16 mb-4"></i>
-        <p>Tidak ada file ditemukan</p>
+        <p><?= meel_te('drive.no_files') ?></p>
     </div>
     <?php return; ?>
 <?php endif; ?>
@@ -27,14 +27,14 @@ if (empty($files)): ?>
                         <i data-lucide='maximize-2' class='w-5 h-5 text-white'></i>
                     </div>
                     <div class='file-card-thumb-actions flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity'>
-                        <button onclick="event.stopPropagation();openPreview('<?= $path ?>', 'dokumen', '<?= $name ?>')" class='p-1.5 hover:bg-blue-500/20 rounded-lg text-blue-400' title='Pratinjau'>
+                        <button onclick="event.stopPropagation();openPreview('<?= $path ?>', 'dokumen', '<?= $name ?>')" class='p-1.5 hover:bg-blue-500/20 rounded-lg text-blue-400' title='<?= meel_te('drive.preview') ?>'>
                             <i data-lucide='eye' class='w-3.5 h-3.5'></i>
                         </button>
-                        <a href='<?= $downloadUrl ?>' onclick='event.stopPropagation();' class='p-1.5 hover:bg-green-500/20 rounded-lg text-green-400' title='Unduh'>
+                        <a href='<?= $downloadUrl ?>' onclick='event.stopPropagation();' class='p-1.5 hover:bg-green-500/20 rounded-lg text-green-400' title='<?= meel_te('drive.download') ?>'>
                             <i data-lucide='download' class='w-3.5 h-3.5'></i>
                         </a>
                         <?php if ($showDelete): ?>
-                            <button onclick="event.stopPropagation();meelConfirm({ title:'Hapus File', text:'Hapus file ini?', confirmButtonText:'HAPUS' }).then(function(ok){ if(ok) document.getElementById('<?= $deleteFormId ?>').submit(); }); return false;" class='p-1.5 hover:bg-red-500/20 rounded-lg text-red-400' title='Hapus'>
+                            <button onclick="event.stopPropagation();meelConfirm({ title:<?= json_encode(meel_t('drive.delete_title')) ?>, text:<?= json_encode(meel_t('drive.delete_text')) ?>, confirmButtonText:<?= json_encode(meel_t('drive.delete_button')) ?> }).then(function(ok){ if(ok) document.getElementById('<?= $deleteFormId ?>').submit(); }); return false;" class='p-1.5 hover:bg-red-500/20 rounded-lg text-red-400' title='<?= meel_te('common.action.delete') ?>'>
                                 <i data-lucide='trash-2' class='w-3.5 h-3.5'></i>
                             </button>
                             <form id='<?= $deleteFormId ?>' action='delete' method='POST' style='display:none;'>
@@ -57,21 +57,21 @@ if (empty($files)): ?>
         <?php else: ?>
             <div class='glass p-4 rounded-2xl group hover:border-blue-500/50 transition-all duration-300 transform hover:-translate-y-1 shadow-xl hover:shadow-blue-900/10'>
                 <div class='flex items-start justify-between mb-4'>
-                    <div class='p-3 rounded-xl bg-gray-900 group-hover:bg-blue-500/10 transition' title='Tipe: <?= $type ?>'>
+                    <div class='p-3 rounded-xl bg-gray-900 group-hover:bg-blue-500/10 transition' title='<?= meel_te('drive.type_title', ['type' => $type]) ?>'>
                         <i data-lucide='<?= $icon ?>' class='w-6 h-6' style='color: <?= $accent ?>'></i>
                     </div>
 
                     <div class='flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity'>
-                        <button onclick="openPreview('<?= $path ?>', '<?= $type ?>', '<?= $name ?>')" class='p-2 hover:bg-blue-500/20 rounded-lg text-blue-400' title='Pratinjau'>
+                        <button onclick="openPreview('<?= $path ?>', '<?= $type ?>', '<?= $name ?>')" class='p-2 hover:bg-blue-500/20 rounded-lg text-blue-400' title='<?= meel_te('drive.preview') ?>'>
                             <i data-lucide='eye' class='w-4 h-4'></i>
                         </button>
 
-                        <a href='<?= $downloadUrl ?>' class='p-2 hover:bg-green-500/20 rounded-lg text-green-400' title='Unduh'>
+                        <a href='<?= $downloadUrl ?>' class='p-2 hover:bg-green-500/20 rounded-lg text-green-400' title='<?= meel_te('drive.download') ?>'>
                             <i data-lucide='download' class='w-4 h-4'></i>
                         </a>
 
                         <?php if ($showDelete): ?>
-                            <button onclick="meelConfirm({ title:'Hapus File', text:'Hapus file ini?', confirmButtonText:'HAPUS' }).then(function(ok){ if(ok) document.getElementById('<?= $deleteFormId ?>').submit(); }); return false;" class='p-2 hover:bg-red-500/20 rounded-lg text-red-400' title='Hapus'>
+                            <button onclick="meelConfirm({ title:<?= json_encode(meel_t('drive.delete_title')) ?>, text:<?= json_encode(meel_t('drive.delete_text')) ?>, confirmButtonText:<?= json_encode(meel_t('drive.delete_button')) ?> }).then(function(ok){ if(ok) document.getElementById('<?= $deleteFormId ?>').submit(); }); return false;" class='p-2 hover:bg-red-500/20 rounded-lg text-red-400' title='<?= meel_te('common.action.delete') ?>'>
                                 <i data-lucide='trash-2' class='w-4 h-4'></i>
                             </button>
 

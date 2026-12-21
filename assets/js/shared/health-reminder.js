@@ -4,7 +4,7 @@ function formatHealthRemaining(ms) {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
   const m = Math.floor(totalSec / 60);
   const s = totalSec % 60;
-  return m > 0 ? `${m} menit ${s} detik` : `${s} detik`;
+  return m > 0 ? MEEL_I18N.js('js.health.minutes_seconds', '{m} menit {s} detik', { m: m, s: s }) : MEEL_I18N.js('js.health.seconds', '{s} detik', { s: s });
 }
 function logHealthDebug(msg) {
   if (typeof console !== "undefined" && console.log) {
@@ -37,10 +37,10 @@ function updateHealthToggleButton() {
   );
   if (on) {
     btn.classList.add("bg-green-500/20", "text-green-400");
-    btn.innerText = "HIDUP";
+    btn.innerText = MEEL_I18N.js('js.health.on', 'HIDUP');
   } else {
     btn.classList.add("bg-red-500/20", "text-red-400");
-    btn.innerText = "MATI";
+    btn.innerText = MEEL_I18N.js('js.health.off', 'MATI');
   }
 }
 function scheduleNextHealthAlert() {
@@ -272,12 +272,11 @@ function runReadingHealthBanner() {
     '</svg></div>' +
     '<div style="flex:1;min-width:0;">' +
     '<div style="font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.12em;' +
-    'color:#10b981;">20-20-20 &middot; Istirahat Mata</div>' +
+    'color:#10b981;">' + MEEL_I18N.js('js.health.banner_title', '20-20-20 &middot; Istirahat Mata') + '</div>' +
     '<div style="font-size:12px;line-height:1.5;color:#cbd5e1;margin-top:3px;">' +
-    'Anda telah membaca 20 menit. Pandang objek sejauh &plusmn;6 meter (20 kaki) ' +
-    'selama 20 detik untuk menyegarkan mata.</div>' +
+    MEEL_I18N.js('js.health.banner_desc', 'Anda telah membaca 20 menit. Pandang objek sejauh &plusmn;6 meter (20 kaki) selama 20 detik untuk menyegarkan mata.') + '</div>' +
     '</div>' +
-    '<button class="meel-health-banner-close" aria-label="Tutup" ' +
+    '<button class="meel-health-banner-close" aria-label="' + MEEL_I18N.js('js.health.close', 'Tutup') + '" ' +
     'style="flex-shrink:0;background:rgba(255,255,255,.06);border:none;color:#94a3b8;' +
     'width:26px;height:26px;border-radius:8px;cursor:pointer;font-size:13px;line-height:1;">' +
     '&times;</button>';
@@ -412,22 +411,22 @@ function runHealthAlertFlow() {
     }
   };
   return Swal.fire({
-    title: "WAKTUNYA ISTIRAHATKAN MATA!",
+    title: MEEL_I18N.js('js.health.alert_title', 'WAKTUNYA ISTIRAHATKAN MATA!'),
     html: `
             <div class="text-center space-y-4">
                 <p class="text-[10px] text-gray-500 uppercase tracking-widest leading-relaxed">
-                    Anda telah menonton selama <span class="text-red-400 font-bold font-mono">20 Menit</span>.
-                    Mari cegah mata lelah dengan metode <span class="text-green-500 font-bold">20-20-20</span>.
+                    ' + MEEL_I18N.js('js.health.alert_watched', 'Anda telah menonton selama <span class="text-red-400 font-bold font-mono">20 Menit</span>.') + '
+                    ' + MEEL_I18N.js('js.health.alert_method', 'Mari cegah mata lelah dengan metode <span class="text-green-500 font-bold">20-20-20</span>.') + '
                 </p>
                 <div class="bg-black/40 border border-white/[.04] p-3 rounded-xl text-left space-y-1.5">
                     <div class="flex items-center gap-2 text-xs text-gray-300 font-bold">
                         <i data-lucide="eye-off" class="w-4 h-4 text-red-500"></i>
-                        <span>Langkah Istirahat:</span>
+                        <span>' + MEEL_I18N.js('js.health.steps_title', 'Langkah Istirahat:') + '</span>
                     </div>
                     <ol class="list-decimal list-inside text-[11px] text-gray-400 space-y-1 pl-1">
-                        <li>Hentikan tatapan ke layar perangkat.</li>
-                        <li>Pandang objek sejauh minimal 6 meter (20 kaki).</li>
-                        <li>Fokuskan mata Anda di sana selama 20 detik.</li>
+                        <li>' + MEEL_I18N.js('js.health.step_1', 'Hentikan tatapan ke layar perangkat.') + '</li>
+                        <li>' + MEEL_I18N.js('js.health.step_2', 'Pandang objek sejauh minimal 6 meter (20 kaki).') + '</li>
+                        <li>' + MEEL_I18N.js('js.health.step_3', 'Fokuskan mata Anda di sana selama 20 detik.') + '</li>
                     </ol>
                 </div>
             </div>
@@ -437,8 +436,8 @@ function runHealthAlertFlow() {
     background: "#141820",
     color: "#ffffff",
     showCancelButton: true,
-    confirmButtonText: "SAYA MAU JEDA",
-    cancelButtonText: "LANJUT NONTON",
+    confirmButtonText: MEEL_I18N.js('js.health.confirm_pause', 'SAYA MAU JEDA'),
+    cancelButtonText: MEEL_I18N.js('js.health.cancel_continue', 'LANJUT NONTON'),
     reverseButtons: true,
     buttonsStyling: false,
     allowOutsideClick: false,
@@ -469,10 +468,10 @@ function runHealthAlertFlow() {
     if (result.isConfirmed) {
       let countdownInterval;
       Swal.fire({
-        title: "RELAKSASI DIMULAI",
+        title: MEEL_I18N.js('js.health.relax_title', 'RELAKSASI DIMULAI'),
         html: `
                     <div class="text-center space-y-3 py-2">
-                        <p class="text-[10px] text-gray-500 uppercase tracking-widest">Arahkan pandangan Anda ke kejauhan sekarang!</p>
+                        <p class="text-[10px] text-gray-500 uppercase tracking-widest">' + MEEL_I18N.js('js.health.relax_desc', 'Arahkan pandangan Anda ke kejauhan sekarang!') + '</p>
                         <div class="text-4xl font-mono font-black text-green-500 tracking-wider">
                             <span id="countdown-sec">20</span>s
                         </div>
@@ -503,8 +502,8 @@ function runHealthAlertFlow() {
         },
       }).then(() => {
         Swal.fire({
-          title: "SELESAI!",
-          text: "Mata Anda kembali bugar. Selamat menonton kembali!",
+          title: MEEL_I18N.js('js.health.done_title', 'SELESAI!'),
+          text: MEEL_I18N.js('js.health.done_text', 'Mata Anda kembali bugar. Selamat menonton kembali!'),
           icon: "success",
           iconColor: "#10b981",
           background: "#141820",

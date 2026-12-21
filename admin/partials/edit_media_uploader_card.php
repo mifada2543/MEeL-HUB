@@ -17,8 +17,8 @@
         </div>
     <?php endif; ?>
     <div class="uploader-info">
-        <div class="uploader-label">Diunggah oleh</div>
+        <div class="uploader-label"><?= meel_te('admin.media_partials.uploaded_by') ?></div>
         <div class="uploader-name">@<?= htmlspecialchars($record['uploader'] ?? '—') ?></div>
     </div>
-    <div class="uploader-role-badge"><?= $is_admin && !$is_owner ? 'Admin Edit' : 'Uploader' ?></div>
+    <div class="uploader-role-badge"><?= $is_admin && !$is_owner ? meel_t('admin.media_partials.admin_edit') : meel_t('admin.media_partials.uploader') ?></div>
 </div>

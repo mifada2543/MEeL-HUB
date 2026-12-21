@@ -19,13 +19,13 @@ $preview_limit = 15;
 $sync_msg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sync_views_now'])) {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-        $sync_msg = 'CSRF Token tidak valid.';
+        $sync_msg = meel_t('admin.activity_page.csrf_invalid');
     } else {
         require_once __DIR__ . '/../modules/media/MediaViewer.php';
         MediaViewer::syncViewsFromLogs($conn);
         $throttleFile = dirname(__DIR__, 2) . '/temp/gc_views_sync_last_run.txt';
         @file_put_contents($throttleFile, time());
-        $sync_msg = 'Views counter berhasil disinkronkan dari view_logs.';
+        $sync_msg = meel_t('admin.activity_page.sync_ok');
     }
 }
 $uq_status = '';
@@ -55,7 +55,7 @@ if ($active_tab === 'uploads') {
     $uq_clear_msg = '';
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['clear_uq_older_than'])) {
         if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-            $uq_clear_msg = 'CSRF Token tidak valid.';
+            $uq_clear_msg = meel_t('admin.activity_page.csrf_invalid');
         } else {
             $uq_clear_days = max(1, (int)($_POST['clear_uq_days'] ?? 30));
             $uq_deleted = $uqRepo->clearOlderThan($uq_clear_days);
@@ -118,7 +118,7 @@ if ($active_tab === 'uploads') {
                     $content .= implode(',', array_map($quote, meel_export_values($r, $uq_export_cols))) . "\n";
                 }
                 if ($preview_total > $preview_limit) {
-                    $content .= "\n... dan " . ($preview_total - $preview_limit) . " baris lainnya\n";
+                    $content .= "\n" . meel_t('admin.activity_page.more_rows', ['n' => $preview_total - $preview_limit]) . "\n";
                 }
                 break;
             case 'json':
@@ -128,7 +128,7 @@ if ($active_tab === 'uploads') {
                 );
                 $content = (string)(json_encode($json_out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]');
                 if ($preview_total > $preview_limit) {
-                    $content .= "\n\n/* ... dan {$preview_total} total baris (ditampilkan {$preview_limit}) */";
+                    $content .= "\n\n" . meel_t('admin.activity_page.preview_more', ['total' => $preview_total, 'limit' => $preview_limit]);
                 }
                 break;
             case 'xls':
@@ -137,7 +137,7 @@ if ($active_tab === 'uploads') {
                     $content .= implode("\t", meel_export_values($r, $uq_export_cols)) . "\n";
                 }
                 if ($preview_total > $preview_limit) {
-                    $content .= "\n... dan " . ($preview_total - $preview_limit) . " baris lainnya\n";
+                    $content .= "\n" . meel_t('admin.activity_page.more_rows', ['n' => $preview_total - $preview_limit]) . "\n";
                 }
                 break;
         }
@@ -159,7 +159,7 @@ $per_page = 50;
 $clear_msg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['clear_older_than'])) {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-        $clear_msg = 'CSRF Token tidak valid.';
+        $clear_msg = meel_t('admin.activity_page.csrf_invalid');
     } else {
         $clear_days = max(1, (int)($_POST['clear_days'] ?? 30));
         $deleted = $logRepo->clearOlderThan($clear_days);
@@ -169,17 +169,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['clear_older_than'])) 
             $max_row = $max_res->fetch_assoc();
             $next_id = $max_row['max_id'] ? (int)$max_row['max_id'] + 1 : 1;
         }
-        $clear_msg = "Berhasil menghapus {$deleted} log lebih dari {$clear_days} hari. Auto-increment di-reset ke {$next_id}.";
+        $clear_msg = meel_t('admin.activity_page.clear_older_done', ['deleted' => $deleted, 'days' => $clear_days, 'next' => $next_id]);
     }
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['clear_all_logs'])) {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-        $clear_msg = 'CSRF Token tidak valid.';
+        $clear_msg = meel_t('admin.activity_page.csrf_invalid');
     } else {
         if ($logRepo->clearAll()) {
-            $clear_msg = 'Semua log aktivitas berhasil dihapus. Auto-increment telah di-reset ke 1.';
+            $clear_msg = meel_t('admin.activity_page.clear_all_ok');
         } else {
-            $clear_msg = 'Gagal menghapus log: ' . $conn->error;
+            $clear_msg = meel_t('admin.activity_page.clear_failed', ['error' => $conn->error]);
         }
     }
 }
@@ -246,7 +246,7 @@ if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['forma
                 $content .= implode(',', array_map($quote, meel_export_values($r, $log_export_cols))) . "\n";
             }
             if ($preview_total > $preview_limit) {
-                $content .= "\n... dan " . ($preview_total - $preview_limit) . " baris lainnya\n";
+                $content .= "\n" . meel_t('admin.activity_page.more_rows', ['n' => $preview_total - $preview_limit]) . "\n";
             }
             break;
         case 'json':
@@ -256,7 +256,7 @@ if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['forma
             );
             $content = (string)(json_encode($json_out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]');
             if ($preview_total > $preview_limit) {
-                $content .= "\n\n/* ... dan {$preview_total} total baris (ditampilkan {$preview_limit}) */";
+                $content .= "\n\n" . meel_t('admin.activity_page.preview_more', ['total' => $preview_total, 'limit' => $preview_limit]);
             }
             break;
         case 'xls':
@@ -265,7 +265,7 @@ if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['forma
                 $content .= implode("\t", meel_export_values($r, $log_export_cols)) . "\n";
             }
             if ($preview_total > $preview_limit) {
-                $content .= "\n... dan " . ($preview_total - $preview_limit) . " baris lainnya\n";
+                $content .= "\n" . meel_t('admin.activity_page.more_rows', ['n' => $preview_total - $preview_limit]) . "\n";
             }
             break;
     }
@@ -280,12 +280,12 @@ if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['forma
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <?php
-    $_META_TITLE = 'MEeL | Log Aktivitas';
-    $_META_DESC = 'MEeL Log Aktivitas — Audit trail untuk monitoring aktivitas pengguna.';
+    $_META_TITLE = meel_t('admin.activity_page.meta_title');
+    $_META_DESC = meel_t('admin.activity_page.meta_desc');
     include __DIR__ . '/../partials/link.php';
     $scripts_root = '../';
     include __DIR__ . '/../partials/scripts.php';
@@ -295,7 +295,7 @@ if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['forma
 </head>
 <body class="text-gray-300 min-h-screen">
     <?php
-    $page_title = 'Log Aktivitas';
+    $page_title = meel_t('admin.activity_page.title');
     $media_type = 'analytics';
     $back_url = 'index.php';
     include __DIR__ . '/header-admin.php';
@@ -304,15 +304,15 @@ if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['forma
         <div class="flex gap-0 rounded-xl overflow-hidden border border-white/10 mb-6">
             <a href="activity-log"
                 class="flex-1 text-center text-[10px] font-black uppercase tracking-widest py-3 transition-all border-r border-white/10 <?= $active_tab === 'log' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-gray-300 hover:bg-white/5' ?>">
-                <i data-lucide="activity" class="w-3 h-3 inline mr-1.5"></i> Log Aktivitas
+                <i data-lucide="activity" class="w-3 h-3 inline mr-1.5"></i> <?= meel_te('admin.activity_page.tab_log') ?>
             </a>
             <a href="activity-log?tab=views"
                 class="flex-1 text-center text-[10px] font-black uppercase tracking-widest py-3 transition-all <?= $active_tab === 'views' ? 'bg-purple-600 text-white' : 'text-gray-400 hover:text-gray-300 hover:bg-white/5' ?>">
-                <i data-lucide="bar-chart-3" class="w-3 h-3 inline mr-1.5"></i> Analitik Tayangan
+                <i data-lucide="bar-chart-3" class="w-3 h-3 inline mr-1.5"></i> <?= meel_te('admin.activity_page.tab_views') ?>
             </a>
             <a href="activity-log?tab=uploads"
                 class="flex-1 text-center text-[10px] font-black uppercase tracking-widest py-3 transition-all border-l border-white/10 <?= $active_tab === 'uploads' ? 'bg-green-600 text-white' : 'text-gray-400 hover:text-gray-300 hover:bg-white/5' ?>">
-                <i data-lucide="upload-cloud" class="w-3 h-3 inline mr-1.5"></i> Antrean Unggah
+                <i data-lucide="upload-cloud" class="w-3 h-3 inline mr-1.5"></i> <?= meel_te('admin.activity_page.tab_uploads') ?>
             </a>
         </div>
     </div>
@@ -330,7 +330,7 @@ if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['forma
         if (typeof lucide !== 'undefined') lucide.createIcons();
         <?php if ($clear_msg): ?>
             Swal.fire({
-                title: 'Selesai!',
+                title: <?= json_encode(meel_t('admin.activity_page.done')) ?>,
                 text: <?= json_encode($clear_msg) ?>,
                 icon: 'success',
                 confirmButtonColor: '#2563eb',
@@ -340,7 +340,7 @@ if (isset($_GET['preview']) && $_GET['preview'] === '1' && in_array($_GET['forma
         <?php endif; ?>
         <?php if (!empty($uq_clear_msg)): ?>
             Swal.fire({
-                title: 'Selesai!',
+                title: <?= json_encode(meel_t('admin.activity_page.done')) ?>,
                 text: <?= json_encode($uq_clear_msg) ?>,
                 icon: 'success',
                 confirmButtonColor: '#15803d',

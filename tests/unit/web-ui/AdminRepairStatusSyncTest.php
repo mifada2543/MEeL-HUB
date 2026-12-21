@@ -17,15 +17,18 @@ final class AdminRepairStatusSyncTest extends TestCase
             '$encodeStatus',
             '$videoNeedsRepair',
             'encode_status',
-            'Status video',
-            'Status permintaan uploader',
-            'Video perlu perbaikan',
         ] as $needle) {
             $this->assertStringContainsString($needle, $edit, 'Edit video harus menampilkan ' . $needle . '.');
+        }
+        $editLang = $this->read('lang/id/admin.php');
+        foreach (['Status video:', 'Status permintaan uploader:', 'Video perlu perbaikan; siap meminta verifikasi admin.'] as $needle) {
+            $this->assertStringContainsString($needle, $editLang, 'Katalog edit video harus memuat ' . $needle . '.');
         }
 
         $index = $this->read('admin/index.php');
         $this->assertStringContainsString('repair_request_status', $index);
+        $this->assertStringContainsString("meel_te('admin.index_page.video_repair')", $index);
+        $this->assertStringContainsString('Video Perlu Perbaikan', $this->read('lang/id/admin.php'));
 
         $data = $this->read('controllers/admin/admin_data.php');
         $this->assertStringContainsString('repair_request_status', $data);
@@ -52,6 +55,7 @@ final class AdminRepairStatusSyncTest extends TestCase
 
         $index = $this->read('admin/index.php');
         $this->assertStringContainsString('id="video_repair"', $index);
-        $this->assertStringContainsString('Video Perlu Perbaikan', $index);
+        $this->assertStringContainsString("meel_te('admin.index_page.video_repair')", $index);
+        $this->assertStringContainsString('Video Perlu Perbaikan', $this->read('lang/id/admin.php'));
     }
 }

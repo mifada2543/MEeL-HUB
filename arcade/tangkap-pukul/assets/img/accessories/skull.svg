@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#5a3618" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <title>Tengkorak</title>
+  <path d="M24 5c-10 0-17 7-17 16 0 6 3 9 6 11v7h22v-7c3-2 6-5 6-11 0-9-7-16-17-16Z" fill="#ffb02e" fill-opacity="0.2"/>
+  <circle cx="17" cy="22" r="4" fill="#d4471f" stroke="none"/>
+  <circle cx="31" cy="22" r="4" fill="#d4471f" stroke="none"/>
+  <path d="M24 27l-2 5h4z" fill="#5a3618" stroke="none"/>
+  <path d="M18 39v-4M24 39v-4M30 39v-4"/>
+</svg>

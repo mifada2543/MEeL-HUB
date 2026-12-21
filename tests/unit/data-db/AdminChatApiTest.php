@@ -9,11 +9,12 @@ final class AdminChatApiTest extends TestCase
     protected function setUp(): void
     {
         $this->root = '/tmp/opencode/chat-api-' . bin2hex(random_bytes(8));
-        foreach (['controllers/api', 'auth', 'modules/auth/helpers', 'modules/core'] as $dir) {
+        foreach (['controllers/api', 'auth', 'modules/auth/helpers', 'modules/core', 'modules/core/helpers'] as $dir) {
             mkdir($this->root . '/' . $dir, 0700, true);
         }
         $repo = dirname(__DIR__, 3);
         copy($repo . '/controllers/api/chat.php', $this->root . '/controllers/api/chat.php');
+        copy($repo . '/modules/core/helpers/i18n.php', $this->root . '/modules/core/helpers/i18n.php');
         copy($repo . '/modules/core/AdminChatStore.php', $this->root . '/modules/core/AdminChatStore.php');
         copy($repo . '/modules/core/Notification.php', $this->root . '/modules/core/Notification.php');
         file_put_contents($this->root . '/auth/config.php', <<<'PHP'

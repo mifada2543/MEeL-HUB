@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/helpers/i18n.php';
 require_once __DIR__ . '/MeelCoin.php';
 
 class UploadAttempt
@@ -112,7 +113,7 @@ class UploadAttempt
             $ok = $stmt->affected_rows > 0;
             $stmt->close();
             if (!$ok) {
-                throw new RuntimeException('Sesi upload tidak aktif.');
+                throw new RuntimeException(meel_t_or('upload.attempt.inactive', 'Sesi upload tidak aktif.'));
             }
 
             $stmt = $conn->prepare(
@@ -123,7 +124,7 @@ class UploadAttempt
             $stmt->execute();
             if ($stmt->affected_rows < 1) {
                 $stmt->close();
-                throw new RuntimeException('Reservasi MEeLCoin tidak dapat diikat ke sesi upload.');
+                throw new RuntimeException(meel_t_or('upload.attempt.bind_failed', 'Reservasi MEeLCoin tidak dapat diikat ke sesi upload.'));
             }
             $stmt->close();
 
@@ -211,7 +212,7 @@ class UploadAttempt
         $row = self::findActiveByToken($conn, $token, $userId);
         if ($row === null) {
             $result['status'] = 'not_found';
-            $result['error'] = 'Sesi upload tidak ditemukan atau sudah kedaluwarsa.';
+            $result['error'] = meel_t_or('upload.attempt.not_found', 'Sesi upload tidak ditemukan atau sudah kedaluwarsa.');
             return $result;
         }
 
@@ -233,7 +234,7 @@ class UploadAttempt
                 $result['status'] = ($hold !== null && (string)$hold['status'] === 'captured')
                     ? 'completed'
                     : 'not_found';
-                $result['error'] = 'Sesi upload sudah selesai.';
+                $result['error'] = meel_t_or('upload.attempt.finished', 'Sesi upload sudah selesai.');
                 return $result;
             }
             MeelCoin::touchHold($conn, $holdId, $attemptId);

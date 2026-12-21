@@ -23,8 +23,8 @@
 
 ## Overview
 
-Arcade (9 mini-games: Miku & Teto Run, Chess, Snake, 2048, Tetris, Breakout,
-Simon Says, Ludo, MEeL!Mania) is a **separate extension** from MEeL-HUB.
+Arcade (10 mini-games: Miku & Teto Run, Chess, Snake, 2048, Tetris, Breakout,
+Simon Says, Ludo, MEeL!Mania, Tangkap Pukul) is a **separate extension** from MEeL-HUB.
 The `arcade/` folder is not required — it can be installed at any time or
 removed entirely without affecting the HUB.
 
@@ -112,7 +112,7 @@ No further steps required:
 | Physical files under `arcade/` | Gated by `arcade/.htaccess` when `.disabled` flag exists or folder is absent |
 | MEeL logo on the HUB home | Rendered as a plain image (no arcade link) |
 | Admin menu "Chess Room" | Not rendered |
-| `sitemap.xml` | `/arcade/beranda` + 8 game pages excluded |
+| `sitemap.xml` | `/arcade/beranda` + 9 game pages excluded |
 | Garbage Collector | `cleanChessRooms()` returns 0 without querying |
 | PHPUnit | Chess & chess-GC suites auto-**skipped** |
 | Database | **No changes** — no arcade tables in core schema |

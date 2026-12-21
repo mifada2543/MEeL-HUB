@@ -7,7 +7,7 @@
 </div>
 
 <div align="center">
-  <img src="assets/MEeL.png" alt="MEeL Logo" width="420"/>
+  <img src="assets/MEeL.png" alt="MEeL Logo" width="120" height="120"/>
   <br><br>
   <strong>Platform media pribadi — self-hosted, open source, tanpa biaya langganan.</strong>
   <br>
@@ -140,7 +140,7 @@ Semua halaman di bawah ini dapat dibuka **tanpa login** (mode tamu). Gambar diam
     <td colspan="2">
       <h3>🕹️ Arcade <sup>(ekstensi terpisah)</sup></h3>
       <p>
-        9 mini-game: <strong>Miku &amp; Teto Run</strong> · <strong>Catur</strong> (multiplayer) · <strong>Snake</strong> · <strong>2048</strong> · <strong>Tetris</strong> · <strong>Breakout</strong> · <strong>Simon Says</strong> · <strong>Ludo</strong> · <strong>MEeL!Mania</strong> (rhythm)
+        10 mini-game: <strong>Miku &amp; Teto Run</strong> · <strong>Catur</strong> (multiplayer) · <strong>Snake</strong> · <strong>2048</strong> · <strong>Tetris</strong> · <strong>Breakout</strong> · <strong>Simon Says</strong> · <strong>Ludo</strong> · <strong>MEeL!Mania</strong> (rhythm) · <strong>Tangkap Pukul</strong>
         <br><sub>Ekstensi opsional — diinstal terpisah dari HUB. Lihat <a href="docs/id/arcade-optional.md">Panduan Arcade</a>.</sub>
       </p>
     </td>

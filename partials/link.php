@@ -15,6 +15,9 @@ $__meel_theme_ok = !$__meel_is_arcade;
 <?php if ($__meel_theme_ok): ?>
 <link rel="stylesheet" href="<?= $__link_base ?>/assets/css/shared/theme-tokens.css?v=<?= @filemtime(__DIR__ . '/../assets/css/shared/theme-tokens.css') ?>">
 <?php endif; ?>
+<?php if ($__meel_is_arcade): ?>
+<link rel="stylesheet" href="<?= $__link_base ?>/arcade/assets/css/arcade-theme.css?v=<?= @filemtime(__DIR__ . '/../arcade/assets/css/arcade-theme.css') ?>">
+<?php endif; ?>
 <script>
 window.__meelLucideQueue = [];
 window.__meelLucideStub = {

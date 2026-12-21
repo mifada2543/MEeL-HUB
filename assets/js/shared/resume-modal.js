@@ -114,7 +114,7 @@ window.meelResumeModal = function (options) {
   o.onShow && o.onShow();
 
   let userChose = false;
-  const prefix = o.countdownPrefix || "Otomatis putar dari awal dalam",
+  const prefix = o.countdownPrefix || MEEL_I18N.js('js.resume_modal.countdown_prefix', 'Otomatis putar dari awal dalam'),
     doneText = o.countdownDoneText || null;
   let sec = 15;
   countdownEl.innerText = `${prefix} ${sec}s...`;

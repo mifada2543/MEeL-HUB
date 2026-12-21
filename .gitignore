@@ -166,6 +166,7 @@ logs/tests/
 !logs/tests/.htaccess
 *.html
 !index.html
+!arcade/tangkap-pukul/costumes.html
 
 # ─── DEPLOYMENT FILES ─────────────────────────────────
 deploy.sh

@@ -11,7 +11,7 @@ if (!isset($_POST['csrf_token']) || !verify_csrf_token($_POST['csrf_token'])) {
     http_response_code(403);
     header('HX-Retarget: #comment-alert');
     header('HX-Reswap: innerHTML');
-    echo '<div class="p-3 rounded-xl text-[10px] font-bold uppercase tracking-wider border border-red-500/30 bg-red-500/10 text-red-400">CSRF Token tidak valid. Muat ulang halaman.</div>';
+    echo '<div class="p-3 rounded-xl text-[10px] font-bold uppercase tracking-wider border border-red-500/30 bg-red-500/10 text-red-400">' . meel_te('common.api.csrf_invalid_reload') . '</div>';
     exit;
 }
 
@@ -27,7 +27,7 @@ if ($media_id <= 0) {
     http_response_code(400);
     header('HX-Retarget: #comment-alert');
     header('HX-Reswap: innerHTML');
-    echo '<div class="p-3 rounded-xl text-[10px] font-bold uppercase tracking-wider border border-red-500/30 bg-red-500/10 text-red-400">Media tidak valid.</div>';
+    echo '<div class="p-3 rounded-xl text-[10px] font-bold uppercase tracking-wider border border-red-500/30 bg-red-500/10 text-red-400">' . meel_te('common.api.media_invalid') . '</div>';
     exit;
 }
 
@@ -38,7 +38,7 @@ if (!$rateCheck['allowed']) {
     http_response_code(429);
     header('HX-Retarget: #comment-alert');
     header('HX-Reswap: innerHTML');
-    echo '<div class="p-3 rounded-xl text-[10px] font-bold uppercase tracking-wider border border-yellow-500/30 bg-yellow-500/10 text-yellow-500">⏱️ Terlalu banyak komentar. Coba lagi dalam ' . (int)$rateCheck['retry_after'] . ' detik.</div>';
+    echo '<div class="p-3 rounded-xl text-[10px] font-bold uppercase tracking-wider border border-yellow-500/30 bg-yellow-500/10 text-yellow-500">' . meel_te('common.api.comment_rate_limit', ['n' => (int)$rateCheck['retry_after']]) . '</div>';
     exit;
 }
 
@@ -47,7 +47,7 @@ if (!$viewer->addComment($_POST)) {
     http_response_code(400);
     header('HX-Retarget: #comment-alert');
     header('HX-Reswap: innerHTML');
-    echo '<div class="p-3 rounded-xl text-[10px] font-bold uppercase tracking-wider border border-red-500/30 bg-red-500/10 text-red-400">Gagal mengirim komentar.</div>';
+    echo '<div class="p-3 rounded-xl text-[10px] font-bold uppercase tracking-wider border border-red-500/30 bg-red-500/10 text-red-400">' . meel_te('common.api.comment_send_failed') . '</div>';
     exit;
 }
 
@@ -69,8 +69,8 @@ if ($parent_id > 0) {
                     $conn,
                     $parent_user_id,
                     'reply',
-                    'Balasan Komentar',
-                    $_SESSION['username'] . ' membalas komentar kamu: "' . $snippet . '..."',
+                    meel_t('common.api.reply_title'),
+                    meel_te('common.api.reply_notif', ['username' => $_SESSION['username'], 'snippet' => $snippet]),
                     $parent_id,
                     $media_type . ':' . $media_id,
                     $user_id

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#5a3618" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>Kilau</title>
+  <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill="#ffb02e" stroke="#d4471f" stroke-width="1.5"/>
+  <path d="M18.5 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" fill="#ffb02e" stroke="#5a3618" stroke-width="1"/>
+  <path d="M5 15l.6 1.6L7.2 17l-1.6.4L5 19l-.6-1.6L2.8 17l1.6-.4z" fill="#d4471f" stroke="none"/>
+</svg>

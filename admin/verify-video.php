@@ -54,25 +54,25 @@ session_write_close();
 $msg = (string)($_GET['msg'] ?? '');
 $repairRequestStatus = (string)($v['repair_request_status'] ?? 'idle');
 $repairRequestLabels = [
-    'idle' => 'Belum ada permintaan',
-    'pending' => 'Menunggu antrean',
-    'processing' => 'Sedang diproses',
-    'completed' => 'Selesai',
-    'cancelled' => 'Dibatalkan',
+    'idle' => meel_t('admin.verify_video_page.repair_idle'),
+    'pending' => meel_t('admin.verify_video_page.repair_pending'),
+    'processing' => meel_t('admin.verify_video_page.repair_processing'),
+    'completed' => meel_t('admin.verify_video_page.repair_completed'),
+    'cancelled' => meel_t('admin.verify_video_page.repair_cancelled'),
 ];
-$repairRequestLabel = $repairRequestLabels[$repairRequestStatus] ?? 'Belum ada permintaan';
+$repairRequestLabel = $repairRequestLabels[$repairRequestStatus] ?? meel_t('admin.verify_video_page.repair_idle');
 $repairRequested = in_array($repairRequestStatus, ['pending', 'processing', 'completed'], true);
 $uploaderName = trim((string)($v['uploader_name'] ?? ''));
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <?php
-    $_META_TITLE = 'Verifikasi Video | Admin MEeL';
-    $_META_DESC = 'Pemutar verifikasi internal untuk video yang memerlukan perbaikan encode.';
+    $_META_TITLE = meel_t('admin.verify_video_page.meta_title');
+    $_META_DESC = meel_t('admin.verify_video_page.meta_desc');
     include __DIR__ . '/../partials/link.php';
     $scripts_root = '../';
     include __DIR__ . '/../partials/scripts.php';
@@ -89,7 +89,7 @@ $uploaderName = trim((string)($v['uploader_name'] ?? ''));
 <body class="text-gray-300 min-h-screen">
     <?php
     $is_admin = true;
-    $page_title = 'Verifikasi Video';
+    $page_title = meel_t('admin.verify_video_page.page_title');
     $media_type = 'video';
     $back_url = base_url('/admin#video_repair');
     include __DIR__ . '/header-admin.php';
@@ -100,44 +100,44 @@ $uploaderName = trim((string)($v['uploader_name'] ?? ''));
                 <i data-lucide="wrench" class="w-5 h-5 text-yellow-400"></i>
             </div>
             <div>
-                <h1 class="text-2xl font-extrabold text-white leading-tight">Verifikasi Video</h1>
-                <p class="text-[10px] font-bold uppercase tracking-widest text-gray-400 mt-1">Pemutar internal admin · #<?= $id ?></p>
+                <h1 class="text-2xl font-extrabold text-white leading-tight"><?= meel_te('admin.verify_video_page.heading') ?></h1>
+                <p class="text-[10px] font-bold uppercase tracking-widest text-gray-400 mt-1"><?= meel_te('admin.verify_video_page.subtitle', ['id' => $id]) ?></p>
             </div>
             <span class="ml-auto text-[10px] font-black uppercase tracking-wider px-3 py-1.5 rounded-lg border <?= $encode_status === 'ok' ? 'bg-green-500/10 border-green-500/25 text-green-400' : 'bg-yellow-500/10 border-yellow-500/25 text-yellow-400' ?>">
                 <?= htmlspecialchars($encode_status, ENT_QUOTES, 'UTF-8') ?>
             </span>
         </div>
         <?php if ($msg === 'published'): ?>
-            <div class="mb-6 p-3 rounded-xl bg-green-500/10 border border-green-500/20 text-[11px] font-bold text-green-400" role="status">Video ditandai lolos dan dipublikasikan.</div>
+            <div class="mb-6 p-3 rounded-xl bg-green-500/10 border border-green-500/20 text-[11px] font-bold text-green-400" role="status"><?= meel_te('admin.verify_video_page.msg_published') ?></div>
         <?php elseif ($msg === 'no_change'): ?>
-            <div class="mb-6 p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] font-bold text-blue-400" role="status">Status video sudah diperbarui sebelumnya.</div>
+            <div class="mb-6 p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] font-bold text-blue-400" role="status"><?= meel_te('admin.verify_video_page.msg_no_change') ?></div>
         <?php elseif ($msg === 'queued'): ?>
-            <div class="mb-6 p-3 rounded-xl bg-green-500/10 border border-green-500/20 text-[11px] font-bold text-green-400" role="status">Job encode ulang masuk antrean.</div>
+            <div class="mb-6 p-3 rounded-xl bg-green-500/10 border border-green-500/20 text-[11px] font-bold text-green-400" role="status"><?= meel_te('admin.verify_video_page.msg_queued') ?></div>
         <?php elseif ($msg === 'queued_cli'): ?>
-            <div class="mb-6 p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] font-bold text-blue-400" role="status">Job tersimpan. Jalankan <code>php scripts/video_repair_worker.php</code> untuk memproses.</div>
+            <div class="mb-6 p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] font-bold text-blue-400" role="status"><?= meel_te('admin.verify_video_page.msg_queued_cli') ?></div>
         <?php elseif (in_array($msg, ['invalid', 'upload_error', 'bad_source', 'schedule_error'], true)): ?>
-            <div class="mb-6 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-[11px] font-bold text-red-400" role="status">Permintaan encode ulang belum bisa dijadwalkan. Periksa log admin.</div>
+            <div class="mb-6 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-[11px] font-bold text-red-400" role="status"><?= meel_te('admin.verify_video_page.msg_schedule_error') ?></div>
         <?php endif; ?>
         <?php if ($repairRequested): ?>
             <div class="glass p-4 rounded-2xl border border-yellow-500/25 bg-yellow-500/5 mb-6" id="repair-request-notice">
                 <p class="text-[12px] text-yellow-300 font-bold leading-relaxed m-0">
-                    Video ini direquest untuk diperbaiki oleh uploader
-                    <span class="text-white">@<?= htmlspecialchars($uploaderName !== '' ? $uploaderName : 'uploader tidak diketahui', ENT_QUOTES, 'UTF-8') ?></span>
+                    <?= meel_te('admin.verify_video_page.requested_by') ?>
+                    <span class="text-white">@<?= htmlspecialchars($uploaderName !== '' ? $uploaderName : meel_t('admin.verify_video_page.unknown_uploader'), ENT_QUOTES, 'UTF-8') ?></span>
                 </p>
-                <p class="text-[10px] text-gray-400 mt-2 mb-0">Status permintaan: <?= htmlspecialchars($repairRequestLabel, ENT_QUOTES, 'UTF-8') ?></p>
+                <p class="text-[10px] text-gray-400 mt-2 mb-0"><?= meel_te('admin.verify_video_page.request_status', ['status' => $repairRequestLabel]) ?></p>
                 <?php if (!empty($v['repair_admin_comment'])): ?>
-                    <p class="text-[11px] text-gray-300 mt-2 mb-0">Verify video: <?= htmlspecialchars((string)$v['repair_admin_comment'], ENT_QUOTES, 'UTF-8') ?></p>
+                    <p class="text-[11px] text-gray-300 mt-2 mb-0"><?= meel_te('admin.verify_video_page.verify_video') ?> <?= htmlspecialchars((string)$v['repair_admin_comment'], ENT_QUOTES, 'UTF-8') ?></p>
                 <?php endif; ?>
             </div>
         <?php endif; ?>
         <section class="glass p-5 rounded-3xl border border-white/5 mb-6" id="repair-rules">
-            <h2 class="text-sm font-bold text-white mb-3">Aturan verifikasi</h2>
+            <h2 class="text-sm font-bold text-white mb-3"><?= meel_te('admin.verify_video_page.rules_title') ?></h2>
             <ul class="list-disc pl-5 space-y-1.5 text-[11px] leading-relaxed text-gray-400 m-0">
-                <li>Pastikan playlist `.m3u8`, segmen `.ts`, audio, subtitle, thumbnail, dan metadata dapat dibuka; semua `.ts` harus dapat didecode secara independen, IDR/keyframe + header codec lengkap, tanpa error PPS/SPS; `EXT-X-ENDLIST` valid.</li>
-                <li>Perbaikan output wajib <strong>HEVC/H.265 <code>hvc1</code>, bukan H.264</strong>; QSV → VAAPI → CPU (libx265); GOP 48 closed, segment 10 detik; nama `_repair_` mencegah cache lama; `.m3u8` name tidak berubah.</li>
-                <li>Source awal segmen `.ts` lama berurutan; file asli opsional; backup aman di `_repair_backups`, swap + rollback; jangan publish sebelum verifikasi.</li>
-                <li>Hanya admin memulai <strong>Mulai Proses</strong>, memilih engine + source, dan memeriksa hasil; uploader hanya meminta/membatalkan saat <em>Menunggu antrean</em>; kirim komentar <code>Verify video: {alasan admin}</code> bila selesai.</li>
-                <li>Cek error log FFmpeg/HLS, `non-existing PPS`, `decode_slice_header`, `no frame`, kualitas, durasi, cache `.ts` immutable + `.m3u8` no-cache; jangan biarkan staging/orphan.</li>
+                <li><?= meel_te('admin.verify_video_page.rules_0') ?></li>
+                <li><?= meel_te('admin.verify_video_page.rules_1') ?></li>
+                <li><?= meel_te('admin.verify_video_page.rules_2') ?></li>
+                <li><?= meel_te('admin.verify_video_page.rules_3') ?></li>
+                <li><?= meel_te('admin.verify_video_page.rules_4') ?></li>
             </ul>
         </section>
         <div class="glass rounded-3xl overflow-hidden mb-6 border border-white/5">
@@ -149,7 +149,7 @@ $uploaderName = trim((string)($v['uploader_name'] ?? ''));
                         data-src="<?= htmlspecialchars($video_src, ENT_QUOTES, 'UTF-8') ?>"
                         data-ishls="<?= $is_hls ? 'true' : 'false' ?>"
                         data-vtt=""
-                        aria-label="Pemutar verifikasi: <?= htmlspecialchars((string)($v['title'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                        aria-label="<?= meel_te('admin.verify_video_page.player_aria', ['title' => (string)($v['title'] ?? '')]) ?>"
                         class="w-full block">
                         <?php if (!$is_hls): ?>
                             <source src="<?= htmlspecialchars($video_src, ENT_QUOTES, 'UTF-8') ?>" type="video/mp4">
@@ -160,9 +160,9 @@ $uploaderName = trim((string)($v['uploader_name'] ?? ''));
             <div class="p-6">
                 <h2 class="text-lg font-bold text-white mb-1"><?= htmlspecialchars((string)($v['title'] ?? ''), ENT_QUOTES, 'UTF-8') ?></h2>
                 <?php if (!empty($v['repair_note'])): ?>
-                    <p class="text-[11px] text-yellow-400/80 mb-1">Catatan perbaikan: <?= htmlspecialchars((string)$v['repair_note'], ENT_QUOTES, 'UTF-8') ?></p>
+                    <p class="text-[11px] text-yellow-400/80 mb-1"><?= meel_te('admin.verify_video_page.repair_note', ['note' => htmlspecialchars((string)$v['repair_note'], ENT_QUOTES, 'UTF-8')]) ?></p>
                 <?php endif; ?>
-                <p class="text-[10px] text-gray-500 font-mono">Arsip: <?= htmlspecialchars((string)$v['filename'], ENT_QUOTES, 'UTF-8') ?></p>
+                <p class="text-[10px] text-gray-500 font-mono"><?= meel_te('admin.verify_video_page.archive') ?> <?= htmlspecialchars((string)$v['filename'], ENT_QUOTES, 'UTF-8') ?></p>
             </div>
         </div>
         <div class="glass p-6 rounded-3xl border border-white/5 flex flex-wrap items-center gap-3">
@@ -170,15 +170,15 @@ $uploaderName = trim((string)($v['uploader_name'] ?? ''));
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string)($_SESSION['csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="video_id" value="<?= $id ?>">
                 <label class="inline-flex flex-col gap-1 text-[9px] font-bold uppercase tracking-wider text-gray-400 mb-2 w-full">
-                    Alasan admin
-                    <textarea name="admin_reason" rows="2" maxlength="4000" class="bg-gray-800 text-gray-300 text-[10px] border border-white/10 rounded-lg px-3 py-2 outline-none normal-case tracking-normal" placeholder="Contoh: HEVC + audio + subtitle valid; tidak ada artifact."></textarea>
+                    <?= meel_te('admin.verify_video_page.admin_reason') ?>
+                    <textarea name="admin_reason" rows="2" maxlength="4000" class="bg-gray-800 text-gray-300 text-[10px] border border-white/10 rounded-lg px-3 py-2 outline-none normal-case tracking-normal" placeholder="<?= meel_te('admin.verify_video_page.reason_placeholder') ?>"></textarea>
                 </label>
                 <button type="submit" name="publish_verified_video" value="1"
                     class="bg-green-600 hover:bg-green-500 text-white text-[11px] font-black uppercase tracking-wider px-5 py-2.5 rounded-xl transition-all border-none cursor-pointer"
-                    title="Tandai video sudah valid dan kembalikan ke status ok" <?= $encode_status === 'ok' && $repairRequestStatus === 'completed' ? 'disabled' : '' ?>>
-                    Tandai lolos &amp; publikasikan
+                    title="<?= meel_te('admin.verify_video_page.publish_title') ?>" <?= $encode_status === 'ok' && $repairRequestStatus === 'completed' ? 'disabled' : '' ?>>
+                    <?= meel_te('admin.verify_video_page.publish') ?>
                 </button>
-                <p class="text-[9px] text-gray-500 mt-1 mb-0 normal-case tracking-normal">Notifikasi uploader: <code>Verify video: {alasan admin}</code></p>
+                <p class="text-[9px] text-gray-500 mt-1 mb-0 normal-case tracking-normal"><?= meel_te('admin.verify_video_page.notify') ?></p>
             </form>
             <form method="POST" class="m-0" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string)($_SESSION['csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
@@ -193,22 +193,22 @@ $uploaderName = trim((string)($v['uploader_name'] ?? ''));
                     </select>
                 </label>
                 <label class="inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-wider text-gray-400">
-                    File asli (opsional)
+                    <?= meel_te('admin.verify_video_page.original_file') ?>
                     <input type="file" name="source_upload_file" accept=".mp4,.webm,.mkv,video/mp4,video/webm,video/x-matroska" class="max-w-[220px] text-[10px] text-gray-400">
                 </label>
                 <button type="submit" name="repair_video_encode" value="1"
                     class="bg-yellow-600/20 hover:bg-yellow-600/30 text-yellow-400 text-[11px] font-black uppercase tracking-wider px-5 py-2.5 rounded-xl border border-yellow-500/25 transition-all cursor-pointer"
-                    title="Jadwalkan encode ulang manual" id="mulai-proses">
-                    Mulai Proses
+                    title="<?= meel_te('admin.verify_video_page.start_process_title') ?>" id="mulai-proses">
+                    <?= meel_te('admin.verify_video_page.start_process') ?>
                 </button>
             </form>
-            <form method="POST" class="m-0 ml-auto" onsubmit="return meelConfirmForm(event, { title: 'Hapus Video', text: 'Hapus baris video beserta file medianya?', confirmButtonText: 'HAPUS' });">
+            <form method="POST" class="m-0 ml-auto" onsubmit="return meelConfirmForm(event, { title: <?= json_encode(meel_t('admin.verify_video_page.delete_confirm_title')) ?>, text: <?= json_encode(meel_t('admin.verify_video_page.delete_confirm_text')) ?>, confirmButtonText: <?= json_encode(meel_t('admin.verify_video_page.delete_confirm_button')) ?> });">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string)($_SESSION['csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="video_id" value="<?= $id ?>">
                 <button type="submit" name="delete_verified_video" value="1"
                     class="bg-red-600/10 hover:bg-red-600 text-red-400 hover:text-white text-[11px] font-black uppercase tracking-wider px-5 py-2.5 rounded-xl border border-red-500/25 transition-all cursor-pointer"
-                    title="Hapus video beserta file dan cache terkait">
-                    Hapus
+                    title="<?= meel_te('admin.verify_video_page.delete_title') ?>">
+                    <?= meel_te('admin.verify_video_page.delete') ?>
                 </button>
             </form>
         </div>

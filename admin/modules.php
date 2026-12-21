@@ -20,7 +20,7 @@ $modules = [
     [
         'key' => 'arcade',
         'label' => 'MEeL Arcade',
-        'desc' => 'Koleksi 9 mini-game (Miku & Teto Run, Chess, Snake, 2048, Tetris, Breakout, Simon Says, Ludo, MEeL!Mania). Nonaktifkan untuk menyembunyikan arcade dari seluruh platform tanpa menghapus file.',
+        'desc' => meel_t('admin.modules_page.arcade_desc'),
         'setting' => 'modules_arcade',
         'home' => 'arcade/beranda',
         'color' => '#ec4899',
@@ -29,7 +29,7 @@ $modules = [
 $msg = $_GET['msg'] ?? null;
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -52,7 +52,7 @@ $msg = $_GET['msg'] ?? null;
             </div>
             <div>
                 <h1 style="font-size:22px;font-weight:800;color:var(--admin-text);line-height:1.2;margin:0;">Modules</h1>
-                <p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#8b93a1;margin-top:4px;">Modul Opsional Platform</p>
+                <p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#8b93a1;margin-top:4px;"><?= meel_te('admin.modules_page.subtitle') ?></p>
             </div>
         </div>
         <?php if ($msg): ?>
@@ -73,16 +73,16 @@ $msg = $_GET['msg'] ?? null;
                             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                                 <span style="font-size:14px;font-weight:800;color:var(--admin-text);"><?= htmlspecialchars($mod['label']) ?></span>
                                 <?php if (!$exists): ?>
-                                    <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;padding:3px 8px;border-radius:999px;background:rgba(107,114,128,0.15);border:1px solid rgba(107,114,128,0.3);color:#9ca3af;">Tidak Terpasang</span>
+                                    <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;padding:3px 8px;border-radius:999px;background:rgba(107,114,128,0.15);border:1px solid rgba(107,114,128,0.3);color:#9ca3af;"><?= meel_te('admin.modules_page.not_installed') ?></span>
                                 <?php elseif (!$enabled): ?>
-                                    <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;padding:3px 8px;border-radius:999px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);color:#f87171;">Nonaktif</span>
+                                    <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;padding:3px 8px;border-radius:999px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);color:#f87171;"><?= meel_te('admin.modules_page.inactive') ?></span>
                                 <?php else: ?>
-                                    <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;padding:3px 8px;border-radius:999px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.3);color:#4ade80;">Aktif</span>
+                                    <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;padding:3px 8px;border-radius:999px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.3);color:#4ade80;"><?= meel_te('admin.modules_page.active') ?></span>
                                 <?php endif; ?>
                             </div>
                             <p style="font-size:11px;color:#9ca3af;line-height:1.6;margin-top:8px;"><?= htmlspecialchars($mod['desc']) ?></p>
                             <?php if ($exists && !$enabled): ?>
-                                <p style="font-size:10px;color:#8b93a1;margin-top:6px;">Seluruh URL <code style="color:#93c5fd;">/arcade/*</code> dialihkan ke HUB &amp; semua jejaknya (link, menu, sitemap) disembunyikan otomatis.</p>
+                                <p style="font-size:10px;color:#8b93a1;margin-top:6px;"><?= meel_t('admin.modules_page.redirect_note') ?></p>
                             <?php endif; ?>
                         </div>
                         <form method="POST" action="modules" style="flex-shrink:0;">
@@ -99,14 +99,14 @@ $msg = $_GET['msg'] ?? null;
                     </div>
                     <?php if ($exists): ?>
                     <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.05);display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#8b93a1;">
-                        <span>Sakelar ini disimpan di database (site_settings: <code><?= htmlspecialchars($mod['setting']) ?></code>) — berlaku untuk semua pengguna secara langsung.</span>
+                        <span><?= meel_t('admin.modules_page.toggle_note', ['setting' => '<code>' . htmlspecialchars($mod['setting']) . '</code>']) ?></span>
                         <?php if ($enabled): ?>
-                            <a href="../<?= htmlspecialchars($mod['home']) ?>" target="_blank" rel="noopener" style="color:<?= $mod['color'] ?>;font-weight:700;text-decoration:none;">Buka modul ↗</a>
+                            <a href="../<?= htmlspecialchars($mod['home']) ?>" target="_blank" rel="noopener" style="color:<?= $mod['color'] ?>;font-weight:700;text-decoration:none;"><?= meel_te('admin.modules_page.open_module') ?></a>
                         <?php endif; ?>
                     </div>
                     <?php else: ?>
                     <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.05);font-size:10px;color:#8b93a1;">
-                        Folder modul tidak ditemukan di server — toggle tidak berpengaruh. MEeL-HUB tetap berfungsi normal tanpa modul ini.
+                        <?= meel_te('admin.modules_page.missing_note') ?>
                     </div>
                     <?php endif; ?>
                 </div>

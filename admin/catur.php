@@ -7,6 +7,7 @@
  * @var \mysqli $conn
  */
 include __DIR__ . '/../auth/config.php';
+require_once __DIR__ . '/../modules/core/helpers/i18n.php';
 include __DIR__ . '/../auth/auth.php';
 require_admin($conn);
 require_once __DIR__ . '/../modules/core/Modules.php';
@@ -34,15 +35,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 $d2->bind_param("s", $code);
                 $d2->execute();
                 $conn->commit();
-                $message = "Room <strong>" . htmlspecialchars($code, ENT_QUOTES, 'UTF-8') . "</strong> berhasil dihapus ($moved moves dihapus).";
+                $message = meel_t('admin.catur_page.msg_room_deleted', ['room' => htmlspecialchars($code, ENT_QUOTES, 'UTF-8'), 'moves' => $moved]);
             } catch (RuntimeException $e) {
                 $conn->rollback();
-                $message = "Gagal menghapus room: " . $e->getMessage();
+                $message = meel_t('admin.catur_page.msg_delete_failed', ['error' => $e->getMessage()]);
                 $message_type = 'error';
             }
         } elseif ($action === 'purge_inactive') {
             $result = purgeInactiveRooms($conn);
-            $message = "Purge selesai: <strong>{$result['rooms']}</strong> room dan <strong>{$result['moves']}</strong> moves dihapus.";
+            $message = meel_t('admin.catur_page.msg_purged', ['rooms' => $result['rooms'], 'moves' => $result['moves']]);
         }
     }
 }
@@ -50,7 +51,7 @@ if (isset($_GET['auto_cleanup'])) {
     header('Content-Type: application/json');
     if (!verify_csrf_token($_GET['csrf_token'] ?? null)) {
         http_response_code(403);
-        echo json_encode(['success' => false, 'message' => 'CSRF token tidak valid.']);
+        echo json_encode(['success' => false, 'message' => meel_t('admin.catur_page.csrf_invalid')]);
         exit;
     }
     $result = purgeInactiveRooms($conn);
@@ -99,15 +100,15 @@ $media_type = 'analytics';
 $back_url = 'index.php';
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="MEeL Admin - Ruang Catur. Pantau dan kelola sesi permainan catur, hapus ruang tidak aktif.">
-    <meta property="og:title" content="Chess Manager · MEeL Admin">
-    <meta property="og:description" content="Panel admin MEeL untuk memonitor dan mengelola sesi permainan catur.">
-    <title>Chess Manager · MEeL Admin</title>
+    <meta name="description" content="<?= meel_te('admin.catur_page.meta_desc') ?>">
+    <meta property="og:title" content="<?= meel_te('admin.catur_page.meta_title') ?>">
+    <meta property="og:description" content="<?= meel_te('admin.catur_page.og_desc') ?>">
+    <title><?= meel_te('admin.catur_page.meta_title') ?></title>
     <link rel="stylesheet" href="../assets/css/font.css<?= meel_asset_version('assets/css/font.css') ?>">
     <?php include __DIR__ . '/../partials/link.php'; ?>
     <?php meel_css_links('admin', '../assets/css/admin'); ?>
@@ -129,21 +130,21 @@ $back_url = 'index.php';
         <?php endif; ?>
         <div class="flex items-center justify-between">
             <div>
-                <h1 class="text-lg font-bold text-white">Pengelola Ruang Catur</h1>
-                <p class="text-xs text-gray-400 mt-0.5">Pantau & kelola seluruh sesi permainan catur</p>
+                <h1 class="text-lg font-bold text-white"><?= meel_te('admin.catur_page.title') ?></h1>
+                <p class="text-xs text-gray-400 mt-0.5"><?= meel_te('admin.catur_page.subtitle') ?></p>
             </div>
             <div class="flex items-center gap-2">
                 <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-xs text-gray-400">
                     <i data-lucide="timer" class="w-3.5 h-3.5 text-blue-400"></i>
-                    <span>Auto-cleanup: <span id="countdown" class="text-blue-400 font-mono font-bold">10:00</span></span>
+                    <span><?= meel_te('admin.catur_page.auto_cleanup') ?> <span id="countdown" class="text-blue-400 font-mono font-bold">10:00</span></span>
                 </div>
                 <form method="POST"
-                    onsubmit="return meelConfirmForm(event, { title:'Purge Room', text:'Hapus semua room tidak aktif sekarang?', confirmButtonText:'PURGE' })">
+                    onsubmit="return meelConfirmForm(event, { title:<?= json_encode(meel_t('admin.catur_page.purge_confirm_title')) ?>, text:<?= json_encode(meel_t('admin.catur_page.purge_confirm_text')) ?>, confirmButtonText:<?= json_encode(meel_t('admin.catur_page.purge_confirm_button')) ?> })">
                     <input type="hidden" name="action" value="purge_inactive">
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                     <button type="submit"
                         class="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-colors">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Purge Sekarang
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> <?= meel_te('admin.catur_page.purge_now') ?>
                     </button>
                 </form>
             </div>
@@ -151,10 +152,10 @@ $back_url = 'index.php';
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             <?php
             $stat_cards = [
-                ['label' => 'Total Room', 'value' => $stats['total_rooms'], 'icon' => 'layout-grid', 'color' => 'text-blue-400'],
-                ['label' => 'Aktif', 'value' => $stats['active'], 'icon' => 'swords', 'color' => 'text-green-400'],
-                ['label' => 'Menunggu', 'value' => $stats['waiting'], 'icon' => 'clock', 'color' => 'text-yellow-400'],
-                ['label' => 'Total Langkah', 'value' => $stats['total_moves'], 'icon' => 'move', 'color' => 'text-purple-400'],
+                ['label' => meel_t('admin.catur_page.stat_total_rooms'), 'value' => $stats['total_rooms'], 'icon' => 'layout-grid', 'color' => 'text-blue-400'],
+                ['label' => meel_t('admin.catur_page.stat_active'), 'value' => $stats['active'], 'icon' => 'swords', 'color' => 'text-green-400'],
+                ['label' => meel_t('admin.catur_page.stat_waiting'), 'value' => $stats['waiting'], 'icon' => 'clock', 'color' => 'text-yellow-400'],
+                ['label' => meel_t('admin.catur_page.stat_total_moves'), 'value' => $stats['total_moves'], 'icon' => 'move', 'color' => 'text-purple-400'],
             ];
             foreach ($stat_cards as $s): ?>
                 <div class="card px-4 py-4 flex items-center gap-3">
@@ -171,26 +172,26 @@ $back_url = 'index.php';
         <div class="card overflow-hidden">
             <div class="px-5 py-4 border-b border-white/5 flex items-center justify-between">
                 <h2 class="text-sm font-semibold text-white flex items-center gap-2">
-                    <i data-lucide="table" class="w-4 h-4 text-gray-400"></i> Daftar Room
+                    <i data-lucide="table" class="w-4 h-4 text-gray-400"></i> <?= meel_te('admin.catur_page.rooms_title') ?>
                 </h2>
-                <span class="text-[11px] text-gray-400"><?= count($rooms) ?> room</span>
+                <span class="text-[11px] text-gray-400"><?= meel_t_plural('admin.catur_page.room_count', (int)count($rooms), ['n' => count($rooms)]) ?></span>
             </div>
             <?php if (empty($rooms)): ?>
                 <div class="py-16 text-center text-gray-600 text-sm">
                     <i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2 opacity-40"></i>
-                    <p>Tidak ada room aktif</p>
+                    <p><?= meel_te('admin.catur_page.no_rooms') ?></p>
                 </div>
             <?php else: ?>
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm">
                         <thead>
                             <tr class="text-[11px] uppercase tracking-widest text-gray-600 border-b border-white/5">
-                                <th class="px-5 py-3 text-left">Room Code</th>
-                                <th class="px-5 py-3 text-left">Status</th>
-                                <th class="px-5 py-3 text-left">Total Langkah</th>
-                                <th class="px-5 py-3 text-left">Dibuat</th>
-                                <th class="px-5 py-3 text-left">Aktivitas Terakhir</th>
-                                <th class="px-5 py-3 text-center">Aksi</th>
+                                <th class="px-5 py-3 text-left"><?= meel_te('admin.catur_page.col_room_code') ?></th>
+                                <th class="px-5 py-3 text-left"><?= meel_te('admin.catur_page.col_status') ?></th>
+                                <th class="px-5 py-3 text-left"><?= meel_te('admin.catur_page.col_total_moves') ?></th>
+                                <th class="px-5 py-3 text-left"><?= meel_te('admin.catur_page.col_created') ?></th>
+                                <th class="px-5 py-3 text-left"><?= meel_te('admin.catur_page.col_last_activity') ?></th>
+                                <th class="px-5 py-3 text-center"><?= meel_te('admin.catur_page.col_action') ?></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/5">
@@ -201,13 +202,13 @@ $back_url = 'index.php';
                                 $idle_minutes = $last_act ? (int)(($now->getTimestamp() - $last_act->getTimestamp()) / 60) : null;
                                 if ($room['black_joined'] == 0) {
                                     $status = 'waiting';
-                                    $status_label = 'Menunggu Lawan';
+                                    $status_label = meel_t('admin.catur_page.status_waiting');
                                 } elseif ($idle_minutes !== null && $idle_minutes < 10) {
                                     $status = 'active';
-                                    $status_label = 'Sedang Bermain';
+                                    $status_label = meel_t('admin.catur_page.status_active');
                                 } else {
                                     $status = 'idle';
-                                    $status_label = 'Tidak Aktif';
+                                    $status_label = meel_t('admin.catur_page.status_idle');
                                 }
                             ?>
                                 <tr class="hover:bg-white/[0.02] transition-colors">
@@ -224,19 +225,19 @@ $back_url = 'index.php';
                                     <td class="px-5 py-3 text-gray-400 text-xs">
                                         <?php if ($last_act): ?>
                                             <?= $last_act->format('H:i:s') ?>
-                                            <span class="text-gray-600">(<?= $idle_minutes ?>m lalu)</span>
+                                            <span class="text-gray-600">(<?= meel_te('admin.catur_page.idle_ago', ['n' => $idle_minutes]) ?>)</span>
                                         <?php else: ?>
                                             <span class="text-gray-700">—</span>
                                         <?php endif; ?>
                                     </td>
                                     <td class="px-5 py-3 text-center">
-                                        <form method="POST" onsubmit="return meelConfirmForm(event, { title:'Hapus Room', text:'Hapus room <?= htmlspecialchars($room['room_code']) ?> beserta semua moves-nya?', confirmButtonText:'HAPUS' })">
+                                        <form method="POST" onsubmit="return meelConfirmForm(event, { title:<?= json_encode(meel_t('admin.catur_page.delete_confirm_title')) ?>, text:<?= json_encode(meel_te('admin.catur_page.delete_confirm_text', ['room' => $room['room_code']])) ?>, confirmButtonText:<?= json_encode(meel_t('admin.catur_page.delete_confirm_button')) ?> })">
                                             <input type="hidden" name="action" value="delete_room">
                                             <input type="hidden" name="room_code" value="<?= htmlspecialchars($room['room_code']) ?>">
                                             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                                             <button type="submit"
                                                 class="inline-flex items-center gap-1 text-[10px] font-bold uppercase text-red-500/70 hover:text-red-400 border border-red-500/10 hover:border-red-500/30 bg-red-500/5 hover:bg-red-500/10 px-2.5 py-1.5 rounded-md transition-all">
-                                                <i data-lucide="trash" class="w-3 h-3"></i> Hapus
+                                                <i data-lucide="trash" class="w-3 h-3"></i> <?= meel_te('admin.catur_page.delete') ?>
                                             </button>
                                         </form>
                                     </td>
@@ -250,13 +251,13 @@ $back_url = 'index.php';
         <div class="card overflow-hidden">
             <div class="px-5 py-4 border-b border-white/5 flex items-center justify-between">
                 <h2 class="text-sm font-semibold text-white flex items-center gap-2">
-                    <i data-lucide="scroll-text" class="w-4 h-4 text-gray-400"></i> Log Auto-Cleanup
+                    <i data-lucide="scroll-text" class="w-4 h-4 text-gray-400"></i> <?= meel_te('admin.catur_page.log_title') ?>
                 </h2>
-                <span class="text-[11px] text-gray-400">20 entri terakhir</span>
+                <span class="text-[11px] text-gray-400"><?= meel_te('admin.catur_page.log_count') ?></span>
             </div>
             <div class="p-5 space-y-1 max-h-64 overflow-y-auto">
                 <?php if (empty($log_lines)): ?>
-                    <p class="text-[12px] text-gray-700">Belum ada log pembersihan.</p>
+                    <p class="text-[12px] text-gray-700"><?= meel_te('admin.catur_page.log_empty') ?></p>
                 <?php else: ?>
                     <?php foreach ($log_lines as $line): ?>
                         <p class="log-entry"><?= htmlspecialchars($line) ?></p>

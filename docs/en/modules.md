@@ -1049,47 +1049,109 @@ function verify_backup_code(string $stored, string $code): array; // Verify + co
 > ⚠️ **Part of the arcade extension** — not included in MEeL-HUB core. The
 > `arcade/` folder is installed separately. See [§21a](#21a-arcade-extension-arcade).
 
-Chess module with three modes: **Lawan Rakan** (local, the board flips every
-move), **Lawan Komputer** (local AI), and **Multiplayer LAN** (rooms + polling).
+Chess module with three modes: **Lawan Teman** (local, 2 players on one device,
+the board flips every move), **Lawan Komputer** (local AI), and **Multiplayer
+LAN** (rooms + polling). UI terms are in Indonesian: Skak, Skakmat, Remis,
+Menyerah, Riwayat Langkah, Promosi Bidak, Tingkat Kesulitan AI, Kode Room,
+Tawarkan Remis, Putar Papan, Ulangi/Mulai Ulang, and Main Lagi. Bot mode has
+four difficulty levels (Mudah, Sedang, Sulit, Ahli) and **MEeL-Lens** provides
+game review with a local engine.
+
+**Mode selection via URL** (`index.php`):
+
+| URL | Mode |
+|---|---|
+| `index.php` | Lawan Teman (local, default) |
+| `index.php?bot=easy` / `?bot=medium` / `?bot=hard` / `?bot=expert` | Lawan Komputer at Mudah/Sedang/Sulit/Ahli difficulty; aliases `mudah`/`normal`/`sukar`/`ahli`/`master` are still accepted, unknown values fall back to `easy` |
+| `index.php?lan` or `?lan=1` / `?lan=menu` | Multiplayer LAN menu (color picker); login required |
+| `index.php?lan=CODE` | Open a room directly; existing participants resume with their original color, non-participants join as Black when the slot is open; login required |
+
+The `lan` parameter takes precedence when combined with `bot`. Parsing happens
+server-side in `controller/boot_config.php`; LAN requests without a login
+session are redirected to login, and all LAN controllers still check session,
+CSRF, room membership, and turn order.
 
 | File | Function |
 |---|---|
-| `index.php` | 8×8 board markup, move history, status/captured-piece panels, modals (promotion, color picker, game over), and the three mode buttons |
-| `assets/js/engine.js` | Chess rules + local AI: legal move generation (castling, en passant, promotion), check/checkmate/stalemate/draw detection (50-move rule, threefold repetition, insufficient material), negamax alpha-beta + quiescence, difficulty levels |
-| `assets/js/assets.js` | Single SVG piece set used by the board, promotion modal, and captured-piece panel |
-| `assets/js/main.js` | Board rendering, input/keyboard, mode switching, multiplayer polling, move history, promotion/color-picker/game-over modals |
-| `assets/css/chess.css` | Board theme via CSS variables, piece animations, reduced-motion support |
+| `index.php` | 8×8 board markup with a–h/1–8 coordinates, player strips above and below the board (color name, role subtitle, captured pieces, material badge `+n`, turn highlight), status bar above the board (status badge + Kode Room chip `Room CODE · Putih/Hitam`), Riwayat Langkah in the right column, online action card, inline navigation panel that becomes a hamburger drawer after the first move, **Main sebagai** (Putih/Hitam) + **Mulai** controls in bot mode, game-over review card (reason, coach, stats, Ulasan Permainan button), MEeL-Lens view, modals (promotion, color picker, game over), three mode buttons, sound mute button; injects `window.MEEL_CHESS_BOOT` |
+| `controller/boot_config.php` | URL parameter parser (`?bot`, `?lan`, `?lan=CODE`) + login-required flag |
+| `assets/js/engine.js` | Chess rules + local AI: legal move generation (castling, en passant, promotion), check/checkmate/stalemate/draw detection (50-move rule, threefold repetition, insufficient material), negamax alpha-beta + quiescence, transposition table, null-move pruning, late move reduction, killer/history heuristic, root PVS, SEE capture ordering, tapered evaluation (material, PST, pawn structure, king safety, mobility, bishop pair, rook files), Zobrist repetition, difficulty levels, optional node limit (`nodeLimit`) for benchmarks, `lastSearchInfo` diagnostics (`level`, `depth`, `nodes`, `timeMs`, `scoreCp`, `scoreMate`, `ttHits`, `ttStores`, `nullCuts`, `lmrReductions`, `killerCuts`, `pvsSearches`, `pvsResearches`) |
+| `assets/js/assets.js` | Single official Cburnett SVG piece set (12 pieces, CC BY-SA 3.0) used by the board, promotion modal, and captured pieces in player strips |
+| `assets/js/audio.js` | WebAudio-synthesized wooden sounds with no external assets (option B): cached filtered noise bursts + sine body — move tock, layered capture knock, two castle tocks ~90 ms apart, two-note check chime, warm ascending promotion arpeggio, resolving descending game-over phrase; modest master gain, lazy AudioContext + resume on gesture, pitch jitter; API `muted`/`setMuted`/`toggleMuted`/`isMuted`, persisted in `localStorage` key `meelChessMuted` (`"1"`/`"0"`) |
+| `assets/js/lens.js` | MEeL-Lens UI/session: builds position snapshots from move history, review board, move navigation, evaluation graph, classified move list, accuracy, coach card, progress/stop, Cepat/Seimbang/Mendalam presets, and engine selection from the registry |
+| `assets/js/lens-analysis.js` | Pure review functions: score/mate to win%, accuracy from win-loss, move classification (Terbaik/Bagus Sekali/Sangat Baik/Baik/Kurang Akurat/Kesalahan/Terlewat/Blunder/Terpaksa), per-color accuracy summary, and evaluation formatting |
+| `assets/js/lens-engines.js` | Review engine registry (`Stockfish WASM`, `MEeL Engine`) + adapters; Stockfish runs in a UCI Web Worker, MEeL uses `getBestMove()` on a replayed position |
+| `assets/stockfish/` | Stockfish 19 Lite Single (JS + WASM, single-thread) for MEeL-Lens, GPL-3.0; includes `Copying.txt` and `AUTHORS` (`application/wasm` MIME type added in the root `.htaccess`) |
+| `assets/js/main.js` | Board rendering + coordinates, Pointer Events drag-and-drop (mouse + touch) with legal dots/rings, ghost, hover, 5 px threshold, shared `performMoveTo` execution, click & keyboard, board rotation via `viewToBoard()`, manual Putar Papan button, mode switching, URL boot, bot color choice (Putih/Hitam), Mulai button, AI move scheduling for both colors, difficulty/color lock, multiplayer polling, Kode Room, Riwayat Langkah, player strips + captured pieces + material advantage, navigation drawer, online action card, game-over review card + MEeL-Lens opener, sound mute toggle, MEeL dialogs, promotion/color-picker/game-over modals |
+| `assets/css/chess.css` | MEeL card/accent tokens, classic wood board theme via CSS variables, player strips above/below + status bar/Kode Room chip, slide-in navigation drawer + backdrop, legal dots/rings + drag hover target, drag ghost, piece animations, MEeL-Lens layout (board, graph, move list, toolbar), responsive mobile layout without horizontal overflow, reduced-motion support |
 | `controller/create_room.php` | Create new room, return room code |
-| `controller/join_room.php` | Join room with code |
+| `controller/join_room.php` | Join room with code (uppercase normalization, joins as Black only when the slot is open) |
 | `controller/get_move.php` | Fetch opponent's move + `opponent_online` flag (polling) |
-| `controller/save_move.php` | Save move with legal move validation |
-| `controller/check_room_status.php` | Check room status (waiting/playing/ended) |
+| `controller/save_move.php` | Save move; validates login, participant, opponent joined, no terminal event, turn matching server color, and payload shape; stores sanitized data |
+| `controller/check_room_status.php` | Check room membership + return `color` (`white`/`black`) and `joined` |
 | `controller/game_action.php` | Resign / draw offer / accept / decline / `disconnect_win` / `game_over` (checkmate & stalemate) |
-| `controller/chess_helpers.php` | Shared helper: `chess_opponent_online()` (offline detection) |
+| `controller/chess_helpers.php` | Shared helpers: `chess_opponent_online()` (offline detection), terminal status, last move color |
 
 **Local AI** (`engine.js`):
 
-- **Mudah:** one-ply evaluation with a 35% random blunder chance.
-- **Normal:** two-ply search with quiescence.
-- **Sukar:** iterative deepening up to depth 4 with a 900 ms time cap and quiescence.
-- The AI is color-aware (`getBestMove(color)`), always returns a legal move, and the player is White in the current UI.
-- Measured on Node 22: the hard opening move takes ~120 ms, hard Kiwipete ~254 ms.
+- **Mudah** (`easy`): one-ply evaluation; with a 25% chance it picks another move from the top 4 candidates within a 90 cp window of the best move.
+- **Sedang** (`medium`): two-ply search with quiescence.
+- **Sulit** (`hard`): iterative deepening up to depth 4 with a 900 ms time cap, always completes at least depth 2, and quiescence; avoids threefold repetition at the root and inside the search.
+- **Ahli** (`expert`): configuration from `engine-improved.js` with a maximum depth of 6 and a 1800 ms time cap, still always completing at least depth 2; locally measured opening position reached depth 6 (~263 ms) and midgame depth 5 within 1800 ms.
+- The AI is color-aware (`getBestMove(color)`) and always returns a legal move; in bot mode the player can choose White or Black via the setup card + **Mulai** button, playing as Black makes the AI (White) move first, and the AI strip is labelled **Lawan Komputer (AI - {Mudah/Sedang/Sulit/Ahli})** according to the active difficulty.
+- Every `getBestMove()` call populates `lastSearchInfo` (`level`, `depth`, `nodes`, `timeMs`, `scoreCp`, `scoreMate`, `ttHits`, `ttStores`, `nullCuts`, `lmrReductions`, `killerCuts`, `pvsSearches`, `pvsResearches`) so the actual search depth, score, and pruning effectiveness can be verified; the harness checks `easy` = depth 1, `medium` = depth 2, and `hard`/`expert` still reach depth 2 when the deadline is exhausted (hard normal range 2..4, expert 2..6).
+- Promotion validation in `executeMove()` rejects promotion types outside queen/rook/bishop/knight and rejects a promotion parameter on a non-promotion move.
+- Measured on Node 22: the Sulit opening move takes ~110 ms, Sulit Kiwipete ~330 ms.
+
+**Manual board rotation:** the **Putar Papan** button in the header flips the view orientation in every mode without changing internal board coordinates; clicks, keyboard input, drag-and-drop, move highlights, and LAN sync still use the correct board coordinates through `viewToBoard()`. In local mode the board still flips automatically after each move; the button adds manual rotation. Online orientation defaults to the player's color (Black at the bottom for Black) and resets when the game restarts; bot orientation follows the color being played (Black at the bottom when playing Black).
+
+**Drag-and-drop & touch:** drag-and-drop uses Pointer Events for mouse and touch; the board/squares set `touch-action: none` and `user-select: none`. `pointerdown` on an own piece selects it and shows legal dots (`.is-legal`) / capture rings (`.is-capture`); a floating drag ghost follows the pointer after a 5 px movement threshold, the original piece is hidden, and a legal target gets a hover highlight. Dropping on a legal square runs through the shared `performMoveTo` path so the promotion modal, LAN save/polling, AI reply scheduling, and local auto-flip stay intact; an invalid drop clears selection and returns the piece; `pointercancel`/Escape/window blur cancels the drag. Drag is disabled during the AI turn, opponent's online turn, game over, or overlays (color picker/promotion/game over), and uses `viewToBoard()` so it is compatible with board rotation. Click-to-move and keyboard arrows + Enter/Space remain supported.
 
 **Board accessibility:** cells are keyboard-navigable with the arrow keys +
 Enter/Space and have ARIA labels; coordinates are drawn on the left and bottom
 of the board only.
 
-**Captured-piece panel:** uses the same SVG set as the board; labels are Putih
-(White) and Hitam (Black), matching the side that captured the pieces.
+**Layout & navigation drawer:** layout follows a chess.com-style hierarchy with MEeL identity (dark cards, red accent, wood board, Cburnett pieces, MEeL modals). The 8×8 board stays dominant with a–h / 1–8 coordinates on the left and bottom; player strips sit above and below the board (color name Putih/Hitam, role subtitle Pemain 1/Pemain 2, Anda, Lawan, or Lawan Komputer (AI - {level}), captured pieces, material advantage badge `+n`, active-turn highlight/dot) and swap positions with board orientation (manual rotation and local auto-flip) through `.board-area.is-flipped { flex-direction: column-reverse; }`. The status bar above the board shows a status badge (`Berlangsung`/`Online`/`Selesai`), a Kode Room chip (`Room CODE · Putih/Hitam`) when online, and turn text (`Giliran Putih`, `Giliran Anda (Putih)`, `Lawan Komputer (AI) sedang berpikir...`, `Menunggu lawan (Giliran Hitam)...`). Riwayat Langkah stays in the right column; the action card (`Tawarkan Remis`/`Menyerah`) appears in the right column near history only during an active joined online game with at least one move (the leave-room button stays in the Multiplayer panel). The navigation/settings panel (mode buttons and room panel) is inline before the first move; after the first move it collapses into a slide-in hamburger drawer opened from a header button, remains accessible after game over to switch mode/restart, and closes via X/backdrop/Escape; the Kode Room remains visible as a chip outside the drawer. The bot setup card (color, difficulty, Mulai) appears as an overlay above the board and is opened from bot mode or **Ulangi**. The header contains the sound mute button, Putar Papan, and Ulangi (hidden in online mode as before). Responsive mobile layout with no horizontal overflow; footer `© 2026 MEeL Arcade · Arena Catur`.
+
+**Captured-piece panel:** player strips above/below the board show captured pieces plus the material advantage badge. `game.captured.w` holds piece types captured **by White** (black pieces) and is rendered into `#captured-white` with black-piece SVGs; `game.captured.b` holds pieces captured **by Black** (white pieces) and is rendered into `#captured-black` with white-piece SVGs. White's material score = sum of values in `game.captured.w` and Black's = sum of values in `game.captured.b` (pawn=1, knight=3, bishop=3, rook=5, queen=9); the leading side shows a `+n` badge in its strip.
+
+**Pieces & board:** the piece set uses the 12 official **Cburnett** SVGs
+(Wikipedia/Lichess, `viewBox="0 0 45 45"`) with attribution in
+`NOTICE`/`NOTICE-id`. The board uses a classic wood palette through CSS
+variables (`--square-light: #F0D9B5`, `--square-dark: #B58863`,
+`--board-frame: #3B2A1D`) with MEeL red/orange highlight accents.
+
+**Cards & dialogs:** every card uses MEeL surface tokens (`#0D1017`, sub-panel
+`#141820`, subtle border, red `#DC2626` accent). Confirmations and alerts use
+`meelConfirm`/`meelAlert` (dark card with a red top border); special dialogs
+(Kode Room, timer, strict modals) use a local helper with the same MEeL classes.
+
+**Start & color choice (bot mode):** the setup card above the board (opened when choosing bot mode or pressing **Ulangi**) contains the **Putih**/**Hitam** color choice, difficulty, and a **Mulai** button. Choosing a color/difficulty only changes the card selection; the active game behind it keeps running until **Mulai** is pressed, and the X/Escape closes the card without discarding the game. Playing Black flips the board (Black at the bottom), swaps the player strips, and lets the AI (White) make the first move. After the first move, controls for the running game stay locked until it ends, but **Ulangi** can always reopen the card to set up a new game; `?bot=...` boot still starts a game directly without the card.
+
+**Difficulty lock:** during a bot game, the Mudah/Sedang/Sulit/Ahli buttons,
+color choice, and Mulai button in the setup card are disabled after the first
+move or while the AI is thinking, until the game ends. The card can be reopened
+via **Ulangi** to set up a new game, and the new choices apply on **Mulai**.
+Locked buttons use `disabled` + `aria-disabled`.
+
+**Engine benchmark:** `tests/js/chess-match.harness.js` plays matches between `engine.js` versions (git ref or path) with varied openings and alternating colors in fixed-time (Sulit 900 ms) or fixed-nodes (`nodeLimit`) mode, then reports W/D/L, score, Elo estimate, and a 95% margin. It is a manual tool and is not part of the unit suite.
+
+**Sound & mute:** `assets/js/audio.js` uses option B with no external assets — all effects are synthesized with WebAudio from cached filtered noise bursts + a low sine body (not harsh retro oscillator tones): `playMove` soft wooden tock, `playCapture` heavier layered knock, `playCastle` two soft tocks ~90 ms apart, `playCheck` gentle two-note chime, `playPromotion` warm ascending arpeggio, `playGameOver` soft resolving descending phrase. Modest master gain, lazy `AudioContext` resumed on gesture, `try/catch` guards, and pitch jitter for natural variation. The header mute button (`#btn-sound-toggle`, `volume-2`/`volume-x` icon, `aria-pressed`, Indonesian title/aria-label) persists state in `localStorage` key `meelChessMuted` (`"1"`/`"0"`); API `muted`, `setMuted`, `toggleMuted`, `isMuted`; `play*` methods early-return without creating nodes when muted; `game.muteSounds` still suppresses sounds during remote LAN sync replay.
+
+**MEeL-Lens (game review):** the game-over card shows the result reason (Skakmat/Remis/Menyerah/Terputus), a coach summary, and an **Ulasan Permainan** button; stats and accuracy appear only after real analysis runs. Review is available for the current game in every mode (local, bot, LAN) and is **not persisted**: data lives in memory until a new game starts, with no database table or IndexedDB. Move navigation supports the left/right arrow keys; opening moves matching the small book are classified **Teori** with a book icon, and **Bagus Sekali** moves use a blue accent. The MEeL-Lens view contains a navigable review board, eval bar, clickable evaluation graph (White/Black perspective toggle), classified move list, coach card, accuracy summary, engine selector, presets, progress, and a stop button.
+
+The review engine is chosen from a registry: **Stockfish WASM** (primary; Stockfish 19 Lite Single, single-thread, served with the `application/wasm` MIME type and cached by the service worker) and **MEeL Engine** (fallback/lightweight). The **Cepat**, **Seimbang**, and **Mendalam** presets map to Stockfish depth/time and MEeL levels; Threads settings are not shown because the bundled Stockfish build is single-threaded. Analysis runs position-by-position in a Web Worker, uses MultiPV 2 for Stockfish when available, keeps interim results in a memory cache, and can be stopped without blocking the UI.
+
+Move classification uses win-loss change, best-move match, gap to the second candidate, forced moves, and mate evaluation; conservative labels are used when evidence is insufficient (e.g. Brilliant is not awarded without proof of a sacrifice). Per-color accuracy is derived from the logistic win% `50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1)` and the curve `clamp(103.1668 * exp(-0.04354 * winLoss) - 3.1669, 0, 100)`; this is **not** an official Chess.com score. Current limitations: no PGN import/export, no opening book/ECO, and no deep tactical proof for the Brilliant label; the MEeL review engine uses static evaluation for its line score.
 
 **Multiplayer flow (color picker):**
 
 ```
-Klik "Multiplayer LAN" → konfirmasi SweetAlert
+Klik "Multiplayer LAN" → MEeL confirmation
   → overlay "Pilih Warna" (papan disembunyikan & terkunci)
-      ├── Putih = createRoom() → state "Menunggu Lawan" + room code
+      ├── Putih = createRoom() → state "Menunggu Lawan" + Kode Room
       │        → lawan join → overlay tertutup → polling mulai
-      └── Hitam = joinRoom() (prompt kode) → sync papan → overlay tertutup
+      └── Hitam = joinRoom() (prompt Kode Room) → sync papan → overlay tertutup
 ```
 
 **Disconnect detection:**
@@ -1099,9 +1161,10 @@ Klik "Multiplayer LAN" → konfirmasi SweetAlert
 - `game_action.php` action `game_over`: client records checkmate/stalemate (only detectable client-side) so the GC preserves finished games
 
 **Security guards (all controllers):**
-- Login required — JSON response `401` + `login_required: true` (JS `arcade/chess/assets/js/api.js` redirects to login)
+- Login required — JSON response `401` + `login_required: true` (JS `arcade/chess/assets/js/api.js` redirects to login); `?lan` requests without a login session are redirected to login before the page renders, and the LAN button in the UI asks for login first
 - All POST actions require a valid `csrf_token` (403 otherwise)
-- CSRF tokens are never stored in `moves.move_data`
+- `save_move.php` validates room participant, opponent joined, no terminal event, turn matching server color, and coordinate/piece/promotion shape; the stored payload drops unknown fields and CSRF tokens are never stored in `moves.move_data`
+- `check_room_status.php` and `get_move.php` only return data to room participants; `join_room.php` rejects own/full rooms and normalizes the code
 - `admin/catur.php?auto_cleanup=1` also requires `csrf_token` (sent by JS via `window.MEEL_ADMIN_CSRF`)
 
 ### 21a. Arcade Extension (`arcade/`)
@@ -1110,7 +1173,7 @@ The arcade extension is a **separate module** from MEeL-HUB core. The `arcade/`
 folder can be installed or removed without affecting HUB functionality. This
 extension manages its own database (`arcade/schema.sql` + `arcade/migrate.php`).
 
-Beyond multiplayer chess, the arcade extension provides **9 games** — 7 static
+Beyond multiplayer chess, the arcade extension provides **10 games** — 8 static
 games (pure HTML/JS, no backend) + Chess (PHP multiplayer) + Rhythm (PHP with
 its own DB):
 
@@ -1123,6 +1186,7 @@ its own DB):
 | Breakout | `arcade/breakout/` | Static | Bouncing ball & bricks |
 | Simon Says | `arcade/simon-says/` | Static | Memory game |
 | Ludo | `arcade/ludo/` | Static | 2–4 player board game / vs Bot |
+| Tangkap Pukul | `arcade/tangkap-pukul/` | Static | Cartoon whack-a-mole |
 | Chess | `arcade/chess/` | PHP + DB | Real-time LAN multiplayer (see §21) |
 | **MEeL!Mania** | `arcade/rhythm/` | PHP + DB | 4-lane rhythm game inspired by osu!mania |
 

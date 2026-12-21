@@ -2,6 +2,7 @@ Options -Indexes
 DirectoryIndex index.php index.html
 AddType image/webp .webp
 AddType image/avif .avif
+AddType application/wasm .wasm
 <IfModule mod_setenvif.c>
     SetEnvIf Request_URI "^/(?:.*/)?(?:video|music|books)/upload/thumbnail/" MEEL_MEDIA_THUMB=1
     SetEnvIf Request_URI "^/(?:.*/)?(?:video|music)/upload/thumbnail/" MEEL_MEDIA_PUBLIC_CACHE=1

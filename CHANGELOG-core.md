@@ -10,6 +10,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 > masalah, aturan yang berlaku, dan detail implementasi ada di
 > [docs/](docs/) — bukan di berkas ini.
 
+## [2.7.0] - 2026-12-22
+
+### Added
+
+- **Antarmuka bilingual ID/EN (bertahap):** teks antarmuka kini memakai katalog `lang/{id,en}`, bahasa diganti dari tombol **Bahasa** di halaman profil (disimpan di `localStorage` + cookie `meel_lang`), dan `<html lang>`, meta OG, serta waktu relatif mengikuti bahasa aktif. Rollout mencakup modul core, jalur upload/transcode/engine, serta arcade (halaman PHP dan game statis lewat kamus `arcade-i18n.js` + tema terang).
+
 ## [2.6.2] - 2026-12-14
 
 ### Added
@@ -31,6 +37,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 
 - **Isi metadata otomatis di halaman unggah musik dan video:** deskripsi kini dibaca juga dari XMP (`XMP-dc:Description`), `TIT3`, `synopsis`, `lyrics`, dan nama tag umum lainnya; baris kosong pada deskripsi dipertahankan; komentar sampah seperti `iTunNORM` diabaikan; isian yang sudah diketik pengguna tidak ditimpa; dan batas ukuran video tidak lagi 100 MB.
 - **Installer di runner tanpa layanan lokal:** `MEEL_INSTALL_SKIP_RUNTIME_SERVICES=true` kini benar-benar melewati verifikasi modul Apache, konfigurasi Apache, dan start database lokal, sehingga suite installer selesai di lingkungan tanpa `mod_rewrite`, handler PHP, atau service manager.
+- **Progress transcode video durasi pecahan:** `emitFfmpegProgress()` kini menerima `float`, sehingga video dengan durasi bukan bilangan bulat tidak lagi memunculkan deprecation `Implicit conversion from float ... to int loses precision` saat FFmpeg melaporkan progres.
 
 ## [2.6.1] - 2026-12-14
 

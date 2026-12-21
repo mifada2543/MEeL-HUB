@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../core/helpers/i18n.php';
 require_once __DIR__ . '/../core/helpers/upload.php';
 require_once __DIR__ . '/../core/helpers/media_binary.php';
 class ThumbnailRepair
@@ -16,7 +17,7 @@ class ThumbnailRepair
         $entries = [];
         foreach (array_unique($dirs) as $dir) {
             if (!is_dir($dir)) {
-                throw new RuntimeException('Direktori tidak ditemukan: ' . $dir);
+                throw new RuntimeException(meel_t_or('upload.repair_thumbnail.dir_missing', 'Direktori tidak ditemukan: {dir}', ['dir' => $dir]));
             }
             foreach (new DirectoryIterator($dir) as $file) {
                 if ($file->isLink() || !$file->isFile() || !preg_match('/\.webp$/i', $file->getFilename())) {
@@ -43,7 +44,7 @@ class ThumbnailRepair
     {
         if (is_link($path)) {
             return ['status' => 'failed', 'path' => $path, 'mime_before' => '', 'mime_after' => '',
-                'size_before' => 0, 'size_after' => 0, 'backup' => '', 'error' => 'Symlink tidak boleh diperbaiki.'];
+                'size_before' => 0, 'size_after' => 0, 'backup' => '', 'error' => meel_t_or('upload.repair_thumbnail.symlink', 'Symlink tidak boleh diperbaiki.')];
         }
         $path = $this->absolute($path);
         $result = ['status' => 'failed', 'path' => $path, 'mime_before' => '', 'mime_after' => '',
@@ -63,14 +64,14 @@ class ThumbnailRepair
             }
             $this->assertBackupSafe($this->backupDir);
             if (str_starts_with($this->backupDir . '/', dirname($path) . '/')) {
-                throw new RuntimeException('Cadangan tidak boleh berada dalam direktori sumber.');
+                throw new RuntimeException(meel_t_or('upload.repair_thumbnail.backup_inside_source', 'Cadangan tidak boleh berada dalam direktori sumber.'));
             }
             $hash = hash_file('sha256', $path);
             $mtime = filemtime($path);
             $tmp = $this->temporary($path);
             $width = preg_match('/_sm\.webp$/i', $path) ? 256 : 1280;
             if (!meel_convert_image_to_webp($path, $tmp, $width, $width, false) || !$this->fullyDecoded($tmp)) {
-                throw new RuntimeException('Konversi atau dekode penuh WebP gagal.');
+                throw new RuntimeException(meel_t_or('upload.repair_thumbnail.webp_failed', 'Konversi atau dekode penuh WebP gagal.'));
             }
             $this->stage($tmp, $mtime, fileperms($path) & 0777);
             $lock = $this->lock();
@@ -90,18 +91,18 @@ class ThumbnailRepair
                     throw new RuntimeException('Cadangan tanpa manifes berbeda; berkas dipertahankan.');
                 }
                 if (!chmod($backup, 0600)) {
-                    throw new RuntimeException('Gagal membatasi izin cadangan.');
+                    throw new RuntimeException(meel_t_or('upload.repair_thumbnail.backup_chmod_failed', 'Gagal membatasi izin cadangan.'));
                 }
                 $this->sync($backup);
             } else {
                 $backupTmp = $backup . '.' . bin2hex(random_bytes(8)) . '.tmp';
                 try {
                     if (!copy($path, $backupTmp) || !chmod($backupTmp, 0600)) {
-                        throw new RuntimeException('Gagal menyimpan cadangan asli.');
+                        throw new RuntimeException(meel_t_or('upload.repair_thumbnail.backup_save_original_failed', 'Gagal menyimpan cadangan asli.'));
                     }
                     $this->sync($backupTmp);
                     if (hash_file('sha256', $backupTmp) !== $hash || !rename($backupTmp, $backup)) {
-                        throw new RuntimeException('Gagal menyimpan cadangan atomik.');
+                        throw new RuntimeException(meel_t_or('upload.repair_thumbnail.backup_save_atomic_failed', 'Gagal menyimpan cadangan atomik.'));
                     }
                 } finally {
                     if (is_file($backupTmp)) {
@@ -115,7 +116,7 @@ class ThumbnailRepair
             $manifest[$path] = ['backup' => $backup, 'original_hash' => $hash, 'repaired_hash' => hash_file('sha256', $tmp)];
             $this->writeManifest($manifest);
             if (hash_file('sha256', $path) !== $hash || !rename($tmp, $path)) {
-                throw new RuntimeException('Sumber berubah atau penggantian atomik gagal.');
+                throw new RuntimeException(meel_t_or('upload.repair_thumbnail.source_changed', 'Sumber berubah atau penggantian atomik gagal.'));
             }
             clearstatcache(true, $path);
             $result['status'] = 'repaired';
@@ -147,22 +148,22 @@ class ThumbnailRepair
                     $backup = $this->absolute($entry['backup']);
                     if (!str_starts_with($backup, $other->backupDir . '/') || is_link($path)
                         || !is_file($path) || hash_file('sha256', $backup) !== $entry['original_hash']) {
-                        throw new RuntimeException('Cadangan atau tujuan pemulihan tidak aman.');
+                        throw new RuntimeException(meel_t_or('upload.repair_thumbnail.restore_unsafe', 'Cadangan atau tujuan pemulihan tidak aman.'));
                     }
                     $hash = hash_file('sha256', $path);
                     if ($hash === $entry['original_hash']) {
                         $result['status'] = 'skipped';
                     } else {
                         if ($hash !== $entry['repaired_hash']) {
-                            throw new RuntimeException('Tujuan berubah; pemulihan ditolak.');
+                            throw new RuntimeException(meel_t_or('upload.repair_thumbnail.restore_target_changed', 'Tujuan berubah; pemulihan ditolak.'));
                         }
                         $tmp = $this->temporary($path);
                         if (!copy($backup, $tmp)) {
-                            throw new RuntimeException('Gagal menyalin cadangan.');
+                            throw new RuntimeException(meel_t_or('upload.repair_thumbnail.backup_copy_failed', 'Gagal menyalin cadangan.'));
                         }
                         $this->stage($tmp, filemtime($path), fileperms($path) & 0777);
                         if (hash_file('sha256', $path) !== $hash || !rename($tmp, $path)) {
-                            throw new RuntimeException('Tujuan berubah atau pemulihan atomik gagal.');
+                            throw new RuntimeException(meel_t_or('upload.repair_thumbnail.restore_atomic_failed', 'Tujuan berubah atau pemulihan atomik gagal.'));
                         }
                         clearstatcache(true, $path);
                         $result['status'] = 'restored';
@@ -197,11 +198,11 @@ class ThumbnailRepair
             $mtime++;
         }
         if (!chmod($path, $mode) || !touch($path, $mtime)) {
-            throw new RuntimeException('Gagal menyiapkan izin atau versi cache baru.');
+            throw new RuntimeException(meel_t_or('upload.repair_thumbnail.cache_prepare_failed', 'Gagal menyiapkan izin atau versi cache baru.'));
         }
         clearstatcache(true, $path);
         if (filemtime($path) === $oldMtime) {
-            throw new RuntimeException('Versi cache tidak berubah.');
+            throw new RuntimeException(meel_t_or('upload.repair_thumbnail.cache_version_unchanged', 'Versi cache tidak berubah.'));
         }
         $this->sync($path);
     }
@@ -243,17 +244,17 @@ class ThumbnailRepair
         }
         foreach ($webRoots as $webRoot) {
             if ($path === $webRoot || str_starts_with($path, rtrim($webRoot, '/') . '/')) {
-                throw new InvalidArgumentException('Cadangan harus di luar document root.');
+                throw new InvalidArgumentException(meel_t_or('upload.repair_thumbnail.backup_outside_docroot', 'Cadangan harus di luar document root.'));
             }
         }
         if ($path === $root || str_starts_with($path, $root . '/') || preg_match('~/(?:video|music|books)/upload(?:/|$)~i', $path)) {
-            throw new InvalidArgumentException('Cadangan harus di luar pohon yang dilayani web.');
+            throw new InvalidArgumentException(meel_t_or('upload.repair_thumbnail.backup_outside_webroot', 'Cadangan harus di luar pohon yang dilayani web.'));
         }
         if (function_exists('meel_media_base_path')) {
             foreach (['video', 'music', 'books'] as $module) {
                 $base = $this->absolute(meel_media_base_path($module));
                 if ($path === $base || str_starts_with($path, $base . '/')) {
-                    throw new InvalidArgumentException('Cadangan tidak boleh berada dalam upload modul.');
+                    throw new InvalidArgumentException(meel_t_or('upload.repair_thumbnail.backup_in_upload', 'Cadangan tidak boleh berada dalam upload modul.'));
                 }
             }
         }
@@ -261,7 +262,7 @@ class ThumbnailRepair
     private function mkdir(string $dir): void
     {
         if (!is_dir($dir) && !mkdir($dir, 0700, true)) {
-            throw new RuntimeException('Gagal membuat direktori cadangan: ' . $dir);
+            throw new RuntimeException(meel_t_or('upload.repair_thumbnail.backup_mkdir_failed', 'Gagal membuat direktori cadangan: {dir}', ['dir' => $dir]));
         }
     }
     private function lock()
@@ -270,7 +271,7 @@ class ThumbnailRepair
         $this->mkdir($this->backupDir);
         $lock = fopen($this->backupDir . '/.lock', 'c');
         if (!$lock || !flock($lock, LOCK_EX)) {
-            throw new RuntimeException('Gagal mengunci cadangan.');
+            throw new RuntimeException(meel_t_or('upload.repair_thumbnail.backup_lock_failed', 'Gagal mengunci cadangan.'));
         }
         return $lock;
     }
@@ -287,14 +288,14 @@ class ThumbnailRepair
         $tmp = $path . '.' . bin2hex(random_bytes(8)) . '.tmp';
         try {
             if (file_put_contents($tmp, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)) === false) {
-                throw new RuntimeException('Gagal menulis manifes.');
+                throw new RuntimeException(meel_t_or('upload.repair_thumbnail.manifest_write_failed', 'Gagal menulis manifes.'));
             }
             if (!chmod($tmp, 0600)) {
-                throw new RuntimeException('Gagal membatasi izin manifes.');
+                throw new RuntimeException(meel_t_or('upload.repair_thumbnail.manifest_chmod_failed', 'Gagal membatasi izin manifes.'));
             }
             $this->sync($tmp);
             if (!rename($tmp, $path)) {
-                throw new RuntimeException('Gagal menyimpan manifes.');
+                throw new RuntimeException(meel_t_or('upload.repair_thumbnail.manifest_save_failed', 'Gagal menyimpan manifes.'));
             }
         } finally {
             if (is_file($tmp)) {
@@ -307,7 +308,7 @@ class ThumbnailRepair
         $handle = fopen($path, 'rb');
         try {
             if (!$handle || !fflush($handle) || (function_exists('fsync') && !fsync($handle))) {
-                throw new RuntimeException('Gagal memastikan cadangan tersimpan.');
+                throw new RuntimeException(meel_t_or('upload.repair_thumbnail.backup_verify_failed', 'Gagal memastikan cadangan tersimpan.'));
             }
         } finally {
             if (is_resource($handle)) {

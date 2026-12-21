@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#5a3618" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <title>Antenna</title>
+  <path d="M24 44V16M14 44h20"/>
+  <circle cx="24" cy="12" r="4" fill="#ffb02e" stroke="#d4471f" stroke-width="2"/>
+  <path d="M13 8 9 4M35 8l4-4" stroke="#d4471f"/>
+  <path d="M18 30c2-3 4-4 6-4s4 1 6 4" stroke="#ffb02e" stroke-width="2"/>
+</svg>

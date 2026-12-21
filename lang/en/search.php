@@ -1,0 +1,27 @@
+<?php
+/* reference build: MEeL-C8H11NO2 [search-en] */
+return [
+    'meta_title' => 'MEeL | Search Videos & Music',
+    'meta_desc' => 'Search videos and music on one page: the MEeL local media collection.',
+    'back_home' => 'Back to MEeL home',
+    'heading_prefix' => 'Search',
+    'video' => 'Video',
+    'music' => 'Music',
+    'subtitle' => 'One search for the entire media collection.',
+    'placeholder' => 'Search videos and music…',
+    'aria_search' => 'Search videos and music',
+    'search_button' => 'Search',
+    'notice_unavailable' => 'Search is temporarily unavailable.',
+    'notice_enter_keyword' => 'Enter a keyword…',
+    'notice_min_keyword' => 'Keyword must be at least 2 characters.',
+    'results' => '{n} results',
+    'no_results' => 'No results.',
+    'badge_music' => 'MUSIC',
+    'badge_video' => 'VIDEO',
+    'matched_thumbnail' => 'Matched from thumbnail',
+    'views' => '{views} views',
+    'load_more_aria' => 'Load more…',
+    'loading' => 'Loading…',
+    'logo_alt' => 'MEeL Logo',
+    'by_uploader' => 'By Uploader',
+];

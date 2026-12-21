@@ -92,7 +92,7 @@
           '<div style="color:var(--meel-' +
           color +
           ',#f97316);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.15em;">Sambungan Terputus</div>' +
-          '<div style="color:#6b7280;font-size:10px;">Menghubungkan kembali secara otomatis...</div>';
+          '<div style="color:#6b7280;font-size:10px;">' + MEEL_I18N.js('js.recovery.connecting', 'Menghubungkan kembali secara otomatis...') + '</div>';
         c.appendChild(el);
       },
       hide: function () {
@@ -108,7 +108,7 @@
         el.style.cssText =
           "position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,10,15,.88);z-index:60;gap:12px;padding:20px;text-align:center;";
         el.innerHTML =
-          '<div style="color:#6b7280;font-size:11px;">Tidak dapat terhubung ke media.</div>' +
+          '<div style="color:#6b7280;font-size:11px;">' + MEEL_I18N.js('js.recovery.failed', 'Tidak dapat terhubung ke media.') + '</div>' +
           '<button onclick="window.location.reload()" style="background:var(--meel-' +
           color +
           ',#ea580c);color:#000;border:none;padding:8px 20px;border-radius:12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;cursor:pointer;">Muat Ulang</button>';

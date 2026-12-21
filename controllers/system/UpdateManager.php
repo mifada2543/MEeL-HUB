@@ -15,7 +15,7 @@ class UpdateManager
         if (!function_exists('is_admin') || !is_admin($this->db)) return;
 
         if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-            $this->setFlash('error', 'CSRF Token tidak valid.');
+            $this->setFlash('error', meel_t('common.update_manager.csrf_invalid'));
             $this->redirect();
             return;
         }
@@ -45,8 +45,8 @@ class UpdateManager
 
         $this->setFlash(
             $ok ? 'success' : 'error',
-            $ok ? 'Sidebar berhasil diperbarui.'
-                : 'Gagal memperbarui sidebar: ' . $this->db->error
+            $ok ? meel_t('common.update_manager.sidebar_updated')
+                : meel_t('common.update_manager.sidebar_failed', ['error' => $this->db->error])
         );
 
         $this->redirect();
@@ -59,7 +59,7 @@ class UpdateManager
         $date = $_POST['created_at'] ?? '';
 
         if ($version === '' || $content === '') {
-            $this->setFlash('error', 'Versi dan konten tidak boleh kosong.');
+            $this->setFlash('error', meel_t('common.update_manager.version_empty'));
             $this->redirect();
             return;
         }
@@ -77,8 +77,8 @@ class UpdateManager
 
         $this->setFlash(
             $ok ? 'success' : 'error',
-            $ok ? "Update v{$version} berhasil ditambahkan."
-                : 'Gagal menyimpan update: ' . $this->db->error
+            $ok ? meel_t('common.update_manager.update_added', ['version' => $version])
+                : meel_t('common.update_manager.update_save_failed', ['error' => $this->db->error])
         );
 
         $this->redirect();
@@ -92,7 +92,7 @@ class UpdateManager
         $date = $_POST['created_at'] ?? '';
 
         if ($id <= 0 || $version === '' || $content === '') {
-            $this->setFlash('error', 'Data tidak valid atau ada form yang kosong.');
+            $this->setFlash('error', meel_t('common.update_manager.form_invalid'));
             $this->redirect();
             return;
         }
@@ -110,8 +110,8 @@ class UpdateManager
 
         $this->setFlash(
             $ok ? 'success' : 'error',
-            $ok ? "Update v{$version} berhasil diperbarui."
-                : 'Gagal memperbarui update: ' . $this->db->error
+            $ok ? meel_t('common.update_manager.update_updated', ['version' => $version])
+                : meel_t('common.update_manager.update_update_failed', ['error' => $this->db->error])
         );
 
         $this->redirect();
@@ -122,7 +122,7 @@ class UpdateManager
         $id = (int)($_POST['id'] ?? 0);
 
         if ($id <= 0) {
-            $this->setFlash('error', 'ID tidak valid.');
+            $this->setFlash('error', meel_t('common.update_manager.id_invalid'));
             $this->redirect();
             return;
         }
@@ -134,8 +134,8 @@ class UpdateManager
 
         $this->setFlash(
             $ok ? 'success' : 'error',
-            $ok ? "Catatan update berhasil dihapus."
-                : 'Gagal menghapus update: ' . $this->db->error
+            $ok ? meel_t('common.update_manager.note_deleted')
+                : meel_t('common.update_manager.update_delete_failed', ['error' => $this->db->error])
         );
 
         $this->redirect();

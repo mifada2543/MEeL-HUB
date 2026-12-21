@@ -90,15 +90,15 @@ if (isset($_POST['upload'])) {
 
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Unggah video ke MEeL Video. Format video didukung: MP4, WEBM, MKV. Transcoding otomatis ke HLS.">
-    <meta property="og:title" content="MEeL Video | Unggah">
-    <meta property="og:description" content="Unggah video ke MEeL Video. Format: MP4, WEBM, MKV. Transcoding otomatis ke HLS.">
-    <title>MEeL Video | Unggah</title>
+    <meta name="description" content="<?= meel_te('video.upload.meta_desc') ?>">
+    <meta property="og:title" content="<?= meel_te('video.upload.meta_title') ?>">
+    <meta property="og:description" content="<?= meel_te('video.upload.meta_og_desc') ?>">
+    <title><?= meel_te('video.upload.meta_title') ?></title>
     <?php include __DIR__ . '/../partials/link.php'; ?>
     <?php meel_css_links('video', '../assets/css/video'); ?>
     <link rel="stylesheet" href="../assets/css/font.css?v=<?= filemtime(__DIR__ . '/../assets/css/font.css') ?>">
@@ -113,9 +113,9 @@ if (isset($_POST['upload'])) {
         <nav class="top-nav">
             <a href="../" class="nav-brand">MEeL<span>Video</span></a>
             <div class="nav-sep"></div>
-            <a href="beranda" class="nav-crumb">Koleksi</a>
+            <a href="beranda" class="nav-crumb"><?= meel_te('video.collection') ?></a>
             <span class="nav-chevron">›</span>
-            <span class="nav-crumb-current">Unggah</span>
+            <span class="nav-crumb-current"><?= meel_te('video.upload.crumb') ?></span>
             <?php if ($is_admin): ?>
                 <span class="admin-badge"><i data-lucide="shield" style="width:10px;height:10px;"></i> Admin</span>
             <?php endif; ?>
@@ -130,7 +130,7 @@ if (isset($_POST['upload'])) {
                         <i data-lucide="clapperboard" style="width:28px;height:28px;color:var(--accent);"></i>
                     </div>
                     <div style="position:relative;z-index:1;text-align:center;">
-                        <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:800;color:#e2e6ef;text-transform:uppercase;letter-spacing:.1em;">Unggah Video</div>
+                        <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:800;color:#e2e6ef;text-transform:uppercase;letter-spacing:.1em;"><?= meel_te('video.upload.heading') ?></div>
                         <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.16em;color:#455060;margin-top:3px;">MP4 · WEBM · MKV</div>
                     </div>
                 </div>
@@ -140,71 +140,71 @@ if (isset($_POST['upload'])) {
                         <div class="stat-chip" style="grid-column:1/-1;">
                             <div class="stat-number" style="font-size:15px;color:#facc15;<?= $is_admin ? '' : 'cursor:help;' ?>"
                                 <?php if (!$is_admin): ?>
-                                    title="<?= htmlspecialchars($coin_balance >= $coin_max ? 'Saldo penuh' : 'Refill berikutnya: ' . ($coin_countdown > 0 ? floor($coin_countdown / 3600) . 'j ' . floor(($coin_countdown % 3600) / 60) . 'm lagi' : 'Siap refill'), ENT_QUOTES, 'UTF-8') ?>"
+                                    title="<?= htmlspecialchars($coin_balance >= $coin_max ? meel_t('video.upload.balance_full') : ($coin_countdown > 0 ? meel_t('video.upload.refill_next', ['time' => meel_t('video.upload.refill_time', ['h' => floor($coin_countdown / 3600), 'm' => floor(($coin_countdown % 3600) / 60)])]) : meel_t('video.upload.refill_ready')), ENT_QUOTES, 'UTF-8') ?>"
                                 <?php endif; ?>
                             ><?= $is_admin ? '∞' : htmlspecialchars((string) $coin_balance) ?></div>
                             <div class="stat-label">MEeLCoin</div>
                             <?php if (!$is_admin): ?>
                                 <div class="stat-label" style="font-size:8px;letter-spacing:.08em;margin-top:2px;">
-                                    Ditahan <span id="coin-held"><?= (int)$coin_held ?></span> · Tersedia <span id="coin-available"><?= (int)$coin_available ?></span>
+                                    <?= meel_te('video.upload.stat_held') ?> <span id="coin-held"><?= (int)$coin_held ?></span> · <?= meel_te('video.upload.stat_available') ?> <span id="coin-available"><?= (int)$coin_available ?></span>
                                 </div>
                             <?php endif; ?>
                         </div>
                         <?php if (!$is_admin): ?>
                             <div class="stat-chip">
                                 <div class="stat-number" style="font-size:11px;color:#f97316;"><?= htmlspecialchars((string) $coin_cost) ?></div>
-                                <div class="stat-label">Biaya</div>
+                                <div class="stat-label"><?= meel_te('video.upload.stat_cost') ?></div>
                             </div>
                             <div class="stat-chip">
                                 <div class="stat-number" style="font-size:11px;"><?= htmlspecialchars((string) $total_uploads) ?></div>
-                                <div class="stat-label">Total</div>
+                                <div class="stat-label"><?= meel_te('video.upload.stat_total') ?></div>
                             </div>
                         <?php endif; ?>
                     <?php else: ?>
                         <div class="stat-chip">
                             <div class="stat-number"><?= htmlspecialchars((string) $hour_count) ?></div>
-                            <div class="stat-label">Jam Ini</div>
+                            <div class="stat-label"><?= meel_te('video.upload.stat_hour') ?></div>
                         </div>
                         <div class="stat-chip">
                             <div class="stat-number"><?= htmlspecialchars((string) $total_uploads) ?></div>
-                            <div class="stat-label">Total</div>
+                            <div class="stat-label"><?= meel_te('video.upload.stat_total') ?></div>
                         </div>
                         <div class="stat-chip">
                             <div class="stat-number" style="font-size:15px;"><?= htmlspecialchars((string) $hourly_limit) ?></div>
-                            <div class="stat-label">Limit/Jam</div>
+                            <div class="stat-label"><?= meel_te('video.upload.stat_hourly_limit') ?></div>
                         </div>
                     <?php endif; ?>
                 </div>
 
                 <div class="guide-list">
-                    <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.16em;color:#455060;padding-left:2px;">Panduan Unggah</div>
+                    <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.16em;color:#455060;padding-left:2px;"><?= meel_te('video.upload.guide_heading') ?></div>
                     <div class="guide-item">
                         <div class="guide-icon"><i data-lucide="file-video" style="width:13px;height:13px;color:var(--accent);"></i></div>
                         <div>
-                            <div class="guide-title">Format Video</div>
-                            <div class="guide-desc">MP4, WEBM, atau MKV. Akan di-transcode otomatis ke HLS.</div>
+                            <div class="guide-title"><?= meel_te('video.upload.guide_format_title') ?></div>
+                            <div class="guide-desc"><?= meel_te('video.upload.guide_format_desc') ?></div>
                         </div>
                     </div>
                     <div class="guide-item">
                         <div class="guide-icon"><i data-lucide="image" style="width:13px;height:13px;color:var(--accent);"></i></div>
                         <div>
                             <div class="guide-title">Thumbnail</div>
-                            <div class="guide-desc">Opsional. Jika tidak diupload, thumbnail digenerate otomatis dari frame video.</div>
+                            <div class="guide-desc"><?= meel_te('video.upload.guide_thumb_desc') ?></div>
                         </div>
                     </div>
                     <div class="guide-item">
                         <div class="guide-icon"><i data-lucide="clock" style="width:13px;height:13px;color:var(--accent);"></i></div>
                         <div>
-                            <div class="guide-title">Proses Unggah</div>
-                            <div class="guide-desc">Video besar memerlukan waktu lebih lama. Jangan tutup tab saat proses berlangsung.</div>
+                            <div class="guide-title"><?= meel_te('video.upload.guide_process_title') ?></div>
+                            <div class="guide-desc"><?= meel_te('video.upload.guide_process_desc') ?></div>
                         </div>
                     </div>
                     <?php if ($is_admin): ?>
                         <div class="guide-item" style="border-color:var(--accent-border);background:var(--accent-dim);">
                             <div class="guide-icon"><i data-lucide="shield" style="width:13px;height:13px;color:var(--accent);"></i></div>
                             <div>
-                                <div class="guide-title" style="color:var(--accent);">Mode Admin</div>
-                                <div class="guide-desc">Tidak ada batas unggah. Ukuran & durasi maksimum ditingkatkan.</div>
+                                <div class="guide-title" style="color:var(--accent);"><?= meel_te('video.upload.guide_admin_title') ?></div>
+                                <div class="guide-desc"><?= meel_te('video.upload.guide_admin_desc') ?></div>
                             </div>
                         </div>
                     <?php endif; ?>
@@ -215,8 +215,8 @@ if (isset($_POST['upload'])) {
             <section class="form-panel">
                 <div class="form-header">
                     <div>
-                        <h1 class="form-title">Halo, <span><?= htmlspecialchars($user) ?></span></h1>
-                        <p class="form-subtitle">Tambahkan video ke koleksi</p>
+                        <h1 class="form-title"><?= meel_te('video.upload.greeting') ?> <span><?= htmlspecialchars($user) ?></span></h1>
+                        <p class="form-subtitle"><?= meel_te('video.upload.form_subtitle') ?></p>
                     </div>
                     <i data-lucide="upload-cloud" style="width:36px;height:36px;color:var(--accent);opacity:.3;flex-shrink:0;margin-top:4px;"></i>
                 </div>
@@ -224,7 +224,7 @@ if (isset($_POST['upload'])) {
                 <?php if ($status === "success"): ?>
                     <div class="alert alert-success">
                         <i data-lucide="check-circle" style="width:15px;height:15px;flex-shrink:0;"></i>
-                        Video berhasil diupload dan sedang diproses!
+                        <?= meel_te('video.upload.upload_success') ?>
                     </div>
                 <?php endif; ?>
                 <form method="POST" enctype="multipart/form-data" onsubmit="handleSubmit()" style="display:flex;flex-direction:column;gap:20px;flex:1;">
@@ -237,79 +237,79 @@ if (isset($_POST['upload'])) {
 
                     <div class="field-group">
                         <div style="display:flex;align-items:center;justify-content:space-between;">
-                            <label class="field-label" for="f-title">Judul Video</label>
+                            <label class="field-label" for="f-title"><?= meel_te('video.upload.title_label') ?></label>
                             <button type="button" id="btn-auto-meta" class="btn-auto"
                                 onclick="autoFillMetadata()"
-                                title="Isi otomatis dari metadata file video (ffprobe)">
+                                title="<?= meel_te('video.upload.auto_title') ?>">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2"/><path d="M15 16V8"/><path d="M9 10V2"/><path d="M9 22V16"/><path d="M12 10h.01"/><path d="M12 16h.01"/></svg>
                                 Auto
                             </button>
                         </div>
                         <input type="text" id="f-title" name="title" required
-                            placeholder="Masukkan judul video..."
+                            placeholder="<?= meel_te('video.upload.title_placeholder') ?>"
                             class="field-input">
                     </div>
 
                     <div class="field-group" style="flex:1;display:flex;flex-direction:column;">
-                        <label class="field-label" for="f-desc">Deskripsi / Keterangan</label>
+                        <label class="field-label" for="f-desc"><?= meel_te('video.upload.desc_label') ?></label>
                         <textarea id="f-desc" name="description"
-                            placeholder="Masukkan deskripsi video... (opsional)"
+                            placeholder="<?= meel_te('video.upload.desc_placeholder') ?>"
                             class="field-input" style="flex:1;min-height:100px;resize:none;"></textarea>
                     </div>
 
                     <div class="divider" style="margin:0;"></div>
 
                     <div style="display:flex;flex-direction:column;gap:8px;">
-                        <label class="field-label">File & Thumbnail</label>
+                        <label class="field-label"><?= meel_te('video.upload.file_label') ?></label>
                         <div class="drop-grid">
 
                             <div class="drop-zone" id="video-zone">
                                 <input type="file" name="video" accept=".mp4,.webm,.mkv" required
-                                    id="video-input" onchange="handleVideoFile(this)" aria-label="Pilih atau jatuhkan file video (format: MP4, WEBM, MKV)">
+                                    id="video-input" onchange="handleVideoFile(this)" aria-label="<?= meel_te('video.upload.video_input_aria') ?>">
                                 <div class="drop-zone-icon">
                                     <i data-lucide="file-video" style="width:18px;height:18px;color:var(--accent);"></i>
                                 </div>
-                                <div class="drop-zone-label" id="video-label">Pilih / Jatuhkan Video</div>
+                                <div class="drop-zone-label" id="video-label"><?= meel_te('video.upload.video_drop') ?></div>
                                 <div class="drop-zone-sub">MP4 · WEBM · MKV</div>
                             </div>
 
                             <div class="drop-zone" id="thumb-zone">
                                 <input type="file" name="thumbnail" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.bmp,.ico,image/*"
-                                    id="thumb-input" onchange="handleThumbFile(this)" aria-label="Pilih atau jatuhkan file thumbnail (opsional)">
-                                <img id="thumb-preview" class="thumb-mini" alt="pratinjau">
+                                    id="thumb-input" onchange="handleThumbFile(this)" aria-label="<?= meel_te('video.upload.thumb_input_aria') ?>">
+                                <img id="thumb-preview" class="thumb-mini" alt="<?= meel_te('video.upload.thumb_preview_alt') ?>">
                                 <div class="drop-zone-icon" id="thumb-icon-wrap">
                                     <i data-lucide="image" style="width:18px;height:18px;color:#4a5568;"></i>
                                 </div>
                                 <div class="drop-zone-label" id="thumb-label">Thumbnail</div>
-                                <div class="drop-zone-sub" id="thumb-sub">Opsional · Auto-generate</div>
+                                <div class="drop-zone-sub" id="thumb-sub"><?= meel_te('video.upload.thumb_sub') ?></div>
                             </div>
                         </div>
                     </div>
 
                     <div style="display:flex;flex-direction:column;gap:8px;">
-                        <label class="field-label">Subtitle (Opsional)</label>
+                        <label class="field-label"><?= meel_te('video.upload.subtitle_label') ?></label>
 
                         <div class="drop-zone drop-zone-subtitle" id="subtitle-zone">
                             <input type="file" name="subtitle" accept=".vtt,.srt"
-                                id="subtitle-input" onchange="handleSubtitleFile(this)" aria-label="Pilih atau jatuhkan file subtitle (format: VTT, SRT)">
+                                id="subtitle-input" onchange="handleSubtitleFile(this)" aria-label="<?= meel_te('video.upload.subtitle_input_aria') ?>">
                             <div class="drop-zone-icon">
                                 <i data-lucide="captions" style="width:18px;height:18px;color:var(--accent);"></i>
                             </div>
                             <div class="drop-zone-text">
                                 <div class="drop-zone-label" id="subtitle-label">Subtitle</div>
-                                <div class="drop-zone-sub" id="subtitle-sub">Opsional · VTT / SRT</div>
+                                <div class="drop-zone-sub" id="subtitle-sub"><?= meel_te('video.upload.subtitle_sub') ?></div>
                             </div>
                         </div>
 
                         <div class="field-group" id="subtitle-lang-wrap" style="display:none;">
-                            <label class="field-label" for="f-subtitle-lang-trigger">Bahasa Subtitle</label>
+                            <label class="field-label" for="f-subtitle-lang-trigger"><?= meel_te('video.upload.subtitle_lang') ?></label>
                             <div class="lang-dropdown" id="f-subtitle-lang-dropdown" data-name="subtitle_lang">
                                 <button type="button" class="lang-trigger" id="f-subtitle-lang-trigger"
                                     aria-haspopup="listbox" aria-expanded="false">
                                     <span class="lang-trigger-label" id="f-subtitle-lang-label"><?= htmlspecialchars(lang_map()['id'] ?? 'Indonesia') ?></span>
                                     <i data-lucide="chevron-down" class="lang-trigger-chevron"></i>
                                 </button>
-                                <div class="lang-options hidden" role="listbox" aria-label="Pilih bahasa subtitle">
+                                <div class="lang-options hidden" role="listbox" aria-label="<?= meel_te('video.upload.subtitle_lang_aria') ?>">
                                     <?php foreach (lang_map() as $_lang_code => $_lang_label): ?>
                                         <button type="button" class="lang-option<?= $_lang_code === 'id' ? ' active' : '' ?>"
                                             data-lang="<?= htmlspecialchars($_lang_code) ?>" role="option"
@@ -324,17 +324,17 @@ if (isset($_POST['upload'])) {
                     <div style="margin-top:auto;">
                         <button type="submit" name="upload" id="btn-upload" class="btn-primary">
                             <i data-lucide="upload" style="width:15px;height:15px;"></i>
-                            Mulai Upload
+                            <?= meel_te('video.upload.start_upload') ?>
                         </button>
                     </div>
 
                     <div class="footer-links">
-                        <a href="beranda" class="footer-link">Koleksi</a>
-                        <a href="../" class="footer-link">Portal</a>
-                        <a href="../music/upload" class="footer-link accent">Buka Musik</a>
+                        <a href="beranda" class="footer-link"><?= meel_te('video.collection') ?></a>
+                        <a href="../" class="footer-link"><?= meel_te('video.upload.portal') ?></a>
+                        <a href="../music/upload" class="footer-link accent"><?= meel_te('video.upload.open_music') ?></a>
                         <a href="../upload" class="footer-link"
-                            onclick="return meelAlertRedirect({ title:'Upload Lanjutan', text:'Anda dan Server memerlukan koneksi internet', icon:'info', redirectUrl:'../upload' })">
-                            Upload Lanjutan
+                            onclick="return meelAlertRedirect({ title:<?= json_encode(meel_t('video.upload.advanced_title')) ?>, text:<?= json_encode(meel_t('video.upload.advanced_text')) ?>, icon:'info', redirectUrl:'../upload' })">
+                            <?= meel_te('video.upload.advanced_upload') ?>
                         </a>
                     </div>
                 </form>
@@ -352,12 +352,12 @@ if (isset($_POST['upload'])) {
                 <div class="upload-ring-inner"></div>
             </div>
             <div style="width:100%;text-align:center;display:flex;flex-direction:column;gap:8px;">
-                <div class="overlay-title">Mengunggah Video...</div>
-                <div class="overlay-filename" id="overlay-filename">Mempersiapkan file</div>
+                <div class="overlay-title"><?= meel_te('video.upload.overlay_title') ?></div>
+                <div class="overlay-filename" id="overlay-filename"><?= meel_te('video.upload.overlay_preparing') ?></div>
             </div>
             <div style="width:100%;display:flex;flex-direction:column;gap:8px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <div class="overlay-status" id="overlay-status">Mengirim ke server</div>
+                    <div class="overlay-status" id="overlay-status"><?= meel_te('video.upload.overlay_sending') ?></div>
                     <div id="overlay-pct" style="font-family:'Syne',sans-serif;font-size:13px;font-weight:800;color:#e2e6ef;">0%</div>
                 </div>
                 <div class="progress-track">
@@ -365,8 +365,8 @@ if (isset($_POST['upload'])) {
                 </div>
             </div>
             <div class="overlay-note">
-                Jangan tutup atau refresh halaman ini.<br>
-                Video besar memerlukan waktu lebih lama.
+                <?= meel_te('video.upload.overlay_note1') ?><br>
+                <?= meel_te('video.upload.overlay_note2') ?>
             </div>
         </div>
     </div>
@@ -377,7 +377,7 @@ if (isset($_POST['upload'])) {
     <script>
         <?php if ($alert_message !== ""): ?>
             meelAlertRedirect({
-                title: 'Unggah Video',
+                title: <?= json_encode(meel_t('video.upload.heading')) ?>,
                 text: <?= json_encode($alert_message) ?>,
                 icon: 'warning',
                 redirectUrl: 'upload'
@@ -385,8 +385,8 @@ if (isset($_POST['upload'])) {
         <?php endif; ?>
         <?php if ($status === "success"): ?>
             Swal.fire({
-                title: 'Berhasil!',
-                text: 'Video telah diupload dan sedang diproses.',
+                title: <?= json_encode(meel_t('video.upload.success_title')) ?>,
+                text: <?= json_encode(meel_t('video.upload.success_text')) ?>,
                 icon: 'success',
                 confirmButtonColor: '#dc2626',
                 background: '#0e1118',

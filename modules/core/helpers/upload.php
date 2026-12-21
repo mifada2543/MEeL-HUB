@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/i18n.php';
 if (!defined('MEEL_MAX_BOOK_FILE_BYTES')) {
     define('MEEL_MAX_BOOK_FILE_BYTES', 500 * 1024 * 1024);
 }
@@ -29,20 +30,22 @@ if (!function_exists('meel_upload_error_message')) {
         switch ($code) {
             case UPLOAD_ERR_INI_SIZE:
                 $limit = (string) ini_get('upload_max_filesize');
-                return $label . ' terlalu besar untuk batas upload server'
-                    . ($limit !== '' ? ' (upload_max_filesize = ' . $limit . ')' : '') . '.';
+                return meel_t_or('upload.helper.ini_size', '{label} terlalu besar untuk batas upload server{limit}.', [
+                    'label' => $label,
+                    'limit' => $limit !== '' ? ' (upload_max_filesize = ' . $limit . ')' : '',
+                ]);
             case UPLOAD_ERR_FORM_SIZE:
-                return $label . ' terlalu besar untuk batas ukuran form (MAX_FILE_SIZE).';
+                return meel_t_or('upload.helper.form_size', '{label} terlalu besar untuk batas ukuran form (MAX_FILE_SIZE).', ['label' => $label]);
             case UPLOAD_ERR_PARTIAL:
-                return $label . ' hanya terunggah sebagian. Silakan coba lagi.';
+                return meel_t_or('upload.helper.partial', '{label} hanya terunggah sebagian. Silakan coba lagi.', ['label' => $label]);
             case UPLOAD_ERR_NO_TMP_DIR:
-                return 'Folder sementara upload tidak tersedia di server.';
+                return meel_t_or('upload.helper.no_tmp_dir', 'Folder sementara upload tidak tersedia di server.');
             case UPLOAD_ERR_CANT_WRITE:
-                return 'Server gagal menulis file upload ke disk.';
+                return meel_t_or('upload.helper.cant_write', 'Server gagal menulis file upload ke disk.');
             case UPLOAD_ERR_EXTENSION:
-                return 'Upload ' . $label . ' dihentikan oleh ekstensi PHP.';
+                return meel_t_or('upload.helper.extension', 'Upload {label} dihentikan oleh ekstensi PHP.', ['label' => $label]);
             default:
-                return 'Upload ' . $label . ' gagal (kode ' . $code . ').';
+                return meel_t_or('upload.helper.code', 'Upload {label} gagal (kode {code}).', ['label' => $label, 'code' => $code]);
         }
     }
 }
@@ -62,14 +65,14 @@ if (!function_exists('meel_magic_extension_ok')) {
     function meel_magic_extension_ok(string $path, string $ext, string $mediaKind = 'audio'): string
     {
         if (!is_file($path) || filesize($path) < 4) {
-            return 'File tidak valid atau terlalu kecil.';
+            return meel_t_or('upload.helper.invalid_or_small', 'File tidak valid atau terlalu kecil.');
         }
         $head = meel_read_magic_bytes($path, 16);
         $ext = strtolower($ext);
         if ($mediaKind === 'video') {
             $ok = str_starts_with($head, "\x1A\x45\xDF\xA3")
                 || (strlen($head) >= 8 && substr($head, 4, 4) === 'ftyp');
-            return $ok ? '' : 'File tidak valid sebagai video (magic bytes mismatch).';
+            return $ok ? '' : meel_t_or('upload.helper.invalid_video_magic', 'File tidak valid sebagai video (magic bytes mismatch).');
         }
         if ($mediaKind === 'audio') {
             $ok = match ($ext) {
@@ -81,7 +84,7 @@ if (!function_exists('meel_magic_extension_ok')) {
                 'm4a' => strlen($head) >= 8 && substr($head, 4, 4) === 'ftyp',
                 default => false,
             };
-            return $ok ? '' : 'Ekstensi audio tidak sesuai dengan isi file (magic bytes mismatch).';
+            return $ok ? '' : meel_t_or('upload.helper.audio_magic_mismatch', 'Ekstensi audio tidak sesuai dengan isi file (magic bytes mismatch).');
         }
         if ($mediaKind === 'image') {
             $ok = str_starts_with($head, "\xFF\xD8\xFF")
@@ -92,15 +95,15 @@ if (!function_exists('meel_magic_extension_ok')) {
                 || (strlen($head) >= 4 && substr($head, 0, 4) === "\x00\x00\x01\x00")
                 || (strlen($head) >= 4 && substr($head, 0, 4) === "\x00\x00\x02\x00")
                 || (strlen($head) >= 8 && substr($head, 4, 4) === 'ftyp');
-            return $ok ? '' : 'File tidak valid sebagai gambar (magic bytes mismatch).';
+            return $ok ? '' : meel_t_or('upload.helper.invalid_image_magic', 'File tidak valid sebagai gambar (magic bytes mismatch).');
         }
         if ($mediaKind === 'pdf') {
             $ok = str_starts_with($head, '%PDF');
-            return $ok ? '' : 'File tidak valid sebagai PDF (magic bytes mismatch).';
+            return $ok ? '' : meel_t_or('upload.helper.invalid_pdf_magic', 'File tidak valid sebagai PDF (magic bytes mismatch).');
         }
         if ($mediaKind === 'archive') {
             $ok = str_starts_with($head, "PK\x03\x04") || str_starts_with($head, "PK\x05\x06");
-            return $ok ? '' : 'File tidak valid sebagai arsip ZIP.';
+            return $ok ? '' : meel_t_or('upload.helper.invalid_zip_magic', 'File tidak valid sebagai arsip ZIP.');
         }
         return '';
     }
@@ -117,7 +120,7 @@ if (!function_exists('meel_validate_video_codec')) {
                 : (defined('MEEL_FFPROBE_PATH') && MEEL_FFPROBE_PATH !== '' ? MEEL_FFPROBE_PATH : 'ffprobe');
         }
         if (!is_file($file_path) || filesize($file_path) < 4) {
-            return 'File tidak valid atau terlalu kecil.';
+            return meel_t_or('upload.helper.invalid_or_small', 'File tidak valid atau terlalu kecil.');
         }
         $allowed_codecs = ['h264', 'hevc', 'h265'];
         $cmd = $env_prefix . escapeshellarg($ffprobe_bin)
@@ -129,11 +132,11 @@ if (!function_exists('meel_validate_video_codec')) {
         $ret = -1;
         @exec($cmd, $output, $ret);
         if ($ret !== 0 || empty($output)) {
-            return 'Gagal membaca codec video. Pastikan ffprobe terinstall.';
+            return meel_t_or('upload.helper.codec_read_failed', 'Gagal membaca codec video. Pastikan ffprobe terinstall.');
         }
         $codec = strtolower(trim((string)($output[0] ?? '')));
         if (!in_array($codec, $allowed_codecs, true)) {
-            return "Codec video \"{$codec}\" tidak didukung. Hanya codec H.264 (AVC) dan H.265 (HEVC) yang diizinkan.";
+            return meel_t_or('upload.helper.video_codec_unsupported', 'Codec video "{codec}" tidak didukung. Hanya codec H.264 (AVC) dan H.265 (HEVC) yang diizinkan.', ['codec' => $codec]);
         }
         return '';
     }
@@ -150,7 +153,7 @@ if (!function_exists('meel_validate_audio_codec')) {
                 : (defined('MEEL_FFPROBE_PATH') && MEEL_FFPROBE_PATH !== '' ? MEEL_FFPROBE_PATH : 'ffprobe');
         }
         if (!is_file($file_path) || filesize($file_path) < 4) {
-            return ['error' => 'File tidak valid atau terlalu kecil.', 'has_audio' => false, 'needs_audio_transcode' => false];
+            return ['error' => meel_t_or('upload.helper.invalid_or_small', 'File tidak valid atau terlalu kecil.'), 'has_audio' => false, 'needs_audio_transcode' => false];
         }
         $allowed_codecs = ['aac', 'mp3', 'ac3', 'eac3'];
         $max_audio_duration = 300;
@@ -174,8 +177,7 @@ if (!function_exists('meel_validate_audio_codec')) {
         if ($duration > $max_audio_duration) {
             $minutes = round($duration / 60, 1);
             return [
-                'error' => "Audio menggunakan codec \"{$codec}\" yang tidak kompatibel dengan HLS. "
-                    . "Durasi audio {$minutes} menit melebihi batas 5 menit untuk transcode otomatis.",
+                'error' => meel_t_or('upload.helper.audio_hls_incompatible', 'Audio menggunakan codec "{codec}" yang tidak kompatibel dengan HLS. Durasi audio {minutes} menit melebihi batas 5 menit untuk transcode otomatis.', ['codec' => $codec, 'minutes' => $minutes]),
                 'has_audio' => true,
                 'needs_audio_transcode' => false,
             ];

@@ -46,7 +46,7 @@ window.meelConfirmHtmx = function (e) {
     yesCls +
     " text-[10px] font-black uppercase tracking-wider px-3 py-1.5 rounded-lg border-none cursor-pointer transition-all";
   yes.textContent = opts.confirmButtonText || "HAPUS";
-  yes.setAttribute("aria-label", "Konfirmasi hapus komentar");
+  yes.setAttribute("aria-label", MEEL_I18N.js('js.comment.confirm_delete_aria', 'Konfirmasi hapus komentar'));
   yes.addEventListener("click", function () {
     bar.remove();
     if (e.detail.issueRequest) e.detail.issueRequest(true);
@@ -56,7 +56,7 @@ window.meelConfirmHtmx = function (e) {
   no.className =
     "bg-white/5 hover:bg-white/10 text-gray-400 text-[10px] font-black uppercase tracking-wider px-3 py-1.5 rounded-lg border border-white/10 cursor-pointer transition-all";
   no.textContent = "BATAL";
-  no.setAttribute("aria-label", "Batalkan hapus komentar");
+  no.setAttribute("aria-label", MEEL_I18N.js('js.comment.cancel_delete_aria', 'Batalkan hapus komentar'));
   no.addEventListener("click", function () {
     bar.remove();
   });
@@ -118,7 +118,7 @@ window.meelRebuildCommentPreview = function () {
     txt.replaceChildren();
     txt.classList.add("italic");
     const empty = document.createElement("span");
-    empty.textContent = "Jadilah komentar pertama";
+    empty.textContent = MEEL_I18N.js('js.comment.empty', 'Jadilah komentar pertama');
     txt.appendChild(empty);
   }
 };

@@ -78,15 +78,15 @@ function _scanSubdirs(string $dir): array {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="MEeL - Platform Media Hub Pribadi untuk Streaming Video, Musik, dan E-Book.">
-    <meta property="og:title" content="<?= htmlspecialchars($book['title']) ?> — MEeL Baca">
-    <meta property="og:description" content="Baca <?= htmlspecialchars($book['title']) ?> di MEeL Books - Platform Media Hub Pribadi.">
-    <title>MEeL Baca | <?= htmlspecialchars($book['title']) ?></title>
+    <meta name="description" content="<?= meel_te('common.meta.hub_desc') ?>">
+    <meta property="og:title" content="<?= meel_te('books.read.og_title', ['title' => $book['title'], 'brand' => meel_t('books.read.brand')]) ?>">
+    <meta property="og:description" content="<?= meel_te('books.read.og_desc', ['title' => $book['title']]) ?>">
+    <title><?= meel_te('books.read.title', ['brand' => meel_t('books.read.brand'), 'title' => $book['title']]) ?></title>
     <?php include __DIR__ . '/../partials/link.php'; ?>
     <?php meel_css_links('books', '../assets/css/books'); ?>
     <link rel="stylesheet" href="../assets/css/books/read/main.css<?= meel_asset_version('assets/css/books/read/main.css') ?>">
@@ -123,7 +123,7 @@ function _scanSubdirs(string $dir): array {
                     <?php if ($total_pages > 0): ?>
                         <span class="text-[9px] text-gray-700 flex-shrink-0 hidden sm:inline">•</span>
                         <span class="text-[9px] text-gray-600 uppercase tracking-wider flex-shrink-0 hidden sm:inline">
-                            <?= $total_pages ?> halaman
+                            <?= meel_t_plural('books.read.page_count', (int)$total_pages, ['n' => (int)$total_pages]) ?>
                         </span>
                     <?php endif; ?>
                 </div>
@@ -133,7 +133,7 @@ function _scanSubdirs(string $dir): array {
         <div class="flex items-center gap-2">
             <?php if ($book['type'] !== 'pdf'): ?>
                 <span class="text-[9px] text-gray-700 uppercase tracking-widest hidden sm:block" id="page-indicator-nav">
-                    Halaman <span id="nav-current-page">-</span>
+                    <?= meel_te('books.page_label') ?><span id="nav-current-page">-</span>
                 </span>
             <?php endif; ?>
             <button onclick="window.location.reload()"
@@ -160,7 +160,7 @@ function _scanSubdirs(string $dir): array {
                 <div class="pdf-body pdf-iframe-wrap" id="readPdfBody">
                     <iframe src="<?= base_url('/api/pdf?id=' . (int)$book['id']) ?>"
                             id="pdfFrame"
-                            title="Penampil PDF"
+                            title="<?= meel_te('books.read.pdf_viewer') ?>"
                             style="width:100%;height:100%;border:none;display:block;"></iframe>
                 </div>
 
@@ -176,14 +176,14 @@ function _scanSubdirs(string $dir): array {
                             <i data-lucide="file-text" class="w-10 h-10 text-purple-400"></i>
                         </div>
                         <h2 class="pdf-card-title"><?= htmlspecialchars($book['title']) ?></h2>
-                        <p class="pdf-card-meta">Dokumen PDF &middot; <?= $pdf_size_f ?></p>
+                        <p class="pdf-card-meta"><?= meel_te('books.read.pdf_document', ['size' => $pdf_size_f]) ?></p>
                         <a href="<?= base_url('/api/pdf?id=' . (int)$book['id']) ?>"
                            target="_blank" rel="noopener"
                            class="pdf-card-btn">
                             <i data-lucide="external-link" class="w-4 h-4"></i>
-                            Buka PDF
+                            <?= meel_te('books.read.open_pdf') ?>
                         </a>
-                        <p class="pdf-card-hint">PDF akan dibuka di tab baru</p>
+                        <p class="pdf-card-hint"><?= meel_te('books.read.pdf_new_tab_hint') ?></p>
                     </div>
                 </div>
 
@@ -196,7 +196,7 @@ function _scanSubdirs(string $dir): array {
                        target="_blank" rel="noopener"
                        class="pdf-info-btn">
                         <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                        Buka di Tab Baru
+                        <?= meel_te('books.read.open_new_tab') ?>
                     </a>
                 </div>
             </div>
@@ -244,7 +244,7 @@ function _scanSubdirs(string $dir): array {
                             <a href="?id=<?= $book_id ?>&ch=<?= urlencode($prev_ch) ?>"
                                 class="flex items-center gap-2 px-4 py-2.5 bg-white/[.03] border border-white/[.06] rounded-xl text-[10px] font-bold uppercase tracking-widest text-gray-400 hover:text-green-500 hover:border-green-500/30 transition-all group">
                                 <i data-lucide="chevron-left" class="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform"></i>
-                                Sebelumnya
+                                <?= meel_te('books.prev') ?>
                             </a>
                         <?php else: ?>
                             <div></div>
@@ -256,7 +256,7 @@ function _scanSubdirs(string $dir): array {
                         <?php if ($next_ch): ?>
                             <a href="?id=<?= $book_id ?>&ch=<?= urlencode($next_ch) ?>"
                                 class="flex items-center gap-2 px-4 py-2.5 bg-white/[.03] border border-white/[.06] rounded-xl text-[10px] font-bold uppercase tracking-widest text-gray-400 hover:text-green-500 hover:border-green-500/30 transition-all group">
-                                Selanjutnya
+                                <?= meel_te('books.read.next_chapter') ?>
                                 <i data-lucide="chevron-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"></i>
                             </a>
                         <?php else: ?>
@@ -270,13 +270,13 @@ function _scanSubdirs(string $dir): array {
                             <button type="button"
                                 onclick="toggleChDropdown('top')"
                                 class="ch-trigger">
-                                <span class="truncate" title="<?= $current_chapter ? htmlspecialchars($current_chapter) : 'Pilih bab' ?>"><?= $current_chapter ? htmlspecialchars($current_chapter) : '— Pilih Bab —' ?></span>
+                                <span class="truncate" title="<?= $current_chapter ? htmlspecialchars($current_chapter) : meel_t('books.read.select_chapter_title') ?>"><?= $current_chapter ? htmlspecialchars($current_chapter) : meel_te('books.read.select_chapter') ?></span>
                                 <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-400 flex-shrink-0"></i>
                             </button>
                             <div id="ch-options-top" class="ch-options hidden">
                                 <button onclick="goToChapter('')"
                                     class="ch-option <?= empty($current_chapter) ? 'active' : '' ?>">
-                                    — Pilih Bab —
+                                    <?= meel_te('books.read.select_chapter') ?>
                                 </button>
                                 <?php foreach ($chapters as $ch):
                                     $ch_name = basename($ch);
@@ -303,7 +303,7 @@ function _scanSubdirs(string $dir): array {
                                         <i data-lucide="book-open" class="w-9 h-9 text-gray-700"></i>
                                     </div>
                                     <p class="text-gray-400 font-bold uppercase tracking-widest text-xs mb-2">
-                                        Silakan pilih chapter untuk mulai membaca
+                                        ' . meel_te('books.read.select_chapter_prompt') . '
                                     </p>
                                     <p class="text-[10px] text-gray-700 uppercase tracking-widest">
                                         ' . htmlspecialchars($book['title']) . '
@@ -332,14 +332,14 @@ function _scanSubdirs(string $dir): array {
                             <?php if ($is_first): ?>
                                 <img src="<?= $safe_src ?>"
                                     class="manga-img loaded"
-                                    alt="Halaman <?= $page_num ?>"
+                                    alt="<?= meel_te('books.read.image_alt', ['n' => $page_num]) ?>"
                                     data-page="<?= $page_num ?>"
                                     decoding="async">
                             <?php else: ?>
                                 <img data-src="<?= $safe_src ?>"
                                     src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
                                     class="manga-img lazy"
-                                    alt="Halaman <?= $page_num ?>"
+                                    alt="<?= meel_te('books.read.image_alt', ['n' => $page_num]) ?>"
                                     data-page="<?= $page_num ?>"
                                     decoding="async">
                             <?php endif; ?>
@@ -351,20 +351,20 @@ function _scanSubdirs(string $dir): array {
                                     <a href="?id=<?= $book_id ?>&ch=<?= urlencode($prev_ch) ?>"
                                         class="flex items-center gap-2 px-4 py-2.5 bg-white/[.03] border border-white/[.06] rounded-xl text-[10px] font-bold uppercase tracking-widest text-gray-400 hover:text-green-500 hover:border-green-500/30 transition-all group">
                                         <i data-lucide="chevron-left" class="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform"></i>
-                                        Sebelumnya
+                                        <?= meel_te('books.prev') ?>
                                     </a>
                                 <?php else: ?>
                                     <div></div>
                                 <?php endif; ?>
                                 <a href="beranda"
                                     class="text-[9px] text-gray-700 hover:text-green-500 uppercase tracking-widest transition-colors">
-                                    Kembali ke Koleksi
+                                    <?= meel_te('books.read.back_to_collection') ?>
                                 </a>
 
                                 <?php if ($next_ch): ?>
                                     <a href="?id=<?= $book_id ?>&ch=<?= urlencode($next_ch) ?>"
                                         class="flex items-center gap-2 px-4 py-2.5 bg-white/[.03] border border-white/[.06] rounded-xl text-[10px] font-bold uppercase tracking-widest text-gray-400 hover:text-green-500 hover:border-green-500/30 transition-all group">
-                                        Selanjutnya
+                                        <?= meel_te('books.read.next_chapter') ?>
                                         <i data-lucide="chevron-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"></i>
                                     </a>
                                 <?php else: ?>
@@ -377,13 +377,13 @@ function _scanSubdirs(string $dir): array {
                                     <button type="button"
                                         onclick="toggleChDropdown('bottom')"
                                         class="ch-trigger">
-                                        <span class="truncate" title="<?= $current_chapter ? htmlspecialchars($current_chapter) : 'Pilih bab' ?>"><?= $current_chapter ? htmlspecialchars($current_chapter) : '— Pilih Bab —' ?></span>
+                                        <span class="truncate" title="<?= $current_chapter ? htmlspecialchars($current_chapter) : meel_t('books.read.select_chapter_title') ?>"><?= $current_chapter ? htmlspecialchars($current_chapter) : meel_te('books.read.select_chapter') ?></span>
                                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-400 flex-shrink-0"></i>
                                     </button>
                                     <div id="ch-options-bottom" class="ch-options hidden">
                                         <button onclick="goToChapter('')"
                                             class="ch-option <?= empty($current_chapter) ? 'active' : '' ?>">
-                                            — Pilih Bab —
+                                            <?= meel_te('books.read.select_chapter') ?>
                                         </button>
                                         <?php foreach ($chapters as $ch):
                                             $ch_name = basename($ch);
@@ -405,10 +405,10 @@ function _scanSubdirs(string $dir): array {
                                 <i data-lucide="image-off" class="w-6 h-6 text-gray-700"></i>
                             </div>
                             <p class="text-gray-600 font-bold uppercase tracking-widest text-xs">
-                                Tidak ada gambar
+                                <?= meel_te('books.read.no_images') ?>
                             </p>
                             <p class="text-[10px] text-gray-700 mt-1 uppercase tracking-widest">
-                                <?= htmlspecialchars($current_chapter ?: 'Folder Utama') ?>
+                                <?= htmlspecialchars($current_chapter ?: meel_t('books.read.main_folder')) ?>
                             </p>
                         </div>
                     <?php endif; ?>
@@ -420,7 +420,7 @@ function _scanSubdirs(string $dir): array {
                             <i data-lucide="folder-open" class="w-6 h-6 text-gray-700"></i>
                         </div>
                         <p class="text-gray-600 font-bold uppercase tracking-widest text-xs">
-                            Folder tidak ditemukan
+                            <?= meel_te('books.read.folder_not_found') ?>
                         </p>
                     </div>
                 <?php endif; ?>
@@ -431,11 +431,11 @@ function _scanSubdirs(string $dir): array {
 
     <?php if ($total_pages > 0): ?>
     <div class="page-counter <?= $total_pages > 1 ? 'visible' : '' ?>" id="page-counter">
-        Halaman <span class="current" id="current-page-display">1</span> / <?= $total_pages ?>
+        <?= meel_te('books.page_label') ?><span class="current" id="current-page-display">1</span> / <?= $total_pages ?>
     </div>
     <?php endif; ?>
 
-    <button id="scroll-top-btn" onclick="scrollToTop()" title="Ke atas">
+    <button id="scroll-top-btn" onclick="scrollToTop()" title="<?= meel_te('books.read.scroll_top') ?>">
         <i data-lucide="chevron-up" class="w-4 h-4"></i>
     </button>
 

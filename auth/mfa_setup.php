@@ -21,7 +21,7 @@ $secret = '';
 $otpauth = '';
 if (isset($_POST['disable_mfa']) && $mfa_enabled) {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-        $error = 'Sesi keamanan kadaluarsa. Silakan refresh halaman.';
+        $error = meel_t('auth.error.session_expired_short');
     } else {
         $pw_input = (string) ($_POST['password'] ?? '');
         $cur_code = trim((string) ($_POST['current_code'] ?? ''));
@@ -35,12 +35,12 @@ if (isset($_POST['disable_mfa']) && $mfa_enabled) {
         if (!$account
             || !password_verify($pw_input, (string) ($account['password'] ?? ''))
         ) {
-            $error = 'Kata sandi salah. MFA tidak dinonaktifkan.';
+            $error = meel_t('auth.mfa_setup.error_password');
         } elseif (empty($account['mfa_secret'])
             || !preg_match('/^[0-9]{6}$/', $cur_code)
             || !verify_totp((string) $account['mfa_secret'], $cur_code)
         ) {
-            $error = 'Kode autentikator salah. MFA tidak dinonaktifkan.';
+            $error = meel_t('auth.mfa_setup.error_code');
         } else {
             $stmt = $conn->prepare("UPDATE users SET mfa_enabled = 0, mfa_secret = NULL, mfa_backup_codes = NULL WHERE id = ?");
             $stmt->bind_param("i", $user_id);
@@ -54,7 +54,7 @@ if (isset($_POST['disable_mfa']) && $mfa_enabled) {
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['generate_secret']) && !$mfa_enabled) {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-        $error = 'Sesi keamanan kadaluarsa. Silakan refresh halaman.';
+        $error = meel_t('auth.error.session_expired_short');
     } else {
         $secret = generate_mfa_secret();
         $otpauth = generate_otpauth_url($secret, $username);
@@ -65,17 +65,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['generate_secret']) &&
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['verify_code']) && !$mfa_enabled) {
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-        $error = 'Sesi keamanan kadaluarsa. Silakan refresh halaman.';
+        $error = meel_t('auth.error.session_expired_short');
     } else {
         $secret = $_SESSION['mfa_pending_secret'] ?? '';
         $otpauth = $_SESSION['mfa_pending_otpauth'] ?? '';
         $user_code = trim($_POST['code'] ?? '');
 
         if (empty($secret)) {
-            $error = 'Sesi setup MFA tidak ditemukan. Mulai ulang.';
+            $error = meel_t('auth.mfa_setup.error_session');
             $step = 'setup';
         } elseif (!preg_match('/^[0-9]{6}$/', $user_code)) {
-            $error = 'Kode harus 6 digit angka.';
+            $error = meel_t('auth.mfa_setup.error_digits');
             $step = 'verify';
         } elseif (verify_totp($secret, $user_code)) {
             $backup = generate_backup_codes();
@@ -92,7 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['verify_code']) && !$m
             $mfa_enabled = 1;
             $step = 'backup';
         } else {
-            $error = 'Kode tidak valid. Pastikan kode dari aplikasi Authenticator Anda.';
+            $error = meel_t('auth.mfa_setup.error_invalid');
             $step = 'verify';
         }
     }
@@ -105,10 +105,10 @@ if ($step === 'backup' && isset($_POST['backup_done'])) {
 if ($mfa_enabled && $step === 'setup') {
     $otpauth = '';
 }
-$auth_title = "Keamanan Akun | MEeL";
-$auth_description = "MEeL - Kelola autentikasi dua faktor (MFA) akun Anda.";
-$auth_og_title = "Keamanan Akun | MEeL";
-$auth_og_desc = "Aktifkan, nonaktifkan, atau kelola autentikasi dua faktor akun MEeL Anda.";
+$auth_title = meel_t('auth.mfa_setup.title');
+$auth_description = meel_t('auth.mfa_setup.description');
+$auth_og_title = meel_t('auth.mfa_setup.title');
+$auth_og_desc = meel_t('auth.mfa_setup.og_desc');
 $auth_extra_head = '<script src="../assets/js/compatibilitas/qrcode.min.js' . meel_asset_version('assets/js/compatibilitas/qrcode.min.js') . '"></script>';
 $auth_extra_style = '
         .code-input {
@@ -141,11 +141,9 @@ include __DIR__ . '/partials/auth_head.php';
         <div class="inline-flex p-4 bg-purple-600/10 rounded-3xl text-purple-500 mb-4">
             <i data-lucide="shield" class="w-10 h-10"></i>
         </div>
-        <h2 id="mfa-title" class="text-3xl font-black text-white tracking-tighter">
-            Keamanan Akun
-        </h2>
+        <h2 id="mfa-title" class="text-3xl font-black text-white tracking-tighter"><?= meel_te('auth.mfa_setup.heading') ?></h2>
         <p class="text-sm text-gray-400 mt-1">
-            <?= $mfa_enabled ? 'Autentikasi Dua Faktor <span class="text-green-400 font-bold">Aktif</span>' : 'Lindungi akun dengan <span class="text-purple-500 font-bold">MFA</span>' ?>
+            <?= $mfa_enabled ? meel_t('auth.mfa_setup.subtitle_active') : meel_t('auth.mfa_setup.subtitle_off') ?>
         </p>
     </div>
     <?php if ($error): ?>
@@ -161,14 +159,13 @@ include __DIR__ . '/partials/auth_head.php';
                 <div class="inline-flex p-3 bg-green-500/10 rounded-full text-green-400">
                     <i data-lucide="check-circle" class="w-10 h-10"></i>
                 </div>
-                <h3 class="text-lg font-bold text-white">MFA Sudah Aktif</h3>
+                <h3 class="text-lg font-bold text-white"><?= meel_te('auth.mfa_setup.enabled_heading') ?></h3>
                 <p class="text-xs text-gray-400 leading-relaxed">
-                    Akun Anda dilindungi dengan autentikasi dua faktor.
-                    Setiap kali masuk memerlukan kode 6-digit dari aplikasi Authenticator.
+                    <?= meel_te('auth.mfa_setup.enabled_desc') ?>
                 </p>
                 <?php if (!empty($otpauth)): ?>
                     <div class="pt-4 space-y-2">
-                        <p class="text-[10px] text-gray-400 uppercase tracking-widest">Pindai QR Code (jika perlu)</p>
+                        <p class="text-[10px] text-gray-400 uppercase tracking-widest"><?= meel_te('auth.mfa_setup.qr_existing') ?></p>
                         <div id="mfa-qr-existing" class="inline-flex items-center justify-center w-44 h-44 rounded-2xl bg-white p-2"></div>
                     </div>
                     <script>
@@ -187,24 +184,24 @@ include __DIR__ . '/partials/auth_head.php';
                 <?php endif; ?>
 
                 <div class="pt-4 border-t border-white/5 space-y-4">
-                    <p class="text-[10px] text-gray-600 uppercase tracking-widest">Ingin mengganti / menonaktifkan MFA?</p>
+                    <p class="text-[10px] text-gray-600 uppercase tracking-widest"><?= meel_te('auth.mfa_setup.change_prompt') ?></p>
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                     <button type="button" onclick="confirmDisable()"
                         class="px-6 py-3 bg-red-600/10 hover:bg-red-600/20 text-red-400 border border-red-600/20 rounded-2xl text-sm font-bold transition-all flex items-center gap-2 mx-auto"
-                        title="Nonaktifkan MFA">
-                        <i data-lucide="shield-off" class="w-4 h-4"></i> Nonaktifkan MFA
+                        title="<?= meel_te('auth.mfa_setup.disable_title') ?>">
+                        <i data-lucide="shield-off" class="w-4 h-4"></i> <?= meel_te('auth.mfa_setup.disable_button') ?>
                     </button>
                 </div>
                 <script>
                     function confirmDisable() {
                         Swal.fire({
-                            title: 'Nonaktifkan MFA?',
-                            html: '<div style="font-size:12px;color:var(--meel-text)">Akun Anda akan kembali hanya menggunakan <strong style="color:var(--meel-text-heading)">kata sandi</strong> untuk masuk. Ini mengurangi keamanan akun.</div>',
+                            title: <?= json_encode(meel_t('auth.mfa_setup.disable_confirm_title')) ?>,
+                            html: '<div style="font-size:12px;color:var(--meel-text)">' + <?= json_encode(meel_t('auth.mfa_setup.disable_confirm_html')) ?> + '</div>',
                             icon: 'warning',
                             iconColor: '#ef4444',
                             showCancelButton: true,
-                            confirmButtonText: 'YA, NONAKTIFKAN',
-                            cancelButtonText: 'BATAL',
+                            confirmButtonText: <?= json_encode(meel_t('auth.mfa_setup.disable_confirm_yes')) ?>,
+                            cancelButtonText: <?= json_encode(meel_t('auth.mfa_setup.cancel_button')) ?>,
                             background: '#141820',
                             color: '#fff',
                             reverseButtons: true,
@@ -221,10 +218,10 @@ include __DIR__ . '/partials/auth_head.php';
                                 form.method = 'POST';
                                 form.innerHTML = ''
                                     + '<div style="text-align:left;padding:0.25rem 0 0.5rem">'
-                                    + '<label style="display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#9ca3af;margin-bottom:.25rem">Kata Sandi</label>'
+                                    + '<label style="display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#9ca3af;margin-bottom:.25rem">' + <?= json_encode(meel_t('auth.field.password')) ?> + '</label>'
                                     + '<input type="password" name="password" required autocomplete="current-password" '
                                     + 'style="width:100%;background:#0b0e14;border:1px solid #1f2937;border-radius:.75rem;padding:.6rem .75rem;color:#fff;font-size:.875rem">'
-                                    + '<label style="display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#9ca3af;margin:.75rem 0 .25rem">Kode Authenticator</label>'
+                                    + '<label style="display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#9ca3af;margin:.75rem 0 .25rem">' + <?= json_encode(meel_t('auth.mfa_setup.authenticator_code')) ?> + '</label>'
                                     + '<input type="text" name="current_code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" '
                                     + 'style="width:100%;background:#0b0e14;border:1px solid #1f2937;border-radius:.75rem;padding:.6rem .75rem;color:#fff;font-size:.875rem;letter-spacing:.3em">'
                                     + '</div>'
@@ -242,10 +239,9 @@ include __DIR__ . '/partials/auth_head.php';
             <input type="hidden" name="verify_code" value="1">
             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
             <div class="text-center space-y-4">
-                <h3 class="text-lg font-bold text-white">1. Pindai QR Code</h3>
+                <h3 class="text-lg font-bold text-white"><?= meel_te('auth.mfa_setup.scan_heading') ?></h3>
                 <p class="text-xs text-gray-400">
-                    Buka aplikasi <strong class="text-white">Google Authenticator</strong> atau <strong class="text-white">Authy</strong>,
-                    lalu pindai QR Code di bawah ini.
+                    <?= meel_t('auth.mfa_setup.scan_desc') ?>
                 </p>
 
                 <div class="flex justify-center">
@@ -253,43 +249,43 @@ include __DIR__ . '/partials/auth_head.php';
                 </div>
                 <button type="button" onclick="downloadQR()"
                     class="text-[11px] text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 px-4 py-2 rounded-xl font-bold transition-all inline-flex items-center gap-2 mx-auto"
-                    title="Unduh QR Code sebagai gambar PNG">
+                    title="<?= meel_te('auth.mfa_setup.download_qr_title') ?>">
                     <i data-lucide="download" class="w-4 h-4"></i>
-                    Unduh QR Code
+                    <?= meel_te('auth.mfa_setup.download_qr') ?>
                 </button>
 
                 <details class="text-left cursor-pointer group">
                     <summary class="text-[11px] text-gray-400 hover:text-gray-300 transition font-bold tracking-wider">
-                        Tidak bisa memindai? Masukkan manual
+                        <?= meel_te('auth.mfa_setup.manual_toggle') ?>
                     </summary>
                     <div class="mt-3 p-3 bg-black/30 rounded-xl text-[11px] text-gray-400 space-y-1 break-all font-mono">
-                        <p><span class="text-gray-400">Kunci Rahasia:</span>
+                        <p><span class="text-gray-400"><?= meel_te('auth.mfa_setup.manual_secret') ?></span>
                             <span id="mfa-secret-text" class="text-white select-all font-mono"><?= htmlspecialchars($_SESSION['mfa_pending_secret'] ?? '') ?></span>
                             <button type="button" onclick="copySecret()"
                                 class="inline-flex ml-1 p-1 rounded-md bg-white/10 hover:bg-white/20 text-gray-400 hover:text-white transition-all align-middle"
-                                title="Salin kunci rahasia">
+                                title="<?= meel_te('auth.mfa_setup.copy_secret_title') ?>">
                                 <i data-lucide="copy" class="w-3 h-3"></i>
                             </button>
                         </p>
-                        <p><span class="text-gray-400">Tipe:</span> Time-based (TOTP)</p>
-                        <p><span class="text-gray-400">Akun:</span> <span class="text-white"><?= htmlspecialchars($username) ?></span></p>
+                        <p><span class="text-gray-400"><?= meel_te('auth.mfa_setup.manual_type') ?></span> Time-based (TOTP)</p>
+                        <p><span class="text-gray-400"><?= meel_te('auth.mfa_setup.manual_account') ?></span> <span class="text-white"><?= htmlspecialchars($username) ?></span></p>
                     </div>
                 </details>
             </div>
             <div class="border-t border-white/5 pt-6 space-y-4">
-                <h3 class="text-lg font-bold text-white text-center">2. Verifikasi Kode</h3>
+                <h3 class="text-lg font-bold text-white text-center"><?= meel_te('auth.mfa_setup.verify_heading') ?></h3>
                 <p class="text-[11px] text-gray-400 text-center">
-                    Masukkan kode 6-digit yang muncul di aplikasi Authenticator Anda.
+                    <?= meel_te('auth.mfa_setup.verify_desc') ?>
                 </p>
                 <div>
-                    <label for="code" class="text-[10px] font-bold text-gray-400 uppercase ml-1 tracking-widest">Kode 6 Digit</label>
+                    <label for="code" class="text-[10px] font-bold text-gray-400 uppercase ml-1 tracking-widest"><?= meel_te('auth.mfa.code_label') ?></label>
                     <input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code"
                         placeholder="000000" required
                         class="code-input w-full bg-[#0b0e14] border border-gray-800 rounded-2xl py-4 px-4 focus:outline-none focus:border-purple-600 focus:ring-1 focus:ring-purple-600 text-white transition-all">
                 </div>
                 <button type="submit"
                     class="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-2 group shadow-lg shadow-purple-900/20">
-                    Verifikasi & Aktifkan
+                    <?= meel_te('auth.mfa_setup.verify_button') ?>
                     <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
                 </button>
             </div>
@@ -300,10 +296,9 @@ include __DIR__ . '/partials/auth_head.php';
                 <div class="inline-flex p-3 bg-yellow-500/10 rounded-full text-yellow-400">
                     <i data-lucide="alert-triangle" class="w-10 h-10"></i>
                 </div>
-                <h3 class="text-lg font-bold text-white">Simpan Kode Cadangan!</h3>
+                <h3 class="text-lg font-bold text-white"><?= meel_te('auth.mfa_setup.backup_heading') ?></h3>
                 <p class="text-xs text-gray-400 leading-relaxed">
-                    Kode-kode ini bisa digunakan <strong class="text-yellow-300">sekali pakai</strong> jika Anda kehilangan akses ke aplikasi Authenticator.
-                    <span class="text-yellow-500 font-bold">Simpan di tempat aman!</span>
+                    <?= meel_t('auth.mfa_setup.backup_desc') ?>
                 </p>
             </div>
             <div class="grid grid-cols-2 gap-2">
@@ -314,16 +309,15 @@ include __DIR__ . '/partials/auth_head.php';
             <button type="button" onclick="downloadBackupCodes()"
                 class="w-full bg-yellow-600/10 hover:bg-yellow-600/20 text-yellow-400 border border-yellow-600/20 hover:border-yellow-500/40 font-bold py-3 rounded-2xl transition-all flex items-center justify-center gap-2 text-sm">
                 <i data-lucide="download" class="w-4 h-4"></i>
-                Unduh Kode Cadangan (.txt)
+                <?= meel_te('auth.mfa_setup.backup_download') ?>
             </button>
             <div class="text-[10px] text-gray-600 text-center">
-                Halaman ini hanya ditampilkan <strong class="text-gray-400">sekali</strong>.
-                Kode tidak bisa ditampilkan lagi setelah ini.
+                <?= meel_t('auth.mfa_setup.backup_once') ?>
             </div>
             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
             <button type="submit" name="backup_done" value="1"
                 class="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-2 group shadow-lg shadow-green-900/20">
-                Saya Sudah Menyimpannya
+                <?= meel_te('auth.mfa_setup.backup_done') ?>
                 <i data-lucide="check" class="w-4 h-4"></i>
             </button>
         <?php elseif ($step === 'done'): ?>
@@ -332,14 +326,13 @@ include __DIR__ . '/partials/auth_head.php';
                 <div class="inline-flex p-3 bg-green-500/10 rounded-full text-green-400">
                     <i data-lucide="shield-check" class="w-10 h-10"></i>
                 </div>
-                <h3 class="text-lg font-bold text-white">MFA Berhasil Diaktifkan! 🎉</h3>
+                <h3 class="text-lg font-bold text-white"><?= meel_te('auth.mfa_setup.done_heading') ?></h3>
                 <p class="text-xs text-gray-400 leading-relaxed">
-                    Akun Anda sekarang lebih aman dengan autentikasi dua faktor.
-                    Setiap kali masuk akan meminta kode 6-digit dari aplikasi Authenticator.
+                    <?= meel_te('auth.mfa_setup.done_desc') ?>
                 </p>
                 <a href="../"
                     class="inline-block mt-4 px-8 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-2xl transition-all">
-                    Kembali ke Beranda
+                    <?= meel_te('auth.mfa_setup.back_home') ?>
                 </a>
             </div>
         <?php else: ?>
@@ -348,42 +341,40 @@ include __DIR__ . '/partials/auth_head.php';
                 <div class="inline-flex p-3 bg-purple-500/10 rounded-full text-purple-400">
                     <i data-lucide="smartphone" class="w-10 h-10"></i>
                 </div>
-                <h3 class="text-lg font-bold text-white">Aktifkan MFA</h3>
+                <h3 class="text-lg font-bold text-white"><?= meel_te('auth.mfa_setup.setup_heading') ?></h3>
                 <p class="text-xs text-gray-400 leading-relaxed">
-                    Autentikasi Dua Faktor (MFA) menambahkan lapisan keamanan ekstra.
-                    Selain kata sandi, Anda juga perlu kode 6-digit dari aplikasi Authenticator
-                    (<strong class="text-white">Google Authenticator</strong>, <strong class="text-white">Authy</strong>, atau <strong class="text-white">Bitwarden</strong>).
+                    <?= meel_t('auth.mfa_setup.setup_desc') ?>
                 </p>
             </div>
             <div class="bg-white/5 rounded-2xl p-5 space-y-3 text-sm">
                 <div class="flex items-start gap-3">
                     <div class="w-7 h-7 bg-purple-600/20 rounded-lg flex items-center justify-center flex-shrink-0 text-purple-400 text-xs font-black">1</div>
-                    <p class="text-gray-400">Klik tombol di bawah untuk <strong class="text-white">Buat Kunci Rahasia</strong></p>
+                    <p class="text-gray-400"><?= meel_t('auth.mfa_setup.step1') ?></p>
                 </div>
                 <div class="flex items-start gap-3">
                     <div class="w-7 h-7 bg-purple-600/20 rounded-lg flex items-center justify-center flex-shrink-0 text-purple-400 text-xs font-black">2</div>
-                    <p class="text-gray-400">Pindai <strong class="text-white">QR Code</strong> dengan aplikasi Authenticator</p>
+                    <p class="text-gray-400"><?= meel_t('auth.mfa_setup.step2') ?></p>
                 </div>
                 <div class="flex items-start gap-3">
                     <div class="w-7 h-7 bg-purple-600/20 rounded-lg flex items-center justify-center flex-shrink-0 text-purple-400 text-xs font-black">3</div>
-                    <p class="text-gray-400">Masukkan kode 6-digit untuk <strong class="text-white">verifikasi</strong></p>
+                    <p class="text-gray-400"><?= meel_t('auth.mfa_setup.step3') ?></p>
                 </div>
                 <div class="flex items-start gap-3">
                     <div class="w-7 h-7 bg-purple-600/20 rounded-lg flex items-center justify-center flex-shrink-0 text-purple-400 text-xs font-black">4</div>
-                    <p class="text-gray-400">Simpan <strong class="text-yellow-400">kode cadangan</strong> untuk keadaan darurat</p>
+                    <p class="text-gray-400"><?= meel_t('auth.mfa_setup.step4') ?></p>
                 </div>
             </div>
             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
             <button type="submit" name="generate_secret" value="1"
                 class="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-4 rounded-2xl transition-all flex items-center justify-center gap-2 group shadow-lg shadow-purple-900/20">
-                Mulai Setup MFA
+                <?= meel_te('auth.mfa_setup.start_button') ?>
                 <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
             </button>
         <?php endif; ?>
 
         <div class="text-center pt-2">
             <a href="../index.php" class="text-xs text-gray-400 hover:text-gray-300 transition">
-                <i data-lucide="arrow-left" class="w-3 h-3 inline-block mr-1"></i> Kembali ke Beranda
+                <i data-lucide="arrow-left" class="w-3 h-3 inline-block mr-1"></i> <?= meel_te('auth.mfa_setup.back_home') ?>
             </a>
         </div>
     </form>

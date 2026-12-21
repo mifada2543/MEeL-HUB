@@ -18,13 +18,13 @@ extract($ctrl->getViewData(), EXTR_SKIP);
 $has_lyrics = !empty($lyrics);
 $is_owner = $is_logged_in && (int)$_SESSION['user_id'] === (int)($v['user_id'] ?? -1);
 $show_lyric_btn = $has_lyrics || ($is_owner && !$has_lyrics);
-$lyric_btn_text = $has_lyrics ? 'Lirik' : 'Tambahkan Lirik';
+$lyric_btn_text = $has_lyrics ? meel_t('music.watch.lyrics') : meel_t('music.watch.add_lyrics');
 $lyric_btn_action = $has_lyrics ? 'openKaraoke()' : "location.href='" . base_url("/profile/lrc-editor?id=$id") . "'";
 $lyric_btn_icon = $has_lyrics ? 'mic' : 'plus';
 session_write_close();
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= meel_locale() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -37,7 +37,7 @@ session_write_close();
         $__og_image = detectProtocol() . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $__og_image;
     }
     $_META_TITLE = $v['title'] . ' — MEeL Music';
-    $_META_DESC = 'Dengarkan ' . $v['title'] . ' oleh ' . meel_music_artist($v['artist'] ?? null) . ' di MEeL Music.';
+    $_META_DESC = meel_t('music.watch.meta_desc', ['title' => $v['title'], 'artist' => meel_music_artist($v['artist'] ?? null)]);
     $_META_IMAGE = $__og_image;
     $_META_IMAGE_W = '512';
     $_META_IMAGE_H = '512';
@@ -62,7 +62,7 @@ session_write_close();
                     <i data-lucide="music" class="nav-logo-icon w-3.5 h-3.5"></i>
                 </div>
                 <span class="text-sm font-bold tracking-tight text-white uppercase">
-                    MEeL<span class="text-orange-500">Musik</span>
+                    MEeL<span class="text-orange-500"><?= meel_te('music.brand') ?></span>
                 </span>
             </a>
             <div class="flex flex-1 max-w-sm items-center gap-2">
@@ -71,7 +71,7 @@ session_write_close();
                     <input type="text"
                         id="m-search-watch"
                         name="search"
-                        placeholder="Cari lagu atau artis..."
+                        placeholder="<?= meel_te('music.watch.search_placeholder') ?>"
                         class="w-full bg-white/[.04] border border-white/[.06] rounded-xl py-2 pl-9 pr-4 text-xs focus:outline-none focus:border-orange-500/40 transition-all text-gray-300"
                         autocomplete="off"
                         enterkeyhint="search">
@@ -85,7 +85,7 @@ session_write_close();
                     hx-target="#music-recommendation-column"
                     hx-indicator="#music-search-indicator"
                     class="px-3 py-2 bg-white/[.04] border border-white/[.06] rounded-xl text-[10px] font-bold uppercase text-gray-400 hover:text-orange-500 hover:border-orange-500/30 transition-all flex-shrink-0">
-                    Cari
+                    <?= meel_te('common.action.search') ?>
                 </button>
             </div>
             <div class="flex items-center gap-3 text-[10px] font-bold uppercase tracking-wider flex-shrink-0">
@@ -102,24 +102,24 @@ session_write_close();
                         <div class="bg-orange-500/10 rounded-full flex items-center justify-center mx-auto mb-3" style="width:clamp(36px,8cqw,56px);height:clamp(36px,8cqw,56px)">
                             <i data-lucide="play-circle" class="text-orange-500" style="width:clamp(18px,4cqw,28px);height:clamp(18px,4cqw,28px)"></i>
                         </div>
-                        <div id="resume-modal-title" class="font-black text-white uppercase tracking-wider mb-2">Lanjut Musik?</div>
+                        <div id="resume-modal-title" class="font-black text-white uppercase tracking-wider mb-2"><?= meel_te('music.watch.resume_title') ?></div>
                         <div class="text-[10px] text-gray-400 uppercase tracking-widest mb-4">
-                            Menit ke‑ <span id="resume-time" class="text-orange-400 font-mono">0:00</span>
+                            <?= meel_te('music.watch.minute') ?> <span id="resume-time" class="text-orange-400 font-mono">0:00</span>
                         </div>
                         <div class="flex gap-2">
                             <button id="btn-resume" class="flex-1 bg-orange-500 hover:bg-orange-400 text-black font-black uppercase tracking-wider rounded-xl transition-all border-none cursor-pointer">
-                                Lanjut
+                                <?= meel_te('music.watch.resume') ?>
                             </button>
                             <button id="btn-restart" class="flex-1 bg-white/5 hover:bg-white/10 text-gray-400 font-black uppercase tracking-wider rounded-xl border border-white/10 cursor-pointer transition-all">
-                                Ulang
+                                <?= meel_te('music.watch.restart') ?>
                             </button>
                         </div>
                     </div>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-5 p-4 sm:p-6 border-b border-white/[.04]">
                     <div class="flex-shrink-0 flex items-center justify-center sm:justify-start">
-                        <div class="vinyl-spin vinyl-disc" onclick="event.stopPropagation();(window.goBackToLibrary ? window.goBackToLibrary() : window.toggleMiniPlayer?.())" style="cursor:pointer" title="Pemutar Mini (I)">
-                            <img src="<?= htmlspecialchars(music_thumbnail_url($v['thumbnail'])) ?>" alt="<?= htmlspecialchars($v['title']) ?> sampul" width="512" height="512" class="w-full h-full object-cover" fetchpriority="high" decoding="async">
+                        <div class="vinyl-spin vinyl-disc" onclick="event.stopPropagation();(window.goBackToLibrary ? window.goBackToLibrary() : window.toggleMiniPlayer?.())" style="cursor:pointer" title="<?= meel_te('music.watch.mini_title') ?>">
+                            <img src="<?= htmlspecialchars(music_thumbnail_url($v['thumbnail'])) ?>" alt="<?= meel_te('music.watch.cover_alt', ['title' => $v['title']]) ?>" width="512" height="512" class="w-full h-full object-cover" fetchpriority="high" decoding="async">
                         </div>
                     </div>
                     <div class="flex-1 min-w-0 flex flex-col justify-center gap-3">
@@ -143,16 +143,16 @@ session_write_close();
                             </span>
                             <button id="btn-loop" onclick="toggleLoop()" class="bg-gray-800 text-gray-400 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-lg border border-transparent transition-all cursor-pointer">
                                 <i data-lucide="repeat" class="w-3 h-3"></i>
-                                <span id="loop-text">Loop Mati</span>
+                                <span id="loop-text"><?= meel_te('music.watch.loop_off') ?></span>
                             </button>
                             <button id="btn-vis" onclick="toggleVisualizer()" class="bg-gray-800 text-gray-400 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-lg border border-transparent transition-all cursor-pointer">
                                 <i data-lucide="activity" class="w-3 h-3"></i>
-                                <span id="vis-text">Vis Aktif</span>
+                                <span id="vis-text"><?= meel_te('music.watch.vis_on') ?></span>
                             </button>
                             <button id="btn-eq" onclick="toggleEqualizer()"
                                 class="bg-gray-800 text-gray-400 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-lg border border-transparent transition-all cursor-pointer">
                                 <i data-lucide="sliders-horizontal" class="w-3 h-3"></i>
-                                <span id="eq-text">EQ Mati</span>
+                                <span id="eq-text"><?= meel_te('music.watch.eq_off') ?></span>
                             </button>
                             <?php if ($show_lyric_btn): ?>
                             <button id="btn-karaoke" onclick="<?= htmlspecialchars($lyric_btn_action) ?>" class="bg-gray-800 text-gray-400 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-lg border border-transparent transition-all cursor-pointer">
@@ -166,23 +166,23 @@ session_write_close();
                 </div>
                 <div id="eq-container" class="px-4 sm:px-6 py-4 border-t border-white/[.04] bg-black/10 hidden">
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="text-[10px] font-bold uppercase tracking-[0.25em] text-gray-400">Equalizer</div>
+                        <div class="text-[10px] font-bold uppercase tracking-[0.25em] text-gray-400"><?= meel_te('music.watch.eq_heading') ?></div>
                         <div id="eq-preset-dropdown" class="relative w-full sm:w-auto">
                             <button id="eq-preset-button" type="button" onclick="toggleEqPresetDropdown()" class="w-full sm:w-auto min-w-[140px] flex items-center justify-between gap-2 bg-gray-900/80 border border-white/[.10] text-gray-200 text-[11px] rounded-lg px-3 py-2 outline-none focus:border-orange-500/40 transition-all">
-                                <span id="eq-preset-label">Datar</span>
+                                <span id="eq-preset-label"><?= meel_te('music.watch.preset_flat') ?></span>
                                 <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-400"></i>
                             </button>
                             <div id="eq-preset-options" class="hidden absolute left-0 right-0 mt-1 bg-[#0d1017] border border-white/[.08] rounded-xl shadow-2xl z-50 max-h-60 overflow-y-auto no-scrollbar backdrop-blur-xl">
-                                <button type="button" data-preset="flat" onclick="selectEqPreset('flat')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors">Datar</button>
-                                <button type="button" data-preset="bass" onclick="selectEqPreset('bass')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors">Penguat Bass</button>
-                                <button type="button" data-preset="treble" onclick="selectEqPreset('treble')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors">Penguat Treble</button>
-                                <button type="button" data-preset="vocal" onclick="selectEqPreset('vocal')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors">Penguat Vokal</button>
+                                <button type="button" data-preset="flat" onclick="selectEqPreset('flat')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors"><?= meel_te('music.watch.preset_flat') ?></button>
+                                <button type="button" data-preset="bass" onclick="selectEqPreset('bass')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors"><?= meel_te('music.watch.preset_bass') ?></button>
+                                <button type="button" data-preset="treble" onclick="selectEqPreset('treble')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors"><?= meel_te('music.watch.preset_treble') ?></button>
+                                <button type="button" data-preset="vocal" onclick="selectEqPreset('vocal')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors"><?= meel_te('music.watch.preset_vocal') ?></button>
                                 <button type="button" data-preset="rock" onclick="selectEqPreset('rock')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors">Rock</button>
-                                <button type="button" data-preset="classical" onclick="selectEqPreset('classical')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors">Klasik</button>
+                                <button type="button" data-preset="classical" onclick="selectEqPreset('classical')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors"><?= meel_te('music.watch.preset_classical') ?></button>
                                 <button type="button" data-preset="pop" onclick="selectEqPreset('pop')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors">Pop</button>
                                 <button type="button" data-preset="jazz" onclick="selectEqPreset('jazz')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors">Jazz</button>
-                                <button type="button" data-preset="electronic" onclick="selectEqPreset('electronic')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors">Elektronik</button>
-                                <button type="button" data-preset="acoustic" onclick="selectEqPreset('acoustic')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors">Akustik</button>
+                                <button type="button" data-preset="electronic" onclick="selectEqPreset('electronic')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors"><?= meel_te('music.watch.preset_electronic') ?></button>
+                                <button type="button" data-preset="acoustic" onclick="selectEqPreset('acoustic')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors"><?= meel_te('music.watch.preset_acoustic') ?></button>
                                 <button type="button" data-preset="gaming" onclick="selectEqPreset('gaming')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors">Gaming</button>
                                 <button type="button" data-preset="podcast" onclick="selectEqPreset('podcast')" class="w-full text-left px-4 py-3 text-xs text-gray-300 hover:bg-white/[.04] transition-colors">Podcast</button>
                             </div>
@@ -210,11 +210,11 @@ session_write_close();
                 <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 px-4 sm:px-6 py-4 border-t border-white/[.04] bg-black/10">
                     <div class="flex items-center gap-3">
                         <a href="../profile/<?= urlencode($v['uploader']) ?>"
-                            aria-label="Profil @<?= htmlspecialchars($v['uploader']) ?>"
-                            title="Profil @<?= htmlspecialchars($v['uploader']) ?>"
+                            aria-label="<?= meel_te('music.watch.profile_aria', ['username' => $v['uploader']]) ?>"
+                            title="<?= meel_te('music.watch.profile_aria', ['username' => $v['uploader']]) ?>"
                             class="w-9 h-9 rounded-full overflow-hidden border border-orange-500/25 flex-shrink-0 block">
                             <?php if (!empty($v['uploader_pfp'])): ?>
-                                <img src="<?= htmlspecialchars(meel_profile_image_url($v['uploader_pfp'] ?? '', '../profile/upload/'), ENT_QUOTES, 'UTF-8') ?>" alt="Foto profil <?= htmlspecialchars($v['uploader']) ?>" width="68" height="68" class="w-full h-full object-cover" loading="lazy" decoding="async">
+                                <img src="<?= htmlspecialchars(meel_profile_image_url($v['uploader_pfp'] ?? '', '../profile/upload/'), ENT_QUOTES, 'UTF-8') ?>" alt="<?= meel_te('music.watch.uploader_pfp', ['username' => $v['uploader']]) ?>" width="68" height="68" class="w-full h-full object-cover" loading="lazy" decoding="async">
                             <?php else: ?>
                                 <div class="w-full h-full bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-white text-sm font-bold">
                                     <?= strtoupper(substr($v['uploader'], 0, 1)) ?>
@@ -227,15 +227,15 @@ session_write_close();
                                 <?= htmlspecialchars($v['uploader']) ?>
                             </a>
                             <div class="text-[10px] text-gray-400 mt-0.5">
-                                <?= number_format($v['views'] ?? 0) ?> tayangan &nbsp;•&nbsp; <?= time_ago($v['upload_date']) ?>
+                                <?= meel_t_plural('music.card.views', (int)($v['views'] ?? 0), ['n' => number_format($v['views'] ?? 0)]) ?> &nbsp;•&nbsp; <?= time_ago($v['upload_date']) ?>
                             </div>
                         </div>
                     </div>
                     <div class="flex items-center gap-2 flex-wrap">
                         <button type="button" id="meel-share-btn"
                             class="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all bg-gray-800/50 border border-white/[.05] text-gray-400 hover:bg-gray-700 hover:text-gray-300 cursor-pointer"
-                            title="Bagikan lagu">
-                            <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Bagikan
+                            title="<?= meel_te('music.watch.share_title_attr') ?>">
+                            <i data-lucide="share-2" class="w-3.5 h-3.5"></i> <?= meel_te('music.share.button') ?>
                         </button>
                         <?php if (isset($_SESSION['username'])): ?>
                             <?php
@@ -253,9 +253,9 @@ session_write_close();
                             );
                             if ($can_edit): ?>
                                 <?php $edit_url = base_url((($_SESSION['role'] ?? '') === 'admin' ? '/admin' : '/profile') . '/edit-music?id=' . (int)$id); ?>
-                                <a href="<?= $edit_url ?>" title="Edit Musik"
+                                <a href="<?= $edit_url ?>" title="<?= meel_te('music.watch.edit_music') ?>"
                                     class="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all border cursor-pointer no-underline bg-orange-600/10 border-orange-600/20 text-orange-400 hover:bg-orange-600 hover:text-white">
-                                    <i data-lucide="edit" class="w-3.5 h-3.5"></i> Edit
+                                    <i data-lucide="edit" class="w-3.5 h-3.5"></i> <?= meel_te('music.watch.edit') ?>
                                 </a>
                             <?php endif; ?>
                         <?php endif; ?>
@@ -265,13 +265,13 @@ session_write_close();
             <?php if (!empty($v['description'])): ?>
                 <div class="bg-[#0d1017] border border-white/[.06] rounded-xl sm:rounded-2xl p-4 sm:p-6 desc-container" style="min-height:120px;contain-intrinsic-size:120px;content-visibility:auto">
                     <div class="text-[10px] font-bold uppercase tracking-[.25em] text-gray-400 mb-3 flex items-center gap-2">
-                        <i data-lucide="align-left" class="w-3.5 h-3.5 text-orange-500"></i> Deskripsi
+                        <i data-lucide="align-left" class="w-3.5 h-3.5 text-orange-500"></i> <?= meel_te('music.watch.description') ?>
                     </div>
                     <div class="relative">
                         <p id="desc-text-music" class="text-sm text-gray-300 leading-relaxed break-words whitespace-pre-wrap line-clamp-3 transition-all duration-300"><?= htmlspecialchars($v['description']) ?></p>
                     </div>
                     <button id="btn-read-more-music" onclick="toggleDescriptionMusic()" class="mt-3 text-[10px] font-bold uppercase tracking-wider text-orange-500 hover:text-orange-400 transition-colors cursor-pointer border-none bg-transparent p-0 hidden">
-                        Selengkapnya
+                        <?= meel_te('music.watch.read_more') ?>
                     </button>
                 </div>
                 <script src="../assets/js/music/watch/description-toggle.js?v=<?= filemtime(__DIR__ . '/../assets/js/music/watch/description-toggle.js') ?>"></script>
@@ -280,9 +280,9 @@ session_write_close();
                 <section class="bg-[#0d1017] border border-white/[.06] rounded-xl sm:rounded-2xl overflow-hidden comment-section" id="comment-section">
                     <button type="button" id="comment-toggle" onclick="toggleCommentSection()" aria-expanded="false"
                         class="w-full px-4 sm:px-6 py-4 border-b border-white/[.04] bg-black/10 flex items-center gap-2 cursor-pointer hover:bg-white/[.08] transition-colors text-left"
-                        title="Buka / tutup komentar">
+                        title="<?= meel_te('music.comment.toggle') ?>">
                         <i data-lucide="message-square" class="w-3.5 h-3.5 text-orange-500"></i>
-                        <span class="text-[10px] font-bold uppercase tracking-[.25em] text-gray-400">Komentar</span>
+                        <span class="text-[10px] font-bold uppercase tracking-[.25em] text-gray-400"><?= meel_te('music.comment.heading') ?></span>
                         <i data-lucide="chevron-up" id="comment-chevron-open" class="w-3.5 h-3.5 ml-auto text-gray-400 hidden"></i>
                         <i data-lucide="chevron-down" id="comment-chevron-closed" class="w-3.5 h-3.5 ml-auto text-gray-400"></i>
                     </button>
@@ -296,8 +296,8 @@ session_write_close();
                                 <span>Jadilah komentar pertama</span>
                                 <?php else: foreach ($preview_items as $_pc): ?>
                                     <div class="line-clamp-1"
-                                        title="<?= htmlspecialchars('@' . ($_pc['username'] ?? 'Tamu') . ': ' . preg_replace('/\s+/', ' ', (string)($_pc['comment'] ?? '')), ENT_QUOTES) ?>">
-                                        <span class="font-bold text-orange-400">@<?= htmlspecialchars($_pc['username'] ?? 'Tamu') ?></span>: <?= htmlspecialchars(preg_replace('/\s+/', ' ', (string)($_pc['comment'] ?? ''))) ?>
+                                        title="<?= htmlspecialchars('@' . ($_pc['username'] ?? meel_t('common.role.guest')) . ': ' . preg_replace('/\s+/', ' ', (string)($_pc['comment'] ?? '')), ENT_QUOTES) ?>">
+                                        <span class="font-bold text-orange-400">@<?= htmlspecialchars($_pc['username'] ?? meel_t('common.role.guest')) ?></span>: <?= htmlspecialchars(preg_replace('/\s+/', ' ', (string)($_pc['comment'] ?? ''))) ?>
                                     </div>
                             <?php endforeach;
                             endif; ?>
@@ -314,11 +314,11 @@ session_write_close();
                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
                                 <textarea name="comments"
                                     class="w-full bg-black/25 border border-white/[.06] rounded-xl p-3 sm:p-4 text-sm text-gray-300 focus:outline-none focus:border-orange-500/40 min-h-[80px] resize-y transition-all"
-                                    placeholder="Tulis komentar..." required></textarea>
+                                    placeholder="<?= meel_te('music.comment.placeholder') ?>" required></textarea>
                                 <div class="flex justify-end mt-2">
                                     <button name="send"
                                         class="bg-orange-500 hover:bg-orange-400 text-black text-[10px] font-black uppercase tracking-wider px-5 py-2.5 rounded-xl transition-all border-none cursor-pointer">
-                                        Kirim
+                                        <?= meel_te('music.comment.send') ?>
                                     </button>
                                 </div>
                             </form>
@@ -352,7 +352,7 @@ session_write_close();
                 <div class="bg-[#0d1017] border border-white/[.06] rounded-xl sm:rounded-2xl overflow-hidden">
                     <div class="px-5 py-3.5 border-b border-white/[.04] bg-black/10 flex items-center gap-2">
                         <i data-lucide="list-music" class="w-3.5 h-3.5 text-orange-500"></i>
-                        <span class="text-[10px] font-bold uppercase tracking-[.25em] text-gray-400">Berikutnya</span>
+                        <span class="text-[10px] font-bold uppercase tracking-[.25em] text-gray-400"><?= meel_te('music.watch.up_next') ?></span>
                     </div>
                     <div class="p-3 space-y-0.5 max-h-[320px] overflow-y-auto no-scrollbar">
                         <?php $queue_query->data_seek(0);
@@ -362,7 +362,7 @@ session_write_close();
                                 class="flex items-center gap-3 px-2 py-2 rounded-xl transition-all no-underline
                               <?= $is_pl ? 'bg-orange-500/8 border border-orange-500/20' : 'hover:bg-white/[.025] border border-transparent' ?>">
                                 <div class="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 <?= $is_pl ? 'opacity-50' : '' ?>">
-                                    <img src="<?= htmlspecialchars(music_thumbnail_url($q['thumbnail'])) ?>" alt="<?= htmlspecialchars($q['title']) ?> thumbnail" width="64" height="48" class="w-full h-full object-cover" loading="lazy" decoding="async">
+                                    <img src="<?= htmlspecialchars(music_thumbnail_url($q['thumbnail'])) ?>" alt="<?= meel_te('music.watch.queue_thumbnail_alt', ['title' => $q['title']]) ?>" width="64" height="48" class="w-full h-full object-cover" loading="lazy" decoding="async">
                                 </div>
                                 <div class="flex-1 min-w-0">
                                     <div class="text-[11px] font-bold truncate uppercase <?= $is_pl ? 'text-orange-400' : 'text-gray-400' ?>">
@@ -408,7 +408,7 @@ session_write_close();
                     </button>
                     <div class="flex items-center gap-2 mb-5">
                         <i data-lucide="list-music" class="w-4 h-4 text-orange-400"></i>
-                        <span class="text-sm font-bold text-white uppercase tracking-wider">Simpan ke Daftar Putar</span>
+                        <span class="text-sm font-bold text-white uppercase tracking-wider"><?= meel_te('music.watch.playlist_heading') ?></span>
                     </div>
                     <div class="space-y-1.5 mb-4 max-h-[180px] overflow-y-auto pr-1 no-scrollbar">
                         <?php
@@ -428,7 +428,7 @@ session_write_close();
                                 </form>
                             <?php endwhile;
                         else: ?>
-                            <p class="text-[11px] text-gray-600 text-center py-3">Belum ada daftar putar.</p>
+                            <p class="text-[11px] text-gray-600 text-center py-3"><?= meel_te('music.watch.playlist_empty') ?></p>
                         <?php endif; ?>
                     </div>
                     <div class="border-t border-white/[.05] pt-4">
@@ -438,9 +438,9 @@ session_write_close();
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
                             <input type="text" name="playlist_name"
                                 class="flex-1 bg-black/30 border border-white/[.06] rounded-xl px-3 py-2 text-xs text-gray-300 focus:outline-none focus:border-orange-500/40 transition-all min-w-0"
-                                placeholder="Nama daftar putar baru..." required>
+                                placeholder="<?= meel_te('music.watch.playlist_placeholder') ?>" required>
                             <button type="submit" class="bg-orange-500 hover:bg-orange-400 text-black text-xs font-black uppercase px-4 py-2 rounded-xl border-none cursor-pointer transition-all flex-shrink-0">
-                                Buat
+                                <?= meel_te('music.watch.playlist_create') ?>
                             </button>
                         </form>
                     </div>
@@ -450,7 +450,7 @@ session_write_close();
         <div id="karaoke-modal" class="hidden">
             <div class="karaoke-panel">
                 <div class="karaoke-header">
-                    <span class="karaoke-header-title">Lirik</span>
+                    <span class="karaoke-header-title"><?= meel_te('music.watch.lyrics') ?></span>
                     <button class="karaoke-close-btn" onclick="closeKaraoke()">
                         <i data-lucide="x" style="width:16px;height:16px;"></i>
                     </button>
@@ -459,15 +459,15 @@ session_write_close();
                 <div id="karaoke-scroll"></div>
             </div>
         </div>
-        <div id="mini-player" aria-label="Pemutar Mini">
-            <div class="mp-seekbar" id="mp-seekbar" onclick="miniSeek(event)" title="Klik untuk seek">
+        <div id="mini-player" aria-label="<?= meel_te('music.mini.aria') ?>">
+            <div class="mp-seekbar" id="mp-seekbar" onclick="miniSeek(event)" title="<?= meel_te('music.mini.seek_title') ?>">
                 <div class="mp-seekbar-fill" id="mp-seekbar-fill"></div>
                 <div class="mp-seekbar-thumb" id="mp-seekbar-thumb"></div>
             </div>
             <div class="mp-body">
-                <div class="mp-track" onclick="toggleMiniPlayer()" title="Buka player penuh">
+                <div class="mp-track" onclick="toggleMiniPlayer()" title="<?= meel_te('music.mini.expand') ?>">
                     <div class="mp-art" onclick="event.stopPropagation(); window.goBackToLibrary();">
-                        <img id="mini-thumbnail" src="<?= htmlspecialchars(music_thumbnail_url($v['thumbnail'])) ?>" alt="<?= htmlspecialchars($v['title']) ?> sampul" width="256" height="256" loading="eager" decoding="async">
+                        <img id="mini-thumbnail" src="<?= htmlspecialchars(music_thumbnail_url($v['thumbnail'])) ?>" alt="<?= meel_te('music.watch.cover_alt', ['title' => $v['title']]) ?>" width="256" height="256" loading="eager" decoding="async">
                         <div class="mp-art-overlay">
                             <i data-lucide="maximize-2" style="width:14px;height:14px;"></i>
                         </div>
@@ -478,16 +478,16 @@ session_write_close();
                     </div>
                 </div>
                 <div class="mp-controls">
-                    <button class="mp-btn mp-btn-ghost" id="mini-loop-btn" onclick="toggleLoop()" title="Ulang">
+                    <button class="mp-btn mp-btn-ghost" id="mini-loop-btn" onclick="toggleLoop()" title="<?= meel_te('music.mini.loop_title') ?>">
                         <i data-lucide="repeat" style="width:15px;height:15px;"></i>
                     </button>
-                    <button class="mp-btn mp-btn-ghost" onclick="miniPrev()" id="mp-prev-btn" title="Sebelumnya">
+                    <button class="mp-btn mp-btn-ghost" onclick="miniPrev()" id="mp-prev-btn" title="<?= meel_te('music.mini.prev_title') ?>">
                         <i data-lucide="skip-back" style="width:16px;height:16px;"></i>
                     </button>
-                    <button class="mp-btn mp-btn-primary" onclick="miniPlayPause()" id="mini-play-btn" title="Putar / Jeda">
+                    <button class="mp-btn mp-btn-primary" onclick="miniPlayPause()" id="mini-play-btn" title="<?= meel_te('music.mini.play_title') ?>">
                         <i data-lucide="play" style="width:18px;height:18px;"></i>
                     </button>
-                    <button class="mp-btn mp-btn-ghost" onclick="miniNext()" id="mp-next-btn" title="Berikutnya">
+                    <button class="mp-btn mp-btn-ghost" onclick="miniNext()" id="mp-next-btn" title="<?= meel_te('music.mini.next_title') ?>">
                         <i data-lucide="skip-forward" style="width:16px;height:16px;"></i>
                     </button>
                 </div>
@@ -497,7 +497,7 @@ session_write_close();
                         <span class="mp-time-sep">/</span>
                         <span id="mini-duration">0:00</span>
                     </div>
-                    <button class="mp-btn mp-btn-ghost mp-close" onclick="event.stopPropagation(); closeMiniPlayer()" title="Tutup">
+                    <button class="mp-btn mp-btn-ghost mp-close" onclick="event.stopPropagation(); closeMiniPlayer()" title="<?= meel_te('common.action.close') ?>">
                         <i data-lucide="chevron-down" style="width:16px;height:16px;"></i>
                     </button>
                 </div>
@@ -507,8 +507,8 @@ session_write_close();
     <div id="meel-share-modal" class="hidden meel-share-music" role="dialog" aria-modal="true" aria-labelledby="meel-share-title">
         <div class="meel-share-card">
             <div class="meel-share-head">
-                <div id="meel-share-title" class="meel-share-title">Bagikan</div>
-                <button type="button" id="meel-share-close" class="meel-share-close" aria-label="Tutup">&times;</button>
+                <div id="meel-share-title" class="meel-share-title"><?= meel_te('music.share.button') ?></div>
+                <button type="button" id="meel-share-close" class="meel-share-close" aria-label="<?= meel_te('common.action.close') ?>">&times;</button>
             </div>
             <div class="meel-share-preview">
                 <img id="meel-share-thumb" src="<?= htmlspecialchars($__og_image, ENT_QUOTES, 'UTF-8') ?>" alt="" loading="lazy">
@@ -519,13 +519,13 @@ session_write_close();
                 <div class="meel-share-uploader-name"><?= htmlspecialchars(meel_music_artist($v['artist'] ?? null), ENT_QUOTES, 'UTF-8') ?></div>
             </div>
             <div class="meel-share-row">
-                <input type="text" id="meel-share-url" readonly value="" aria-label="Tautan lagu">
-                <button type="button" id="meel-share-copy">Salin</button>
+                <input type="text" id="meel-share-url" readonly value="" aria-label="<?= meel_te('music.share.link_aria') ?>">
+                <button type="button" id="meel-share-copy"><?= meel_te('music.share.copy') ?></button>
             </div>
             <label class="meel-share-check">
                 <input type="checkbox" id="meel-share-t">
-                <span>Mulai pada</span>
-                <input type="text" id="meel-share-t-time" value="0:00" inputmode="numeric" autocomplete="off" aria-label="Waktu mulai (M:SS atau detik)">
+                <span><?= meel_te('music.share.start_at') ?></span>
+                <input type="text" id="meel-share-t-time" value="0:00" inputmode="numeric" autocomplete="off" aria-label="<?= meel_te('music.share.start_time_aria') ?>">
             </label>
             <div class="meel-share-soc-row">
                 <a class="meel-share-soc" data-net="whatsapp" href="#" target="_blank" rel="noopener"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp</a>
@@ -623,7 +623,7 @@ session_write_close();
             var titleEl = document.getElementById('rec-title-text');
             if (!titleEl) return;
             if (query.length > 0) {
-                var label = 'Hasil pencarian \u201c' + query + '\u201d';
+                var label = <?= json_encode(meel_t('music.search_results_prefix')) ?> + query + '\u201d';
                 titleEl.textContent = label;
                 titleEl.title = label;
             } else {

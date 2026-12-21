@@ -139,14 +139,17 @@ if (!function_exists('auth_recheck_lockout')) {
 if (!function_exists('auth_validate_credentials')) {
     function auth_validate_credentials(string $user, string $pass): ?string
     {
+        if (!function_exists('meel_t')) {
+            require_once __DIR__ . '/../modules/core/helpers/i18n.php';
+        }
         if (strlen($user) < 8 || strlen($pass) < 8) {
-            return "Nama Pengguna min 8 karakter, Kata Sandi min 8 karakter!";
+            return meel_t('auth.error.username_password_min');
         }
         if (!preg_match('/^[a-zA-Z0-9_]+$/', $user)) {
-            return "Nama pengguna hanya boleh berisi huruf, angka, dan underscore (_)!";
+            return meel_t('auth.error.username_charset');
         }
         if (stripos($user, 'guest') !== false) {
-            return "Nama pengguna 'Guest' tidak dapat didaftarkan karena dicadangkan untuk sistem!";
+            return meel_t('auth.error.username_reserved');
         }
         return null;
     }

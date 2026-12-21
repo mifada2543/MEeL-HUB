@@ -17,7 +17,7 @@ $artist = $is_music ? meel_music_artist($item['artist'] ?? null) : '';
 ?>
 <div class="content-card">
     <a href="<?= $watch ?>" class="block card-thumb relative" title="<?= htmlspecialchars($item['title']) ?>">
-        <span class="type-badge <?= $is_music ? 'music' : 'video' ?>"><?= $is_music ? 'Music' : 'Video' ?></span>
+        <span class="type-badge <?= $is_music ? 'music' : 'video' ?>"><?= $is_music ? meel_t('profile.content_card.music') : meel_t('profile.content_card.video') ?></span>
         <img src="<?= htmlspecialchars($thumb, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($item['title']) ?>" loading="lazy" decoding="async" width="640" height="360">
     </a>
     <div class="card-body">
@@ -29,7 +29,7 @@ $artist = $is_music ? meel_music_artist($item['artist'] ?? null) : '';
                 <span><?= htmlspecialchars($artist) ?></span>
                 <span>•</span>
             <?php endif; ?>
-            <span><?= number_format($item['views'] ?? 0) ?> views</span>
+            <span><?= number_format($item['views'] ?? 0) ?> <?= meel_te('profile.content_card.views') ?></span>
             <span>•</span>
             <span><?= date('d M Y', strtotime($item['upload_date'])) ?></span>
         </div>

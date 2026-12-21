@@ -1,3 +1,4 @@
+var I18N = window.MEEL_I18N || { js: function (key, fallback) { return fallback; } };
 let audioPlayer = null;
 let isMiniPlayerIndexActive = false;
 let currentState = null;
@@ -107,8 +108,8 @@ function updateIndexMeta() {
   if (els.img)
     els.img.src =
       currentState.thumbnailUrl || `upload/thumbnail/${currentState.thumbnail}`;
-  if (els.title) els.title.textContent = currentState.title || "Tidak diketahui";
-  if (els.artist) els.artist.textContent = currentState.artist || "Tidak diketahui";
+  if (els.title) els.title.textContent = currentState.title || I18N.js('js.music_watch.unknown', 'Tidak diketahui');
+  if (els.artist) els.artist.textContent = currentState.artist || I18N.js('js.music_watch.unknown', 'Tidak diketahui');
 }
 function updateIndexUI() {
   if (!audioPlayer || !currentState) return;
@@ -217,8 +218,8 @@ function initMiniPlayerIndex() {
     const els = _getIdxEls();
     if (els.img)
       els.img.src = state.thumbnailUrl || `upload/thumbnail/${state.thumbnail}`;
-    if (els.title) els.title.textContent = state.title || "Tidak diketahui";
-    if (els.artist) els.artist.textContent = state.artist || "Tidak diketahui";
+    if (els.title) els.title.textContent = state.title || I18N.js('js.music_watch.unknown', 'Tidak diketahui');
+    if (els.artist) els.artist.textContent = state.artist || I18N.js('js.music_watch.unknown', 'Tidak diketahui');
 
     loadAudio(state, state.isPlaying);
     updateIndexUI();

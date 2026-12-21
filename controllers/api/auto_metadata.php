@@ -10,13 +10,13 @@ header('Content-Type: application/json');
 include __DIR__ . '/../../auth/auth.php';
 if (!isset($_SESSION['user_id'])) {
     http_response_code(401);
-    echo json_encode(['status' => 'error', 'message' => 'Sesi tidak valid. Silakan login ulang.']);
+    echo json_encode(['status' => 'error', 'message' => meel_t('common.api.session_invalid')]);
     exit;
 }
 
 if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
     http_response_code(403);
-    echo json_encode(['status' => 'error', 'message' => 'CSRF token tidak valid.']);
+    echo json_encode(['status' => 'error', 'message' => meel_t('common.api.csrf_invalid_lower')]);
     exit;
 }
 
@@ -34,18 +34,18 @@ $file_key = $is_video ? 'video' : 'audio';
 
 if (empty($_FILES[$file_key]['tmp_name']) || !is_uploaded_file($_FILES[$file_key]['tmp_name'])) {
     http_response_code(400);
-    echo json_encode(['status' => 'error', 'message' => 'Tidak ada file yang diterima.']);
+    echo json_encode(['status' => 'error', 'message' => meel_t('common.api.no_file')]);
     exit;
 }
 
 if (isset($_FILES[$file_key]['error']) && (int)$_FILES[$file_key]['error'] !== UPLOAD_ERR_OK) {
     http_response_code(400);
     $upload_errors = [
-        UPLOAD_ERR_INI_SIZE => 'File melebihi batas upload server (upload_max_filesize).',
-        UPLOAD_ERR_FORM_SIZE => 'File melebihi batas upload form.',
-        UPLOAD_ERR_PARTIAL => 'File hanya terupload sebagian.',
+        UPLOAD_ERR_INI_SIZE => meel_t('common.api.upload_too_large_server'),
+        UPLOAD_ERR_FORM_SIZE => meel_t('common.api.upload_too_large_form'),
+        UPLOAD_ERR_PARTIAL => meel_t('common.api.upload_partial'),
     ];
-    echo json_encode(['status' => 'error', 'message' => $upload_errors[(int)$_FILES[$file_key]['error']] ?? 'Gagal mengupload file.']);
+    echo json_encode(['status' => 'error', 'message' => $upload_errors[(int)$_FILES[$file_key]['error']] ?? meel_t('common.api.upload_failed')]);
     exit;
 }
 
@@ -56,7 +56,7 @@ $allowed = $is_video ? $video_allowed : $audio_allowed;
 if (!in_array($ext, $allowed, true)) {
     http_response_code(400);
     $fmt_label = $is_video ? 'video' : 'audio';
-    echo json_encode(['status' => 'error', 'message' => 'Format file ' . $fmt_label . ' tidak didukung.']);
+    echo json_encode(['status' => 'error', 'message' => meel_t('common.api.format_unsupported', ['label' => $fmt_label])]);
     exit;
 }
 
@@ -66,7 +66,7 @@ $max_size = $is_video
     : (($user_role === 'admin') ? 200 * 1024 * 1024 : 50 * 1024 * 1024);
 if ((int)($_FILES[$file_key]['size'] ?? 0) > $max_size) {
     http_response_code(413);
-    echo json_encode(['status' => 'error', 'message' => 'File terlalu besar untuk diproses metadata.']);
+    echo json_encode(['status' => 'error', 'message' => meel_t('common.api.file_too_large_meta')]);
     exit;
 }
 
@@ -76,7 +76,7 @@ $ffmpeg_ok = meel_media_binary_info('ffmpeg')['runnable'];
 
 if (!meel_media_binary_info('ffprobe')['runnable']) {
     http_response_code(500);
-    echo json_encode(['status' => 'error', 'message' => 'Server tidak memiliki ffprobe. Auto-metadata tidak tersedia.']);
+    echo json_encode(['status' => 'error', 'message' => meel_t('common.api.no_ffprobe')]);
     exit;
 }
 
@@ -85,7 +85,7 @@ if (!is_dir($temp_dir)) @mkdir($temp_dir, 0755, true);
 
 $temp_file = $temp_dir . '/' . uniqid('meta_', true) . '.' . $ext;
 if (!move_uploaded_file($_FILES[$file_key]['tmp_name'], $temp_file)) {
-    echo json_encode(['status' => 'error', 'message' => 'Gagal menyimpan file temp.']);
+    echo json_encode(['status' => 'error', 'message' => meel_t('common.api.temp_save_failed')]);
     exit;
 }
 

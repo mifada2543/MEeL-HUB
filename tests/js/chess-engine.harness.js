@@ -67,7 +67,15 @@ function loadFen(game, fen) {
   game.lastCapturedPiece = null;
   game.lastMoveType = null;
 }
-
+function fixedDepthSearch(game) {
+  const realNow = Date.now;
+  Date.now = () => 1000000;
+  try {
+    return game.getBestMove(game.turn);
+  } finally {
+    Date.now = realNow;
+  }
+}
 function perft(game, depth) {
   if (depth === 0) return 1;
   let nodes = 0;
@@ -290,6 +298,524 @@ tests["draw-status"] = () => {
     assert.match(String(result.reason || ""), /threefold/i, `reason ${JSON.stringify(result.reason)}`);
   });
   assert.equal(failures.length, 0, failures.join("; "));
+};
+
+tests["zobrist-incremental"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.trackZobrist = true;
+  game.zobristHash = game.computeZobristHash();
+  let seed = 20261220;
+  const rng = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x80000000;
+  };
+  for (let ply = 0; ply < 60; ply++) {
+    const moves = game.generateMoves(game.turn);
+    if (moves.length === 0) break;
+    const move = moves[Math.floor(rng() * moves.length)];
+    const options = {
+      isEnPassant: !!move.to.isEnPassant,
+      isCastling: move.to.isCastling || null,
+      promotion: move.promotion || null,
+      recordHistory: false,
+    };
+    const state = game.applyMove(
+      move.from.r,
+      move.from.c,
+      move.to.r,
+      move.to.c,
+      options,
+    );
+    assert.equal(
+      game.zobristHash,
+      game.computeZobristHash(),
+      `ply ${ply + 1}: hash inkremental tidak cocok`,
+    );
+    game.undoMove(state);
+    assert.equal(
+      game.zobristHash,
+      game.computeZobristHash(),
+      `ply ${ply + 1}: hash setelah undo tidak cocok`,
+    );
+    game.applyMove(
+      move.from.r,
+      move.from.c,
+      move.to.r,
+      move.to.c,
+      { ...options, recordHistory: true },
+    );
+  }
+};
+
+tests["search-tt"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.aiDifficulty = "hard";
+  const best = fixedDepthSearch(game);
+  assert.ok(best, "hard: getBestMove mengembalikan null");
+  assert.ok(
+    game.lastSearchInfo.ttHits > 0,
+    `transposition table tidak menghasilkan cutoff (${game.lastSearchInfo.ttHits})`,
+  );
+};
+
+tests["search-null-move"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.aiDifficulty = "hard";
+  const best = fixedDepthSearch(game);
+  assert.ok(best, "hard: getBestMove mengembalikan null");
+  assert.ok(
+    game.lastSearchInfo.nullCuts > 0,
+    `null-move pruning tidak menghasilkan cutoff (${game.lastSearchInfo.nullCuts})`,
+  );
+};
+
+tests["search-lmr"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.aiDifficulty = "hard";
+  const best = fixedDepthSearch(game);
+  assert.ok(best, "hard: getBestMove mengembalikan null");
+  assert.ok(
+    game.lastSearchInfo.lmrReductions > 0,
+    `late move reduction tidak diterapkan (${game.lastSearchInfo.lmrReductions})`,
+  );
+};
+
+tests["search-killer-history"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.aiDifficulty = "hard";
+  const best = fixedDepthSearch(game);
+  assert.ok(best, "hard: getBestMove mengembalikan null");
+  assert.ok(
+    game.lastSearchInfo.killerCuts > 0,
+    `killer/history heuristic tidak dipakai (${game.lastSearchInfo.killerCuts})`,
+  );
+};
+
+tests["ai-expert-depth"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.aiDifficulty = "expert";
+  const realNow = Date.now;
+  let fakeNow = realNow();
+  Date.now = () => {
+    fakeNow += 1000;
+    return fakeNow;
+  };
+  try {
+    assert.ok(game.getBestMove("w"), "expert: getBestMove mengembalikan null");
+  } finally {
+    Date.now = realNow;
+  }
+  assert.equal(game.lastSearchInfo.level, "expert", "level expert tidak tercatat");
+  assert.equal(
+    game.lastSearchInfo.depth,
+    2,
+    `expert tidak menyelesaikan depth 2 sebelum deadline (${game.lastSearchInfo.depth})`,
+  );
+};
+
+tests["ai-easy-pool"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.aiDifficulty = "easy";
+  const moves = game.generateMoves("w");
+  const scoreOf = (move) => {
+    const state = game.makeSearchMove(move);
+    const score = -game.evalForTurn();
+    game.unmakeSearchMove(state);
+    return score;
+  };
+  const scored = moves
+    .map((move) => ({ move, score: scoreOf(move) }))
+    .sort((a, b) => b.score - a.score);
+  const candidates = scored.filter((entry) => entry.score >= scored[0].score - 90);
+  const sequence = [0, 0.999];
+  game.rng = () => (sequence.length ? sequence.shift() : 0.99);
+  const chosen = game.getBestMove("w");
+  const rank = candidates.findIndex(
+    (entry) =>
+      entry.move.from.r === chosen.from.r &&
+      entry.move.from.c === chosen.from.c &&
+      entry.move.to.r === chosen.to.r &&
+      entry.move.to.c === chosen.to.c,
+  );
+  assert.ok(rank >= 0, "easy memilih langkah di luar jendela 90 cp");
+  assert.ok(rank < 4, `easy memilih kandidat peringkat ${rank + 1}, di luar batas 4`);
+};
+
+tests["promotion-validation"] = () => {
+  const game = new ChessGame();
+  loadFen(game, "7k/P7/8/8/8/8/8/K7 w - -");
+  assert.equal(
+    game.executeMove(1, 0, 0, 0, "x"),
+    false,
+    "promosi dengan tipe tidak valid diterima",
+  );
+  assert.equal(game.board[1][0]?.type, "p", "bidak asal berubah setelah promosi tidak valid");
+  assert.equal(game.board[0][0], null, "petak tujuan berubah setelah promosi tidak valid");
+  const fresh = new ChessGame();
+  fresh.reset();
+  assert.equal(
+    fresh.executeMove(6, 4, 4, 4, "q"),
+    false,
+    "langkah non-promosi menerima parameter promosi",
+  );
+  assert.equal(fresh.board[4][4], null, "papan berubah setelah langkah non-promosi tidak valid");
+  const valid = new ChessGame();
+  loadFen(valid, "7k/P7/8/8/8/8/8/K7 w - -");
+  const result = valid.executeMove(1, 0, 0, 0, "q");
+  assert.ok(result && result !== "promotion", `promosi valid gagal: ${JSON.stringify(result)}`);
+  assert.equal(valid.board[0][0]?.type, "q", "promosi valid tidak menghasilkan ratu");
+};
+
+tests["fen-export"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  assert.equal(
+    game.getFen(),
+    "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "FEN awal tidak cocok",
+  );
+  game.executeMove(6, 4, 4, 4);
+  assert.equal(
+    game.getFen(),
+    "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+    "FEN setelah e4 tidak cocok",
+  );
+  game.executeMove(1, 4, 3, 4);
+  assert.equal(
+    game.getFen(),
+    "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2",
+    "FEN setelah e5 tidak cocok",
+  );
+  const move = { from: { r: 7, c: 1 }, to: { r: 5, c: 2 }, promotion: null };
+  assert.equal(game.moveToUci(move), "b1c3", "moveToUci salah");
+  assert.deepEqual(
+    game.uciToMove("b1c3"),
+    { from: { r: 7, c: 1 }, to: { r: 5, c: 2 }, promotion: null },
+    "uciToMove salah",
+  );
+  assert.equal(game.uciToMove("a7a8q")?.promotion, "q", "promosi UCI tidak terbaca");
+};
+
+tests["eval-pawn-structure"] = () => {
+  const game = new ChessGame();
+  loadFen(game, "k7/8/8/4P3/8/8/8/K7 w - -");
+  const passed = game.pawnStructureFor("w");
+  loadFen(game, "k7/8/4p3/4P3/8/8/8/K7 w - -");
+  const blocked = game.pawnStructureFor("w");
+  assert.ok(passed > blocked, `pion bebas (${passed}) tidak lebih baik dari tertahan (${blocked})`);
+  loadFen(game, "k7/8/3p4/8/3P4/8/8/K7 w - -");
+  const isolated = game.pawnStructureFor("w");
+  loadFen(game, "k7/8/3pp3/8/3PP3/8/8/K7 w - -");
+  const connected = game.pawnStructureFor("w");
+  assert.ok(connected > isolated, `pion terhubung (${connected}) tidak lebih baik dari terisolasi (${isolated})`);
+  loadFen(game, "k7/8/8/8/3P4/8/3P4/K7 w - -");
+  const doubled = game.pawnStructureFor("w");
+  loadFen(game, "k7/8/8/8/3P4/8/8/K7 w - -");
+  const single = game.pawnStructureFor("w");
+  assert.ok(doubled < single, `pion bertumpuk (${doubled}) tidak lebih buruk dari tunggal (${single})`);
+};
+
+tests["eval-king-safety"] = () => {
+  const game = new ChessGame();
+  loadFen(game, "6k1/8/8/8/8/8/5PPP/6K1 w - -");
+  const shielded = game.kingSafetyFor("w");
+  loadFen(game, "6k1/8/8/8/8/8/8/6K1 w - -");
+  const exposed = game.kingSafetyFor("w");
+  assert.ok(shielded > exposed, `raja terlindung (${shielded}) tidak lebih aman dari terbuka (${exposed})`);
+};
+
+tests["eval-mobility"] = () => {
+  const game = new ChessGame();
+  loadFen(game, "k7/8/8/8/8/8/8/K1B5 w - -");
+  const open = game.mobilityFor("w");
+  loadFen(game, "k7/8/8/8/8/8/3P4/K1B5 w - -");
+  const blocked = game.mobilityFor("w");
+  assert.ok(open > blocked, `mobilitas terbuka (${open}) tidak lebih tinggi dari terblokir (${blocked})`);
+};
+
+tests["ai-search-score"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.aiDifficulty = "hard";
+  fixedDepthSearch(game);
+  assert.ok(
+    Number.isFinite(game.lastSearchInfo.scoreCp),
+    `scoreCp tidak tercatat (${game.lastSearchInfo.scoreCp})`,
+  );
+  const mateGame = new ChessGame();
+  loadFen(mateGame, "k7/8/8/8/8/4q3/5PPP/6K1 b - -");
+  mateGame.aiDifficulty = "hard";
+  fixedDepthSearch(mateGame);
+  assert.ok(
+    mateGame.lastSearchInfo.scoreMate > 0,
+    `scoreMate untuk mate-in-1 tidak positif (${mateGame.lastSearchInfo.scoreMate})`,
+  );
+};
+
+tests["search-pvs"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.aiDifficulty = "hard";
+  const best = fixedDepthSearch(game);
+  assert.ok(best, "hard: getBestMove mengembalikan null");
+  assert.ok(
+    game.lastSearchInfo.pvsSearches > 0,
+    `principal variation search tidak dipakai (${game.lastSearchInfo.pvsSearches})`,
+  );
+};
+
+tests["tt-verification"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.trackZobrist = true;
+  game.zobristHash = game.computeZobristHash();
+  game.searchRepetition = new Map([[game.zobristHash, 1]]);
+  game.searchTT = new Map();
+  game.searchStats = { ttHits: 0, ttStores: 0, nullCuts: 0, lmrReductions: 0, killerCuts: 0, pvsSearches: 0, pvsResearches: 0 };
+  const key = game.zobristHash;
+  game.searchTT.set(key, {
+    depth: 99,
+    score: 123456,
+    flag: "exact",
+    move: null,
+    boardHash: "posisi-palsu",
+  });
+  const score = game.search(3, -1000, 1000, 0);
+  assert.notEqual(score, 123456, "TT dengan board hash salah tetap dipakai");
+  game.searchTT.set(key, {
+    depth: 99,
+    score: 654321,
+    flag: "exact",
+    move: null,
+    boardHash: game.getBoardHash(),
+  });
+  const verified = game.search(3, -1000, 1000, 0);
+  assert.equal(verified, 654321, "TT dengan board hash benar tidak dipakai");
+};
+
+tests["search-node-limit"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.aiDifficulty = "hard";
+  game.nodeLimit = 500;
+  const best = game.getBestMove("w");
+  assert.ok(best, "node limit: getBestMove mengembalikan null");
+  assert.ok(
+    game.lastSearchInfo.nodes <= 500,
+    `node limit terlampaui (${game.lastSearchInfo.nodes})`,
+  );
+  assert.ok(game.lastSearchInfo.nodes > 0, "node limit tidak menjalankan pencarian");
+  const legal = game.getValidMoves(best.from.r, best.from.c).some(
+    (m) => m.r === best.to.r && m.c === best.to.c,
+  );
+  assert.ok(legal, "node limit menghasilkan langkah tidak legal");
+};
+
+tests["see-exchange"] = () => {
+  const game = new ChessGame();
+  loadFen(game, "k7/8/8/3p4/3R4/8/8/K7 w - -");
+  const free = game.generateMoves("w").find((m) => m.to.r === 3 && m.to.c === 3);
+  assert.ok(free, "tangkapan pion tidak ditemukan");
+  assert.equal(game.see(free), 100, `SEE tangkapan bebas salah (${game.see(free)})`);
+  loadFen(game, "k7/8/5n2/3p4/3R4/8/8/K7 w - -");
+  const defended = game
+    .generateMoves("w")
+    .find((m) => m.to.r === 3 && m.to.c === 3);
+  assert.ok(defended, "tangkapan pion yang dibela tidak ditemukan");
+  assert.ok(
+    game.see(defended) < 0,
+    `SEE tangkapan yang dibela tidak negatif (${game.see(defended)})`,
+  );
+};
+
+tests["see-ordering"] = () => {
+  const game = new ChessGame();
+  loadFen(game, "k7/8/8/3p4/3R4/8/8/K7 w - -");
+  const winning = game
+    .generateMoves("w")
+    .find((m) => m.to.r === 3 && m.to.c === 3);
+  const winningScore = game.moveOrderScore(winning);
+  loadFen(game, "k7/8/5n2/3p4/3R4/8/8/K7 w - -");
+  const losing = game
+    .generateMoves("w")
+    .find((m) => m.to.r === 3 && m.to.c === 3);
+  const losingScore = game.moveOrderScore(losing);
+  assert.ok(
+    winningScore > losingScore,
+    `urutan SEE tidak membedakan tangkapan untung/rugi (${winningScore} vs ${losingScore})`,
+  );
+};
+
+tests["search-aspiration"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  const moves = game.generateMoves("w");
+  const result = game.searchRoot(moves, 3, 0, -1, 1);
+  assert.ok(
+    result.failLow || result.failHigh,
+    `window sempit tidak dilaporkan gagal (${result.bestScore})`,
+  );
+};
+
+tests["ai-easy-window"] = () => {
+  const game = new ChessGame();
+  game.reset();
+  game.aiDifficulty = "easy";
+  const moves = game.generateMoves("w");
+  const scoreOf = (move) => {
+    const state = game.makeSearchMove(move);
+    const score = -game.evalForTurn();
+    game.unmakeSearchMove(state);
+    return score;
+  };
+  const bestScore = Math.max(...moves.map(scoreOf));
+  const sequence = [0, 0.999];
+  game.rng = () => (sequence.length ? sequence.shift() : 0.99);
+  const blunder = game.getBestMove("w");
+  const blunderScore = scoreOf(blunder);
+  assert.ok(
+    blunderScore >= bestScore - 90,
+    `easy memilih langkah ${blunderScore} di luar jendela 90 cp dari ${bestScore}`,
+  );
+  assert.ok(
+    blunderScore < bestScore,
+    `easy tidak masuk cabang blunder saat RNG dipaksa (${blunderScore} vs ${bestScore})`,
+  );
+  game.rng = () => 0.99;
+  const best = game.getBestMove("w");
+  assert.equal(
+    scoreOf(best),
+    bestScore,
+    `easy tidak memilih langkah terbaik saat RNG tinggi (${scoreOf(best)} vs ${bestScore})`,
+  );
+};
+
+tests["ai-hard-deadline"] = () => {
+  const game = new ChessGame();
+  loadFen(game, "r1bqkb1r/pp1ppppp/2n2n2/2p5/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -");
+  game.aiDifficulty = "hard";
+  const realNow = Date.now;
+  let fakeNow = realNow();
+  Date.now = () => {
+    fakeNow += 1000;
+    return fakeNow;
+  };
+  let best;
+  try {
+    best = game.getBestMove("w");
+  } finally {
+    Date.now = realNow;
+  }
+  assert.ok(best, "hard: getBestMove mengembalikan null saat deadline habis");
+  const moves = game.generateMoves("w");
+  let maxScore = -Infinity;
+  let bestScore = -Infinity;
+  for (const move of moves) {
+    const state = game.makeSearchMove(move);
+    const score = -game.search(1, -Infinity, Infinity, 1);
+    game.unmakeSearchMove(state);
+    if (score > maxScore) maxScore = score;
+    if (
+      move.from.r === best.from.r &&
+      move.from.c === best.from.c &&
+      move.to.r === best.to.r &&
+      move.to.c === best.to.c &&
+      (move.promotion || null) === (best.promotion || null)
+    )
+      bestScore = score;
+  }
+  assert.equal(
+    bestScore,
+    maxScore,
+    `hard kehilangan depth 2 saat deadline palsu habis (${bestScore} vs ${maxScore})`,
+  );
+};
+
+tests["ai-repetition-root"] = () => {
+  const fen = "k7/8/3q4/8/4N3/8/8/6KQ w - -";
+  const captureTarget = (game) =>
+    game.generateMoves("w").find((m) => m.to.r === 2 && m.to.c === 3);
+  const fresh = new ChessGame();
+  loadFen(fresh, fen);
+  fresh.aiDifficulty = "medium";
+  const capture = captureTarget(fresh);
+  assert.ok(capture, "langkah Nxd6 tidak ditemukan");
+  const withoutRepeat = fresh.getBestMove("w");
+  assert.ok(
+    withoutRepeat.from.r === capture.from.r &&
+      withoutRepeat.from.c === capture.from.c &&
+      withoutRepeat.to.r === capture.to.r &&
+      withoutRepeat.to.c === capture.to.c,
+    "medium tanpa repetisi seharusnya mengambil ratu d6",
+  );
+  const game = new ChessGame();
+  loadFen(game, fen);
+  const state = game.makeSearchMove(capture);
+  const repeatHash = game.getBoardHash();
+  game.unmakeSearchMove(state);
+  game.positionHistory[repeatHash] = 2;
+  game.aiDifficulty = "medium";
+  const avoided = game.getBestMove("w");
+  assert.ok(
+    !(
+      avoided.from.r === capture.from.r &&
+      avoided.from.c === capture.from.c &&
+      avoided.to.r === capture.to.r &&
+      avoided.to.c === capture.to.c
+    ),
+    "AI tetap memilih langkah yang memicu repetisi tiga kali",
+  );
+};
+
+tests["ai-difficulty-depth"] = () => {
+  const fen =
+    "r1bqkb1r/pp1ppppp/2n2n2/2p5/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -";
+  const make = (level) => {
+    const game = new ChessGame();
+    loadFen(game, fen);
+    game.aiDifficulty = level;
+    return game;
+  };
+  const easy = make("easy");
+  easy.rng = () => 0.99;
+  assert.ok(easy.getBestMove("w"), "easy: getBestMove mengembalikan null");
+  assert.equal(easy.lastSearchInfo.level, "easy", "level easy tidak tercatat");
+  assert.equal(easy.lastSearchInfo.depth, 1, "easy bukan pencarian 1 ply");
+  const medium = make("medium");
+  assert.ok(medium.getBestMove("w"), "medium: getBestMove mengembalikan null");
+  assert.equal(medium.lastSearchInfo.level, "medium", "level medium tidak tercatat");
+  assert.equal(medium.lastSearchInfo.depth, 2, "medium bukan pencarian 2 ply");
+  const hard = make("hard");
+  const realNow = Date.now;
+  let fakeNow = realNow();
+  Date.now = () => {
+    fakeNow += 1000;
+    return fakeNow;
+  };
+  try {
+    assert.ok(hard.getBestMove("w"), "hard: getBestMove mengembalikan null");
+  } finally {
+    Date.now = realNow;
+  }
+  assert.equal(hard.lastSearchInfo.level, "hard", "level hard tidak tercatat");
+  assert.equal(
+    hard.lastSearchInfo.depth,
+    2,
+    `hard tidak menyelesaikan depth 2 sebelum deadline (${hard.lastSearchInfo.depth})`,
+  );
+  const hardNormal = make("hard");
+  assert.ok(hardNormal.getBestMove("w"), "hard normal: getBestMove mengembalikan null");
+  assert.ok(
+    hardNormal.lastSearchInfo.depth >= 2 && hardNormal.lastSearchInfo.depth <= 4,
+    `hard normal berada di luar rentang depth 2..4 (${hardNormal.lastSearchInfo.depth})`,
+  );
 };
 
 (async () => {

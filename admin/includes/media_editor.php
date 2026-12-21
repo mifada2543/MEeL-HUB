@@ -17,16 +17,16 @@ if (!function_exists('meel_editor_media_config')) {
                 'label' => 'cover',
                 'default_clean' => 'music-cover',
                 'suffix' => '_cover',
-                'upload_error' => 'Gagal mengupload cover thumbnail.',
-                'title_empty' => 'Judul lagu tidak boleh kosong.',
+                'upload_error' => meel_t('admin.includes.upload_cover_failed'),
+                'title_empty' => meel_t('admin.includes.title_music_empty'),
             ],
             'video' => [
                 'type' => 'video',
                 'label' => 'thumbnail',
                 'default_clean' => 'video-thumb',
                 'suffix' => '_thumb',
-                'upload_error' => 'Gagal mengupload thumbnail ke server.',
-                'title_empty' => 'Judul video tidak boleh kosong.',
+                'upload_error' => meel_t('admin.includes.upload_thumb_failed'),
+                'title_empty' => meel_t('admin.includes.title_video_empty'),
             ],
         ];
         return $configs[$media_type] ?? $configs['video'];
@@ -70,28 +70,28 @@ if (!function_exists('meel_editor_upload_thumbnail')) {
             return ['url' => $current, 'error' => $error !== '' ? $error : $upload_error];
         }
         if (empty($files['thumbnail']['tmp_name']) || !is_file($files['thumbnail']['tmp_name'])) {
-            return ['url' => $current, 'error' => 'File ' . $cfg['label'] . ' tidak ditemukan setelah upload.'];
+            return ['url' => $current, 'error' => meel_t('admin.includes.file_not_found', ['label' => $cfg['label']])];
         }
         $max_size = 5 * 1024 * 1024;
         if ((int) ($files['thumbnail']['size'] ?? 0) > $max_size) {
-            return ['url' => $current, 'error' => 'Ukuran file ' . $cfg['label'] . ' maksimal 5MB.'];
+            return ['url' => $current, 'error' => meel_t('admin.includes.file_too_large', ['label' => $cfg['label']])];
         }
         if ($error !== '') {
             return ['url' => $current, 'error' => $error];
         }
         $upload_mime = meel_image_mime_of($files['thumbnail']['tmp_name']);
         if (!in_array($upload_mime, meel_image_mime_allowlist(), true)) {
-            return ['url' => $current, 'error' => 'File ' . $cfg['label'] . ' harus berupa gambar (' . meel_image_format_label() . ').'];
+            return ['url' => $current, 'error' => meel_t('admin.includes.must_be_image', ['label' => $cfg['label'], 'formats' => meel_image_format_label()])];
         }
         if (!meel_image_source_ok($files['thumbnail']['tmp_name'])) {
-            return ['url' => $current, 'error' => 'File ' . $cfg['label'] . ' tidak terbaca sebagai gambar yang valid.'];
+            return ['url' => $current, 'error' => meel_t('admin.includes.invalid_image', ['label' => $cfg['label']])];
         }
         $target_dir = meel_media_base_path($cfg['type']) . '/thumbnail/';
         if (!is_dir($target_dir)) {
             @mkdir($target_dir, 0755, true);
         }
         if (!is_writable($target_dir)) {
-            return ['url' => $current, 'error' => 'Direktori thumbnail tidak dapat ditulis.'];
+            return ['url' => $current, 'error' => meel_t('admin.includes.thumb_dir_unwritable')];
         }
         $clean_title = getRomajiName($title);
         if (empty($clean_title)) {
@@ -99,7 +99,7 @@ if (!function_exists('meel_editor_upload_thumbnail')) {
         }
         $new_name = meel_reserve_unique_filename($target_dir, $clean_title . $cfg['suffix'], 'webp', 200, '_');
         if ($new_name === null) {
-            return ['url' => $current, 'error' => 'Gagal menyiapkan nama file unik.'];
+            return ['url' => $current, 'error' => meel_t('admin.includes.unique_name_failed')];
         }
         $upload_path = $target_dir . $new_name;
         if (meel_convert_image_to_webp($files['thumbnail']['tmp_name'], $upload_path, 500, 500, true)) {
@@ -108,6 +108,6 @@ if (!function_exists('meel_editor_upload_thumbnail')) {
         if (is_file($upload_path)) {
             @unlink($upload_path);
         }
-        return ['url' => $current, 'error' => $cfg['upload_error'] . ' Konversi gambar gagal.'];
+        return ['url' => $current, 'error' => $cfg['upload_error'] . meel_t('admin.includes.convert_failed')];
     }
 }

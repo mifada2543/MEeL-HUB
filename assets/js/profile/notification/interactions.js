@@ -16,12 +16,12 @@
             var st = document.createElement('div');
             st.className = 'empty-state';
             st.innerHTML = '<div class="text-3xl mb-3 opacity-30" aria-hidden="true">\uD83D\uDD14</div>'
-                + '<p class="text-sm font-medium" style="color:var(--meel-text-secondary)">Tidak ada notifikasi</p>'
-                + '<p class="text-[11px] mt-1" style="color:var(--meel-text-secondary)">Notifikasi akan muncul di sini saat ada aktivitas terkait kamu</p>';
+                + '<p class="text-sm font-medium" style="color:var(--meel-text-secondary)">' + MEEL_I18N.js('js.notification.empty', 'Tidak ada notifikasi') + '</p>'
+                + '<p class="text-[11px] mt-1" style="color:var(--meel-text-secondary)">' + MEEL_I18N.js('js.notification.empty_desc', 'Notifikasi akan muncul di sini saat ada aktivitas terkait kamu') + '</p>';
             list.replaceWith(st);
-            var delAll = document.querySelector('button[aria-label="Hapus semua notifikasi"]');
+            var delAll = document.querySelector('button.notif-clear');
             if (delAll) delAll.remove();
-            announce('Semua notifikasi telah dihapus');
+            announce(MEEL_I18N.js('js.notification.all_deleted', 'Semua notifikasi telah dihapus'));
         }
     }
 
@@ -38,12 +38,12 @@
                     card.classList.add('notif-removing');
                     setTimeout(function() { card.remove(); refreshEmptyState(); }, 200);
                 }
-                announce('Notifikasi dihapus');
+                announce(MEEL_I18N.js('js.notification.deleted', 'Notifikasi dihapus'));
             });
     };
 
     window.deleteAllNotif = function() {
-        if (!confirm('Hapus semua notifikasi?')) return;
+        if (!confirm(MEEL_I18N.js('js.notification.confirm_delete_all', 'Hapus semua notifikasi?'))) return;
         var fd = new FormData();
         fd.append('action', 'delete_all');
         fd.append('csrf_token', csrfToken);
