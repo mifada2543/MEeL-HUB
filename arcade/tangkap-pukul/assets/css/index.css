@@ -1274,7 +1274,9 @@ button {
 }
 
 .costume-card__tabs button {
-  padding: .3em .55em;
+  min-width: 24px;
+  min-height: 24px;
+  padding: .35em .6em;
   color: #cbd5e1;
   background: var(--surface-2);
   border: 1px solid var(--border-strong);
@@ -1372,4 +1374,10 @@ button {
   .costume-card__hint {
     transition: none !important;
   }
+}
+
+#costume-grid { min-height: 670px; }
+
+@media (min-width: 640px) {
+  #costume-grid { min-height: 450px; }
 }

@@ -431,7 +431,7 @@ function createBoardCell(viewR, viewC) {
   cell.className =
     "square relative w-full aspect-square flex items-center justify-center transition-colors duration-200";
   cell.classList.add(isDark ? "square--dark" : "square--light");
-  cell.setAttribute("role", "gridcell");
+  cell.setAttribute("role", "button");
   cell.tabIndex = -1;
   cell.addEventListener("keydown", (event) => {
     const offsets = {
@@ -499,9 +499,13 @@ function renderBoard() {
       const pieceLabel = pieceAtCell
         ? `${PIECE_LABELS[pieceAtCell.type]} ${pieceAtCell.color === "w" ? "putih" : "hitam"}`
         : "";
+      const coordText =
+        (viewC === 0 ? String(8 - boardR) : "") +
+        (viewR === 7 ? (viewC === 0 ? " " : "") + String.fromCharCode(97 + boardC) : "");
+      const squareLabel = pieceLabel ? `${squareName}, ${pieceLabel}` : squareName;
       cell.setAttribute(
         "aria-label",
-        pieceLabel ? `${squareName}, ${pieceLabel}` : squareName,
+        coordText ? `${coordText}, ${squareLabel}` : squareLabel,
       );
       if (pieceAtCell) {
         const pieceMarkup = SVG_PIECES[pieceAtCell.color + pieceAtCell.type];
@@ -543,13 +547,15 @@ function renderBoard() {
       if (viewC === 0) {
         const rankLabel = document.createElement("span");
         rankLabel.className = "coord coord-rank";
-        rankLabel.innerText = 8 - boardR;
+        rankLabel.setAttribute("aria-hidden", "true");
+        rankLabel.dataset.coord = String(8 - boardR);
         cell.appendChild(rankLabel);
       }
       if (viewR === 7) {
         const fileLabel = document.createElement("span");
         fileLabel.className = "coord coord-file";
-        fileLabel.innerText = String.fromCharCode(97 + boardC);
+        fileLabel.setAttribute("aria-hidden", "true");
+        fileLabel.dataset.coord = String.fromCharCode(97 + boardC);
         cell.appendChild(fileLabel);
       }
       cell.addEventListener("click", () => handleCellClick(boardR, boardC));

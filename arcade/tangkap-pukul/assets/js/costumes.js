@@ -78,7 +78,6 @@ function buildCard(skin) {
   card.dataset.skinOption = skin.key;
   card.dataset.skin = skin.key;
   card.setAttribute('aria-pressed', String(isSelected));
-  card.setAttribute('aria-label', `${skin.label}${isUnlocked ? '' : ' (terkunci)'}`);
 
   const stage = document.createElement('span');
   stage.className = 'costume-card__stage';

@@ -86,7 +86,7 @@ $songs_json = json_encode($all_songs, JSON_UNESCAPED_UNICODE);
 <html lang="<?= meel_locale() ?>">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="<?= meel_te('arcade.rhythm.lobby.meta_desc') ?>" />
   <meta property="og:title" content="<?= meel_te('arcade.rhythm.lobby.og_title') ?>" />
   <meta property="og:description" content="<?= meel_te('arcade.rhythm.lobby.og_desc') ?>" />
@@ -106,7 +106,7 @@ $songs_json = json_encode($all_songs, JSON_UNESCAPED_UNICODE);
 <script>(function(){try{var t=localStorage.getItem("meel_theme");document.documentElement.setAttribute("data-theme",t==="light"?"light":"dark");if(t!=="light")document.documentElement.classList.add("dark");}catch(e){document.documentElement.setAttribute("data-theme","dark");}})();</script>
   <link rel="stylesheet" href="<?= $root ?>/arcade/assets/css/arcade-theme.css?v=<?= @filemtime(__DIR__ . "/../../arcade/assets/css/arcade-theme.css") ?>" />
 </head>
-<body>
+<body class="rhythm-lobby">
 <!-- reference build: MEeL-C8H11NO2 [3c4dc6d7024644fc] -->
   <canvas id="bgCanvas"></canvas>
   <div class="bg-overlay"></div>
@@ -119,6 +119,9 @@ $songs_json = json_encode($all_songs, JSON_UNESCAPED_UNICODE);
       <span class="brand-text">MEeL!Mania</span>
     </div>
     <div class="nav-actions">
+      <a href="<?= $root ?>/profile/" class="nav-btn" title="<?= meel_te('nav.settings_title') ?>" aria-label="<?= meel_te('nav.settings_title') ?>" style="text-decoration:none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      </a>
       <?php if ($is_logged_in): ?>
         <a href="manage/" class="nav-btn" title="<?= meel_te('arcade.rhythm.lobby.manage_beatmap') ?>" style="text-decoration:none;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -150,7 +153,7 @@ $songs_json = json_encode($all_songs, JSON_UNESCAPED_UNICODE);
           <button class="sort-btn" data-sort="difficulty"><?= meel_te('arcade.rhythm.lobby.sort_hard') ?></button>
         </div>
       </div>
-      <div id="songGrid" class="song-grid"></div>
+      <div id="songGrid" class="song-grid" style="--songs: <?= count($all_songs) ?>"></div>
     </section>
     <section class="speed-section">
       <h3 class="speed-title"><?= meel_te('arcade.rhythm.lobby.speed_title') ?></h3>

@@ -17,7 +17,7 @@ Official documentation for **MEeL** — A Personal Media Hub Platform for video 
 | 7 | [🧪 Testing Guide](testing.md) | PHPUnit, Functional, Security tests — the full guide |
 | 8 | [🔧 Troubleshooting](troubleshooting.md) | Common issues, including advanced upload and the queue |
 | 9 | [📱 PWA](pwa.md) | Progressive Web App: dynamic service worker, cache strategy, offline |
-| 10 | [🕹️ Arcade](arcade-optional.md) | The optional extension: chess and the rhythm game |
+| 10 | [🕹️ Arcade](arcade/index.md) | The optional extension: games, configuration, migration, rhythm API |
 | 11 | [🤖 Download Guide](download.md) | The download flow, `base_path` diagnosis, and the test procedure |
 <div align="center">
   <sub>MEeL © 2026 — Mifada | Documentation</sub>

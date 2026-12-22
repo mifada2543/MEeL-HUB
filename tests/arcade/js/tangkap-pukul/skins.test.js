@@ -9,12 +9,12 @@ import {
   isChallengeComplete,
   challengeProgressText,
   evaluateUnlocks,
-} from '../../../arcade/tangkap-pukul/assets/js/skins.js';
+} from '../../../../arcade/tangkap-pukul/assets/js/skins.js';
 import {
   DEFAULT_SKIN,
   SKINS,
   CHALLENGES,
-} from '../../../arcade/tangkap-pukul/assets/js/config.js';
+} from '../../../../arcade/tangkap-pukul/assets/js/config.js';
 
 test('initialProgress tidak shared antar pemanggilan', () => {
   const a = initialProgress();

@@ -167,11 +167,17 @@ if ($_nav_is_video) {
                     <span><?= meel_te('nav.books') ?></span>
                 </a>
                 <?php endif; ?>
-                <a href="<?= $_nav_root ?>introduction" title="<?= meel_te('nav.navigate_title') ?>"
-                    class="flex items-center gap-3 px-4 py-2.5 text-[11px] text-gray-400 hover:text-white hover:bg-white/[.04] transition-all no-underline">
-                    <i data-lucide="compass" class="w-3.5 h-3.5 flex-shrink-0"></i>
-                    <span><?= meel_te('nav.navigate') ?></span>
-                </a>
+                <div class="flex items-center">
+                    <a href="<?= $_nav_root ?>introduction" title="<?= meel_te('nav.navigate_title') ?>"
+                        class="flex flex-1 items-center gap-3 px-4 py-2.5 text-[11px] text-gray-400 hover:text-white hover:bg-white/[.04] transition-all no-underline">
+                        <i data-lucide="compass" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                        <span><?= meel_te('nav.navigate') ?></span>
+                    </a>
+                    <a href="<?= $_nav_root ?>profile/" title="<?= meel_te('nav.settings') ?>" aria-label="<?= meel_te('nav.settings') ?>"
+                        class="mr-3 p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/[.04] transition-all">
+                        <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                    </a>
+                </div>
 
                 <?php if (isset($_SESSION['role']) && in_array($_SESSION['role'], ['member', 'admin'])): ?>
                     <a href="<?= $_nav_root ?>drive/beranda" title="<?= meel_te('nav.drive_title') ?>"
@@ -306,12 +312,18 @@ if ($_nav_is_video) {
                 <span><?= meel_te('nav.books') ?></span>
             </a>
             <?php endif; ?>
-            <a href="<?= $_nav_root ?>introduction"
-                title="<?= meel_te('nav.navigate_guide_title') ?>"
-                class="flex items-center gap-4 px-6 py-4 text-base text-gray-400 hover:text-white hover:bg-white/[.04] transition-all no-underline">
-                <i data-lucide="compass" class="w-5 h-5 flex-shrink-0"></i>
-                <span><?= meel_te('nav.navigate') ?></span>
-            </a>
+            <div class="flex items-center">
+                <a href="<?= $_nav_root ?>introduction"
+                    title="<?= meel_te('nav.navigate_guide_title') ?>"
+                    class="flex flex-1 items-center gap-4 px-6 py-4 text-base text-gray-400 hover:text-white hover:bg-white/[.04] transition-all no-underline">
+                    <i data-lucide="compass" class="w-5 h-5 flex-shrink-0"></i>
+                    <span><?= meel_te('nav.navigate') ?></span>
+                </a>
+                <a href="<?= $_nav_root ?>profile/" title="<?= meel_te('nav.settings') ?>" aria-label="<?= meel_te('nav.settings') ?>"
+                    class="mr-4 p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/[.04] transition-all">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </a>
+            </div>
             <?php include __DIR__ . '/nav_alt_links.php'; ?>
             <?php if (isset($_SESSION['role']) && in_array($_SESSION['role'], ['member', 'admin'])): ?>
                 <a href="<?= $_nav_root ?>drive/beranda"
@@ -384,7 +396,8 @@ if ($_nav_is_video) {
         </a>
         <a href="<?= $_nav_root ?>profile/guest"
             class="text-gray-400 hover:text-white transition-all p-2 rounded-lg hover:bg-white/5"
-            title="<?= meel_te('nav.settings') ?>">
+            title="<?= meel_te('nav.settings') ?>"
+            aria-label="<?= meel_te('nav.settings') ?>">
             <i data-lucide="settings" class="w-4 h-4"></i>
         </a>
     </div>
@@ -437,11 +450,17 @@ if ($_nav_is_video) {
             </a>
 
             <?php include __DIR__ . '/nav_alt_links.php'; ?>
-            <a href="<?= $_nav_root ?>introduction"
-                class="flex items-center gap-4 px-6 py-4 text-base text-gray-400 hover:text-white hover:bg-white/[.04] transition-all no-underline">
-                <i data-lucide="compass" class="w-5 h-5 flex-shrink-0"></i>
-                <span><?= meel_te('nav.guide') ?></span>
-            </a>
+            <div class="flex items-center">
+                <a href="<?= $_nav_root ?>introduction"
+                    class="flex flex-1 items-center gap-4 px-6 py-4 text-base text-gray-400 hover:text-white hover:bg-white/[.04] transition-all no-underline">
+                    <i data-lucide="compass" class="w-5 h-5 flex-shrink-0"></i>
+                    <span><?= meel_te('nav.guide') ?></span>
+                </a>
+                <a href="<?= $_nav_root ?>profile/" title="<?= meel_te('nav.settings') ?>" aria-label="<?= meel_te('nav.settings') ?>"
+                    class="mr-4 p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/[.04] transition-all">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </a>
+            </div>
         </nav>
 
     </div>

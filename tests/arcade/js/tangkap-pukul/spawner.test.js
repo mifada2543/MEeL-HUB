@@ -7,8 +7,8 @@ import {
   pickType,
   makeMole,
   getSpawnCount,
-} from '../../../arcade/tangkap-pukul/assets/js/spawner.js';
-import { PRESETS } from '../../../arcade/tangkap-pukul/assets/js/config.js';
+} from '../../../../arcade/tangkap-pukul/assets/js/spawner.js';
+import { PRESETS } from '../../../../arcade/tangkap-pukul/assets/js/config.js';
 
 const occupied = { type: 'biasa', state: 'up' };
 

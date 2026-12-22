@@ -179,7 +179,8 @@ if ('serviceWorker' in navigator) {
 </script>
 <script>window.MEEL_BASE = <?= json_encode(rtrim($_head_root_rel, '/')) ?>;window.MEEL_CSRF = <?= json_encode($_SESSION['csrf_token'] ?? '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
 <?php if (function_exists('meel_i18n_script')): ?><?php meel_i18n_script(['common', 'js']); ?><?php endif; ?>
-<script src="<?= rtrim($_head_root_rel, '/') ?>/assets/js/shared/i18n.js?v=<?= @filemtime(__DIR__ . '/../assets/js/shared/i18n.js') ?>"></script>
+<?php $__head_is_arcade = str_contains((string) ($_SERVER['PHP_SELF'] ?? ''), '/arcade/'); ?>
+<script src="<?= rtrim($_head_root_rel, '/') ?>/assets/js/shared/i18n.js?v=<?= @filemtime(__DIR__ . '/../assets/js/shared/i18n.js') ?>"<?= $__head_is_arcade ? ' defer' : '' ?>></script>
 <?= $_META_EXTRA ?>
 <?php
 unset(

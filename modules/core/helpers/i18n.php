@@ -36,6 +36,14 @@ if (!function_exists('meel_lang_catalog')) {
         $cache_key = $locale . ':' . $domain;
         if (!array_key_exists($cache_key, $cache)) {
             $file = meel_lang_root() . '/' . $locale . '/' . $domain . '.php';
+            if (!is_file($file)) {
+                foreach (glob(dirname(meel_lang_root()) . '/*/lang/' . $locale . '/' . $domain . '.php') ?: [] as $module_file) {
+                    if (is_file($module_file)) {
+                        $file = $module_file;
+                        break;
+                    }
+                }
+            }
             $data = is_file($file) ? require $file : [];
             $cache[$cache_key] = is_array($data) ? $data : [];
         }

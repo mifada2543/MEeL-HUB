@@ -37,6 +37,12 @@ if (!isset($is_logged_in)) {
        title="<?= meel_te('common.nav.guide') ?>">
         <i data-lucide="compass" class="w-4 h-4"></i>
     </a>
+    <a href="profile/"
+       class="text-gray-600 hover:text-white transition-all p-2 rounded-lg hover:bg-white/5"
+       title="<?= meel_te('nav.settings') ?>"
+       aria-label="<?= meel_te('nav.settings') ?>">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+    </a>
 </nav>
 
 <!-- reference build: MEeL-C2H5NO2 [b980f77927a3db82] -->

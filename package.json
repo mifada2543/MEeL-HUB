@@ -6,9 +6,11 @@
   "scripts": {
     "css:build": "tailwindcss -c tailwind.config.js -i tools/tailwind/input.css -o assets/css/tailwind.min.css --minify",
     "css:check": "php scripts/ci/tailwind-coverage-check.php --rebuild",
-    "css:audit": "php scripts/ci/tailwind-coverage-check.php"
+    "css:audit": "php scripts/ci/tailwind-coverage-check.php",
+    "css:build:arcade": "tailwindcss -c tailwind.arcade.config.js -i tools/tailwind/input.css -o arcade/assets/css/tailwind-arcade.min.css --minify"
   },
   "devDependencies": {
+    "lighthouse": "^13.9.1",
     "tailwindcss": "3.4.19"
   },
   "engines": {

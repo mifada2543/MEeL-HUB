@@ -109,11 +109,15 @@ class ComposerScriptsConsistencyTest extends TestCase
         );
         $all = $this->scripts()['test:all'];
         $flat = is_array($all) ? implode(' ', $all) : (string)$all;
+        if (str_contains($flat, 'scripts/ci/test_all.php')) {
+            $flat .= ' ' . (string) file_get_contents(MEEL_ROOT . '/scripts/ci/test_all.php');
+        }
         $this->assertStringContainsString(
             'test:integration',
             $flat,
             'test:all harus mencakup test:integration — kalau tidak, integration praktis tidak pernah dijalankan lokal'
         );
+        $this->assertArrayHasKey('test:arcade', $this->scripts(), 'Arcade harus punya script test terpisah');
     }
     public function testPhpunitScriptsNameTheirTestsuite(): void
     {

@@ -656,7 +656,7 @@ Untuk instalasi baru, `database/schema.sql` sudah diperbarui: kolom `encode_stat
 > ```bash
 > php arcade/migrate.php
 > ```
-> Lihat [Panduan Arcade](arcade-optional.md) untuk detail.
+> Lihat [Panduan Arcade](arcade/index.md) untuk detail.
 
 ### 11. Setup cookies.txt (untuk yt-dlp)
 

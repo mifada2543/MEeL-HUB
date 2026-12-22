@@ -55,7 +55,9 @@
     }
   }
 
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
   function drawBg() {
+    if (document.hidden) return;
     bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
     for (const p of particles) {
       p.x += p.dx; p.y += p.dy;
@@ -83,7 +85,7 @@
         }
       }
     }
-    requestAnimationFrame(drawBg);
+    if (!(reduceMotion && reduceMotion.matches)) requestAnimationFrame(drawBg);
   }
 
   function loadSongs(sortKey) {
@@ -305,9 +307,10 @@
     resizeBg();
     initParticles();
     drawBg();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && !(reduceMotion && reduceMotion.matches)) drawBg(); });
     window.addEventListener("resize", () => { resizeBg(); initParticles(); });
 
-    await loadSongs("default");
+    loadSongs("default");
 
     try {
       const params = new URLSearchParams(window.location.search);

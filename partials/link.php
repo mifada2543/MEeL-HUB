@@ -11,12 +11,15 @@ $__meel_is_arcade = str_contains($__meel_self, '/arcade/');
 $__meel_is_admin = str_contains($__meel_self, '/admin/');
 $__meel_theme_ok = !$__meel_is_arcade;
 ?>
-<link href="<?= $__link_base ?>/assets/css/tailwind.min.css" rel="stylesheet">
+<?php $__tailwind_css = $__meel_is_arcade
+    ? '/arcade/assets/css/tailwind-arcade.min.css'
+    : '/assets/css/tailwind.min.css'; ?>
+<link href="<?= $__link_base . $__tailwind_css ?>" rel="stylesheet">
 <?php if ($__meel_theme_ok): ?>
 <link rel="stylesheet" href="<?= $__link_base ?>/assets/css/shared/theme-tokens.css?v=<?= @filemtime(__DIR__ . '/../assets/css/shared/theme-tokens.css') ?>">
 <?php endif; ?>
 <?php if ($__meel_is_arcade): ?>
-<link rel="stylesheet" href="<?= $__link_base ?>/arcade/assets/css/arcade-theme.css?v=<?= @filemtime(__DIR__ . '/../arcade/assets/css/arcade-theme.css') ?>">
+<style><?= file_get_contents(__DIR__ . '/../arcade/assets/css/arcade-theme.css') ?></style>
 <?php endif; ?>
 <script>
 window.__meelLucideQueue = [];
@@ -27,7 +30,7 @@ window.__meelLucideStub = {
 };
 window.lucide = window.__meelLucideStub;
 </script>
-<script src="<?= $__link_base ?>/assets/js/compatibilitas/lucide.js" defer></script>
+<script src="<?= $__link_base ?>/assets/js/compatibilitas/lucide.js" defer fetchpriority="low"></script>
 <script>
 (function () {
   function flush() {

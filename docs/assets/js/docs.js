@@ -13,7 +13,13 @@ const DOCS = {
             ['testing',           '🧪 Test'],
             ['troubleshooting',   '🔧 Troubleshoot'],
             ['pwa',               '📱 PWA'],
-            ['arcade-optional',   '🕹️ Arcade'],
+            ['arcade/index',         '🕹️ Arcade'],
+            ['arcade/games',         '🎮 Games'],
+            ['arcade/configuration', '⚙️ Arcade Config'],
+            ['arcade/development',   '👨‍💻 Arcade Dev'],
+            ['arcade/migration',     '🗄️ Arcade DB'],
+            ['arcade/testing',       '🧪 Arcade Test'],
+            ['arcade/api',           '🔌 Rhythm API'],
             ['download',          '🤖 Download'],
         ]
     },
@@ -31,7 +37,13 @@ const DOCS = {
             ['testing',           '🧪 Test'],
             ['troubleshooting',   '🔧 Troubleshoot'],
             ['pwa',               '📱 PWA'],
-            ['arcade-optional',   '🕹️ Arcade'],
+            ['arcade/index',         '🕹️ Arcade'],
+            ['arcade/games',         '🎮 Game'],
+            ['arcade/configuration', '⚙️ Konfigurasi Arcade'],
+            ['arcade/development',   '👨‍💻 Dev Arcade'],
+            ['arcade/migration',     '🗄️ DB Arcade'],
+            ['arcade/testing',       '🧪 Test Arcade'],
+            ['arcade/api',           '🔌 API Rhythm'],
             ['download',          '🤖 Download'],
         ]
     }
@@ -114,11 +126,13 @@ async function loadDoc(lang, file) {
         const md = await res.text();
         const html = marked.parse(md, { gfm: true });
 
+        const baseDir = file.includes('/') ? file.slice(0, file.lastIndexOf('/') + 1) : '';
         const fixedHtml = html.replace(
             /href="([^"]+)\.md"/g,
             (match, path) => {
                 if (!path.includes('://') && !path.startsWith('#')) {
-                    return `href="?lang=${lang}&file=${path.replace(/\.md$/, '')}"`;
+                    const resolved = new URL(path, `https://docs.local/${baseDir}`).pathname.slice(1);
+                    return `href="?lang=${lang}&file=${resolved}"`;
                 }
                 return match;
             }

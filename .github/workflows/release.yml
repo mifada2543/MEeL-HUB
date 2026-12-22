@@ -224,6 +224,13 @@ jobs:
           MEEL_TEST_DB_PASS: root
         run: php vendor/bin/phpunit --no-coverage --verbose --testsuite='MEeL Integration Tests'
 
+      - name: Run Arcade tests
+        env:
+          MEEL_TEST_DB_HOST: 127.0.0.1
+          MEEL_TEST_DB_USER: root
+          MEEL_TEST_DB_PASS: root
+        run: composer test:arcade
+
       - name: Run installer regression tests
         env:
           MEEL_TEST_DB_HOST: 127.0.0.1

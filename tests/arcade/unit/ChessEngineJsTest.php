@@ -14,7 +14,7 @@ class ChessEngineJsTest extends TestCase
         if ($available !== 0) {
             $this->markTestSkipped('Node.js tidak tersedia di lingkungan ini.');
         }
-        $harness = MEEL_ROOT . '/tests/js/chess-engine.harness.js';
+        $harness = MEEL_ROOT . '/tests/arcade/js/chess-engine.harness.js';
         exec('node ' . escapeshellarg($harness) . ' 2>&1', $output, $exit);
         $log = implode("\n", $output);
         $decoded = json_decode($output ? (string) end($output) : '', true);
