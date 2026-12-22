@@ -54,7 +54,7 @@ final class TangkapPukulGameTest extends TestCase
         $this->assertStringContainsString('"play_url" => "tangkap-pukul/"', $entry);
         $this->assertStringContainsString('"imageFit" => "contain"', $entry);
         $this->assertStringContainsString("meel_t('arcade.hub.game_10')", $entry);
-        $this->assertStringContainsString('tikus', strtolower($this->source('lang/id/arcade.php')));
+        $this->assertStringContainsString('tikus', strtolower($this->source('arcade/lang/id/arcade.php')));
 
         preg_match_all('/"id"\s*=>\s*(\d+)/', $catalog, $matches);
         $this->assertSame(range(1, 10), array_map('intval', $matches[1]));
@@ -122,7 +122,7 @@ final class TangkapPukulGameTest extends TestCase
             $this->assertStringContainsString('<html lang="id">', $html);
             $this->assertStringContainsString('rel="manifest" href="../../assets/manifest.json"', $html);
             $this->assertStringContainsString('rel="icon" type="image/png" href="../../assets/MEeL.png"', $html);
-            $this->assertStringContainsString('href="../../assets/css/tailwind.min.css"', $html);
+            $this->assertStringContainsString('href="../assets/css/tailwind-arcade.min.css"', $html);
             $this->assertStringContainsString('href="../../assets/css/font.css"', $html);
             $this->assertStringContainsString('href="assets/css/index.css"', $html);
             $this->assertStringContainsString('property="og:image" content="https://meel.my.id/assets/og-image.png"', $html);
@@ -188,13 +188,13 @@ final class TangkapPukulGameTest extends TestCase
         $this->assertStringContainsString('provides **10 games** — 8 static', $modulesEn);
         $this->assertStringContainsString('| Tangkap Pukul | `arcade/tangkap-pukul/` | Static |', $modulesEn);
 
-        $arcadeId = $this->source('docs/id/arcade-optional.md');
-        $this->assertStringContainsString('Arcade (10 mini-game:', $arcadeId);
+        $arcadeId = $this->source('docs/id/arcade/index.md');
+        $this->assertStringContainsString('10 mini-game', $arcadeId);
         $this->assertStringContainsString('Tangkap Pukul', $arcadeId);
         $this->assertStringContainsString('9 halaman game', $arcadeId);
 
-        $arcadeEn = $this->source('docs/en/arcade-optional.md');
-        $this->assertStringContainsString('Arcade (10 mini-games:', $arcadeEn);
+        $arcadeEn = $this->source('docs/en/arcade/index.md');
+        $this->assertStringContainsString('10 mini-games', $arcadeEn);
         $this->assertStringContainsString('Tangkap Pukul', $arcadeEn);
         $this->assertStringContainsString('9 game pages', $arcadeEn);
 

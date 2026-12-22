@@ -42,6 +42,9 @@ include __DIR__ . '/../../partials/scripts.php';
         </div>
       </div>
       <div class="flex items-center gap-2">
+        <a href="../../profile/" class="chess-icon-btn" title="Pengaturan" aria-label="Pengaturan">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </a>
         <button id="btn-sound-toggle" class="chess-icon-btn" title="Matikan suara" aria-label="Matikan suara" aria-pressed="false">
           <i data-lucide="volume-2" class="w-4 h-4"></i>
         </button>
@@ -49,7 +52,7 @@ include __DIR__ . '/../../partials/scripts.php';
           <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           <span class="hidden sm:inline">Putar Papan</span>
         </button>
-        <button id="btn-restart" class="chess-btn chess-btn--ghost" title="Mulai ulang permainan" aria-label="Mulai ulang permainan">
+        <button id="btn-restart" class="chess-btn chess-btn--ghost" title="Mulai ulang permainan" aria-label="Ulangi permainan">
           <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
           <span class="hidden sm:inline">Ulangi</span>
         </button>
@@ -159,7 +162,7 @@ include __DIR__ . '/../../partials/scripts.php';
         </div>
 
         <div class="relative w-full aspect-square rounded-lg shadow-2xl shadow-black/50 board-surface">
-          <div id="chess-board" class="grid grid-cols-8 grid-rows-8 w-full h-full overflow-hidden cursor-pointer select-none transition-transform duration-500 ease-in-out" role="grid" aria-label="Papan catur"></div>
+          <div id="chess-board" class="grid grid-cols-8 grid-rows-8 w-full h-full overflow-hidden cursor-pointer select-none transition-transform duration-500 ease-in-out" role="group" aria-label="Papan catur"></div>
           <div id="game-over-overlay" class="chess-overlay hidden opacity-0">
             <div class="chess-modal chess-review-card animate-pop">
               <h3 id="game-over-title" class="chess-modal__title">Permainan Selesai</h3>

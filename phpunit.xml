@@ -32,8 +32,14 @@
     <testsuite name="MEeL Unit Core Meta">
       <directory>tests/unit/core-meta</directory>
     </testsuite>
+    <testsuite name="MEeL Arcade Unit">
+      <directory>tests/arcade/unit</directory>
+    </testsuite>
     <testsuite name="MEeL Integration Tests">
       <directory>tests/integration</directory>
+    </testsuite>
+    <testsuite name="MEeL Arcade Integration">
+      <directory>tests/arcade/integration</directory>
     </testsuite>
   </testsuites>
   <php>

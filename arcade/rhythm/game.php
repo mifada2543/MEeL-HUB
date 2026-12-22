@@ -97,7 +97,7 @@ $beatmap_json = json_encode($beatmap_data, JSON_UNESCAPED_UNICODE);
 <html lang="<?= meel_locale() ?>">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="description" content="MEeL!Mania — <?= htmlspecialchars($song_data['title']) ?>" />
   <meta property="og:title" content="MEeL!Mania — <?= htmlspecialchars($song_data['title']) ?>" />

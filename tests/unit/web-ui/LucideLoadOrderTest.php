@@ -158,7 +158,7 @@ class LucideLoadOrderTest extends TestCase
             'Stub window.lucide harus dipasang SEBELUM lucide.js dirujuk'
         );
         $this->assertMatchesRegularExpression(
-            '#<script src="[^"]*lucide\.js"\s+defer></script>#',
+            '#<script src="[^"]*lucide\.js"[^>]*\bdefer\b[^>]*></script>#',
             $link,
             'lucide.js boleh defer (stub yang menjaganya), tapi harus tetap bertanda defer'
         );

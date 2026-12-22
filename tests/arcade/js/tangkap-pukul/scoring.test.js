@@ -7,7 +7,7 @@ import {
   clampScore,
   getAccuracy,
   precisionBonus,
-} from '../../../arcade/tangkap-pukul/assets/js/scoring.js';
+} from '../../../../arcade/tangkap-pukul/assets/js/scoring.js';
 
 test('multiplier naik tiap 3 pukulan dan maksimal 5', () => {
   assert.equal(getMultiplier(0), 1);

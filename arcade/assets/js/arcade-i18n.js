@@ -17,6 +17,7 @@
             "Main Lagi": "Play Again",
             "TEKAN SPASI ATAU TAP UNTUK MULAI": "PRESS SPACE OR TAP TO START",
             "MEeL Arcade": "MEeL Arcade",
+            "Pengaturan": "Settings",
 
             /* 2048 */
             "Gabungkan tile bernomor hingga mencapai angka 2048!": "Merge numbered tiles until you reach 2048!",
@@ -255,6 +256,12 @@
             "Grafik evaluasi permainan": "Game evaluation graph",
             "Belum ada data analisis": "No analysis data yet",
             "Pelatih MEeL-Lens": "MEeL-Lens Coach",
+            "Atas": "Up",
+            "Bawah": "Down",
+            "Kiri": "Left",
+            "Kanan": "Right",
+            "Putar": "Rotate",
+            "Jatuhkan": "Drop",
             "Mulai": "Start",
             "Kembali": "Back",
             "Pilih bidak pengganti:": "Choose promotion piece:",

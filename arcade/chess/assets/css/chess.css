@@ -1027,9 +1027,17 @@
   left: 3px;
 }
 
+.coord-rank::before {
+  content: attr(data-coord);
+}
+
 .coord-file {
   bottom: 2px;
   left: 3px;
+}
+
+.coord-file::before {
+  content: attr(data-coord);
 }
 
 .square--light .coord {

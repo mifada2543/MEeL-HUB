@@ -79,8 +79,8 @@ logs/tests/
 | `BootstrapTest.php` | 9 | Env detection, konfigurasi error reporting, timezone |
 | `CssManifestTest.php` | 18 | Manifest CSS modul — semua entri ada, **semua** folder ter-precache oleh `SwPrecache`, entri precache resolve, versi SW deterministik |
 | `SharedJsTest.php` | 7 | Shared JS harness — alur download-backup-codes |
-| `ChessEngineJsTest.php` | 1 | Chess engine JS harness (`tests/js/chess-engine.harness.js`) — perft (posisi awal + Kiwipete), AI mate-in-1, tangkap queen bebas, legalitas per level dengan warna benar, castling melewati check, en passant, promosi + validasi promosi, status draw, konsistensi Zobrist, ekspor FEN/UCI, transposition table, null-move pruning, late move reduction, killer/history heuristic, PVS root, skor pencarian (`scoreCp`/`scoreMate`), evaluasi pion/king safety/mobilitas, SEE pertukaran & ordering, jendela blunder Mudah dengan kandidat terbatas, jaminan depth 2 Sulit/Ahli, penghindaran repetisi di root, dan diagnostik kedalaman per level (`lastSearchInfo`); skip bila ekstensi arcade tidak terpasang |
-| `ChessLensJsTest.php` | 1 | MEeL-Lens JS harness (`tests/js/chess-lens.harness.js`) — konversi win%, formula akurasi + clamp, klasifikasi langkah terpaksa/terbaik/gap, rentang inaccuracy/mistake/blunder/miss, perspektif Hitam, dan ringkasan akurasi per warna; skip bila ekstensi arcade tidak terpasang |
+| `ChessEngineJsTest.php` | 1 | Chess engine JS harness (`tests/arcade/js/chess-engine.harness.js`) — perft (posisi awal + Kiwipete), AI mate-in-1, tangkap queen bebas, legalitas per level dengan warna benar, castling melewati check, en passant, promosi + validasi promosi, status draw, konsistensi Zobrist, ekspor FEN/UCI, transposition table, null-move pruning, late move reduction, killer/history heuristic, PVS root, skor pencarian (`scoreCp`/`scoreMate`), evaluasi pion/king safety/mobilitas, SEE pertukaran & ordering, jendela blunder Mudah dengan kandidat terbatas, jaminan depth 2 Sulit/Ahli, penghindaran repetisi di root, dan diagnostik kedalaman per level (`lastSearchInfo`); skip bila ekstensi arcade tidak terpasang |
+| `ChessLensJsTest.php` | 1 | MEeL-Lens JS harness (`tests/arcade/js/chess-lens.harness.js`) — konversi win%, formula akurasi + clamp, klasifikasi langkah terpaksa/terbaik/gap, rentang inaccuracy/mistake/blunder/miss, perspektif Hitam, dan ringkasan akurasi per warna; skip bila ekstensi arcade tidak terpasang |
 | `ChessBootConfigTest.php` | 18 | Parser parameter URL chess (`?bot`, `?lan`, `?lan=CODE`), alias kesulitan termasuk Expert/Ahli/Master, fallback nilai invalid, normalisasi kode room, prioritas `lan`, dan flag wajib login; skip bila ekstensi arcade tidak terpasang |
 | `LikeDislikePartialTest.php` | 7 | **Tombol like/dislike** — markup kontainer hanya ada di satu berkas, semua pemakai memakai partial bersama, dan varian musik & video hanya berbeda pada warna aksen, label, dan tombol simpan |
 | `LucideLoadOrderTest.php` | 6 | **Lucide + HTMX** — helper render termuat, stub antrean di `partials/link.php` bersifat sinkron, dan listener swap tetap terdaftar walau `document.body` belum ada (skrip dimuat di `<head>`) |
@@ -331,6 +331,7 @@ PHP Syntax (8.0–8.3)
     ├── Security Tests            → php tests/security_test.php
     ├── PHPUnit Unit Tests        → php vendor/bin/phpunit --no-coverage --testsuite='MEeL Core Unit Tests'
     ├── PHPUnit Integration Tests → php vendor/bin/phpunit --no-coverage --testsuite='MEeL Integration Tests' (service MySQL)
+    ├── PHPUnit Arcade Tests    → composer test:arcade (suite Arcade Unit + Integration, service MySQL)
     ├── Installer Regression Tests → bash tests/installer/run_all.sh (service MariaDB)
     ├── Migration Test            → impor schema.sql + migrate.php idempoten + schema parity
     ├── HTACCESS & Integrity      → kehadiran .htaccess + permission
@@ -340,6 +341,11 @@ PHP Syntax (8.0–8.3)
     └── Drive Storage Integrity   → verifikasi path storage
             └── CI Summary
 ```
+
+Test Arcade terpisah dari core: `composer test:arcade` menjalankan suite
+`MEeL Arcade Unit` dan `MEeL Arcade Integration`; `composer test:all -- --arcade`
+menggabungkan seluruh test core dengan Arcade. Bila ekstensi Arcade tidak terpasang,
+test yang membutuhkannya akan di-skip.
 
 **Installer regression tests** (`tests/installer/run_all.sh`) memakai MariaDB
 lewat `MEEL_TEST_DB_HOST` / `MEEL_TEST_DB_USER` / `MEEL_TEST_DB_PASS`. Di
@@ -533,6 +539,27 @@ php scripts/ci/tailwind-coverage-check.php --rebuild         # build dulu ke tem
 ```
 
 Exit code 0 = aman. Non-zero = ada regresi atau config rusak.
+
+### CSS Arcade & Audit Performa
+
+`arcade/assets/css/tailwind-arcade.min.css` adalah build Tailwind khusus Arcade dari
+`tailwind.arcade.config.js` (content hanya `arcade/**` dan partials yang dipakai Arcade).
+Regenerate setelah markup Arcade berubah:
+
+```bash
+npm run css:build:arcade
+```
+
+Performa halaman Arcade diukur dengan Lighthouse (devDependency), bukan hanya kategori
+aksesibilitas:
+
+```bash
+npx lighthouse http://localhost/MEeL/arcade/ --only-categories=performance --preset=desktop
+npx lighthouse http://localhost/MEeL/arcade/2048/ --only-categories=performance
+```
+
+Target: performance 100 di mobile dan desktop untuk hub, sepuluh game, halaman kostum,
+serta lobby/game rhythm; aksesibilitas tetap 100.
 
 ### Verifikasi Manual Private Drive 403 (saat deploy)
 

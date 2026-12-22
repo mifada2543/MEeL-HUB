@@ -227,3 +227,5 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--ludo-glow-heavy);
 }
+
+#setupPlayers { min-height: 111px; }

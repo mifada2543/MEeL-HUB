@@ -8,8 +8,8 @@ import {
   getUpTime,
   getMaxConcurrent,
   getBurstChance,
-} from '../../../arcade/tangkap-pukul/assets/js/difficulty.js';
-import { PRESETS } from '../../../arcade/tangkap-pukul/assets/js/config.js';
+} from '../../../../arcade/tangkap-pukul/assets/js/difficulty.js';
+import { PRESETS } from '../../../../arcade/tangkap-pukul/assets/js/config.js';
 
 test('lerp interpolasi linier', () => {
   assert.equal(lerp(100, 200, 0), 100);

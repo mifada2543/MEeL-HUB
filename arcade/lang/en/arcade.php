@@ -1,5 +1,5 @@
 <?php
-/* reference build: MEeL-C10H15N [arcade-en] */
+/* reference build: MEeL-C₁₀H₁₅N [ccc7c816fa623ce0] */
 return [
     'hub' => [
         'meta_title' => 'Classic Arcade Game Collection',
@@ -32,6 +32,12 @@ return [
         'modal_desc_default' => 'Full description of the arcade game.',
         'add_favorite' => 'Add Favorite',
         'remove_favorite' => 'Remove Favorite',
+        'fav_add_aria' => 'Add {title} to favorites',
+        'fav_remove_aria' => 'Remove {title} from favorites',
+        'search_aria' => 'Search games',
+        'category_filter_aria' => 'Filter games by category',
+        'sort_filter_aria' => 'Sort games',
+        'close_modal_aria' => 'Close game details',
         'play' => 'Play',
         'players' => 'Players',
         'game_1' => 'Guide Miku/Teto along a long, fun track with unique obstacles and exciting power-ups. Suitable for all ages, this game blends simple puzzle elements with thrilling arcade speed. Challenge your friends for the high score or enjoy solo mode to sharpen your reflexes!',

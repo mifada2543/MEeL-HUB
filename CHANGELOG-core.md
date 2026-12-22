@@ -15,6 +15,10 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 ### Added
 
 - **Antarmuka bilingual ID/EN (bertahap):** teks antarmuka kini memakai katalog `lang/{id,en}`, bahasa diganti dari tombol **Bahasa** di halaman profil (disimpan di `localStorage` + cookie `meel_lang`), dan `<html lang>`, meta OG, serta waktu relatif mengikuti bahasa aktif. Rollout mencakup modul core, jalur upload/transcode/engine, serta arcade (halaman PHP dan game statis lewat kamus `arcade-i18n.js` + tema terang).
+- **Aksesibilitas Arcade:** hub, 10 game, halaman kostum, dan lobby rhythm kini lolos Lighthouse accessibility 100 di mobile dan desktop, mode terang maupun gelap — nama tombol ikon, label form, urutan heading, kontras teks, target sentuh, dan landmark `main` diperbaiki; tema terang Arcade direvisi (chrome terang, area bermain tetap gelap).
+- **Performa Arcade:** Lighthouse performance 100 di mobile dan desktop untuk hub, 10 game, halaman kostum, dan lobby/game rhythm. Script non-kritis di-defer, aset game dipangkas/dioptimalkan (Tailwind khusus Arcade, gambar WebP), ruang layout dipesan lebih awal untuk mencegah CLS, dan animasi latar berhenti saat tab hidden atau `prefers-reduced-motion`.
+- **Arcade sebagai modul mandiri:** manifest `arcade/module.php` (versi Arcade 1.1.0, kompatibilitas core 2.7.0), dokumentasi `docs/{id,en}/arcade/`, test `tests/arcade/`, dan perintah `composer test:arcade` / `composer test:all -- --arcade`; katalog bahasa Arcade pindah ke `arcade/lang/`.
+- **Gear Pengaturan di navigasi:** ikon gear di kanan tautan Panduan (navbar dan drawer) menuju halaman settings `profile/`, termasuk di halaman Arcade.
 
 ## [2.6.2] - 2026-12-14
 

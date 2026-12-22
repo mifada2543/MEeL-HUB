@@ -11,7 +11,7 @@
   <br><br>
   <strong>Platform media pribadi — self-hosted, open source, tanpa biaya langganan.</strong>
   <br>
-  <sub>Video streaming, musik, e-book, dan penyimpanan file — semuanya dari server Anda sendiri. <a href="docs/id/arcade-optional.md">Arcade</a> tersedia sebagai ekstensi terpisah.</sub>
+  <sub>Video streaming, musik, e-book, dan penyimpanan file — semuanya dari server Anda sendiri. <a href="docs/id/arcade/index.md">Arcade</a> tersedia sebagai ekstensi terpisah.</sub>
   <br><br>
 
 [![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net/)
@@ -141,7 +141,7 @@ Semua halaman di bawah ini dapat dibuka **tanpa login** (mode tamu). Gambar diam
       <h3>🕹️ Arcade <sup>(ekstensi terpisah)</sup></h3>
       <p>
         10 mini-game: <strong>Miku &amp; Teto Run</strong> · <strong>Catur</strong> (multiplayer) · <strong>Snake</strong> · <strong>2048</strong> · <strong>Tetris</strong> · <strong>Breakout</strong> · <strong>Simon Says</strong> · <strong>Ludo</strong> · <strong>MEeL!Mania</strong> (rhythm) · <strong>Tangkap Pukul</strong>
-        <br><sub>Ekstensi opsional — diinstal terpisah dari HUB. Lihat <a href="docs/id/arcade-optional.md">Panduan Arcade</a>.</sub>
+        <br><sub>Ekstensi opsional — diinstal terpisah dari HUB. Lihat <a href="docs/id/arcade/index.md">Panduan Arcade</a>.</sub>
       </p>
     </td>
   </tr>
@@ -241,7 +241,7 @@ php tools/check_deploy.php
 ```
 MEeL/
 ├── admin/          # Panel admin
-├── arcade/         # Ekstensi arcade (terpisah — lihat docs/id/arcade-optional.md)
+├── arcade/         # Ekstensi arcade (terpisah — lihat docs/id/arcade/index.md)
 ├── assets/         # CSS, JS, gambar
 ├── auth/           # Autentikasi & config
 ├── books/          # Pembaca buku digital
@@ -274,7 +274,7 @@ MEeL/
 | Testing               |     [ID](docs/id/testing.md)     |     [EN](docs/en/testing.md)     |
 | Troubleshooting       | [ID](docs/id/troubleshooting.md) | [EN](docs/en/troubleshooting.md) |
 | PWA                   |       [ID](docs/id/pwa.md)       |       [EN](docs/en/pwa.md)       |
-| Arcade                | [ID](docs/id/arcade-optional.md) | [EN](docs/en/arcade-optional.md) |
+| Arcade                | [ID](docs/id/arcade/index.md) | [EN](docs/en/arcade/index.md) |
 | Download              |     [ID](docs/id/download.md)     |     [EN](docs/en/download.md)     |
 
 Riwayat perubahan: [CHANGELOG-core.md](CHANGELOG-core.md) · [CHANGELOG-arcade.md](CHANGELOG-arcade.md).

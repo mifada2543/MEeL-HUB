@@ -1,5 +1,5 @@
 <?php
-/* reference build: MEeL-C10H15N [arcade-id] */
+/* reference build: MEeL-C₁₀H₁₅N [95ed2e56b775c318] */
 return [
     'hub' => [
         'meta_title' => 'Koleksi Game Arcade Klasik',
@@ -32,6 +32,12 @@ return [
         'modal_desc_default' => 'Deskripsi lengkap dari game arcade.',
         'add_favorite' => 'Tambah Favorit',
         'remove_favorite' => 'Hapus Favorit',
+        'fav_add_aria' => 'Tambahkan {title} ke favorit',
+        'fav_remove_aria' => 'Hapus {title} dari favorit',
+        'search_aria' => 'Cari game',
+        'category_filter_aria' => 'Filter game berdasarkan kategori',
+        'sort_filter_aria' => 'Urutkan game',
+        'close_modal_aria' => 'Tutup detail game',
         'play' => 'Main',
         'players' => 'Pemain',
         'game_1' => 'Kendalikan Miku/Teto di track panjang yang menyenangkan dengan rintangan unik dan power-up menarik. Cocok untuk semua usia, game ini menggabungkan elemen puzzle sederhana dengan kecepatan arcade yang seru. Tantang temanmu untuk skor tertinggi atau nikmati mode solo untuk mengasah refleksmu!',

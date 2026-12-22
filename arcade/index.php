@@ -1,9 +1,9 @@
 <?php
 require_once __DIR__ . '/../modules/core/helpers/i18n.php';
 $games = [
-  ["id" => 1, "title" => "Miku & Teto Run", "developer" => "MEeL Teams", "year" => 2026, "category" => "Action / Beat 'em up", "controls" => "Up Arrow to Jump & Down Arrow to Slide", "maxPlayers" => "1 Players", "rating" => 4.9, "description" => meel_t('arcade.hub.game_1'), "image" => "assets/img/dino.png", "favorite" => false, "play_url" => "dino/"],
-  ["id" => 2, "title" => "Chess", "developer" => "MEeL Teams", "year" => 2026, "category" => "Strategy", "controls" => "Pawn, Knight, Rook, Bishop, Queen, King", "maxPlayers" => "2 Players", "rating" => 5.0, "description" => meel_t('arcade.hub.game_2'), "image" => "assets/img/catur.png", "favorite" => false, "play_url" => "chess/"],
-  ["id" => 3, "title" => "Snake", "developer" => "MEeL Teams", "year" => 2026, "category" => "Action", "controls" => "Arrow & WASD Keys", "maxPlayers" => "1 Players", "rating" => 4.8, "description" => meel_t('arcade.hub.game_3'), "image" => "assets/img/snake.png", "favorite" => false, "play_url" => "snake/"],
+  ["id" => 1, "title" => "Miku & Teto Run", "developer" => "MEeL Teams", "year" => 2026, "category" => "Action / Beat 'em up", "controls" => "Up Arrow to Jump & Down Arrow to Slide", "maxPlayers" => "1 Players", "rating" => 4.9, "description" => meel_t('arcade.hub.game_1'), "image" => "assets/img/dino.webp", "favorite" => false, "play_url" => "dino/"],
+  ["id" => 2, "title" => "Chess", "developer" => "MEeL Teams", "year" => 2026, "category" => "Strategy", "controls" => "Pawn, Knight, Rook, Bishop, Queen, King", "maxPlayers" => "2 Players", "rating" => 5.0, "description" => meel_t('arcade.hub.game_2'), "image" => "assets/img/catur.webp", "favorite" => false, "play_url" => "chess/"],
+  ["id" => 3, "title" => "Snake", "developer" => "MEeL Teams", "year" => 2026, "category" => "Action", "controls" => "Arrow & WASD Keys", "maxPlayers" => "1 Players", "rating" => 4.8, "description" => meel_t('arcade.hub.game_3'), "image" => "assets/img/snake.webp", "favorite" => false, "play_url" => "snake/"],
   ["id" => 4, "title" => "2048", "developer" => "MEeL Teams", "year" => 2026, "category" => "Puzzle", "controls" => "Arrow, WASD & Swipe", "maxPlayers" => "1 Players", "rating" => 4.7, "description" => meel_t('arcade.hub.game_4'), "image" => "assets/img/2048.svg", "favorite" => false, "play_url" => "2048/"],
   ["id" => 5, "title" => "Tetris", "developer" => "MEeL Teams", "year" => 2026, "category" => "Puzzle", "controls" => "Arrow & WASD Keys", "maxPlayers" => "1 Players", "rating" => 4.9, "description" => meel_t('arcade.hub.game_5'), "image" => "assets/img/tetris.svg", "favorite" => false, "play_url" => "tetris/"],
   ["id" => 6, "title" => "Breakout", "developer" => "MEeL Teams", "year" => 2026, "category" => "Action", "controls" => "Mouse, Touch & Arrows", "maxPlayers" => "1 Players", "rating" => 4.6, "description" => meel_t('arcade.hub.game_6'), "image" => "assets/img/breakout.svg", "favorite" => false, "play_url" => "breakout/"],
@@ -28,12 +28,12 @@ sort($categories);
   <?php include __DIR__ . '/../partials/link.php'; ?>
 </head>
 
-<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-pink-500 selection:text-white">
+<body class="arcade-hub bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-pink-500 selection:text-white">
   <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40 transition-all duration-300">
     <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
       <div class="flex items-center gap-3">
         <div class="p-2 bg-pink-500/10 rounded-lg border border-pink-500/30 animate-pulse cursor-pointer" onclick="window.location.href='../'" title="<?= meel_te('arcade.hub.back_hub_title') ?>">
-          <img src="../assets/MEeL.png" alt="<?= meel_te('arcade.hub.logo_alt') ?>" class="w-10 h-10 object-contain" />
+          <img src="assets/img/meel-logo-64.png" alt="<?= meel_te('arcade.hub.logo_alt') ?>" width="40" height="40" class="w-10 h-10 object-contain" />
         </div>
         <div>
           <h1 class="text-xl sm:text-2xl font-bold tracking-wider uppercase text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-blue-500">MEeL-Arcade</h1>
@@ -51,6 +51,9 @@ sort($categories);
           <span class="text-slate-400"><?= meel_te('arcade.hub.favorites') ?></span>
           <span id="stat-fav" class="font-bold text-blue-400">0</span>
         </div>
+        <a href="../profile/" title="<?= meel_te('nav.settings') ?>" aria-label="<?= meel_te('nav.settings') ?>" class="bg-slate-950/60 border border-slate-800 hover:border-pink-500 hover:text-pink-400 text-slate-400 px-3 py-1.5 rounded-lg flex items-center justify-center transition-all duration-200">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </a>
       </div>
     </div>
   </header>
@@ -60,16 +63,16 @@ sort($categories);
       <div class="flex flex-col md:flex-row gap-4 items-center justify-between">
         <div class="relative w-full md:max-w-md">
           <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none"><i data-lucide="search" class="h-5 w-5 text-slate-500"></i></span>
-          <input type="text" id="search-input" placeholder="<?= meel_te('arcade.hub.search_placeholder') ?>" enterkeyhint="search" class="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 focus:border-pink-500 rounded-xl text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-pink-500/20 transition-all duration-200" />
+          <input type="text" id="search-input" placeholder="<?= meel_te('arcade.hub.search_placeholder') ?>" aria-label="<?= meel_te('arcade.hub.search_aria') ?>" enterkeyhint="search" class="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 focus:border-pink-500 rounded-xl text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-pink-500/20 transition-all duration-200" />
         </div>
         <div class="flex flex-wrap gap-3 w-full md:w-auto justify-start md:justify-end">
-          <select id="category-filter" class="px-4 py-2.5 bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl text-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 cursor-pointer">
+          <select id="category-filter" aria-label="<?= meel_te('arcade.hub.category_filter_aria') ?>" class="px-4 py-2.5 bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl text-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 cursor-pointer">
             <option value="all"><?= meel_te('arcade.hub.category_all') ?></option>
             <?php foreach ($categories as $cat): ?>
               <option value="<?= htmlspecialchars($cat) ?>"><?= htmlspecialchars($cat) ?></option>
             <?php endforeach; ?>
           </select>
-          <select id="sort-filter" class="px-4 py-2.5 bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl text-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 cursor-pointer">
+          <select id="sort-filter" aria-label="<?= meel_te('arcade.hub.sort_filter_aria') ?>" class="px-4 py-2.5 bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl text-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all duration-200 cursor-pointer">
             <option value="newest"><?= meel_te('arcade.hub.sort_newest') ?></option>
             <option value="oldest"><?= meel_te('arcade.hub.sort_oldest') ?></option>
             <option value="alphabetical"><?= meel_te('arcade.hub.sort_alpha') ?></option>
@@ -89,16 +92,16 @@ sort($categories);
             data-id="<?= $game['id'] ?>"
             onclick="openModal(<?= $game['id'] ?>)">
             <div class="relative h-48 overflow-hidden bg-slate-950">
-              <img src="<?= htmlspecialchars($game['image']) ?>" alt="<?= htmlspecialchars($game['title']) ?>" class="w-full h-full <?= ($game['imageFit'] ?? 'cover') === 'contain' ? 'object-contain p-6 opacity-90' : 'object-cover opacity-85' ?> transition-transform duration-500 group-hover:scale-110 group-hover:opacity-100" />
+              <img src="<?= htmlspecialchars($game['image']) ?>" alt="<?= htmlspecialchars($game['title']) ?>" width="675" height="336" loading="<?= $game['id'] <= 3 ? 'eager' : 'lazy' ?>" decoding="async" fetchpriority="<?= $game['id'] === 1 ? 'high' : 'auto' ?>" class="w-full h-full <?= ($game['imageFit'] ?? 'cover') === 'contain' ? 'object-contain p-6 opacity-90' : 'object-cover opacity-85' ?> transition-transform duration-500 group-hover:scale-110 group-hover:opacity-100" />
               <div class="absolute top-3 left-3 bg-slate-950/80 backdrop-blur-md border border-slate-800 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-300"><?= $game['year'] ?></div>
-              <button onclick="toggleFavorite(event, <?= $game['id'] ?>)" class="fav-btn absolute top-3 right-3 p-2 rounded-lg backdrop-blur-md border transition-all duration-200 bg-slate-950/80 border-slate-800 text-slate-400 hover:text-pink-500 hover:border-pink-500/50" data-game-id="<?= $game['id'] ?>"><i data-lucide="heart" class="w-4 h-4"></i></button>
+              <button onclick="toggleFavorite(event, <?= $game['id'] ?>)" aria-label="<?= htmlspecialchars(meel_t('arcade.hub.fav_add_aria', ['title' => $game['title']])) ?>" aria-pressed="false" class="fav-btn absolute top-3 right-3 p-2 rounded-lg backdrop-blur-md border transition-all duration-200 bg-slate-950/80 border-slate-800 text-slate-400 hover:text-pink-500 hover:border-pink-500/50" data-game-id="<?= $game['id'] ?>"><i data-lucide="heart" class="w-4 h-4"></i></button>
             </div>
             <div class="p-5 flex flex-col flex-grow">
               <div class="flex items-center justify-between gap-2 mb-2">
                 <span class="text-xs font-bold text-blue-400 tracking-wider uppercase"><?= htmlspecialchars($game['category']) ?></span>
                 <div class="flex items-center gap-1 text-xs text-amber-400"><i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i><span><?= number_format($game['rating'], 1) ?></span></div>
               </div>
-              <h3 class="text-lg font-bold text-white group-hover:text-pink-400 transition-colors duration-200 line-clamp-1 mb-1"><?= htmlspecialchars($game['title']) ?></h3>
+              <h2 class="text-lg font-bold text-white group-hover:text-pink-400 transition-colors duration-200 line-clamp-1 mb-1"><?= htmlspecialchars($game['title']) ?></h2>
               <p class="text-xs text-slate-500 font-semibold mb-4"><?= htmlspecialchars($game['developer']) ?></p>
               <p class="text-sm text-slate-400 line-clamp-2 mb-4 flex-grow"><?= htmlspecialchars($game['description']) ?></p>
               <div class="pt-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-500">
@@ -112,7 +115,7 @@ sort($categories);
 
       <div id="empty-state" class="hidden flex-col items-center justify-center py-16 text-center">
         <div class="p-4 bg-slate-900 rounded-full border border-slate-800 mb-4"><i data-lucide="frown" class="w-12 h-12 text-slate-600"></i></div>
-        <h3 class="text-xl font-bold text-slate-300"><?= meel_te('arcade.hub.empty_title') ?></h3>
+        <h2 class="text-xl font-bold text-slate-300"><?= meel_te('arcade.hub.empty_title') ?></h2>
         <p class="text-slate-500 mt-1"><?= meel_te('arcade.hub.empty_desc') ?></p>
         <button onclick="resetFilters()" class="mt-4 px-4 py-2 bg-pink-500 hover:bg-pink-600 active:scale-95 text-white font-semibold rounded-xl transition-all"><?= meel_te('arcade.hub.reset_filter') ?></button>
       </div>
@@ -122,9 +125,9 @@ sort($categories);
   <div id="detail-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-800 w-full max-w-2xl rounded-2xl overflow-hidden shadow-2xl relative transform scale-95 opacity-0 transition-all duration-300" id="modal-container">
       <div class="relative h-48 sm:h-64 bg-slate-950">
-        <img id="modal-banner" src="" alt="<?= meel_te('arcade.hub.banner_alt') ?>" class="w-full h-full object-cover opacity-60" />
+        <img id="modal-banner" src="" alt="<?= meel_te('arcade.hub.banner_alt') ?>" width="672" height="256" class="w-full h-full object-cover opacity-60" />
         <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent"></div>
-        <button onclick="closeModal()" class="absolute top-4 right-4 p-2 bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-white rounded-full border border-slate-800 transition-all"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closeModal()" aria-label="<?= meel_te('arcade.hub.close_modal_aria') ?>" class="absolute top-4 right-4 p-2 bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-white rounded-full border border-slate-800 transition-all"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div class="p-6 sm:p-8">
         <div class="flex flex-wrap items-center gap-2 mb-3">

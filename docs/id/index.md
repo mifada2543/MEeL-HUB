@@ -17,7 +17,7 @@ Dokumentasi resmi **MEeL** — Platform Media Hub Pribadi untuk streaming video,
 | 7 | [🧪 Testing Guide](testing.md) | PHPUnit, Functional, Security test — panduan lengkap |
 | 8 | [🔧 Troubleshooting](troubleshooting.md) | Solusi masalah umum, termasuk advanced upload & antrean |
 | 9 | [📱 PWA](pwa.md) | Progressive Web App: service worker dinamis, strategi cache, offline |
-| 10 | [🕹️ Arcade](arcade-optional.md) | Ekstensi opsional: catur & rhythm game |
+| 10 | [🕹️ Arcade](arcade/index.md) | Ekstensi opsional: game, konfigurasi, migrasi, API rhythm |
 | 11 | [🤖 Panduan Download](download.md) | Alur unduhan, diagnosis `base_path`, dan prosedur uji |
 <div align="center">
   <sub>MEeL © 2026 — Mifada | Dokumentasi</sub>

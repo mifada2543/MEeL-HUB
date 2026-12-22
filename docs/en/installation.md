@@ -658,7 +658,7 @@ For fresh installs, `database/schema.sql` is already updated: the columns `encod
 > ```bash
 > php arcade/migrate.php
 > ```
-> See [Arcade Guide](arcade-optional.md) for details.
+> See [Arcade Guide](arcade/index.md) for details.
 
 ### 11. Setup cookies.txt (for yt-dlp)
 

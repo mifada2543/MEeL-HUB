@@ -17,7 +17,7 @@ Kompatibilitas minimum versi core HUB dicatat di setiap entri (mis. "Membutuhkan
 > migrasi v12. Sekarang semua tabel arcade dielola oleh `arcade/schema.sql`
 > + `arcade/migrate.php`, dan v12 core menjadi no-op.
 
-## [Unreleased]
+## [1.1.0] - core 2.7.0
 
 ### Added
 - **Tangkap Pukul:** mini-game reaksi ke-10 dan game statis ke-8 di `arcade/tangkap-pukul/` — 9 lubang, tikus biasa/emas/bom, 3 tingkat kesulitan, 2 durasi ronde, kombo hingga ×5, skin yang dibuka lewat tantangan, suara WebAudio tanpa aset eksternal, dan skor lokal `localStorage` (`whack.*`); tampilan diselaraskan dengan tema gelap MEeL Arcade dan halaman kostum menautkan kembali ke Arcade.
@@ -44,7 +44,7 @@ Kompatibilitas minimum versi core HUB dicatat di setiap entri (mis. "Membutuhkan
 - **Pencarian AI catur dipercepat:** MEeL Engine kini memakai transposition table, null-move pruning, late move reduction, serta killer/history heuristic; pada benchmark depth 4 posisi pembuka nodes turun 7548→2237 dan di posisi midgame 118009→30014 (~75%) dengan langkah terbaik tetap sama. `lastSearchInfo` menambahkan `ttHits`, `ttStores`, `nullCuts`, `lmrReductions`, dan `killerCuts` untuk verifikasi harness.
 - **Evaluasi & pencarian AI catur diperkaya:** evaluasi tapered dengan struktur pion (passed/isolated/doubled/connected), king safety, mobilitas bidak, ditambah PVS di root; `lastSearchInfo` kini juga memuat `scoreCp`, `scoreMate`, `pvsSearches`, dan `pvsResearches`.
 - **MEeL-Lens memakai skor pencarian MEeL:** adapter MEeL Engine tidak lagi memakai evaluasi statis untuk skor baris analisis, melainkan `scoreCp`/`scoreMate` dari pencarian, sehingga klasifikasi dan akurasi MEeL lebih konsisten.
-- **Benchmark engine catur:** harness manual `tests/js/chess-match.harness.js` untuk match antar-versi engine pada mode fixed-time dan fixed-nodes, dengan opening bervariasi, warna bergantian, laporan W/D/L, skor, estimasi Elo, dan margin 95%; engine juga mendukung batas node opsional (`nodeLimit`).
+- **Benchmark engine catur:** harness manual `tests/arcade/js/chess-match.harness.js` untuk match antar-versi engine pada mode fixed-time dan fixed-nodes, dengan opening bervariasi, warna bergantian, laporan W/D/L, skor, estimasi Elo, dan margin 95%; engine juga mendukung batas node opsional (`nodeLimit`).
 - **Verifikasi transposition table:** entri TT pada depth tertentu menyimpan board hash dan hanya dipakai bila hash posisi saat ini cocok, mengurangi risiko cutoff dari tabrakan hash 32-bit.
 - **SEE untuk urutan tangkapan:** evaluasi pertukaran statis (swap-list) kini dipakai saat mengurutkan tangkapan, sehingga tangkapan yang kehilangan materi dipindah setelah langkah tenang/killer; test mencakup tangkapan bebas, tangkapan yang dibela, dan perbedaan skor ordering.
 - **Standardisasi istilah catur Indonesia:** mode dan label kesulitan memakai Lawan Teman, Lawan Komputer, Mudah/Sedang/Sulit/Ahli, serta istilah Skak, Skakmat, Remis, Menyerah, Riwayat Langkah, Promosi Bidak, Tingkat Kesulitan AI, Kode Room, Tawarkan Remis, Putar Papan, dan Ulangi/Main Lagi; parameter URL `?bot=easy|medium|hard|expert` beserta alias `mudah`/`normal`/`sukar`/`ahli`/`master` tetap didukung.
@@ -90,10 +90,3 @@ Kompatibilitas minimum versi core HUB dicatat di setiap entri (mis. "Membutuhkan
 - Garbage collector tidak error saat arcade tidak terpasang
 - PHPUnit tests chess auto-skip saat arcade disabled
 - Router mengarahkan arcade routes ke optional route map saat tidak tersedia
-
-<!--
-## [1.1.0] - YYYY-MM-DD
-> Membutuhkan core >= v1.0.0
-### Added
--
--->

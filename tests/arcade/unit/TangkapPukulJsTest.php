@@ -17,7 +17,7 @@ final class TangkapPukulJsTest extends TestCase
             $this->markTestSkipped('Node.js tidak tersedia di lingkungan ini.');
         }
 
-        $files = glob(MEEL_ROOT . '/tests/js/tangkap-pukul/*.test.js') ?: [];
+        $files = glob(MEEL_ROOT . '/tests/arcade/js/tangkap-pukul/*.test.js') ?: [];
         $this->assertNotEmpty($files);
         $args = implode(' ', array_map('escapeshellarg', $files));
         $command = 'node --experimental-default-type=module --test --test-reporter=tap ' . $args . ' 2>&1';

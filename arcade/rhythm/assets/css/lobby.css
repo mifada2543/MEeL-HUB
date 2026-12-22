@@ -223,6 +223,7 @@ body {
 }
 
 .song-grid {
+  min-height: calc(var(--songs, 10) * 140px);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 12px;
@@ -699,3 +700,11 @@ body {
 }
 
 /* reference build: MEeL-C6H9N3O3 [a18baf31d3137e47] */
+
+@media (min-width: 584px) {
+  .song-grid { min-height: calc(var(--songs, 10) * 72px); }
+}
+
+@media (min-width: 844px) {
+  .song-grid { min-height: calc(var(--songs, 10) * 60px); }
+}

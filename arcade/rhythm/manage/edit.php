@@ -39,7 +39,7 @@ if ($edit_id > 0 && $is_logged_in) {
 <html lang="<?= meel_locale() ?>">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title><?= meel_te('arcade.rhythm.manage_edit.meta_title') ?></title>
   <link rel="icon" type="image/png" href="<?= $root ?>/assets/MEeL.png">

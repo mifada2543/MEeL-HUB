@@ -79,8 +79,8 @@ logs/tests/
 | `BootstrapTest.php` | 9 | Env detection, error reporting config, timezone |
 | `CssManifestTest.php` | 18 | CSS module manifests — every entry exists, **all** folders pre-cached by `SwPrecache`, precache entries resolve, deterministic SW version |
 | `SharedJsTest.php` | 7 | Shared JS harness — download-backup-codes flow |
-| `ChessEngineJsTest.php` | 1 | Chess engine JS harness (`tests/js/chess-engine.harness.js`) — perft (start + Kiwipete), AI mate-in-1, free-queen capture, color-aware legality per level, castling through check, en passant, promotion + promotion validation, draw statuses, Zobrist consistency, FEN/UCI export, transposition table, null-move pruning, late move reduction, killer/history heuristic, root PVS, search score (`scoreCp`/`scoreMate`), pawn/king-safety/mobility evaluation, SEE exchange & ordering, easy blunder window with a bounded candidate pool, hard/expert depth-2 guarantee, root repetition avoidance, and per-level depth diagnostics (`lastSearchInfo`); skips when the arcade extension is not installed |
-| `ChessLensJsTest.php` | 1 | MEeL-Lens JS harness (`tests/js/chess-lens.harness.js`) — win% conversion, accuracy formula + clamping, forced/best/gap classification, inaccuracy/mistake/blunder/miss ranges, Black perspective, and per-color accuracy summary; skips when the arcade extension is not installed |
+| `ChessEngineJsTest.php` | 1 | Chess engine JS harness (`tests/arcade/js/chess-engine.harness.js`) — perft (start + Kiwipete), AI mate-in-1, free-queen capture, color-aware legality per level, castling through check, en passant, promotion + promotion validation, draw statuses, Zobrist consistency, FEN/UCI export, transposition table, null-move pruning, late move reduction, killer/history heuristic, root PVS, search score (`scoreCp`/`scoreMate`), pawn/king-safety/mobility evaluation, SEE exchange & ordering, easy blunder window with a bounded candidate pool, hard/expert depth-2 guarantee, root repetition avoidance, and per-level depth diagnostics (`lastSearchInfo`); skips when the arcade extension is not installed |
+| `ChessLensJsTest.php` | 1 | MEeL-Lens JS harness (`tests/arcade/js/chess-lens.harness.js`) — win% conversion, accuracy formula + clamping, forced/best/gap classification, inaccuracy/mistake/blunder/miss ranges, Black perspective, and per-color accuracy summary; skips when the arcade extension is not installed |
 | `ChessBootConfigTest.php` | 18 | Chess URL parameter parser (`?bot`, `?lan`, `?lan=CODE`), difficulty aliases including Expert/Ahli/Master, invalid-value fallback, room-code normalization, `lan` precedence, and login-required flag; skips when the arcade extension is not installed |
 | `LikeDislikePartialTest.php` | 7 | **Like/dislike buttons** — the container markup lives in exactly one file, every caller uses the shared partial, and the music and video variants differ only in the accent colour, the label and the save button |
 | `LucideLoadOrderTest.php` | 6 | **Lucide + HTMX** — the render helper is loaded, the queue stub in `partials/link.php` is synchronous, and the swap listener is registered even when `document.body` does not exist yet (script loaded in `<head>`) |
@@ -331,6 +331,7 @@ PHP Syntax (8.0–8.3)
     ├── Security Tests            → php tests/security_test.php
     ├── PHPUnit Unit Tests        → php vendor/bin/phpunit --no-coverage --testsuite='MEeL Core Unit Tests'
     ├── PHPUnit Integration Tests → php vendor/bin/phpunit --no-coverage --testsuite='MEeL Integration Tests' (MySQL service)
+    ├── PHPUnit Arcade Tests    → composer test:arcade (Arcade Unit + Integration suites, MySQL service)
     ├── Installer Regression Tests → bash tests/installer/run_all.sh (MariaDB service)
     ├── Migration Test            → schema.sql import + idempotent migrate.php + schema parity
     ├── HTACCESS & Integrity      → .htaccess presence + permissions
@@ -340,6 +341,11 @@ PHP Syntax (8.0–8.3)
     └── Drive Storage Integrity   → storage path verification
             └── CI Summary
 ```
+
+Arcade tests are separate from core: `composer test:arcade` runs the
+`MEeL Arcade Unit` and `MEeL Arcade Integration` suites; `composer test:all -- --arcade`
+combines all core tests with Arcade. When the Arcade extension is not installed,
+tests that need it are skipped.
 
 **Installer regression tests** (`tests/installer/run_all.sh`) use MariaDB via
 `MEEL_TEST_DB_HOST` / `MEEL_TEST_DB_USER` / `MEEL_TEST_DB_PASS`. In environments
@@ -535,6 +541,27 @@ php scripts/ci/tailwind-coverage-check.php --rebuild         # build to a temp f
 ```
 
 Exit code 0 = safe. Non-zero = a regression or a broken config.
+
+### Arcade CSS & Performance Audit
+
+`arcade/assets/css/tailwind-arcade.min.css` is the Arcade-only Tailwind build from
+`tailwind.arcade.config.js` (content limited to `arcade/**` and the partials Arcade uses).
+Regenerate it after Arcade markup changes:
+
+```bash
+npm run css:build:arcade
+```
+
+Arcade page performance is measured with Lighthouse (a devDependency), not only the
+accessibility category:
+
+```bash
+npx lighthouse http://localhost/MEeL/arcade/ --only-categories=performance --preset=desktop
+npx lighthouse http://localhost/MEeL/arcade/2048/ --only-categories=performance
+```
+
+Target: performance 100 on mobile and desktop for the hub, all ten games, the costume
+page, and the rhythm lobby/game, with accessibility staying at 100.
 
 ### Verifying Private Drive 403 manually (deploy-time)
 

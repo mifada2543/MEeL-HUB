@@ -5,7 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
-const ROOT = path.join(__dirname, "..", "..");
+const ROOT = path.join(__dirname, "..", "..", "..");
 const ENGINE = path.join(ROOT, "arcade", "chess", "assets", "js", "engine.js");
 const IMPORT_LINE = 'import { sounds } from "./audio.js";';
 const SOUNDS_STUB =

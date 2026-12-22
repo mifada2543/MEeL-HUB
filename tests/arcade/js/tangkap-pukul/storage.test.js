@@ -10,7 +10,7 @@ globalThis.localStorage = {
   clear: () => store.clear(),
 };
 
-const storage = await import('../../../arcade/tangkap-pukul/assets/js/storage.js');
+const storage = await import('../../../../arcade/tangkap-pukul/assets/js/storage.js');
 
 test('setBest hanya menimpa skor lebih besar', () => {
   store.clear();

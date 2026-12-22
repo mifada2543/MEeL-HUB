@@ -228,6 +228,81 @@ jobs:
           else
             echo "⚠️  PHPUnit not installed, skipping."
           fi
+  phpunit-arcade-tests:
+    name: PHPUnit Arcade Tests
+    runs-on: ubuntu-latest
+    needs: php-syntax
+    if: always()
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ["8.2"]
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Setup PHP ${{ matrix.php-version }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          coverage: none
+          extensions: mysqli, curl, mbstring, fileinfo
+          tools: composer
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Composer Dependencies
+        run: |
+          if [ -f composer.json ]; then
+            composer install --no-progress --no-interaction --prefer-dist
+          else
+            echo "⚠️  composer.json not found, skipping."
+          fi
+      - name: Prepare auth/settings.php for arcade tests
+        run: |
+          if [ ! -f auth/settings.php ]; then
+            cp auth/settings.example.php auth/settings.php
+            echo "auth/settings.php dibuat dari contoh untuk keperluan arcade test."
+          fi
+      - name: Verify Arcade JS harness prerequisites
+        run: |
+          shopt -s nullglob
+          harnesses=(tests/arcade/js/*.harness.js)
+          if [ ${#harnesses[@]} -eq 0 ]; then
+            echo "ℹ️  Tidak ada harness JS Arcade."
+            exit 0
+          fi
+          printf '   %s\n' "${harnesses[@]}"
+          if ! command -v node >/dev/null 2>&1; then
+            echo "❌ Ada ${#harnesses[@]} harness JS Arcade tapi Node tidak ada di runner."
+            exit 1
+          fi
+          echo "✅ Node $(node --version) tersedia untuk ${#harnesses[@]} harness Arcade."
+      - name: Run Arcade Tests
+        env:
+          MEEL_TEST_DB_HOST: 127.0.0.1
+          MEEL_TEST_DB_USER: root
+          MEEL_TEST_DB_PASS: root
+        run: |
+          if [ -f vendor/bin/phpunit ]; then
+            composer test:arcade
+          else
+            echo "⚠️  PHPUnit not installed, skipping."
+          fi
   installer-tests:
     name: Installer Regression Tests
     runs-on: ubuntu-latest
@@ -545,6 +620,7 @@ jobs:
         security-tests,
         phpunit-tests,
         phpunit-integration-tests,
+        phpunit-arcade-tests,
         installer-tests,
         migration-test,
         htaccess-check,
@@ -577,6 +653,7 @@ jobs:
           report_job "Security Tests" "${{ needs.security-tests.result }}"
           report_job "PHPUnit Unit Tests" "${{ needs.phpunit-tests.result }}"
           report_job "PHPUnit Integration Tests" "${{ needs.phpunit-integration-tests.result }}"
+          report_job "PHPUnit Arcade Tests" "${{ needs.phpunit-arcade-tests.result }}"
           report_job "Installer Regression Tests" "${{ needs.installer-tests.result }}"
           report_job "Migration Test" "${{ needs.migration-test.result }}"
           report_job "HTACCESS & Integrity" "${{ needs.htaccess-check.result }}"
