@@ -3,7 +3,7 @@ import {
   getEngineMeta,
   saveEngineMeta,
   deleteEngineMeta,
-} from "./chess-db.js?v=20261223-10";
+} from "./chess-db.js?v=20261223-12";
 
 export const ENGINE_CACHE_NAME = "meel-chess-engines-v1";
 

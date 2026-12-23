@@ -342,6 +342,172 @@ tests["local-cache-first-fallback-flow"] = async () => {
   }
 };
 
+tests["undo-flow"] = async () => {
+  const undo = await import(pathToFileURL(path.join(JS, "undo.js")).href);
+  const m = (color) => ({ color });
+  assert.equal(undo.undoPliesForGame({ mode: "local", history: [] }), 0);
+  assert.equal(undo.undoPliesForGame({ mode: "local", history: [m("w")] }), 1);
+  assert.equal(undo.undoPliesForGame({ mode: "local", history: [m("w"), m("b")] }), 1);
+  assert.equal(undo.undoPliesForGame({ mode: "online", history: [m("w")] }), 0);
+  assert.equal(undo.undoPliesForGame({ mode: "local", history: [m("w")], isGameOver: true }), 0);
+  assert.equal(undo.undoPliesForGame({ mode: "local", history: [m("w")], blocked: true }), 0);
+  assert.equal(undo.undoPliesForGame({ mode: "ai", history: [m("w")], aiPlayerColor: "w" }), 1);
+  assert.equal(undo.undoPliesForGame({ mode: "ai", history: [m("w"), m("b")], aiPlayerColor: "w" }), 2);
+  assert.equal(undo.undoPliesForGame({ mode: "ai", history: [m("w")], aiPlayerColor: "b" }), 0);
+  assert.equal(undo.undoPliesForGame({ mode: "ai", history: [m("w"), m("b")], aiPlayerColor: "b" }), 1);
+  assert.equal(
+    undo.undoPliesForGame({ mode: "ai", history: [m("w"), m("b"), m("w")], aiPlayerColor: "b" }),
+    2,
+  );
+
+  const local = new engine.ChessGame();
+  local.muteSounds = true;
+  local.reset();
+  local.executeMove(6, 4, 4, 4);
+  let result = undo.applyUndo(local, 1);
+  assert.equal(result.ok, true);
+  assert.equal(local.history.length, 0);
+  assert.equal(local.turn, "w");
+  assert.equal(local.board[6][4]?.color, "w");
+  assert.equal(local.board[4][4], null);
+
+  local.executeMove(6, 4, 4, 4);
+  local.executeMove(1, 4, 3, 4);
+  assert.equal(local.turn, "w");
+  result = undo.applyUndo(local, 1);
+  assert.equal(result.ok, true);
+  assert.equal(local.history.length, 1);
+  assert.equal(local.turn, "b");
+
+  const ep = new engine.ChessGame();
+  ep.muteSounds = true;
+  ep.reset();
+  for (const [fr, fc, tr, tc] of [
+    [6, 4, 4, 4],
+    [1, 0, 2, 0],
+    [4, 4, 3, 4],
+    [1, 3, 3, 3],
+    [3, 4, 2, 3],
+    [2, 0, 3, 0],
+  ]) {
+    ep.executeMove(fr, fc, tr, tc);
+  }
+  result = undo.applyUndo(ep, 1);
+  assert.equal(result.ok, true);
+  assert.equal(ep.history.length, 5);
+  assert.equal(ep.turn, "b");
+  assert.equal(ep.board[2][3]?.color, "w");
+  assert.equal(ep.board[3][3], null);
+  assert.deepEqual(ep.captured.w, ["p"]);
+
+  const ai = new engine.ChessGame();
+  ai.muteSounds = true;
+  ai.reset();
+  ai.executeMove(6, 4, 4, 4);
+  ai.executeMove(1, 4, 3, 4);
+  const aiCount = undo.undoPliesForGame({
+    mode: "ai",
+    history: ai.history,
+    aiPlayerColor: "w",
+  });
+  assert.equal(aiCount, 2);
+  result = undo.applyUndo(ai, aiCount);
+  assert.equal(result.ok, true);
+  assert.equal(ai.history.length, 0);
+  assert.equal(ai.turn, "w");
+
+  const fs = require("node:fs");
+  const html = fs.readFileSync(path.join(ROOT, "arcade", "chess", "index.php"), "utf8");
+  const main = fs.readFileSync(path.join(JS, "main.js"), "utf8");
+  assert.match(html, /id="btn-undo"/);
+  assert.match(main, /import \{ undoPliesForGame, applyUndo \} from "\.\/undo\.js/);
+  const undoFn = main.slice(
+    main.indexOf("function undoLastMove()"),
+    main.indexOf("function updateGameStatus(result)"),
+  );
+  assert.ok(undoFn.length > 0, "fungsi undoLastMove tidak ditemukan");
+  assert.match(undoFn, /cancelPendingAi\(\)/);
+  assert.doesNotMatch(undoFn, /scheduleAiMove\(/);
+  assert.match(undoFn, /if \(game\.history\.length === 0\)/);
+  assert.match(undoFn, /clearLastGame\(\)/);
+  assert.match(main, /btn\.classList\.toggle\("hidden", online\)/);
+};
+
+tests["pgn-export-flow"] = async () => {
+  const pgn = await import(pathToFileURL(path.join(JS, "pgn.js")).href);
+  const local = {
+    id: "abc-123",
+    mode: "local",
+    players: { w: 'Andi "A"', b: "Budi" },
+    finishedAt: Date.UTC(2026, 11, 23, 10, 0, 0),
+    moves: [
+      { algebraic: "e4" },
+      { algebraic: "e5" },
+      { algebraic: "Nf3" },
+    ],
+    result: { status: "checkmate", winner: "w" },
+  };
+  const pgnText = pgn.gameToPgn(local);
+  assert.match(pgnText, /\[Event "MEeL-Chess - Lawan Teman"\]/);
+  assert.match(pgnText, /\[White "Andi \\"A\\""\]/);
+  assert.match(pgnText, /\[Black "Budi"\]/);
+  assert.match(pgnText, /\[Result "1-0"\]/);
+  assert.match(pgnText, /1\. e4 e5 2\. Nf3 1-0/);
+
+  const ai = {
+    id: "ai-1",
+    mode: "ai",
+    playerColor: "b",
+    aiModelUsed: "stockfish",
+    difficulty: "expert",
+    moves: [{ algebraic: "e4" }, { algebraic: "e5" }],
+    result: { status: "resign", winner: "w" },
+  };
+  const aiPgn = pgn.gameToPgn(ai);
+  assert.match(aiPgn, /\[Event "MEeL-Chess - Lawan Komputer"\]/);
+  assert.match(aiPgn, /\[White "Stockfish \(Ahli\)"\]/);
+  assert.match(aiPgn, /\[Black "Pemain"\]/);
+  assert.match(aiPgn, /\[Result "1-0"\]/);
+  assert.match(aiPgn, /1\. e4 e5 1-0/);
+
+  const draw = pgn.gameToPgn({
+    mode: "ai",
+    playerColor: "w",
+    aiModel: "meel",
+    difficulty: "easy",
+    moves: [],
+    result: { status: "draw", reason: "Agreement" },
+  });
+  assert.match(draw, /\[White "Pemain"\]/);
+  assert.match(draw, /\[Black "MEeL \(Mudah\)"\]/);
+  assert.match(draw, /\[Result "1\/2-1\/2"\]/);
+  assert.equal(pgn.pgnFilename(local), "meel-chess-abc-123.pgn");
+  assert.equal(pgn.pgnFilename({ id: "bad id/!!" }), "meel-chess-badid.pgn");
+
+  const fs = require("node:fs");
+  const history = fs.readFileSync(path.join(JS, "history.js"), "utf8");
+  assert.match(history, /from "\.\/pgn\.js/);
+  assert.match(history, /textContent = "Ekspor PGN"/);
+  assert.match(history, /URL\.createObjectURL\(blob\)/);
+  assert.match(history, /download = pgnFilename\(game\)/);
+};
+
+tests["resign-local-ai-flow"] = () => {
+  const fs = require("node:fs");
+  const main = fs.readFileSync(path.join(JS, "main.js"), "utf8");
+  const html = fs.readFileSync(path.join(ROOT, "arcade", "chess", "index.php"), "utf8");
+  assert.match(html, /id="btn-resign"/);
+  assert.match(main, /const setupOpen =\s*!online &&/);
+  assert.match(main, /: !game\.isGameOver && !setupOpen && game\.history\.length > 0;/);
+  assert.match(main, /const resignColor = game\.gameMode === "ai" \? aiPlayerColor : game\.turn;/);
+  assert.match(main, /const winner = resignColor === "w" \? "b" : "w";/);
+  assert.match(main, /if \(game\.gameMode === "local"\) \{\s*const loserName/);
+  assert.match(
+    main,
+    /cancelPendingAi\(\);\s*if \(wasThinking\) disposePlayEngine\(\);\s*game\.isGameOver = true;\s*updateGameStatus\(\{ status: "resign", winner \}\);/,
+  );
+};
+
 tests["no-engine-cache-ui"] = () => {
   const fs = require("node:fs");
   const html = fs.readFileSync(path.join(ROOT, "arcade", "chess", "index.php"), "utf8");
@@ -677,6 +843,16 @@ tests["last-game-localstorage"] = async () => {
     assert.equal(loadedLocal.result.side, "w");
     assert.equal(loadedLocal.ai, null);
     assert.equal(lastGame.isResumableLastGame(loadedLocal), false);
+    const resignedSnapshot = {
+      ...localSnapshot,
+      id: "local-resign",
+      result: { status: "resign", winner: "w" },
+    };
+    assert.equal(lastGame.saveLastGame(resignedSnapshot), true);
+    const loadedResign = lastGame.loadLastGame();
+    assert.equal(loadedResign.result.status, "resign");
+    assert.equal(loadedResign.result.winner, "w");
+    assert.equal(lastGame.isResumableLastGame(loadedResign), false);
     values.set(lastGame.LAST_GAME_KEY, "{invalid");
     assert.equal(lastGame.loadLastGame(), null);
     assert.equal(values.has(lastGame.LAST_GAME_KEY), false);

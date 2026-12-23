@@ -47,11 +47,13 @@ fallback Full remote).
 | Evaluasi | `arcade/chess/assets/js/engine/evaluation.js` | Material/PST, struktur pion, keamanan raja, mobilitas, evaluasi tapered |
 | Pencarian | `arcade/chess/assets/js/engine/search.js` | Move ordering, SEE, PVS/alpha-beta, quiescence, TT, null move, LMR, repetisi, deadline |
 | AI + konstanta | `arcade/chess/assets/js/engine/ai.js`, `arcade/chess/assets/js/engine/constants.js` | Pemilih langkah Mudah, `getBestMove`/dispatch kesulitan, `lastSearchInfo`; nilai bidak, pengaturan kesulitan, tabel Zobrist, PST, helper mate |
-| UI game | `arcade/chess/assets/js/main.js` | Setup bot model-first (`MEeL`, `Stockfish Lite`, `Stockfish`), card nama pemain **Lawan Teman** sebelum mulai, label/rentang Elo kesulitan, penjadwalan langkah Stockfish async dengan fallback, render papan, sinkronisasi LAN, muat Stockfish cache-first otomatis / persetujuan+progres Full remote, kunci/restore Belajar, pemilih model Belajar (`Stockfish Lite`/`Stockfish`/`MEeL-Chess`), simpan game/ulasan lokal |
+| UI game | `arcade/chess/assets/js/main.js` | Setup bot model-first (`MEeL`, `Stockfish Lite`, `Stockfish`), card nama pemain **Lawan Teman** sebelum mulai, label/rentang Elo kesulitan, penjadwalan langkah Stockfish async dengan fallback, render papan, sinkronisasi LAN, muat Stockfish cache-first otomatis / persetujuan+progres Full remote, urungkan di lokal/vs-AI, menyerah di lokal/vs-AI/online, kunci/restore Belajar, pemilih model Belajar (`Stockfish Lite`/`Stockfish`/`MEeL-Chess`), simpan game/ulasan lokal |
 | Buku pembukaan | `arcade/chess/assets/js/opening-book.js` | Buku 24 garis, 8 ply berbasis prefiks posisi untuk semua level AI; nonaktif di benchmark/harness/ulasan |
 | Penyimpanan lokal | `arcade/chess/assets/js/chess-db.js` | IndexedDB `meel-chess` (`games`, `reviews`, `settings`, `engineCache`) dengan fallback memori dan batas 50 game |
 | Permainan terakhir | `arcade/chess/assets/js/last-game.js` | Snapshot `localStorage` kunci `meelChessLastGame`: langkah, mode, pengaturan AI, nama pemain lokal, orientasi, hasil (termasuk sisi stalemate), dan state Belajar terkunci terakhir yang tervalidasi |
-| UI riwayat | `arcade/chess/assets/js/history.js` | Ringkasan riwayat lokal yang didesain ulang, filter mode/ulasan, urutan, pilih/hapus banyak, peringatan, pemakaian penyimpanan, judul dengan nama pemain, dan badge hasil yang jelas |
+| UI riwayat | `arcade/chess/assets/js/history.js` | Ringkasan riwayat lokal yang didesain ulang, filter mode/ulasan, urutan, pilih/hapus banyak, ekspor PGN per game tersimpan, peringatan, pemakaian penyimpanan, judul dengan nama pemain, dan badge hasil yang jelas |
+| Ekspor PGN | `arcade/chess/assets/js/pgn.js` | Mengonversi record game lokal/vs-AI tersimpan menjadi PGN standar (header event/site/tanggal/pemain/hasil, movetext SAN, `1-0`/`0-1`/`1/2-1/2`/`*`) dan nama berkas unduhan yang aman |
+| Helper urungkan | `arcade/chess/assets/js/undo.js` | Menghitung kedalaman undo (satu ply untuk lokal; satu atau dua ply untuk vs AI tanpa langkah bot setelah undo) dan membangun ulang state papan dengan replay riwayat yang tersisa |
 | Label hasil | `arcade/chess/assets/js/result-format.js` | Teks hasil bersama: bot/pemain menang dengan warna di vs-AI, nama pemenang lokal dengan warna, dan alasan seri (3 langkah berulang, tidak ada langkah legal dengan sisi, kehabisan bidak, aturan 50 langkah, kesepakatan) |
 | Belajar langsung | `arcade/chess/assets/js/learn.js` | Umpan balik langsung terkunci per game; kedua sisi di lokal atau hanya langkah manusia vs AI; model analisis dapat dipilih (Stockfish Lite default, Stockfish penuh, atau MEeL-Chess) dengan rantai fallback; jeda/lanjut |
 | Resolver engine | `arcade/chess/assets/js/engine-cache.js` | Helper resolusi engine sisi browser (tanpa UI cache): pemuatan pertama aset Stockfish Lite/Full lokal mengunduh worker+WASM dari server lalu menulisnya otomatis ke Cache Storage; pemuatan berikutnya cache-first dengan fallback server lokal bila cache kosong/terhapus/tidak tersedia/tidak dapat ditulis (langsung ke server lokal bila Cache Storage tidak didukung); fallback Full remote menyimpan sementara byte terdekode terverifikasi ke Cache Storage setelah persetujuan eksplisit; probe ketersediaan lokal dulu |
@@ -60,7 +62,7 @@ fallback Full remote).
 | Adapter ulasan | `arcade/chess/assets/js/lens-engines.js` | Registry Stockfish Lite (`stockfish`), Stockfish penuh (`stockfish-full`), dan MEeL-Chess; dipakai MEeL-Lens dan bot Stockfish |
 | Analisis ulasan | `arcade/chess/assets/js/lens-analysis.js` | Klasifikasi bersama, probabilitas menang/akurasi, dan deteksi pengorbanan berbasis SEE untuk MEeL-Lens dan Mode Belajar |
 | Test | `tests/arcade/js/chess-engine.harness.js` | Harness Node manual untuk aturan, pencarian, evaluasi, dan diagnostik level |
-| Test lokal | `tests/arcade/js/chess-local.harness.js` | Harness Node manual untuk penyimpanan, batas/hapus riwayat, alur simpan/hapus cache engine internal, pemuatan cache-first lokal dengan fallback server dan fallback langsung tanpa Cache Storage, kontrak UI cache yang dihapus, aksesibilitas select kustom, registry engine ulasan, `localStorage` permainan terakhir (termasuk nama lokal/sisi stalemate), label hasil/kontrak setup nama lokal, serta pemilihan model/human-only/fallback Belajar |
+| Test lokal | `tests/arcade/js/chess-local.harness.js` | Harness Node manual untuk penyimpanan, batas/hapus riwayat, alur simpan/hapus cache engine internal, pemuatan cache-first lokal dengan fallback server dan fallback langsung tanpa Cache Storage, kontrak UI cache yang dihapus, aksesibilitas select kustom, registry engine ulasan, `localStorage` permainan terakhir (termasuk nama lokal/sisi stalemate/menyerah), label hasil/kontrak setup nama lokal, alur urungkan, ekspor PGN, alur menyerah lokal/vs-AI, serta pemilihan model/human-only/fallback Belajar |
 
 Engine mengekspos satu class `ChessGame`. `getBestMove(color)` mengembalikan
 objek langkah legal dan mengisi `lastSearchInfo` dengan kedalaman selesai,
@@ -287,6 +289,10 @@ pernah otomatis. Peringatan muncul mulai 40 game (mendekati batas) dan 45 game
 (kritis). Riwayat dan pengaturan lokal tidak keluar dari browser; bila
 IndexedDB tidak tersedia, penyimpanan memakai memori untuk sesi saat ini.
 
+**Urungkan dan menyerah (lokal / vs AI):** tombol header **Urungkan** hanya tersedia sebelum game over; game LAN/online tidak menampilkan undo. Di **Lawan Teman** setiap tekan menghapus tepat satu ply (satu langkah sisi yang aktif), dan auto-flip papan dipulihkan menghadap pemain yang gilirannya aktif. Di **Lawan Komputer** undo menghapus langkah manusia beserta balasan bot (atau hanya langkah manusia saat bot masih berpikir), membatalkan timer/worker AI yang tertunda dan tidak pernah menjadwalkan langkah bot lagi setelah undo; bila riwayat hanya berisi langkah pembuka AI, tidak ada yang bisa diurungkan. Replay riwayat yang tersisa memulihkan papan, tangkapan, castling, en passant, promosi, jam, repetisi, dan highlight langkah terakhir. Undo setelah game over sengaja tidak tersedia. **Menyerah** tersedia dari kartu aksi di permainan lokal, vs-AI, dan online (online tetap memberi tahu server): menyerah lokal mencatat sisi yang sedang jalan sebagai pihak yang menyerah dan memberikan kemenangan ke lawan, sedangkan menyerah vs-AI memberikan kemenangan ke bot dan membatalkan pekerjaan AI yang tertunda. Menyerah menyimpan `status: "resign"` beserta pemenangnya ke riwayat/snapshot permainan terakhir.
+
+**Ekspor PGN:** setiap game tersimpan di daftar riwayat lokal memiliki tombol **Ekspor PGN** yang mengunduh berkas `.pgn`. Header PGN mencakup event (`MEeL-Chess - Lawan Teman` atau `Lawan Komputer`), site (`Lokal`), tanggal (tanggal lokal dari waktu selesai), nama Putih/Hitam (nama lokal atau `Pemain` vs model/tingkat bot), dan hasil (`1-0`, `0-1`, `1/2-1/2`, atau `*`). Movetext memakai langkah SAN/algebraic tersimpan dengan nomor langkah; ekspor PGN hanya untuk riwayat lokal/vs-AI tersimpan, dan impor PGN tidak diimplementasikan.
+
 Tidak ada kontrol Simpan/Hapus cache engine di riwayat maupun pengaturan.
 Aset Stockfish Lite dan Full lokal (worker/WASM) diunduh dari server lokal saat
 pertama dipakai lalu otomatis di-cache di Cache Storage `meel-chess-engines-v1`;
@@ -326,9 +332,9 @@ LAN/online tidak pernah di-snapshot.
   status/batas/hapus riwayat, alur simpan/hapus cache engine internal/jalur
   tidak didukung, pemuatan cache-first lokal dengan fallback server dan fallback
   langsung tanpa Cache Storage, kontrak UI cache yang dihapus, aksesibilitas select kustom, roundtrip/validasi `localStorage`
-  permainan terakhir (termasuk nama pemain lokal/sisi stalemate), label hasil/
-  kontrak setup nama lokal, registry engine ulasan, dan alur Belajar human-
-  only/fallback.
+  permainan terakhir (termasuk nama pemain lokal/sisi stalemate/menyerah), label hasil/
+  kontrak setup nama lokal, alur urungkan, ekspor PGN, alur menyerah lokal/vs-AI,
+  registry engine ulasan, dan alur Belajar human-only/fallback.
 - `tests/arcade/js/chess-match.harness.js` — harness match manual fixed-time/
   fixed-node antar versi engine.
 - `tests/arcade/js/chess-lens.harness.js` — test klasifikasi analisis
@@ -398,5 +404,6 @@ dan bukan bagian dari `node --test` atau `composer test:all`.
   bisa terhapus atau dievict, dan browser tanpa Cache Storage yang dapat dipakai
   beralih langsung ke server lokal. Cache Storage `meel-chess-engines-v1` dipakai
   internal untuk cache aset Lite/Full dan fallback Full remote terverifikasi.
-- **Tanpa impor/ekspor PGN:** game lokal tidak bisa diekspor/impor sebagai PGN;
-  langkah room online tetap di server untuk permainan LAN.
+- **Ekspor PGN, tanpa impor PGN:** game lokal/vs-AI yang tersimpan di riwayat
+  bisa diekspor sebagai berkas PGN dari daftar riwayat; impor PGN belum
+  diimplementasikan, dan langkah room online tetap di server untuk permainan LAN.

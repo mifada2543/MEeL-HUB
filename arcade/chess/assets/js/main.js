@@ -1,23 +1,23 @@
 /* reference build: MEeL-C3H7NO2S [fdd1aafa52e00dd1] */
-import { SVG_PIECES } from "./assets.js?v=20261223-10";
-import { sounds } from "./audio.js?v=20261223-10";
-import { ChessGame } from "./engine.js?v=20261223-10";
-import { getOpeningBookMove } from "./opening-book.js?v=20261223-10";
-import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-10";
-import { createReviewEngine } from "./lens-engines.js?v=20261223-10";
-import { initHistory, openHistoryView } from "./history.js?v=20261223-10";
-import { normalizePlayerName } from "./result-format.js?v=20261223-10";
-import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-10";
+import { SVG_PIECES } from "./assets.js?v=20261223-12";
+import { sounds } from "./audio.js?v=20261223-12";
+import { ChessGame } from "./engine.js?v=20261223-12";
+import { getOpeningBookMove } from "./opening-book.js?v=20261223-12";
+import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-12";
+import { createReviewEngine } from "./lens-engines.js?v=20261223-12";
+import { initHistory, openHistoryView } from "./history.js?v=20261223-12";
+import { normalizePlayerName } from "./result-format.js?v=20261223-12";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-12";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261223-10";
+} from "./engine-cache.js?v=20261223-12";
 import {
   clearLastGame,
   isResumableLastGame,
   loadLastGame,
   saveLastGame,
-} from "./last-game.js?v=20261223-10";
+} from "./last-game.js?v=20261223-12";
 import {
   getReview,
   getSetting,
@@ -26,7 +26,7 @@ import {
   saveGame,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-10";
+} from "./chess-db.js?v=20261223-12";
 import {
   clearLearn,
   getLearnReview,
@@ -37,7 +37,7 @@ import {
   resumeLearn,
   startLearn,
   stopLearn,
-} from "./learn.js?v=20261223-10";
+} from "./learn.js?v=20261223-12";
 import {
   saveMoveAPI,
   fetchMovesAPI,
@@ -45,7 +45,8 @@ import {
   createRoomAPI,
   joinRoomAPI,
   sendGameActionAPI,
-} from "./api.js?v=20261223-10";
+} from "./api.js?v=20261223-12";
+import { undoPliesForGame, applyUndo } from "./undo.js?v=20261223-12";
 const game = new ChessGame();
 game.useOpeningBook = true;
 let roomCode = null;
@@ -1464,6 +1465,7 @@ function renderBoard() {
   clearAnimationState();
   syncBoardFlipButton();
   syncBoardOrientation();
+  syncUndoButton();
 }
 function flipBoardWithAnimation() {
   boardEl.style.pointerEvents = "none";
@@ -1970,7 +1972,104 @@ function showPromotionModal() {
     choices.appendChild(btn);
   });
   promotionModal.classList.remove("hidden");
+  syncUndoButton();
+  updateActionButtons();
 }
+function undoBlocked() {
+  return (
+    game.gameMode === "online" ||
+    botSetupOpen ||
+    localSetupOpen ||
+    (promotionModal && !promotionModal.classList.contains("hidden")) ||
+    (colorPickerOverlay &&
+      !colorPickerOverlay.classList.contains("hidden"))
+  );
+}
+
+function availableUndoCount() {
+  return undoPliesForGame({
+    mode: game.gameMode,
+    history: game.history,
+    aiPlayerColor,
+    isGameOver: game.isGameOver,
+    blocked: undoBlocked(),
+  });
+}
+
+function syncUndoButton() {
+  const btn = document.getElementById("btn-undo");
+  if (!btn) return;
+  const online = game.gameMode === "online";
+  const count = online ? 0 : availableUndoCount();
+  const disabled = count <= 0;
+  btn.classList.toggle("hidden", online);
+  btn.disabled = disabled;
+  btn.setAttribute("aria-disabled", disabled ? "true" : "false");
+  let title = "Urungkan langkah terakhir";
+  if (game.isGameOver) {
+    title = "Urungkan tidak tersedia setelah permainan selesai";
+  } else if (disabled) {
+    title = undoBlocked()
+      ? "Urungkan langkah terakhir"
+      : "Belum ada langkah untuk diurungkan";
+  } else if (game.gameMode === "ai") {
+    title =
+      count === 2
+        ? "Urungkan langkah Anda dan balasan bot"
+        : "Batalkan balasan bot dan urungkan langkah Anda";
+  }
+  btn.title = title;
+  btn.setAttribute("aria-label", title);
+}
+
+function undoLastMove() {
+  const count = availableUndoCount();
+  if (count <= 0) return false;
+  const wasThinking = aiThinking || !!aiMoveTimer;
+  cancelPendingAi();
+  if (wasThinking) disposePlayEngine();
+  cleanupDragArtifacts();
+  if (promotionModal && !promotionModal.classList.contains("hidden")) {
+    promotionModal.classList.add("hidden");
+    game.promotionPending = null;
+  }
+  const result = applyUndo(game, count);
+  if (!result.ok) return false;
+  lastGameResult = null;
+  game.activeSquare = null;
+  game.validMoves = [];
+  game.lastMoveType = null;
+  game.lastCapturedPiece = null;
+  pendingCaptureSvg = null;
+  suppressBoardClickUntil = 0;
+  if (game.gameMode === "local") {
+    localBoardFlipped = game.turn === "b";
+  }
+  if (game.history.length === 0) {
+    clearLastGame();
+    lastGameSnapshot = null;
+    refreshLoadLastGameButton();
+  } else {
+    persistLastGame();
+  }
+  learnStartToken += 1;
+  stopLearn({ dispose: true });
+  learnState = null;
+  learnMarker = null;
+  if (
+    game.gameMode !== "online" &&
+    !game.isGameOver &&
+    (learnLocked ? learnSessionEnabled : learnEnabled)
+  ) {
+    void startLearnForGame();
+  } else {
+    renderLearnPanel(null);
+  }
+  renderBoard();
+  updateGameStatus(null);
+  return true;
+}
+
 function updateGameStatus(result) {
   const capturedWhiteEl = document.getElementById("captured-white");
   const capturedBlackEl = document.getElementById("captured-black");
@@ -2170,6 +2269,7 @@ function updateGameStatus(result) {
   syncNavDrawerState();
   updateActionButtons();
   syncDifficultyUI();
+  syncUndoButton();
 }
 
 function isStockfishFullUnavailable() {
@@ -2309,21 +2409,31 @@ function updateActionButtons() {
     online &&
     colorPickerOverlay &&
     !colorPickerOverlay.classList.contains("hidden");
+  const setupOpen =
+    !online &&
+    (botSetupOpen ||
+      localSetupOpen ||
+      (colorPickerOverlay &&
+        !colorPickerOverlay.classList.contains("hidden")) ||
+      (promotionModal && !promotionModal.classList.contains("hidden")));
   const myTurn = online && !!myColor && game.turn === myColor && !game.isGameOver;
 
-  const showActions =
-    online && opponentJoined && game.history.length > 0 && !game.isGameOver;
+  const showActions = online
+    ? online && opponentJoined && game.history.length > 0 && !game.isGameOver
+    : !game.isGameOver && !setupOpen && game.history.length > 0;
   const actionsCard = document.getElementById("game-actions-card");
   if (actionsCard) actionsCard.classList.toggle("hidden", !showActions);
 
-  const offerVisible = showActions && myTurn && !waiting;
+  const offerVisible = showActions && online && myTurn && !waiting;
   offerBtn.classList.toggle("hidden", !offerVisible);
   offerBtn.disabled = !myTurn || drawOfferPending || drawModalShown || waiting;
   offerBtn.innerText = drawOfferPending ? "Menunggu jawaban..." : "Tawarkan Remis";
   resignBtn.classList.toggle("hidden", !showActions);
 
   resignBtn.classList.toggle("col-span-2", showActions && !offerVisible);
-  resignBtn.disabled = !online || !roomCode || game.isGameOver || waiting;
+  resignBtn.disabled = online
+    ? !roomCode || game.isGameOver || waiting
+    : game.isGameOver || setupOpen;
 }
 
 function handleGameEvent(payload, silent = false) {
@@ -2475,32 +2585,64 @@ function handleOfferDraw() {
   });
 }
 function handleResign() {
-  if (game.gameMode !== "online" || !roomCode || game.isGameOver) return;
+  if (game.isGameOver) return;
   if (
-    colorPickerOverlay &&
-    !colorPickerOverlay.classList.contains("hidden")
+    botSetupOpen ||
+    localSetupOpen ||
+    (colorPickerOverlay &&
+      !colorPickerOverlay.classList.contains("hidden")) ||
+    (promotionModal && !promotionModal.classList.contains("hidden"))
   )
     return;
+  if (game.gameMode === "online") {
+    if (!roomCode) return;
+    window
+      .meelConfirm({
+        title: "Menyerah?",
+        text: "Apakah Anda yakin ingin menyerah? Lawan akan dinyatakan menang.",
+        confirmButtonText: "MENYERAH",
+      })
+      .then((isConfirmed) => {
+        if (!isConfirmed) return;
+        sendGameActionAPI(roomCode, "resign").then((d) => {
+          if (!d.success) {
+            window.meelAlert({
+              title: "Gagal",
+              text: d.message || "Gagal menyerah.",
+              icon: "error",
+            });
+            return;
+          }
+          game.isGameOver = true;
+          updateGameStatus({ status: "resign", winner: myColor === "w" ? "b" : "w" });
+        });
+      });
+    return;
+  }
+  if (game.gameMode !== "local" && game.gameMode !== "ai") return;
+  const resignColor = game.gameMode === "ai" ? aiPlayerColor : game.turn;
+  const winner = resignColor === "w" ? "b" : "w";
+  let text = "Apakah Anda yakin ingin menyerah? Lawan akan dinyatakan menang.";
+  if (game.gameMode === "local") {
+    const loserName = resignColor === "w" ? localWhiteName : localBlackName;
+    const winnerName = winner === "w" ? localWhiteName : localBlackName;
+    text = `${loserName} (${sideLabel(resignColor)}) akan menyerah. ${winnerName} dinyatakan menang.`;
+  }
   window
     .meelConfirm({
       title: "Menyerah?",
-      text: "Apakah Anda yakin ingin menyerah? Lawan akan dinyatakan menang.",
+      text,
       confirmButtonText: "MENYERAH",
     })
     .then((isConfirmed) => {
-      if (!isConfirmed) return;
-      sendGameActionAPI(roomCode, "resign").then((d) => {
-        if (!d.success) {
-          window.meelAlert({
-            title: "Gagal",
-            text: d.message || "Gagal menyerah.",
-            icon: "error",
-          });
-          return;
-        }
-        game.isGameOver = true;
-        updateGameStatus({ status: "resign", winner: myColor === "w" ? "b" : "w" });
-      });
+      if (!isConfirmed || game.isGameOver) return;
+      const wasThinking =
+        game.gameMode === "ai" && (aiThinking || !!aiMoveTimer);
+      cancelPendingAi();
+      if (wasThinking) disposePlayEngine();
+      game.isGameOver = true;
+      updateGameStatus({ status: "resign", winner });
+      persistLastGame();
     });
 }
 
@@ -3196,6 +3338,12 @@ document.addEventListener("DOMContentLoaded", () => {
         "Anda akan kembali ke mode <b>Lawan Teman</b>.",
       ),
     );
+  const btnUndo = document.getElementById("btn-undo");
+  if (btnUndo) {
+    btnUndo.addEventListener("click", () => {
+      undoLastMove();
+    });
+  }
   const btnFlipBoard = document.getElementById("btn-flip-board");
   if (btnFlipBoard) {
     btnFlipBoard.addEventListener("click", () => {

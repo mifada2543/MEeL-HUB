@@ -52,6 +52,10 @@ include __DIR__ . '/../../partials/scripts.php';
         <button id="btn-sound-toggle" class="chess-icon-btn" title="Matikan suara" aria-label="Matikan suara" aria-pressed="false">
           <i data-lucide="volume-2" class="w-4 h-4"></i>
         </button>
+        <button id="btn-undo" class="chess-btn chess-btn--ghost" title="Urungkan langkah terakhir" aria-label="Urungkan langkah terakhir">
+          <i data-lucide="undo-2" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Urungkan</span>
+        </button>
         <button id="btn-flip-board" class="chess-btn chess-btn--ghost" title="Putar papan" aria-label="Putar papan" aria-pressed="false">
           <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           <span class="hidden sm:inline">Putar Papan</span>

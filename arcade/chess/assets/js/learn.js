@@ -1,6 +1,6 @@
 /* reference build: MEeL-C₂H₅NO₂ [f5890098952a46f9] */
-import { ChessGame } from "./engine.js?v=20261223-10";
-import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-10";
+import { ChessGame } from "./engine.js?v=20261223-12";
+import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-12";
 import {
   applyBookClassification,
   buildBookPrefixes,
@@ -9,8 +9,8 @@ import {
   formatEvalForTurn,
   scoreToCp,
   summarizeReview,
-} from "./lens-analysis.js?v=20261223-10";
-import { createReviewEngine } from "./lens-engines.js?v=20261223-10";
+} from "./lens-analysis.js?v=20261223-12";
+import { createReviewEngine } from "./lens-engines.js?v=20261223-12";
 
 const ANALYSIS_VERSION = "20261223-2";
 const STOCKFISH_OPTIONS = { depth: 8, movetime: 180, multiPv: 2 };

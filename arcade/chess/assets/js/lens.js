@@ -1,7 +1,7 @@
 /* reference build: MEeL-C₂H₅NO₂ [173509bd5e98a955] */
-import { ChessGame } from "./engine.js?v=20261223-10";
-import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-10";
-import { SVG_PIECES } from "./assets.js?v=20261223-10";
+import { ChessGame } from "./engine.js?v=20261223-12";
+import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-12";
+import { SVG_PIECES } from "./assets.js?v=20261223-12";
 import {
   CLASSIFICATIONS,
   applyBookClassification,
@@ -12,19 +12,19 @@ import {
   scoreToCp,
   scoreToWinPct,
   summarizeReview,
-} from "./lens-analysis.js?v=20261223-10";
-import { createReviewEngine, listReviewEngines } from "./lens-engines.js?v=20261223-10";
+} from "./lens-analysis.js?v=20261223-12";
+import { createReviewEngine, listReviewEngines } from "./lens-engines.js?v=20261223-12";
 import {
   getReview,
   getSetting,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-10";
+} from "./chess-db.js?v=20261223-12";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261223-10";
-import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-10";
+} from "./engine-cache.js?v=20261223-12";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-12";
 
 const ANALYSIS_VERSION = "20261223-2";
 const REVIEW_SAVE_EVERY = 4;
