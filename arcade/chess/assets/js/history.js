@@ -9,16 +9,10 @@ import {
   historyStatus,
   isPersistentStorageAvailable,
   listGames,
-} from "./chess-db.js?v=20261223-5";
-import { closeLens, openStoredGame } from "./lens.js?v=20261223-5";
-import { formatGameResult, normalizePlayerName } from "./result-format.js?v=20261223-5";
-import {
-  estimateStorage,
-  formatBytes,
-  getEngineCacheStatus,
-  removeEngine,
-  saveEngine,
-} from "./engine-cache.js?v=20261223-5";
+} from "./chess-db.js?v=20261223-6";
+import { closeLens, openStoredGame } from "./lens.js?v=20261223-6";
+import { formatGameResult, normalizePlayerName } from "./result-format.js?v=20261223-6";
+import { estimateStorage, formatBytes } from "./engine-cache.js?v=20261223-6";
 
 const DIFFICULTY = {
   easy: "Mudah",
@@ -32,35 +26,11 @@ const AI_MODELS = {
   "stockfish-lite": "Stockfish Lite",
   stockfish: "Stockfish",
 };
-const CACHE_CONTROLS = {
-  stockfish: {
-    status: "engine-cache-status",
-    save: "btn-engine-cache-save",
-    remove: "btn-engine-cache-remove",
-    cancel: "btn-engine-cache-cancel",
-    progress: "engine-cache-progress",
-    progressFill: "engine-cache-progress-fill",
-    card: "stockfish",
-  },
-  "stockfish-full": {
-    status: "engine-cache-full-status",
-    save: "btn-engine-cache-full-save",
-    remove: "btn-engine-cache-full-remove",
-    cancel: "btn-engine-cache-full-cancel",
-    progress: "engine-cache-full-progress",
-    progressFill: "engine-cache-full-progress-fill",
-    card: "stockfish-full",
-  },
-};
-
 let selected = new Set();
 let entries = [];
 let filterMode = "all";
 let filterReview = "all";
 let sortOrder = "newest";
-const busyEngines = new Set();
-const cacheControllers = new Map();
-
 function $(id) {
   return document.getElementById(id);
 }
@@ -68,12 +38,6 @@ function $(id) {
 function confirmDialog(options) {
   if (typeof window.meelConfirm === "function") return window.meelConfirm(options);
   return Promise.resolve(window.confirm(options.text || options.title || "Lanjutkan?"));
-}
-
-function alertDialog(options) {
-  if (typeof window.meelAlert === "function") {
-    window.meelAlert({ icon: "warning", ...options });
-  }
 }
 
 function formatDate(timestamp) {
@@ -154,12 +118,6 @@ function filteredEntries() {
     const bTime = Number(b.game.finishedAt) || 0;
     return (aTime - bTime) * direction;
   });
-}
-
-function setStatusTone(el, tone) {
-  if (!el) return;
-  el.classList.remove("is-cached", "is-available", "is-error", "is-progress", "is-unavailable");
-  if (tone) el.classList.add(tone);
 }
 
 function updateBulkState(visible = filteredEntries()) {
@@ -411,94 +369,7 @@ async function refreshHistory() {
   await refreshHistoryBadge();
 }
 
-async function refreshCacheControl(engineId) {
-  const ids = CACHE_CONTROLS[engineId];
-  if (!ids || busyEngines.has(engineId)) return;
-  const statusEl = $(ids.status);
-  const saveBtn = $(ids.save);
-  const removeBtn = $(ids.remove);
-  const cancelBtn = $(ids.cancel);
-  const card = document.querySelector(`[data-engine-card="${ids.card}"]`);
-  if (statusEl && !statusEl.textContent?.trim()) {
-    statusEl.textContent = "Memeriksa ketersediaan...";
-  }
-  let status;
-  try {
-    status = await getEngineCacheStatus(engineId);
-  } catch {
-    status = {
-      supported: false,
-      cached: false,
-      available: false,
-      source: "unavailable",
-      totalBytes: 0,
-      savedAt: null,
-    };
-  }
-  if (busyEngines.has(engineId)) return;
-  const supported = status.supported === true;
-  const cached = status.cached === true;
-  const available = cached || status.available === true;
-  const busy = busyEngines.has(engineId);
-  if (saveBtn) {
-    saveBtn.disabled = busy || !supported || !available || cached;
-    saveBtn.textContent = cached
-      ? "Tersimpan"
-      : engineId === "stockfish-full"
-        ? "Unduh & simpan"
-        : "Simpan ke cache";
-    saveBtn.title = cached
-      ? "Engine sudah tersimpan di cache browser"
-      : !supported
-        ? "Cache Storage tidak didukung browser ini"
-        : !available
-          ? "Engine tidak tersedia"
-          : engineId === "stockfish-full"
-            ? "Muat Stockfish Full (lokal/on-demand) lalu simpan ke cache browser"
-            : "Simpan Stockfish Lite ke cache browser";
-  }
-  if (removeBtn) {
-    removeBtn.disabled = busy || !supported || !cached;
-    removeBtn.title = cached
-      ? "Hapus engine dari cache browser"
-      : "Belum ada cache engine untuk dihapus";
-  }
-  if (cancelBtn) cancelBtn.classList.add("hidden");
-  if (card) {
-    card.classList.toggle("is-cached", cached);
-    card.classList.toggle("is-unavailable", !available && !cached);
-  }
-  if (!statusEl) return;
-  if (!supported) {
-    statusEl.textContent = "Cache Storage tidak didukung browser ini.";
-    setStatusTone(statusEl, "is-error");
-  } else if (cached) {
-    statusEl.textContent = `Tersimpan di perangkat · ${formatBytes(status.totalBytes)}${
-      status.savedAt ? ` · ${formatDate(status.savedAt)}` : ""
-    }`;
-    setStatusTone(statusEl, "is-cached");
-  } else if (!available) {
-    statusEl.textContent =
-      engineId === "stockfish-full"
-        ? "Tidak tersedia · aset server lokal dan unduhan on-demand gagal dimuat."
-        : "Tidak tersedia · aset lokal engine gagal dimuat.";
-    setStatusTone(statusEl, "is-error");
-  } else if (engineId === "stockfish-full") {
-    statusEl.textContent =
-      status.source === "remote"
-        ? `Tersedia via unduhan on-demand (CDN) · sekitar ${formatBytes(status.totalBytes)}`
-        : `Tersedia di aset server lokal · sekitar ${formatBytes(status.totalBytes)}`;
-    setStatusTone(statusEl, "is-available");
-  } else {
-    statusEl.textContent = `Tersedia di aset lokal · sekitar ${formatBytes(status.totalBytes)}`;
-    setStatusTone(statusEl, "is-available");
-  }
-}
-
 async function refreshStorage() {
-  await Promise.all(
-    Object.keys(CACHE_CONTROLS).map((engineId) => refreshCacheControl(engineId)),
-  );
   const usageEl = $("storage-usage");
   const percentEl = $("history-storage-percent");
   const fillEl = $("history-storage-fill");
@@ -519,114 +390,6 @@ async function refreshStorage() {
     if (usageEl) usageEl.textContent = "Browser tidak menyediakan informasi kuota penyimpanan.";
     if (percentEl) percentEl.textContent = "—";
     if (fillEl) fillEl.style.width = "0%";
-  }
-}
-
-function updateEngineProgress(engineId, progress) {
-  const ids = CACHE_CONTROLS[engineId];
-  if (!ids) return;
-  const statusEl = $(ids.status);
-  const fillEl = $(ids.progressFill);
-  const progressEl = $(ids.progress);
-  const percent = Math.max(0, Math.min(100, Number(progress?.percent) || 0));
-  if (fillEl) fillEl.style.width = `${percent}%`;
-  if (progressEl) progressEl.setAttribute("aria-valuenow", String(percent));
-  if (!statusEl) return;
-  if (progress?.phase === "worker") {
-    statusEl.textContent = `Memuat worker ${progress.label || "engine"}...`;
-  } else if (progress?.source === "remote") {
-    statusEl.textContent = `Mengunduh on-demand... ${percent}% (${formatBytes(progress.loaded)} / ${formatBytes(progress.total)})`;
-  } else {
-    statusEl.textContent = `Memuat aset lokal... ${percent}% (${formatBytes(progress?.loaded || 0)} / ${formatBytes(progress?.total || 0)})`;
-  }
-  setStatusTone(statusEl, "is-progress");
-}
-
-async function setEngineCache(enabled, engineId = "stockfish") {
-  if (busyEngines.has(engineId)) return;
-  const ids = CACHE_CONTROLS[engineId];
-  if (!ids) return;
-  const saveBtn = $(ids.save);
-  const removeBtn = $(ids.remove);
-  const cancelBtn = $(ids.cancel);
-  const statusEl = $(ids.status);
-  const progressEl = $(ids.progress);
-  const fillEl = $(ids.progressFill);
-  const controller =
-    typeof AbortController === "function" ? new AbortController() : null;
-  busyEngines.add(engineId);
-  if (controller) cacheControllers.set(engineId, controller);
-  if (saveBtn) saveBtn.disabled = true;
-  if (removeBtn) removeBtn.disabled = true;
-  if (cancelBtn) {
-    cancelBtn.classList.toggle("hidden", !controller);
-    cancelBtn.disabled = !controller;
-  }
-  if (progressEl) {
-    progressEl.classList.remove("hidden");
-    progressEl.setAttribute("aria-valuenow", "0");
-  }
-  if (fillEl) fillEl.style.width = "0%";
-  if (statusEl) {
-    statusEl.textContent = enabled
-      ? engineId === "stockfish-full"
-        ? "Menyiapkan Stockfish Full..."
-        : "Menyiapkan penyimpanan cache..."
-      : "Menghapus cache...";
-    setStatusTone(statusEl, "is-progress");
-  }
-  let aborted = false;
-  try {
-    if (enabled) {
-      const result = await saveEngine(engineId, {
-        signal: controller?.signal,
-        onProgress: (progress) => updateEngineProgress(engineId, progress),
-      });
-      if (!result.ok) {
-        if (result.aborted) aborted = true;
-        else {
-          alertDialog({
-            title: "Gagal Menyimpan Model",
-            text: result.error || "Model tidak dapat disimpan.",
-          });
-        }
-      }
-    } else {
-      await removeEngine(engineId);
-    }
-  } catch (error) {
-    if (error?.name !== "AbortError") {
-      alertDialog({
-        title: "Gagal",
-        text: error?.message || "Penyimpanan model gagal diperbarui.",
-      });
-    } else {
-      aborted = true;
-    }
-  } finally {
-    busyEngines.delete(engineId);
-    cacheControllers.delete(engineId);
-    if (cancelBtn) cancelBtn.classList.add("hidden");
-    if (progressEl) progressEl.classList.add("hidden");
-    await refreshStorage();
-    if (aborted && statusEl) {
-      statusEl.textContent = "Unduhan dibatalkan.";
-      setStatusTone(statusEl, "is-error");
-    }
-  }
-}
-
-function cancelEngineCache(engineId) {
-  const controller = cacheControllers.get(engineId);
-  if (!controller) return;
-  try {
-    controller.abort();
-  } catch {}
-  const ids = CACHE_CONTROLS[engineId];
-  const statusEl = ids ? $(ids.status) : null;
-  if (statusEl) {
-    statusEl.textContent = "Membatalkan unduhan...";
-    setStatusTone(statusEl, "is-progress");
   }
 }
 
@@ -741,25 +504,6 @@ function initHistory() {
   if (deleteSelected) deleteSelected.addEventListener("click", handleDeleteSelected);
   const clearBtn = $("btn-history-clear");
   if (clearBtn) clearBtn.addEventListener("click", handleClearAll);
-
-  const cacheSave = $("btn-engine-cache-save");
-  if (cacheSave) cacheSave.addEventListener("click", () => void setEngineCache(true));
-  const cacheRemove = $("btn-engine-cache-remove");
-  if (cacheRemove) cacheRemove.addEventListener("click", () => void setEngineCache(false));
-  const cacheCancel = $("btn-engine-cache-cancel");
-  if (cacheCancel) cacheCancel.addEventListener("click", () => cancelEngineCache("stockfish"));
-  const fullSave = $("btn-engine-cache-full-save");
-  if (fullSave) {
-    fullSave.addEventListener("click", () => void setEngineCache(true, "stockfish-full"));
-  }
-  const fullRemove = $("btn-engine-cache-full-remove");
-  if (fullRemove) {
-    fullRemove.addEventListener("click", () => void setEngineCache(false, "stockfish-full"));
-  }
-  const fullCancel = $("btn-engine-cache-full-cancel");
-  if (fullCancel) {
-    fullCancel.addEventListener("click", () => cancelEngineCache("stockfish-full"));
-  }
 
   document.addEventListener("meel-chess:show-history", openHistoryView);
   document.addEventListener("meel-chess:history-changed", () => {

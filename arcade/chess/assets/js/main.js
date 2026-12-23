@@ -1,22 +1,22 @@
 /* reference build: MEeL-C3H7NO2S [fdd1aafa52e00dd1] */
-import { SVG_PIECES } from "./assets.js?v=20261223-5";
-import { sounds } from "./audio.js?v=20261223-5";
-import { ChessGame } from "./engine.js?v=20261223-5";
-import { getOpeningBookMove } from "./opening-book.js?v=20261223-5";
-import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-5";
-import { createReviewEngine } from "./lens-engines.js?v=20261223-5";
-import { initHistory, openHistoryView } from "./history.js?v=20261223-5";
-import { normalizePlayerName } from "./result-format.js?v=20261223-5";
-import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-5";
+import { SVG_PIECES } from "./assets.js?v=20261223-6";
+import { sounds } from "./audio.js?v=20261223-6";
+import { ChessGame } from "./engine.js?v=20261223-6";
+import { getOpeningBookMove } from "./opening-book.js?v=20261223-6";
+import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-6";
+import { createReviewEngine } from "./lens-engines.js?v=20261223-6";
+import { initHistory, openHistoryView } from "./history.js?v=20261223-6";
+import { normalizePlayerName } from "./result-format.js?v=20261223-6";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-6";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261223-5";
+} from "./engine-cache.js?v=20261223-6";
 import {
   clearLastGame,
   loadLastGame,
   saveLastGame,
-} from "./last-game.js?v=20261223-5";
+} from "./last-game.js?v=20261223-6";
 import {
   getReview,
   getSetting,
@@ -25,7 +25,7 @@ import {
   saveGame,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-5";
+} from "./chess-db.js?v=20261223-6";
 import {
   clearLearn,
   getLearnReview,
@@ -36,7 +36,7 @@ import {
   resumeLearn,
   startLearn,
   stopLearn,
-} from "./learn.js?v=20261223-5";
+} from "./learn.js?v=20261223-6";
 import {
   saveMoveAPI,
   fetchMovesAPI,
@@ -44,7 +44,7 @@ import {
   createRoomAPI,
   joinRoomAPI,
   sendGameActionAPI,
-} from "./api.js?v=20261223-5";
+} from "./api.js?v=20261223-6";
 const game = new ChessGame();
 game.useOpeningBook = true;
 let roomCode = null;
@@ -292,24 +292,20 @@ async function prepareLearnFullEngine(token) {
     syncLearnEngineUI();
     return learnEngine;
   }
-  if (!status.cached) {
-    const sourceLabel =
-      status.source === "remote"
-        ? "unduhan on-demand (CDN)"
-        : "aset server lokal";
+  if (!status.cached && status.source === "remote") {
     const confirmed = await new Promise((resolve) => {
       if (typeof window.meelConfirm === "function") {
         window
           .meelConfirm({
-            title: "Muat Stockfish Full?",
-            text: `Stockfish Full (${formatBytes(status.totalBytes)}) akan dimuat melalui ${sourceLabel} lalu disimpan di cache browser.`,
-            confirmButtonText: "MUAT",
+            title: "Unduh Stockfish Full?",
+            text: `Stockfish Full (${formatBytes(status.totalBytes)}) akan diunduh on-demand melalui CDN.`,
+            confirmButtonText: "UNDUH",
             cancelButtonText: "BATAL",
           })
           .then((value) => resolve(!!value))
           .catch(() => resolve(false));
       } else if (typeof window.confirm === "function") {
-        resolve(window.confirm("Muat Stockfish Full?"));
+        resolve(window.confirm("Unduh Stockfish Full?"));
       } else resolve(true);
     });
     if (token !== learnStartToken) return null;
@@ -606,6 +602,7 @@ function refreshLoadLastGameButton() {
   if (!btn) return;
   const available =
     game.gameMode !== "online" &&
+    !game.isGameOver &&
     !!lastGameSnapshot &&
     Array.isArray(lastGameSnapshot.moves) &&
     lastGameSnapshot.moves.length > 0;
@@ -2056,6 +2053,7 @@ function updateGameStatus(result) {
     const alreadyOver = !!lastGameResult;
     lastGameResult = result;
     game.isGameOver = true;
+    refreshLoadLastGameButton();
     renderLearnPanel(learnState);
     const winnerName = result.winner === "w" ? "Putih" : "Hitam";
     let overMessage = "Remis (buntu)!";
@@ -3325,13 +3323,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnLoadLastGame = document.getElementById("btn-load-last-game");
   if (btnLoadLastGame) {
     btnLoadLastGame.addEventListener("click", () => {
+      if (game.gameMode === "online" || game.isGameOver) return;
       const snapshot = loadLastGame();
       if (!snapshot) {
         lastGameSnapshot = null;
         refreshLoadLastGameButton();
         return;
       }
-      if (game.gameMode === "online") return;
       if (game.history.length > 0 && !game.isGameOver) {
         window
           .meelConfirm({
@@ -3490,23 +3488,19 @@ document.addEventListener("DOMContentLoaded", () => {
             syncDifficultyUI();
             return;
           }
-          if (!status.cached) {
-            const sourceLabel =
-              status.source === "remote"
-                ? "unduhan on-demand (CDN)"
-                : "aset server lokal";
+          if (!status.cached && status.source === "remote") {
             const confirmed = await new Promise((resolve) => {
               if (typeof window.meelConfirm === "function") {
                 window
                   .meelConfirm({
-                    title: "Muat Stockfish Full?",
-                    text: `Stockfish Full (${formatBytes(status.totalBytes)}) akan dimuat melalui ${sourceLabel} lalu disimpan di cache browser.`,
-                    confirmButtonText: "MUAT",
+                    title: "Unduh Stockfish Full?",
+                    text: `Stockfish Full (${formatBytes(status.totalBytes)}) akan diunduh on-demand melalui CDN.`,
+                    confirmButtonText: "UNDUH",
                     cancelButtonText: "BATAL",
                   })
                   .then((value) => resolve(!!value))
                   .catch(() => resolve(false));
-              } else resolve(window.confirm("Muat Stockfish Full?"));
+              } else resolve(window.confirm("Unduh Stockfish Full?"));
             });
             if (!confirmed) return;
           }

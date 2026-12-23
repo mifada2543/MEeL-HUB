@@ -3213,113 +3213,6 @@ a {
 .history-meter__fill.is-limit {
   background: linear-gradient(90deg, #f59e0b, #ef4444);
 }
-.engine-option {
-  margin-bottom: 10px;
-  padding: 10px;
-  border: 1px solid var(--chess-border);
-  border-radius: 11px;
-  background: rgba(255, 255, 255, .02);
-  transition: border-color .15s ease, background-color .15s ease;
-}
-.engine-option.is-cached {
-  border-color: rgba(34, 197, 94, .25);
-  background: rgba(34, 197, 94, .04);
-}
-.engine-option.is-unavailable {
-  border-color: rgba(255, 255, 255, .05);
-  opacity: .82;
-}
-.engine-option__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.engine-option__head strong {
-  display: block;
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--chess-text-heading);
-}
-.engine-option__head small {
-  display: block;
-  margin-top: 2px;
-  font-size: 10px;
-  color: var(--chess-text-muted);
-}
-.engine-option__badge {
-  flex-shrink: 0;
-  padding: 3px 6px;
-  border: 1px solid var(--chess-border-strong);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .04);
-  color: var(--chess-text-muted);
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
-.engine-option__badge--on-demand {
-  border-color: rgba(96, 165, 250, .25);
-  background: rgba(59, 130, 246, .1);
-  color: #93c5fd;
-}
-.history-cache-status {
-  margin: 0 0 8px;
-  padding: 7px 8px;
-  border: 1px solid var(--chess-border);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, .02);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.45;
-  color: var(--chess-text-secondary);
-  overflow-wrap: anywhere;
-}
-.history-cache-status.is-cached {
-  border-color: rgba(34, 197, 94, .28);
-  background: rgba(34, 197, 94, .07);
-  color: #86efac;
-}
-.history-cache-status.is-available {
-  border-color: rgba(96, 165, 250, .25);
-  background: rgba(59, 130, 246, .07);
-  color: #93c5fd;
-}
-.history-cache-status.is-progress {
-  border-color: rgba(245, 158, 11, .28);
-  background: rgba(245, 158, 11, .07);
-  color: #fcd34d;
-}
-.history-cache-status.is-error {
-  border-color: rgba(239, 68, 68, .3);
-  background: rgba(239, 68, 68, .08);
-  color: #fca5a5;
-}
-.engine-progress {
-  height: 6px;
-  margin: 0 0 9px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .08);
-}
-.engine-progress.hidden {
-  display: none;
-}
-.engine-progress__fill {
-  width: 0;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--chess-red), #fb923c);
-  transition: width .18s ease;
-}
-.history-storage-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 2px;
-}
 .chess-btn--sm {
   padding: 6px 10px;
   font-size: 10px;
@@ -3394,7 +3287,6 @@ a {
   .chess-switch__track,
   .chess-switch__track::after,
   .meel-select__chevron,
-  .engine-progress__fill,
   .history-meter__fill {
     transition: none;
   }

@@ -585,7 +585,7 @@ include __DIR__ . '/../../partials/scripts.php';
       <aside class="history-side">
         <div class="lens-card history-side-card">
           <div class="lens-card__head"><h3>Penyimpanan Browser</h3></div>
-          <p class="history-note">Riwayat, pengaturan, dan model ulasan hanya disimpan di browser ini. Tidak ada database server, login, atau sinkronisasi.</p>
+          <p class="history-note">Riwayat dan pengaturan hanya disimpan di browser ini. Tidak ada database server, login, atau sinkronisasi.</p>
           <div class="history-meter">
             <div class="history-meter__row">
               <span>Pemakaian data</span>
@@ -594,47 +594,6 @@ include __DIR__ . '/../../partials/scripts.php';
             <div class="history-meter__track"><div id="history-storage-fill" class="history-meter__fill is-storage"></div></div>
           </div>
           <p id="storage-usage" class="history-note">Menghitung perkiraan penyimpanan...</p>
-        </div>
-
-        <div class="lens-card history-side-card">
-          <div class="lens-card__head"><h3>Mesin Ulasan</h3><span class="history-side-kicker">Cache lokal</span></div>
-          <div class="engine-option" data-engine-card="stockfish">
-            <div class="engine-option__head">
-              <div>
-                <strong>Stockfish Lite</strong>
-                <small>Ringan · sekitar 1,8 MB</small>
-              </div>
-              <span class="engine-option__badge">Lokal</span>
-            </div>
-            <p id="engine-cache-status" class="history-cache-status">Belum disimpan</p>
-            <div id="engine-cache-progress" class="engine-progress hidden" role="progressbar" aria-label="Progres penyimpanan Stockfish Lite" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-              <div id="engine-cache-progress-fill" class="engine-progress__fill"></div>
-            </div>
-            <div class="history-storage-actions">
-              <button id="btn-engine-cache-save" class="chess-btn chess-btn--primary chess-btn--sm">Simpan ke cache</button>
-              <button id="btn-engine-cache-remove" class="chess-btn chess-btn--ghost chess-btn--sm">Hapus cache</button>
-              <button id="btn-engine-cache-cancel" class="chess-btn chess-btn--danger chess-btn--sm hidden">Batalkan</button>
-            </div>
-          </div>
-          <div class="engine-option" data-engine-card="stockfish-full">
-            <div class="engine-option__head">
-              <div>
-                <strong>Stockfish Full</strong>
-                <small>On-demand · sekitar 95 MB</small>
-              </div>
-              <span class="engine-option__badge engine-option__badge--on-demand">Lokal/on-demand</span>
-            </div>
-            <p id="engine-cache-full-status" class="history-cache-status">Belum disimpan</p>
-            <div id="engine-cache-full-progress" class="engine-progress hidden" role="progressbar" aria-label="Progres unduhan Stockfish Full" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-              <div id="engine-cache-full-progress-fill" class="engine-progress__fill"></div>
-            </div>
-            <div class="history-storage-actions">
-              <button id="btn-engine-cache-full-save" class="chess-btn chess-btn--primary chess-btn--sm">Unduh &amp; simpan</button>
-              <button id="btn-engine-cache-full-remove" class="chess-btn chess-btn--ghost chess-btn--sm">Hapus cache</button>
-              <button id="btn-engine-cache-full-cancel" class="chess-btn chess-btn--danger chess-btn--sm hidden">Batalkan</button>
-            </div>
-          </div>
-          <p class="history-note">Stockfish Full diutamakan dari aset server lokal; bila gagal, sistem mencoba unduhan on-demand (CDN). Jika keduanya tidak tersedia, opsi Stockfish Full dinonaktifkan dan analisis memakai Stockfish Lite/MEeL-Chess.</p>
         </div>
 
         <div class="lens-card history-side-card">

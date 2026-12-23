@@ -218,6 +218,99 @@ tests["engine-cache-save-remove-flow"] = async () => {
   }
 };
 
+tests["full-local-direct-flow"] = async () => {
+  const realCaches = globalThis.caches;
+  const realFetch = globalThis.fetch;
+  const requests = [];
+  delete globalThis.caches;
+  globalThis.fetch = async (url, init = {}) => {
+    requests.push({ url: String(url), method: init.method || "GET" });
+    if (init.method === "HEAD") return { ok: true };
+    return { ok: false, status: 500 };
+  };
+  try {
+    const status = await cache.getEngineCacheStatus("stockfish-full", { force: true });
+    assert.equal(status.supported, false);
+    assert.equal(status.cached, false);
+    assert.equal(status.available, true, "aset lokal Full harus tersedia tanpa Cache Storage");
+    assert.equal(status.source, "local");
+    const prepared = await cache.ensureEngineCached("stockfish-full", {
+      onProgress: () => {
+        throw new Error("progres cache tidak boleh muncul untuk aset lokal");
+      },
+    });
+    assert.equal(prepared.ok, true, prepared.error);
+    assert.equal(prepared.direct, true);
+    assert.equal(prepared.status.source, "local");
+    assert.equal(requests.some((req) => req.method !== "HEAD"), false);
+    assert.equal(requests.some((req) => req.url.includes("unpkg.com")), false);
+
+    const opened = [];
+    globalThis.caches = {
+      async open(name) {
+        opened.push(name);
+        throw new Error("cache tidak boleh dibuka");
+      },
+    };
+    const again = await cache.ensureEngineCached("stockfish-full");
+    assert.equal(again.ok, true);
+    assert.equal(again.direct, true);
+    assert.equal(opened.length, 0, "muat Full lokal tidak boleh menulis Cache Storage");
+  } finally {
+    if (realCaches === undefined) delete globalThis.caches;
+    else globalThis.caches = realCaches;
+    globalThis.fetch = realFetch;
+  }
+};
+
+tests["no-engine-cache-ui"] = () => {
+  const fs = require("node:fs");
+  const html = fs.readFileSync(path.join(ROOT, "arcade", "chess", "index.php"), "utf8");
+  const main = fs.readFileSync(path.join(JS, "main.js"), "utf8");
+  const lens = fs.readFileSync(path.join(JS, "lens.js"), "utf8");
+  const history = fs.readFileSync(path.join(JS, "history.js"), "utf8");
+  const i18n = fs.readFileSync(path.join(ROOT, "arcade", "assets", "js", "arcade-i18n.js"), "utf8");
+  assert.doesNotMatch(
+    html,
+    /id="btn-engine-cache|id="engine-cache|Mesin Ulasan|Cache lokal|Simpan ke cache|Unduh &amp; simpan/,
+  );
+  assert.match(html, /Riwayat dan pengaturan hanya disimpan di browser ini/);
+  assert.doesNotMatch(
+    history,
+    /btn-engine-cache|engine-cache-status|refreshCacheControl|saveEngine|removeEngine|getEngineCacheStatus/,
+  );
+  assert.doesNotMatch(main, /Muat Stockfish Full\?|lalu disimpan di cache browser/);
+  assert.doesNotMatch(lens, /Muat Stockfish Full\?|lalu disimpan di cache browser/);
+  assert.match(main, /if \(!status\.cached && status\.source === "remote"\)/);
+  assert.match(lens, /if \(!status\.cached && status\.source === "remote"\)/);
+  assert.match(i18n, /"Unduh Stockfish Full\?": "Download Stockfish Full\?"/);
+  assert.match(
+    i18n,
+    /"Stockfish Full \(\{size\}\) akan diunduh on-demand melalui CDN\.": "Stockfish Full \(\{size\}\) will be downloaded on-demand via the CDN\."/,
+  );
+  assert.doesNotMatch(
+    i18n,
+    /Cache lokal|Mesin Ulasan|Simpan ke cache|Unduh & simpan|simpan ke cache browser|Muat Stockfish Full|Tersedia via unduhan on-demand/,
+  );
+};
+
+tests["load-last-game-blocked-after-game-over"] = () => {
+  const fs = require("node:fs");
+  const main = fs.readFileSync(path.join(JS, "main.js"), "utf8");
+  assert.match(
+    main,
+    /const available =\s*game\.gameMode !== "online" &&\s*!game\.isGameOver &&/,
+  );
+  assert.match(
+    main,
+    /btnLoadLastGame\.addEventListener\("click", \(\) => \{\s*if \(game\.gameMode === "online" \|\| game\.isGameOver\) return;/,
+  );
+  assert.match(
+    main,
+    /game\.isGameOver = true;\s*refreshLoadLastGameButton\(\);/,
+  );
+};
+
 tests["custom-select-accessibility"] = async () => {
   const ui = await import(pathToFileURL(path.join(JS, "ui-select.js")).href);
   const realDocument = globalThis.document;
@@ -630,7 +723,6 @@ tests["learn-engine-ui-contract"] = () => {
   assert.match(main, /getSetting\("learn\.engine", "stockfish"\)/);
   assert.match(css, /\.learn-engine-field/);
   assert.match(i18n, /"Model Belajar": "Learn Model"/);
-  assert.match(i18n, /"Stockfish Full diutamakan dari aset server lokal; bila gagal, sistem mencoba unduhan on-demand \(CDN\)/);
 };
 
 tests["learn-ai-human-only"] = async () => {

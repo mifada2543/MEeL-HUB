@@ -3,7 +3,7 @@ import {
   getEngineMeta,
   saveEngineMeta,
   deleteEngineMeta,
-} from "./chess-db.js?v=20261223-5";
+} from "./chess-db.js?v=20261223-6";
 
 export const ENGINE_CACHE_NAME = "meel-chess-engines-v1";
 
@@ -113,7 +113,7 @@ async function probeUrl(url, timeoutMs = 4000) {
 
 async function getAvailability(engineId, force = false) {
   const descriptor = getEngineDescriptor(engineId);
-  if (!descriptor || !isCacheSupported()) {
+  if (!descriptor || typeof fetch !== "function") {
     return { available: false, source: "unavailable" };
   }
   const cached = availabilityCache.get(engineId);
@@ -126,7 +126,7 @@ async function getAvailability(engineId, force = false) {
     available = true;
     source = "local";
   }
-  if (!available) {
+  if (!available && isCacheSupported()) {
     for (const url of descriptor.remoteUrls || []) {
       if (await probeUrl(url)) {
         available = true;
@@ -157,8 +157,8 @@ export async function getEngineCacheStatus(engineId, options = {}) {
     totalBytes: meta?.totalBytes ?? descriptor?.totalBytes ?? 0,
     wasmBytes: descriptor?.wasmBytes ?? null,
   };
-  if (!supported || !descriptor) return status;
-  if (meta && meta.version === descriptor.version) {
+  if (!descriptor) return status;
+  if (supported && meta && meta.version === descriptor.version) {
     try {
       const cache = await caches.open(ENGINE_CACHE_NAME);
       const checks = await Promise.all(
@@ -440,12 +440,8 @@ export async function ensureEngineCached(engineId, options = {}) {
   }
   const status = await getEngineCacheStatus(engineId, { force: true });
   if (status.cached) return { ok: true, status };
-  if (!status.supported) {
-    return {
-      ok: false,
-      status,
-      error: "Cache Storage tidak didukung browser ini.",
-    };
+  if (status.available && status.source === "local") {
+    return { ok: true, status, direct: true };
   }
   if (!status.available) {
     return {
@@ -454,6 +450,13 @@ export async function ensureEngineCached(engineId, options = {}) {
       error: descriptor.remoteUrls?.length
         ? "Stockfish penuh tidak tersedia: aset lokal dan unduhan on-demand gagal dimuat."
         : "Model engine tidak tersedia di cache maupun aset lokal.",
+    };
+  }
+  if (!status.supported) {
+    return {
+      ok: false,
+      status,
+      error: "Cache Storage tidak didukung browser ini.",
     };
   }
   return saveEngine(engineId, options);

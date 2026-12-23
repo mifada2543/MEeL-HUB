@@ -1,7 +1,7 @@
 /* reference build: MEeL-C₂H₅NO₂ [173509bd5e98a955] */
-import { ChessGame } from "./engine.js?v=20261223-5";
-import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-5";
-import { SVG_PIECES } from "./assets.js?v=20261223-5";
+import { ChessGame } from "./engine.js?v=20261223-6";
+import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-6";
+import { SVG_PIECES } from "./assets.js?v=20261223-6";
 import {
   CLASSIFICATIONS,
   applyBookClassification,
@@ -12,19 +12,19 @@ import {
   scoreToCp,
   scoreToWinPct,
   summarizeReview,
-} from "./lens-analysis.js?v=20261223-5";
-import { createReviewEngine, listReviewEngines } from "./lens-engines.js?v=20261223-5";
+} from "./lens-analysis.js?v=20261223-6";
+import { createReviewEngine, listReviewEngines } from "./lens-engines.js?v=20261223-6";
 import {
   getReview,
   getSetting,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-5";
+} from "./chess-db.js?v=20261223-6";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261223-5";
-import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-5";
+} from "./engine-cache.js?v=20261223-6";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-6";
 
 const ANALYSIS_VERSION = "20261223-2";
 const REVIEW_SAVE_EVERY = 4;
@@ -794,18 +794,14 @@ async function startAnalysis() {
       void refreshLensEngineAvailability(true);
       return;
     }
-    if (!status.cached) {
-      const sourceLabel =
-        status.source === "remote"
-          ? "unduhan on-demand (CDN)"
-          : "aset server lokal";
+    if (!status.cached && status.source === "remote") {
       const confirmed = await new Promise((resolve) => {
         if (typeof window.meelConfirm === "function") {
           window
             .meelConfirm({
-              title: "Muat Stockfish Full?",
-              text: `Stockfish Full (${formatBytes(status.totalBytes)}) akan dimuat melalui ${sourceLabel} lalu disimpan di cache browser.`,
-              confirmButtonText: "MUAT",
+              title: "Unduh Stockfish Full?",
+              text: `Stockfish Full (${formatBytes(status.totalBytes)}) akan diunduh on-demand melalui CDN.`,
+              confirmButtonText: "UNDUH",
               cancelButtonText: "BATAL",
             })
             .then((value) => resolve(!!value))
