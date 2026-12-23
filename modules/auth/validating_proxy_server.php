@@ -75,6 +75,7 @@ function connectValidated(SsrfGuard $guard, string $host, int $port)
         throw new RuntimeException('koneksi ke target gagal');
     }
     stream_set_timeout($upstream, PROXY_IDLE_TIMEOUT);
+    enableTunnelTcpNoDelay($upstream);
     return $upstream;
 }
 
@@ -196,6 +197,7 @@ while (time() - $startedAt < PROXY_MAX_LIFETIME) {
         }
         continue;
     }
+    enableTunnelTcpNoDelay($client);
 
     if (function_exists('pcntl_fork')) {
         $pid = pcntl_fork();

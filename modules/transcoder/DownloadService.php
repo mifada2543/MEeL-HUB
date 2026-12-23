@@ -227,9 +227,14 @@ class DownloadService extends TranscoderBase
         return false;
     }
 
+    private function normalizeYtdlpError(string $output): string
+    {
+        return strtolower(str_replace(["\u{2018}", "\u{2019}", "\u{201C}", "\u{201D}"], ["'", "'", '"', '"'], $output));
+    }
+
     private function isAuthRequiredYtdlpError(string $output): bool
     {
-        $lower = strtolower($output);
+        $lower = $this->normalizeYtdlpError($output);
         foreach ([
             'confirm your age',
             'age-restricted',
@@ -241,6 +246,7 @@ class DownloadService extends TranscoderBase
             'login required',
             'requires authentication',
             "sign in to confirm you're not a bot",
+            'the page needs to be reloaded',
             'this video is only available to',
             'requires payment',
         ] as $needle) {
@@ -253,7 +259,7 @@ class DownloadService extends TranscoderBase
 
     private function isCookieProblemYtdlpError(string $output): bool
     {
-        $lower = strtolower($output);
+        $lower = $this->normalizeYtdlpError($output);
         foreach ([
             'the page needs to be reloaded',
             'cookies are no longer valid',
@@ -270,7 +276,7 @@ class DownloadService extends TranscoderBase
 
     private function isTransientYtdlpError(string $output): bool
     {
-        $lower = strtolower($output);
+        $lower = $this->normalizeYtdlpError($output);
         foreach ([
             'the page needs to be reloaded',
             "sign in to confirm you're not a bot",
@@ -384,6 +390,27 @@ class DownloadService extends TranscoderBase
                 $this->emit('error', ['message' => meel_t_or('upload.download.ytdlp_run_failed', 'Gagal menjalankan yt-dlp. Cek permission atau install yt-dlp.')]);
                 return "";
             }
+            if ($outcome['status'] === 'download_failed' && empty($outcome['disconnected'])) {
+                $altCookies = !$this->useCookiesForDownload;
+                $sequence = $this->metadataCookieSequence();
+                if (
+                    in_array($altCookies, $sequence, true)
+                    && $this->shouldTryNextYtdlpMode((string)($outcome['error_log'] ?? ''), $this->useCookiesForDownload, $altCookies)
+                ) {
+                    $originalErrorLog = (string)($outcome['error_log'] ?? '');
+                    error_log('[MEeL] DownloadService download gagal; retry mode cookies=' . ($altCookies ? '1' : '0') . ': ' . ($ctx['basename'] ?? $ctx['temp_id'] ?? ''));
+                    $this->cleanStagedArtifacts($ctx);
+                    $this->useCookiesForDownload = $altCookies;
+                    $ctx = $this->buildDownloadContext($type, $track, $url, $dl_url, $dl_extra, false, $altCookies);
+                    $this->emit('phase', ['phase' => 'download']);
+                    $retryOutcome = $this->runDownloadProcess($ctx, $queue_id);
+                    $retryOutcome['error_log'] = $originalErrorLog . "\n--- RETRY COOKIES=" . ($altCookies ? '1' : '0') . " ---\n" . (string)($retryOutcome['error_log'] ?? '');
+                    $outcome = $retryOutcome;
+                    if ($outcome['status'] === 'ok') {
+                        $this->writeCachedMetadata($url, $meta);
+                    }
+                }
+            }
             if (
                 $outcome['status'] === 'download_failed'
                 && $type === 'video'
@@ -412,7 +439,7 @@ class DownloadService extends TranscoderBase
                 $this->failQueue($queue_id);
                 error_log('[MEeL] DownloadService download gagal: ' . substr((string) $outcome['error_log'], -2000));
                 $this->emit('error', ['message' => $outcome['message']]);
-                return $outcome['disconnected'] ? "DISCONNECTED" : "";
+                return $outcome['disconnected'] ? "DISCONNECTED" : (string)($outcome['message'] ?? '');
             }
             if ($type === 'music') {
                 $result = $this->finalizeMusic(
