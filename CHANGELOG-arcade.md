@@ -17,6 +17,22 @@ Kompatibilitas minimum versi core HUB dicatat di setiap entri (mis. "Membutuhkan
 > migrasi v12. Sekarang semua tabel arcade dielola oleh `arcade/schema.sql`
 > + `arcade/migrate.php`, dan v12 core menjadi no-op.
 
+## [Unreleased] - core 2.7.0
+
+### Added
+- **Stockfish Full on-demand + verifikasi/cache:** WASM Stockfish Full tetap di luar Git dan diselesaikan berurutan dari Cache Storage browser → unduhan WASM on-demand remote (`unpkg` yang dipatok; probe HEAD singkat 20 detik) → aset server lokal, lalu dinonaktifkan bila keduanya tidak tersedia dengan fallback Stockfish Lite/MEeL-Chess. Permainan/ulasan Full yang belum di-cache meminta persetujuan eksplisit, menampilkan progres dan tombol batal, memverifikasi ukuran terdekode `99,169,054` byte + SHA-256 sebelum disimpan, serta menyediakan tombol simpan/hapus cache di riwayat.
+- **Riwayat Lokal didesain ulang + kontrol aksesibel:** ringkasan total game, ulasan selesai, dan rata-rata akurasi; filter mode (semua/lokal/vs AI) dan status ulasan; urutan terbaru/terlama; pilih semua dan hapus tunggal/terpilih/semua dengan konfirmasi; meter slot 50 dan perkiraan penyimpanan; kontrol progres/simpan/hapus cache engine. Checkbox/switch kustom dan pengganti select native (`ui-select.js`, listbox/keyboard) menjaga ID dan nilai select native tetap kompatibel.
+- **Mode Belajar terkunci + umpan balik human-only vs AI:** Mode Belajar dipilih sebelum game dimulai (sebelum Mulai di setup bot atau langkah pertama lokal) lalu terkunci untuk game tersebut, dipulihkan bersama game tersimpan tanpa hidrasi yang mengaktifkan Belajar di tengah game; LAN/online menonaktifkan Belajar. Pada vs AI hanya langkah manusia yang dianalisis/diklasifikasi; petunjuk/saran sebelum langkah dan highlight `is-learn-from`/`is-learn-to` dihapus, diganti indikator klasifikasi pasca-langkah (pemain lokal tetap kedua sisi). Analisis melanjutkan pasangan langkah manusia terbaru dan dapat lanjut setelah Lens ditutup.
+- **Deteksi pengorbanan bersama + klasifikasi Brilian:** `detectSacrifice` berbasis SEE di petak tujuan dipakai bersama MEeL-Lens dan Mode Belajar melalui `lens-analysis.js`; hasil klasifikasi mengekspos `sacrifice`, dan **Brilian** diberikan untuk langkah terbaik yang merupakan pengorbanan dan mempertahankan peluang menang minimal 55%. Rentang Elo MEeL yang sudah ada tetap ditampilkan dan kaveat benchmark/heuristik SEE didokumentasikan.
+
+### Changed
+- **Dokumentasi EN/ID diselaraskan:** `chess-ai.md`, `modules.md`, `testing.md`, dan `arcade/benchmark.md` (EN/ID) diperbarui untuk perilaku Full on-demand/remote/cache/fallback, kunci/restore Mode Belajar, umpan balik human-only, klasifikasi pengorbanan/Brilian dan kaveatnya, desain riwayat/kontrol aksesibel, rentang Elo, serta batasan benchmark/offline-PWA; klaim lama "tanpa panggilan remote" dihapus.
+- **Terjemahan EN arcade:** `arcade-i18n.js` memuat pemetaan baru untuk teks Full/Lite, persetujuan/progres/cancel unduhan, status/error cache engine, kontrol riwayat, Mode Belajar terkunci, klasifikasi langkah, serta pola dinamis (jumlah dipilih/slot, ukuran, sumber unduhan, error bertingkat).
+- **Cache-bust modul JS catur:** query versi impor di graf modul catur dan harness dinaikkan ke `?v=20261223-2` agar browser/service worker mengambil modul terbaru setelah perubahan ini; tidak ada perubahan backend, database, atau skema.
+
+### Fixed
+- **Stabilitas cache/probe/analisis catur:** kegagalan simpan/hapus cache engine membersihkan cache dan metadata dengan benar serta tetap memancarkan status; probe ketersediaan Full diserialkan agar tidak balapan; guard ditambahkan untuk analisis/hidrasi/pemindaian ulasan yang mulai bersamaan, resume Belajar yang tidak aktif, dan antrean review terbaru dipusatkan.
+
 ## [1.2.0] - core 2.7.0 (2026-12-22)
 
 ### Added

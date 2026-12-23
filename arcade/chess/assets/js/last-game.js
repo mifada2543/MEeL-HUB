@@ -73,6 +73,7 @@ function normalizeSnapshot(data) {
     id: typeof data.id === "string" ? data.id.slice(0, 128) : "",
     startedAt: Number.isFinite(data.startedAt) && data.startedAt > 0 ? data.startedAt : 0,
     saved: data.saved === true,
+    learn: data.learn === true,
     mode: data.mode,
     moves,
     result: normalizeResult(data.result),

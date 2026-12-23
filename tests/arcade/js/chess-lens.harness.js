@@ -111,6 +111,153 @@ tests["summarize-accuracy"] = () => {
   assert.equal(summary.counts.forced, 1, "hitungan forced salah");
 };
 
+function emptyBoard() {
+  return Array.from({ length: 8 }, () => Array(8).fill(null));
+}
+
+function put(board, r, c, type, color) {
+  board[r][c] = { type, color };
+}
+
+tests["sacrifice-see"] = () => {
+  const knightBefore = emptyBoard();
+  put(knightBefore, 5, 2, "n", "w");
+  put(knightBefore, 3, 3, "p", "b");
+  const knightAfter = knightBefore.map((row) => row.map((cell) => (cell ? { ...cell } : null)));
+  knightAfter[5][2] = null;
+  put(knightAfter, 4, 4, "n", "w");
+  assert.equal(
+    lens.detectSacrifice({
+      beforeBoard: knightBefore,
+      afterBoard: knightAfter,
+      move: { from: { r: 5, c: 2 }, to: { r: 4, c: 4 } },
+      turn: "w",
+      opponentLegalMoves: ["d5e4"],
+    }),
+    true,
+    "kuda yang dikorbankan untuk bidak harus terdeteksi",
+  );
+
+  const pawnBefore = emptyBoard();
+  put(pawnBefore, 6, 4, "p", "w");
+  put(pawnBefore, 3, 3, "p", "b");
+  const pawnAfter = pawnBefore.map((row) => row.map((cell) => (cell ? { ...cell } : null)));
+  pawnAfter[6][4] = null;
+  put(pawnAfter, 4, 4, "p", "w");
+  assert.equal(
+    lens.detectSacrifice({
+      beforeBoard: pawnBefore,
+      afterBoard: pawnAfter,
+      move: { from: { r: 6, c: 4 }, to: { r: 4, c: 4 } },
+      turn: "w",
+      opponentLegalMoves: ["d5e4"],
+    }),
+    false,
+    "bidak yang dikorbankan bukan pengorbanan bernilai",
+  );
+
+  const rookBefore = emptyBoard();
+  put(rookBefore, 7, 4, "r", "w");
+  put(rookBefore, 4, 4, "r", "b");
+  put(rookBefore, 3, 3, "p", "b");
+  const rookAfter = rookBefore.map((row) => row.map((cell) => (cell ? { ...cell } : null)));
+  rookAfter[7][4] = null;
+  put(rookAfter, 4, 4, "r", "w");
+  assert.equal(
+    lens.detectSacrifice({
+      beforeBoard: rookBefore,
+      afterBoard: rookAfter,
+      move: { from: { r: 7, c: 4 }, to: { r: 4, c: 4 } },
+      turn: "w",
+      opponentLegalMoves: ["d5e4"],
+    }),
+    false,
+    "tukar benteng setara bukan pengorbanan",
+  );
+
+  const queenBefore = emptyBoard();
+  put(queenBefore, 7, 4, "q", "w");
+  put(queenBefore, 2, 6, "p", "b");
+  put(queenBefore, 7, 5, "p", "w");
+  const queenAfter = queenBefore.map((row) => row.map((cell) => (cell ? { ...cell } : null)));
+  queenAfter[7][4] = null;
+  put(queenAfter, 3, 7, "q", "w");
+  assert.equal(
+    lens.detectSacrifice({
+      beforeBoard: queenBefore,
+      afterBoard: queenAfter,
+      move: { from: { r: 7, c: 4 }, to: { r: 3, c: 7 } },
+      turn: "w",
+      opponentLegalMoves: ["g6h5"],
+    }),
+    true,
+    "ratu yang tidak dibela harus terdeteksi sebagai pengorbanan",
+  );
+  assert.equal(
+    lens.detectSacrifice({
+      beforeBoard: queenBefore,
+      afterBoard: queenAfter,
+      move: { from: { r: 7, c: 4 }, to: { r: 3, c: 7 } },
+      turn: "w",
+      opponentLegalMoves: ["a7a6"],
+    }),
+    false,
+    "serangan yang tidak termasuk langkah legal lawan tidak boleh dihitung",
+  );
+
+  const defendedBefore = emptyBoard();
+  put(defendedBefore, 7, 4, "q", "w");
+  put(defendedBefore, 4, 4, "q", "b");
+  put(defendedBefore, 5, 5, "p", "w");
+  put(defendedBefore, 3, 3, "p", "b");
+  const defendedAfter = defendedBefore.map((row) => row.map((cell) => (cell ? { ...cell } : null)));
+  defendedAfter[7][4] = null;
+  put(defendedAfter, 4, 4, "q", "w");
+  assert.equal(
+    lens.detectSacrifice({
+      beforeBoard: defendedBefore,
+      afterBoard: defendedAfter,
+      move: { from: { r: 7, c: 4 }, to: { r: 4, c: 4 } },
+      turn: "w",
+      opponentLegalMoves: ["d5e4"],
+    }),
+    false,
+    "tukar ratu yang dibela kembali setara bukan pengorbanan",
+  );
+};
+
+tests["classify-brilliant"] = () => {
+  const brilliant = lens.classifyMove({
+    turn: "w",
+    playedUci: "d1h5",
+    bestUci: "d1h5",
+    before: { cp: 0, mate: null },
+    after: { cp: 300, mate: null },
+    isSacrifice: true,
+  });
+  assert.equal(brilliant.key, "brilliant", "pengorbanan terbaik dengan keunggulan harus Brilian");
+  assert.equal(brilliant.sacrifice, true, "properti sacrifice harus diekspos");
+  const lowWin = lens.classifyMove({
+    turn: "w",
+    playedUci: "d1h5",
+    bestUci: "d1h5",
+    before: { cp: 0, mate: null },
+    after: { cp: 30, mate: null },
+    isSacrifice: true,
+  });
+  assert.equal(lowWin.key, "best", "pengorbanan tanpa keunggulan cukup bukan Brilian");
+  const notSacrifice = lens.classifyMove({
+    turn: "w",
+    playedUci: "d1h5",
+    bestUci: "d1h5",
+    before: { cp: 0, mate: null },
+    after: { cp: 300, mate: null },
+    isSacrifice: false,
+  });
+  assert.equal(notSacrifice.key, "best", "langkah terbaik non-pengorbanan bukan Brilian");
+  assert.equal(notSacrifice.sacrifice, false, "properti sacrifice false harus eksplisit");
+};
+
 class FakeElement {
   constructor(value = "") {
     this._options = [];
@@ -160,7 +307,7 @@ tests["engine-switch-keeps-selection"] = async () => {
   if (typeof globalThis.CustomEvent === "undefined") {
     globalThis.CustomEvent = class { constructor(type) { this.type = type; } };
   }
-  const db = await import(pathToFileURL(path.join(ROOT, "arcade", "chess", "assets", "js", "chess-db.js")).href + "?v=20261223-1");
+  const db = await import(pathToFileURL(path.join(ROOT, "arcade", "chess", "assets", "js", "chess-db.js")).href + "?v=20261223-2");
   await db.clearGames();
   await db.setSetting("lens.engine", "stockfish");
   await db.setSetting("lens.preset", "quick");
@@ -170,7 +317,7 @@ tests["engine-switch-keeps-selection"] = async () => {
     status: "complete",
     engine: "stockfish-full",
     preset: "quick",
-    analysisVersion: "20261221-1",
+    analysisVersion: "20261223-1",
     analysis: {
       0: {
         engine: "stockfish-full",

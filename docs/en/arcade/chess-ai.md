@@ -16,12 +16,18 @@ entries and documentation may still refer to the chess model as "MEeL Engine";
 the current model name is **MEeL-Chess**.
 
 The MEeL-Chess model is deterministic apart from the intentional randomness in
-the Easy level and the benchmark RNG injection. Stockfish bots and the Stockfish
-review engines run locally as WebAssembly workers and make no remote service
-calls. Local history, saved Game Review, live **Belajar** mode, the last
-local/vs-AI game snapshot, and opt-in engine caching use browser storage only
-(IndexedDB `meel-chess`, `localStorage` key `meelChessLastGame`, and Cache
-Storage `meel-chess-engines-v1`); there is no new server database or API.
+the Easy level and the benchmark RNG injection. Stockfish Lite runs locally from
+bundled WebAssembly assets. Stockfish Full is resolved on demand in this order:
+browser Cache Storage → remote on-demand WASM download → local server asset; if
+none is available, Full is disabled and Lite/MEeL-Chess remain available.
+Remote availability uses a lightweight HEAD probe to the pinned unpkg source
+(cached briefly); the WASM download itself happens only after explicit user
+consent and must match the expected decoded size and SHA-256 before caching.
+There are no application backend calls or new API endpoints. Local history,
+saved Game Review, live **Belajar** mode, the last local/vs-AI game snapshot,
+and engine caching use browser storage only (IndexedDB `meel-chess`,
+`localStorage` key `meelChessLastGame`, and Cache Storage
+`meel-chess-engines-v1`).
 
 ## Architecture
 
@@ -33,17 +39,19 @@ Storage `meel-chess-engines-v1`); there is no new server database or API.
 | Evaluation | `arcade/chess/assets/js/engine/evaluation.js` | Material/PST, pawn structure, king safety, mobility, tapered evaluation |
 | Search | `arcade/chess/assets/js/engine/search.js` | Move ordering, SEE, PVS/alpha-beta, quiescence, TT, null move, LMR, repetition, deadlines |
 | AI + constants | `arcade/chess/assets/js/engine/ai.js`, `arcade/chess/assets/js/engine/constants.js` | Easy picker, `getBestMove`/difficulty dispatch, `lastSearchInfo`; piece values, difficulty settings, Zobrist tables, PST, mate helper |
-| Game UI | `arcade/chess/assets/js/main.js` | Model-first bot setup (`MEeL`, `Stockfish Lite`, `Stockfish`), difficulty labels/Elo ranges, async Stockfish move scheduling with fallback, board rendering, LAN sync, local game/review saving, live learn integration |
+| Game UI | `arcade/chess/assets/js/main.js` | Model-first bot setup (`MEeL`, `Stockfish Lite`, `Stockfish`), difficulty labels/Elo ranges, async Stockfish move scheduling with fallback, board rendering, LAN sync, Full consent/progress, Learn lock/restore, local game/review saving |
 | Opening book | `arcade/chess/assets/js/opening-book.js` | 24-line, 8-ply position-prefix book for all AI levels; disabled in benchmark/harness/review |
 | Local storage | `arcade/chess/assets/js/chess-db.js` | IndexedDB `meel-chess` (`games`, `reviews`, `settings`, `engineCache`) with in-memory fallback and 50-game cap |
-| Last game | `arcade/chess/assets/js/last-game.js` | `localStorage` key `meelChessLastGame`: validated snapshot of the latest local/vs-AI moves, mode, AI settings, orientation, and result |
-| History UI | `arcade/chess/assets/js/history.js` | Local history list, single/bulk/clear deletion, near-limit warnings, storage usage, opt-in engine cache controls |
-| Live learn | `arcade/chess/assets/js/learn.js` | In-memory per-move feedback for both sides, Stockfish quick with MEeL-Chess fallback, pause/resume |
-| Engine cache | `arcade/chess/assets/js/engine-cache.js` | Explicit Cache Storage save/remove/status for Stockfish Lite and full Stockfish files; stores decoded bytes |
+| Last game | `arcade/chess/assets/js/last-game.js` | `localStorage` key `meelChessLastGame`: validated snapshot of the latest local/vs-AI moves, mode, AI settings, orientation, result, and locked Learn state |
+| History UI | `arcade/chess/assets/js/history.js` | Redesigned local history overview, mode/review filters, sorting, bulk selection/deletion, warnings, storage usage, and opt-in engine cache controls |
+| Live learn | `arcade/chess/assets/js/learn.js` | Locked per-game live feedback; both sides in local games or human moves only vs AI; Stockfish quick with MEeL-Chess fallback; pause/resume |
+| Engine cache | `arcade/chess/assets/js/engine-cache.js` | Explicit Cache Storage save/remove/status for Stockfish Lite and Full; Full resolves cache → remote on-demand WASM → local fallback; verifies decoded bytes |
+| Accessible controls | `arcade/chess/assets/js/ui-select.js` | Progressive enhancement for native selects with accessible listbox/keyboard controls while preserving native IDs and values |
 | Boot parser | `arcade/chess/controller/boot_config.php` | `?bot=` query parsing and aliases |
 | Review adapter | `arcade/chess/assets/js/lens-engines.js` | Registry for Stockfish Lite (`stockfish`), full Stockfish (`stockfish-full`), and MEeL-Chess; shared by MEeL-Lens and Stockfish bots |
+| Review analysis | `arcade/chess/assets/js/lens-analysis.js` | Shared classification, win-probability/accuracy, and SEE-based sacrifice detection used by MEeL-Lens and Learn Mode |
 | Tests | `tests/arcade/js/chess-engine.harness.js` | Manual Node harness for rules, search, evaluation, and level diagnostics |
-| Local tests | `tests/arcade/js/chess-local.harness.js` | Manual Node harness for storage, history cap, engine cache metadata, review engine registry, last-game localStorage, and learn fallback |
+| Local tests | `tests/arcade/js/chess-local.harness.js` | Manual Node harness for storage, history cap/delete, engine cache save/remove flow, custom-select accessibility, review engine registry, last-game localStorage, and Learn human-only/fallback behavior |
 
 The engine exposes a single `ChessGame` class. `getBestMove(color)` returns a
 legal move object and fills `lastSearchInfo` with the completed depth, nodes,
@@ -128,15 +136,20 @@ The bot setup chooses a model first, then color and difficulty:
 |---|---|---|
 | `MEeL` | Easy–Expert, Extreme | Local MEeL-Chess search with the Elo ranges above |
 | `Stockfish Lite` | Easy–Expert | Stockfish 19 Lite Single WASM with nominal `UCI_Elo` 1320/1600/1900/2400, depth 4/6/8/12, and movetime 250/400/700/1200 ms |
-| `Stockfish` | Easy–Expert | Stockfish 19 full Single WASM with the same level mapping; larger download (~70 MB Brotli `.wasm.br`, ~95 MB decoded; full `.wasm.br` is local/optional because it exceeds the project upload limit) |
+| `Stockfish` | Easy–Expert | Stockfish 19 full Single WASM (worker JS local; WASM resolved from browser cache → remote on-demand download → local server fallback) with the same level mapping; full WASM is `99,169,054` decoded bytes (~73 MB Brotli), and the option is disabled if neither remote nor local source is available |
 
 Stockfish levels show only the difficulty name, not MEeL Elo ranges. Stockfish
 uses `UCI_LimitStrength true` with nominal `UCI_Elo` anchors; these anchors are
-not calibrated MEeL ratings. If the selected Stockfish engine fails to load or
-search, the game falls back in order: full Stockfish → Stockfish Lite → MEeL.
-History records the requested model and the effective `aiModelUsed` when
-different. The opening book has priority over all bot models for the first 8
-plies.
+not calibrated MEeL ratings. Full Stockfish WASM is not committed: its bundled
+worker requests the WASM from browser cache first, then the pinned remote unpkg
+source after explicit consent, then a local server asset. When Full is not
+cached, the UI shows an on-demand confirmation, progress, and cancel; the
+WASM must match the expected decoded size and pinned SHA-256 before caching. If
+Full is unavailable from every source, its option is disabled and play falls
+back in order: Stockfish Lite → MEeL. If an engine fails at load or search time,
+the same fallback order applies (Full → Stockfish Lite → MEeL). History records
+the requested model and the effective `aiModelUsed` when different. The opening
+book has priority over all bot models for the first 8 plies.
 
 ## Extreme (Berbahaya) Design
 
@@ -176,47 +189,91 @@ The review presets map to `medium` (Cepat), `hard` (Seimbang), and `expert`
 engines (full Stockfish uses slightly deeper budgets). Saved reviews keep their
 engine ID; older reviews using `stockfish` remain compatible with Stockfish
 Lite. For local and vs-AI games, review data is saved in IndexedDB and resumes
-when the saved game is opened from history. **Belajar** mode gives live feedback
-for both sides in local and vs-AI games using Stockfish Lite quick (depth 8,
-180 ms, MultiPV 2) with MEeL-Chess fallback; it is disabled in LAN/online games.
-Engine caching is off by default for both Stockfish Lite and full Stockfish;
-each is only populated when the user saves it from the history/storage view.
-Cached responses are stored as decoded bytes without `Content-Encoding` to avoid
-double-decompression on replay.
+when the saved game is opened from history.
 
-Local history stores at most **50 games** and only local or vs-AI games; LAN/online
-games are not saved. At 50 games, saving a new game is blocked until the user
-deletes at least one game; deletion is never automatic. Warnings appear from 40
-games (near limit) and 45 games (critical). Local history and settings never
-leave the browser; if IndexedDB is unavailable, storage falls back to memory for
-the current session.
+### Move classification
+
+MEeL-Lens saved reviews and Learn Mode share `classifyMove` and
+`detectSacrifice` from `lens-analysis.js`. A move is classified **Brilian**
+(Brilliant) only when it is the engine's best move, `detectSacrifice` flags it
+as a sacrifice, and the side to move still has at least 55% win probability
+after the move. Great classifications (`Bagus Sekali`) still use the best-move
+and second-best gap check. Sacrifice detection runs static exchange evaluation
+(SEE) on the destination square from the before/after boards: the moved piece
+must be worth at least 3 pawns and the net SEE loss (after captured material)
+must be at least 2 pawns; optional opponent legal moves restrict the recapture
+filter. `classifyMove` also returns a boolean `sacrifice` property. This is a
+heuristic: deeper recaptures are treated as pseudo-legal and pins/check are
+ignored, so it should be revisited if classification disputes appear.
+
+### Learn Mode
+
+**Belajar** must be enabled before a game starts and is locked for that game.
+The bot setup switch can be changed before **Mulai**; AI games lock on Start,
+local games lock on the first move, and LAN/online games disable Learn Mode.
+Restored saved games restore the locked Learn session state from the snapshot,
+and hydration never enables Learn mid-game. In local games Learn Mode analyzes
+and classifies both sides; in vs-AI games it analyzes and classifies only the
+human player's moves. Pre-move hints/suggestions and their
+`is-learn-from`/`is-learn-to` highlights are not shown. Instead, after a human
+move the Learn panel shows the post-move classification indicator, explanation,
+accuracy, evaluation change, and best move using Stockfish Lite quick (depth 8,
+180 ms, MultiPV 2) with MEeL-Chess fallback. Live analysis enqueues the latest
+human move pair (or latest move pair in local games) and resumes after closing
+the Lens view.
+
+### History & engine cache
+
+The redesigned local history view shows summary cards (total games, completed
+reviews, average accuracy), mode and review-status filters, newest/oldest sort,
+bulk selection and confirmed single/selected/clear-all deletion, a 50-slot
+usage meter, near-limit warnings, browser storage usage estimate, and per-engine
+cache Save/Remove/Cancel controls with progress. Native checkboxes, switches,
+and selects are progressively replaced by accessible custom controls while
+preserving the native select IDs/values. Local history stores at most **50
+games** and only local or vs-AI games; LAN/online games are not saved. At 50
+games, saving a new game is blocked until the user deletes at least one game;
+deletion is never automatic. Warnings appear from 40 games (near limit) and 45
+games (critical). Local history and settings never leave the browser; if
+IndexedDB is unavailable, storage falls back to memory for the current session.
+
+Engine caching is off by default for both Stockfish Lite and Full; each is only
+populated by explicit Save/Download action from the history/storage view or the
+confirmed Full-load flow before play/review. Full WASM resolution tries Cache
+Storage first, then remote on-demand fetch, then a local server asset; if both
+remote and local sources fail, Full is disabled and Lite/MEeL-Chess remain
+usable. Cache entries store decoded bytes without `Content-Encoding` to avoid
+double-decompression on replay, and verified bytes can be removed from the same
+view.
 
 The most recent local or vs-AI game is also snapshotted to `localStorage` after
 every move. **Muat Permainan Terakhir** restores its moves, mode, AI model/level
-and color, board orientation, and finished overlay; invalid snapshots are
-cleared, and LAN/online games are never snapshotted.
+and color, board orientation, finished overlay, and locked Learn state; invalid
+snapshots are cleared, hydration never enables Learn Mode mid-game, and
+LAN/online games are never snapshotted.
 
 ## Files & Tests
 
 - `arcade/chess/assets/js/engine.js` — thin `ChessGame` facade (audio injection and prototype composition).
 - `arcade/chess/assets/js/engine/` — modules `constants.js`, `rules.js`, `state.js`, `evaluation.js`, `search.js`, and `ai.js`; loaders and harnesses copy the whole directory.
 - `arcade/chess/assets/js/opening-book.js` — 24-line, 8-ply opening book used by normal local/vs-AI play for every level; benchmark and direct-match harnesses supply their own opening sets instead.
-- `arcade/chess/assets/js/chess-db.js`, `last-game.js`, `history.js`, `learn.js`, `engine-cache.js` — local storage, last-game `localStorage` snapshot, history UI, live learn mode, and explicit engine cache.
-- `arcade/chess/assets/stockfish/` — Stockfish 19 Lite Single and full Single JS assets; the Lite `.wasm.br` asset is tracked, while the full Single `.wasm.br` and raw `.wasm` files are gitignored/local optional because the full Brotli asset exceeds the project upload limit. `.htaccess` maps `.wasm` requests to `.wasm.br` with `Content-Encoding: br` and `application/wasm` when the browser accepts Brotli. License notices are in `Copying.txt` and `AUTHORS`.
+- `arcade/chess/assets/js/chess-db.js`, `last-game.js`, `lens-analysis.js`, `history.js`, `ui-select.js`, `learn.js`, `engine-cache.js`, `lens-engines.js` — browser storage, last-game snapshot, shared classification/sacrifice detection, history/accessible controls, Learn Mode, engine cache, and review engine registry.
+- `arcade/chess/assets/stockfish/` — bundled Stockfish 19 Lite Single and full Single worker JS assets; the Lite `.wasm.br` asset is tracked, while full `.wasm.br` (`73 MB`) and raw `.wasm` files are gitignored/local optional or resolved on-demand for Full. `.htaccess` maps `.wasm` requests to `.wasm.br` with `Content-Encoding: br` and `application/wasm` when the browser accepts Brotli. License notices are in `Copying.txt` and `AUTHORS`.
 - `tests/arcade/js/chess-engine.harness.js` — perft, tactical moves, legal
   moves per level, draw rules, Zobrist, TT, pruning, evaluation, SEE, search
   diagnostics, quiescence terminal/check cases, insufficient-material search,
   legal-en-passant hash consistency, historical repetition seeding, and
   deadline-abort state preservation.
 - `tests/arcade/js/chess-local.harness.js` — memory storage fallback, settings,
-  history status/limit, engine cache metadata/unsupported path, last-game
-  `localStorage` roundtrip/validation, and learn fallback flow.
+  history status/limit/delete, engine cache save/remove/unsupported flow,
+  custom-select accessibility, last-game `localStorage` roundtrip/validation,
+  review engine registry, and Learn human-only/fallback flow.
 - `tests/arcade/js/chess-match.harness.js` — manual fixed-time/fixed-node
   match harness between engine versions.
 - `tests/arcade/js/chess-lens.harness.js` — MEeL-Lens analysis classification
-  tests.
-- `tests/arcade/unit/ChessEngineJsTest.php`, `ChessLocalJsTest.php`, and
-  `ChessBootConfigTest.php` — PHPUnit wrappers.
+  tests, including shared SEE sacrifice detection and Brilliant conditions.
+- `tests/arcade/unit/ChessEngineJsTest.php`, `ChessLocalJsTest.php`,
+  `ChessLensJsTest.php`, and `ChessBootConfigTest.php` — PHPUnit wrappers.
 
 Run the manual engine harness with:
 
@@ -243,24 +300,36 @@ gitignored `benchmark/chess-elo/` folder and is not part of `node --test` or
   benchmark openings, not the book.
 - **Review depth:** MEeL-Lens uses the MEeL-Chess level selected by the preset;
   Stockfish Lite or full Stockfish is stronger when available. Full Stockfish
-  is much larger and slower to initialize; its Brotli asset is local/optional
-  (gitignored because it exceeds the upload limit), and bot play falls back to
-  Lite when unavailable.
+  is much larger and slower to initialize; its WASM resolves from browser cache
+  → remote on-demand download → local server fallback, and the option is
+  disabled when neither source is available (play/review falls back to Lite or
+  MEeL-Chess).
 - **Stockfish bot ratings are nominal:** Stockfish Easy–Expert anchors use
   nominal `UCI_Elo` plus depth/movetime caps and are not empirically calibrated
   in this project.
+- **Benchmark and classification caveats:** MEeL Elo ranges in the table are
+  relative estimates from the existing manual benchmark runs, not universal
+  ratings, and were not rerun for this on-demand Full/Learn/history update.
+  Move classifications and accuracy are heuristic coaching signals from the
+  configured search depth; Brilliant depends on the shared SEE sacrifice
+  heuristic above and is not an objective verdict.
 - **Local-only history:** local history/reviews are browser-local (IndexedDB,
   max 50 games) and the last-game snapshot uses `localStorage`; both can be lost
   if browser storage is cleared or evicted. LAN/online games are not saved or
   snapshotted locally, and there is no server sync.
-- **Stockfish assets use Brotli:** deployments ship the Lite `.wasm.br` asset;
-  the full `.wasm.br` asset is not committed (73 MB, above the upload limit)
-  and must be supplied locally on the server for full Stockfish. Raw `.wasm`
-  files are untracked. Stockfish engines therefore require a browser with
-  Brotli content-encoding support (current browsers support it).
-- **Engine cache is opt-in:** Stockfish Lite and full Stockfish files are not
-  auto-cached in Cache Storage; the browser may still use its normal HTTP cache,
-  and storage may be evicted by the browser. Full Stockfish is ~95 MB decoded
-  (~70 MB Brotli), so cache storage is significant.
+- **Stockfish assets use Brotli / on-demand Full:** deployments ship the Lite
+  `.wasm.br` asset; the full `.wasm.br` (73 MB, above the upload limit) and raw
+  `.wasm` files are not committed. The bundled Full worker resolves its WASM
+  from browser cache, then the pinned remote unpkg source after explicit
+  consent, then a local server asset. Remote Full requires network/CORS access
+  and a browser with WebCrypto for SHA-256 verification; local fallback and
+  Stockfish Brotli assets require Brotli content-encoding support (current
+  browsers support it). Offline/PWA implementation is not part of this update.
+- **Engine cache is opt-in:** Stockfish Lite and Full files are not auto-cached
+  in Cache Storage; the browser may still use its normal HTTP cache, and
+  storage may be evicted by the browser. Full is `99,169,054` WASM bytes
+  (~73 MB Brotli; `99,197,314` bytes with the bundled worker), and must pass
+  decoded-size and SHA-256 verification before caching; significant storage is
+  required and can be removed from the history view.
 - **No PGN import/export:** local games cannot be exported or imported as PGN;
   online room moves remain on the server for LAN play.

@@ -142,21 +142,27 @@ include __DIR__ . '/../../partials/scripts.php';
       <div id="learn-card" class="chess-card learn-card">
         <div class="chess-card__head">
           <span class="chess-card__title"><i data-lucide="graduation-cap" class="w-4 h-4"></i> Mode Belajar</span>
-          <label class="chess-switch" title="Aktifkan atau matikan mode belajar">
-            <input id="learn-toggle" type="checkbox" aria-label="Mode Belajar">
+          <button id="learn-toggle" class="chess-switch" type="button" role="switch" aria-checked="false" aria-label="Mode Belajar" title="Aktifkan atau matikan mode belajar">
             <span class="chess-switch__track" aria-hidden="true"></span>
-          </label>
+          </button>
         </div>
-        <p id="learn-hint" class="chess-label learn-hint">Umpan balik langsung untuk kedua pemain saat bermain lokal atau vs AI.</p>
+        <p id="learn-hint" class="chess-label learn-hint">Aktifkan sebelum permainan dimulai; pengaturan terkunci setelah game berjalan.</p>
         <div id="learn-panel" class="learn-panel hidden" aria-live="polite">
-          <div class="learn-row">
-            <span class="learn-label">Rating langkah</span>
-            <strong id="learn-rating">—</strong>
+          <div class="learn-result">
+            <span id="learn-badge" class="learn-badge learn-tone--good" aria-hidden="true">—</span>
+            <div class="learn-result__text">
+              <strong id="learn-rating">Belum ada langkah</strong>
+              <span id="learn-class-label" class="learn-class-label">Klasifikasi langkah</span>
+            </div>
           </div>
-          <p id="learn-explanation" class="learn-explanation">Pilih langkah; rating dan saran akan muncul di sini.</p>
+          <p id="learn-explanation" class="learn-explanation">Umpan balik klasifikasi akan muncul setelah Anda melangkah.</p>
+          <div class="learn-metrics">
+            <div class="learn-metric"><span>Akurasi</span><strong id="learn-accuracy">—</strong></div>
+            <div class="learn-metric"><span>Evaluasi</span><strong id="learn-eval">—</strong></div>
+          </div>
           <div class="learn-row">
-            <span class="learn-label">Saran berikutnya</span>
-            <strong id="learn-suggestion">—</strong>
+            <span class="learn-label">Langkah terbaik</span>
+            <strong id="learn-best">—</strong>
           </div>
           <p id="learn-status" class="learn-status">Siap</p>
         </div>
@@ -379,16 +385,18 @@ include __DIR__ . '/../../partials/scripts.php';
     </header>
 
     <div class="lens-toolbar">
-      <label class="lens-field">Engine
-        <select id="lens-engine-select"></select>
-      </label>
-      <label class="lens-field">Preset
-        <select id="lens-preset-select">
+      <div class="lens-field">
+        <span class="lens-field__label">Engine</span>
+        <select id="lens-engine-select" aria-label="Engine ulasan"></select>
+      </div>
+      <div class="lens-field">
+        <span class="lens-field__label">Preset</span>
+        <select id="lens-preset-select" aria-label="Preset analisis">
           <option value="quick">Cepat</option>
           <option value="balanced" selected>Seimbang</option>
           <option value="deep">Mendalam</option>
         </select>
-      </label>
+      </div>
       <button id="btn-lens-analyze" class="chess-btn chess-btn--primary" title="Mulai analisis permainan">
         <span class="lens-spinner" aria-hidden="true"></span>
         <i data-lucide="play" class="w-4 h-4"></i>
@@ -478,58 +486,135 @@ include __DIR__ . '/../../partials/scripts.php';
       </button>
     </header>
 
+    <div class="history-overview">
+      <div class="history-stat-card">
+        <span class="history-stat-card__label">Total game</span>
+        <strong id="history-count">0</strong>
+        <small><span id="history-remaining-slots">50</span> dari 50 slot tersisa</small>
+      </div>
+      <div class="history-stat-card">
+        <span class="history-stat-card__label">Ulasan selesai</span>
+        <strong id="history-reviewed-count">0</strong>
+        <small>tersimpan di perangkat ini</small>
+      </div>
+      <div class="history-stat-card">
+        <span class="history-stat-card__label">Rata-rata akurasi</span>
+        <strong id="history-accuracy-average">—</strong>
+        <small>dari ulasan tersimpan</small>
+      </div>
+    </div>
+
     <div class="history-layout">
       <div class="history-main">
-        <div class="history-summary lens-card">
-          <div class="history-summary__count">
-            <strong id="history-count">0</strong><span> / 50 game</span>
+        <p id="history-warning" class="history-warning hidden" role="status"></p>
+        <div class="lens-card history-toolbar-card">
+          <div class="history-toolbar">
+            <div class="history-filter">
+              <span class="history-filter__label">Mode</span>
+              <div class="history-segment" id="history-mode-filters" role="group" aria-label="Filter mode permainan">
+                <button type="button" class="history-segment__btn is-active" data-history-mode="all" aria-pressed="true">Semua</button>
+                <button type="button" class="history-segment__btn" data-history-mode="local" aria-pressed="false">Lokal</button>
+                <button type="button" class="history-segment__btn" data-history-mode="ai" aria-pressed="false">vs AI</button>
+              </div>
+            </div>
+            <div class="history-filter">
+              <span class="history-filter__label">Ulasan</span>
+              <div class="history-segment" id="history-review-filters" role="group" aria-label="Filter status ulasan">
+                <button type="button" class="history-segment__btn is-active" data-history-review="all" aria-pressed="true">Semua</button>
+                <button type="button" class="history-segment__btn" data-history-review="pending" aria-pressed="false">Belum</button>
+                <button type="button" class="history-segment__btn" data-history-review="partial" aria-pressed="false">Sebagian</button>
+                <button type="button" class="history-segment__btn" data-history-review="complete" aria-pressed="false">Selesai</button>
+              </div>
+            </div>
+            <button id="btn-history-sort" type="button" class="history-sort-btn" data-order="newest" title="Urutkan riwayat berdasarkan waktu" aria-label="Urutkan riwayat: terbaru">
+              <i data-lucide="arrow-down-wide-narrow" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>Terbaru</span>
+            </button>
           </div>
-          <p id="history-warning" class="history-warning hidden" role="status"></p>
           <div class="history-bulk">
-            <label class="history-select-all">
-              <input type="checkbox" id="history-select-all"> Pilih semua
-            </label>
+            <button id="history-select-all" type="button" class="meel-check-btn" role="checkbox" aria-checked="false" aria-label="Pilih semua game yang tampil">
+              <span class="meel-check-box" aria-hidden="true"></span>
+              <span>Pilih semua</span>
+            </button>
+            <span id="history-selection-label" class="history-selection-label" aria-live="polite">0 dipilih</span>
+            <span class="history-bulk__spacer"></span>
             <button id="btn-history-delete-selected" class="chess-btn chess-btn--ghost chess-btn--sm" disabled>Hapus terpilih</button>
             <button id="btn-history-clear" class="chess-btn chess-btn--ghost chess-btn--sm">Hapus semua</button>
           </div>
         </div>
-        <div id="history-list" class="history-list"></div>
-        <p id="history-empty" class="history-empty hidden">Belum ada riwayat. Selesaikan permainan lokal atau vs AI untuk menyimpannya di sini.</p>
+        <div id="history-list" class="history-list" aria-live="polite"></div>
+        <div id="history-empty" class="history-empty hidden">
+          <div class="empty-icon"><i data-lucide="folder-open" class="w-6 h-6"></i></div>
+          <h3 id="history-empty-title">Belum ada riwayat</h3>
+          <p id="history-empty-text">Selesaikan permainan lokal atau vs AI untuk menyimpannya di sini.</p>
+        </div>
       </div>
 
       <aside class="history-side">
-        <div class="lens-card">
-          <div class="lens-card__head"><h3>Penyimpanan Lokal</h3></div>
+        <div class="lens-card history-side-card">
+          <div class="lens-card__head"><h3>Penyimpanan Browser</h3></div>
           <p class="history-note">Riwayat, pengaturan, dan model ulasan hanya disimpan di browser ini. Tidak ada database server, login, atau sinkronisasi.</p>
-          <label class="history-toggle">
-            <input type="checkbox" id="engine-cache-toggle">
-            <span>
-              <strong>Simpan Stockfish Lite</strong>
-              <small>Hindari mengunduh ulang Stockfish Lite dan hemat kuota. Default mati.</small>
-            </span>
-          </label>
-          <p id="engine-cache-status" class="history-cache-status">Belum disimpan</p>
-          <div class="history-storage-actions">
-            <button id="btn-engine-cache-save" class="chess-btn chess-btn--primary chess-btn--sm">Simpan model</button>
-            <button id="btn-engine-cache-remove" class="chess-btn chess-btn--ghost chess-btn--sm">Hapus cache</button>
+          <div class="history-meter">
+            <div class="history-meter__row">
+              <span>Pemakaian data</span>
+              <strong id="history-storage-percent">—</strong>
+            </div>
+            <div class="history-meter__track"><div id="history-storage-fill" class="history-meter__fill is-storage"></div></div>
           </div>
-          <p id="storage-usage" class="history-note"></p>
-          <label class="history-toggle">
-            <input type="checkbox" id="engine-cache-full-toggle">
-            <span>
-              <strong>Simpan Stockfish</strong>
-              <small>Model penuh (~95 MB) untuk Lawan Komputer dan ulasan. Default mati.</small>
-            </span>
-          </label>
-          <p id="engine-cache-full-status" class="history-cache-status">Belum disimpan</p>
-          <div class="history-storage-actions">
-            <button id="btn-engine-cache-full-save" class="chess-btn chess-btn--primary chess-btn--sm">Simpan Stockfish</button>
-            <button id="btn-engine-cache-full-remove" class="chess-btn chess-btn--ghost chess-btn--sm">Hapus cache</button>
-          </div>
+          <p id="storage-usage" class="history-note">Menghitung perkiraan penyimpanan...</p>
         </div>
-        <div class="lens-card">
+
+        <div class="lens-card history-side-card">
+          <div class="lens-card__head"><h3>Mesin Ulasan</h3><span class="history-side-kicker">Cache lokal</span></div>
+          <div class="engine-option" data-engine-card="stockfish">
+            <div class="engine-option__head">
+              <div>
+                <strong>Stockfish Lite</strong>
+                <small>Ringan · sekitar 1,8 MB</small>
+              </div>
+              <span class="engine-option__badge">Lokal</span>
+            </div>
+            <p id="engine-cache-status" class="history-cache-status">Belum disimpan</p>
+            <div id="engine-cache-progress" class="engine-progress hidden" role="progressbar" aria-label="Progres penyimpanan Stockfish Lite" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="engine-cache-progress-fill" class="engine-progress__fill"></div>
+            </div>
+            <div class="history-storage-actions">
+              <button id="btn-engine-cache-save" class="chess-btn chess-btn--primary chess-btn--sm">Simpan ke cache</button>
+              <button id="btn-engine-cache-remove" class="chess-btn chess-btn--ghost chess-btn--sm">Hapus cache</button>
+              <button id="btn-engine-cache-cancel" class="chess-btn chess-btn--danger chess-btn--sm hidden">Batalkan</button>
+            </div>
+          </div>
+          <div class="engine-option" data-engine-card="stockfish-full">
+            <div class="engine-option__head">
+              <div>
+                <strong>Stockfish Full</strong>
+                <small>On-demand · sekitar 95 MB</small>
+              </div>
+              <span class="engine-option__badge engine-option__badge--on-demand">On-demand</span>
+            </div>
+            <p id="engine-cache-full-status" class="history-cache-status">Belum disimpan</p>
+            <div id="engine-cache-full-progress" class="engine-progress hidden" role="progressbar" aria-label="Progres unduhan Stockfish Full" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="engine-cache-full-progress-fill" class="engine-progress__fill"></div>
+            </div>
+            <div class="history-storage-actions">
+              <button id="btn-engine-cache-full-save" class="chess-btn chess-btn--primary chess-btn--sm">Unduh &amp; simpan</button>
+              <button id="btn-engine-cache-full-remove" class="chess-btn chess-btn--ghost chess-btn--sm">Hapus cache</button>
+              <button id="btn-engine-cache-full-cancel" class="chess-btn chess-btn--danger chess-btn--sm hidden">Batalkan</button>
+            </div>
+          </div>
+          <p class="history-note">Stockfish Full diutamakan dari unduhan on-demand; bila gagal, sistem mencoba aset server lokal. Jika keduanya tidak tersedia, opsi Stockfish Full dinonaktifkan dan analisis memakai Stockfish Lite/MEeL-Chess.</p>
+        </div>
+
+        <div class="lens-card history-side-card">
           <div class="lens-card__head"><h3>Batas Riwayat</h3></div>
           <p class="history-note">Maksimal 50 game. Peringatan muncul mulai 40 game. Game ke-51 tidak disimpan sampai ada yang dihapus. Riwayat LAN/online tidak disimpan.</p>
+          <div class="history-meter">
+            <div class="history-meter__row">
+              <span id="history-limit-text">0 dari 50 slot</span>
+              <strong id="history-limit-percent">0%</strong>
+            </div>
+            <div class="history-meter__track"><div id="history-limit-fill" class="history-meter__fill is-limit"></div></div>
+          </div>
         </div>
       </aside>
     </div>

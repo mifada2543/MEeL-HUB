@@ -1,5 +1,8 @@
 /* reference build: MEeL-C₂H₅NO₂ [ccf9fdcf8a36c960] */
-import { getEngineDescriptor } from "./engine-cache.js?v=20261223-1";
+import {
+  ensureEngineCached,
+  getEngineDescriptor,
+} from "./engine-cache.js?v=20261223-2";
 
 const STOCKFISH_WORKER = getEngineDescriptor("stockfish").workerUrl;
 
@@ -50,15 +53,37 @@ export class StockfishReviewEngine {
     this.disposed = false;
     this.initTimer = null;
     this.playStarted = false;
+    this.onProgress = typeof options.onProgress === "function" ? options.onProgress : null;
+    this.abortController = null;
   }
 
   init() {
     if (this.initPromise) return this.initPromise;
+    this.abortController =
+      typeof AbortController === "function" ? new AbortController() : null;
     this.initPromise = this.startWorker();
     return this.initPromise;
   }
 
   async startWorker() {
+    if (this.id === "stockfish-full") {
+      const prepared = await ensureEngineCached("stockfish-full", {
+        signal: this.abortController?.signal,
+        onProgress: (progress) => {
+          try {
+            this.onProgress?.(progress);
+          } catch {}
+        },
+      });
+      if (this.disposed) {
+        this.initPromise = null;
+        throw new Error("Engine dihentikan.");
+      }
+      if (!prepared.ok) {
+        this.initPromise = null;
+        throw new Error(prepared.error || "Stockfish penuh tidak tersedia.");
+      }
+    }
     if (navigator.serviceWorker && !navigator.serviceWorker.controller) {
       try {
         await Promise.race([
@@ -239,6 +264,10 @@ export class StockfishReviewEngine {
 
   dispose() {
     this.disposed = true;
+    try {
+      this.abortController?.abort();
+    } catch {}
+    this.abortController = null;
     if (this.initTimer) clearTimeout(this.initTimer);
     this.initTimer = null;
     if (this.current) {

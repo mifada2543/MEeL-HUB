@@ -16,12 +16,17 @@ dan dokumentasi lama masih bisa menyebut model catur ini sebagai "MEeL Engine";
 nama model saat ini adalah **MEeL-Chess**.
 
 Model MEeL-Chess bersifat deterministik kecuali randomisasi yang disengaja pada
-tingkat Mudah dan injeksi RNG benchmark. Bot Stockfish dan mesin ulasan Stockfish
-berjalan lokal sebagai Web Worker WebAssembly tanpa memanggil layanan remote.
-Riwayat lokal, ulasan tersimpan, mode **Belajar** langsung, snapshot permainan
-lokal/vs-AI terakhir, dan cache engine opsional hanya memakai penyimpanan
-browser (IndexedDB `meel-chess`, kunci `localStorage` `meelChessLastGame`, dan
-Cache Storage `meel-chess-engines-v1`); tidak ada database server atau API baru.
+tingkat Mudah dan injeksi RNG benchmark. Stockfish Lite berjalan lokal dari aset
+WebAssembly bawaan. Stockfish Full diselesaikan sesuai permintaan dengan urutan:
+Cache Storage browser → unduhan WASM on-demand remote → aset server lokal; bila
+tidak ada, Full dinonaktifkan dan Stockfish Lite/MEeL-Chess tetap tersedia.
+Pemeriksaan ketersediaan memakai HEAD ringan ke sumber unpkg yang dipatok, dan
+unduhan WASM hanya dimulai setelah persetujuan eksplisit pengguna; ukuran/hash
+WASM terdekode diverifikasi sebelum cache. Tidak ada panggilan backend aplikasi
+atau endpoint API baru. Riwayat lokal, ulasan tersimpan, mode **Belajar**
+langsung, snapshot permainan lokal/vs-AI terakhir, dan cache engine hanya memakai
+penyimpanan browser (IndexedDB `meel-chess`, kunci `localStorage`
+`meelChessLastGame`, dan Cache Storage `meel-chess-engines-v1`).
 
 ## Arsitektur
 
@@ -33,17 +38,19 @@ Cache Storage `meel-chess-engines-v1`); tidak ada database server atau API baru.
 | Evaluasi | `arcade/chess/assets/js/engine/evaluation.js` | Material/PST, struktur pion, keamanan raja, mobilitas, evaluasi tapered |
 | Pencarian | `arcade/chess/assets/js/engine/search.js` | Move ordering, SEE, PVS/alpha-beta, quiescence, TT, null move, LMR, repetisi, deadline |
 | AI + konstanta | `arcade/chess/assets/js/engine/ai.js`, `arcade/chess/assets/js/engine/constants.js` | Pemilih langkah Mudah, `getBestMove`/dispatch kesulitan, `lastSearchInfo`; nilai bidak, pengaturan kesulitan, tabel Zobrist, PST, helper mate |
-| UI game | `arcade/chess/assets/js/main.js` | Setup bot model-first (`MEeL`, `Stockfish Lite`, `Stockfish`), label/rentang Elo kesulitan, penjadwalan langkah Stockfish async dengan fallback, render papan, sinkronisasi LAN, simpan game/ulasan lokal, integrasi belajar langsung |
+| UI game | `arcade/chess/assets/js/main.js` | Setup bot model-first (`MEeL`, `Stockfish Lite`, `Stockfish`), label/rentang Elo kesulitan, penjadwalan langkah Stockfish async dengan fallback, render papan, sinkronisasi LAN, persetujuan/progres Full, kunci/restore Belajar, simpan game/ulasan lokal |
 | Buku pembukaan | `arcade/chess/assets/js/opening-book.js` | Buku 24 garis, 8 ply berbasis prefiks posisi untuk semua level AI; nonaktif di benchmark/harness/ulasan |
 | Penyimpanan lokal | `arcade/chess/assets/js/chess-db.js` | IndexedDB `meel-chess` (`games`, `reviews`, `settings`, `engineCache`) dengan fallback memori dan batas 50 game |
-| Permainan terakhir | `arcade/chess/assets/js/last-game.js` | Snapshot `localStorage` kunci `meelChessLastGame`: langkah, mode, pengaturan AI, orientasi, dan hasil permainan lokal/vs-AI terakhir yang tervalidasi |
-| UI riwayat | `arcade/chess/assets/js/history.js` | Daftar riwayat lokal, hapus satu/banyak/semua, peringatan mendekati batas, pemakaian penyimpanan, kontrol cache engine opsional |
-| Belajar langsung | `arcade/chess/assets/js/learn.js` | Umpan balik per langkah di memori untuk kedua sisi, Stockfish cepat dengan fallback MEeL-Chess, jeda/lanjut |
-| Cache engine | `arcade/chess/assets/js/engine-cache.js` | Simpan/hapus/status Cache Storage eksplisit untuk Stockfish Lite dan Stockfish penuh; menyimpan byte hasil dekompresi |
+| Permainan terakhir | `arcade/chess/assets/js/last-game.js` | Snapshot `localStorage` kunci `meelChessLastGame`: langkah, mode, pengaturan AI, orientasi, hasil, dan state Belajar terkunci terakhir yang tervalidasi |
+| UI riwayat | `arcade/chess/assets/js/history.js` | Ringkasan riwayat lokal yang didesain ulang, filter mode/ulasan, urutan, pilih/hapus banyak, peringatan, pemakaian penyimpanan, kontrol cache engine opsional |
+| Belajar langsung | `arcade/chess/assets/js/learn.js` | Umpan balik langsung terkunci per game; kedua sisi di lokal atau hanya langkah manusia vs AI; Stockfish cepat dengan fallback MEeL-Chess; jeda/lanjut |
+| Cache engine | `arcade/chess/assets/js/engine-cache.js` | Simpan/hapus/status Cache Storage eksplisit untuk Stockfish Lite dan Full; Full: cache → WASM on-demand remote → fallback lokal; verifikasi byte terdekode |
+| Kontrol aksesibel | `arcade/chess/assets/js/ui-select.js` | Peningkatan progresif select native dengan kontrol listbox/keyboard aksesibel sambil mempertahankan ID/nilai native |
 | Parser boot | `arcade/chess/controller/boot_config.php` | Parsing query `?bot=` dan alias |
 | Adapter ulasan | `arcade/chess/assets/js/lens-engines.js` | Registry Stockfish Lite (`stockfish`), Stockfish penuh (`stockfish-full`), dan MEeL-Chess; dipakai MEeL-Lens dan bot Stockfish |
+| Analisis ulasan | `arcade/chess/assets/js/lens-analysis.js` | Klasifikasi bersama, probabilitas menang/akurasi, dan deteksi pengorbanan berbasis SEE untuk MEeL-Lens dan Mode Belajar |
 | Test | `tests/arcade/js/chess-engine.harness.js` | Harness Node manual untuk aturan, pencarian, evaluasi, dan diagnostik level |
-| Test lokal | `tests/arcade/js/chess-local.harness.js` | Harness Node manual untuk penyimpanan, batas riwayat, metadata cache engine, registry engine ulasan, `localStorage` permainan terakhir, dan fallback belajar |
+| Test lokal | `tests/arcade/js/chess-local.harness.js` | Harness Node manual untuk penyimpanan, batas/hapus riwayat, alur simpan/hapus cache engine, aksesibilitas select kustom, registry engine ulasan, `localStorage` permainan terakhir, dan perilaku Belajar human-only/fallback |
 
 Engine mengekspos satu class `ChessGame`. `getBestMove(color)` mengembalikan
 objek langkah legal dan mengisi `lastSearchInfo` dengan kedalaman selesai,
@@ -127,15 +134,21 @@ Setup bot memilih model terlebih dahulu, lalu warna dan tingkat kesulitan:
 |---|---|---|
 | `MEeL` | Mudah–Ahli, Extreme | Pencarian MEeL-Chess lokal dengan rentang Elo di atas |
 | `Stockfish Lite` | Mudah–Ahli | Stockfish 19 Lite Single WASM dengan `UCI_Elo` nominal 1320/1600/1900/2400, depth 4/6/8/12, dan movetime 250/400/700/1200 ms |
-| `Stockfish` | Mudah–Ahli | Stockfish 19 full Single WASM dengan pemetaan tingkat sama; unduhan lebih besar (~70 MB Brotli `.wasm.br`, ~95 MB terdekode; `.wasm.br` penuh lokal/opsional karena melebihi batas unggah proyek) |
+| `Stockfish` | Mudah–Ahli | Stockfish 19 full Single WASM (worker JS lokal; WASM diselesaikan dari cache browser → unduhan on-demand remote → fallback aset server lokal) dengan pemetaan tingkat sama; WASM penuh `99,169,054` byte terdekode (~73 MB Brotli), dan opsi dinonaktifkan bila sumber remote maupun lokal tidak tersedia |
 
 Tingkat Stockfish hanya menampilkan nama kesulitan, bukan rentang Elo MEeL.
 Stockfish memakai `UCI_LimitStrength true` dengan acuan `UCI_Elo` nominal; acuan
-ini bukan rating MEeL yang telah dikalibrasi. Bila engine Stockfish yang dipilih
-gagal dimuat atau mencari, permainan beralih berurutan: Stockfish penuh →
-Stockfish Lite → MEeL. Riwayat mencatat model yang diminta dan `aiModelUsed`
-efektif bila berbeda. Buku pembukaan tetap diprioritaskan untuk semua model bot
-pada 8 ply pertama.
+ini bukan rating MEeL yang telah dikalibrasi. WASM Stockfish Full tidak
+di-commit: worker bawaannya meminta WASM dari cache browser terlebih dahulu,
+lalu sumber unpkg remote yang dipatok setelah persetujuan eksplisit, lalu aset
+server lokal. Bila Full belum di-cache, UI menampilkan konfirmasi unduhan
+on-demand, progres, dan batalkan; WASM harus cocok dengan ukuran terdekode dan
+SHA-256 yang dipatok sebelum disimpan ke cache. Bila Full tidak tersedia dari
+semua sumber, opsinya dinonaktifkan dan permainan beralih berurutan: Stockfish
+Lite → MEeL. Bila engine gagal saat dimuat atau mencari, urutan fallback yang
+sama berlaku (Full → Stockfish Lite → MEeL). Riwayat mencatat model yang diminta
+dan `aiModelUsed` efektif bila berbeda. Buku pembukaan tetap diprioritaskan
+untuk semua model bot pada 8 ply pertama.
 
 ## Rancangan Extreme (Berbahaya)
 
@@ -176,25 +189,71 @@ Stockfish (Stockfish penuh memakai anggaran sedikit lebih dalam). Ulasan
 tersimpan mempertahankan ID engine; ulasan lama dengan `stockfish` tetap
 kompatibel dengan Stockfish Lite. Untuk permainan lokal dan vs AI, data ulasan
 disimpan di IndexedDB dan dilanjutkan saat game tersimpan dibuka dari riwayat.
-Mode **Belajar** memberi umpan balik langsung untuk kedua pemain pada permainan
-lokal dan vs AI dengan Stockfish Lite cepat (depth 8, 180 ms, MultiPV 2) serta
-fallback MEeL-Chess; mode ini dinonaktifkan di LAN/online. Cache engine mati
-secara default untuk Stockfish Lite maupun Stockfish penuh; masing-masing hanya
-diisi saat pengguna menyimpannya dari tampilan riwayat/penyimpanan. Respons
-cache disimpan sebagai byte terdekode tanpa `Content-Encoding` agar tidak
-mengalami dekompresi ganda saat diputar ulang.
 
-Riwayat lokal menyimpan maksimal **50 game** dan hanya permainan lokal atau vs AI;
-permainan LAN/online tidak disimpan. Saat 50 game, penyimpanan game baru diblokir
-sampai pengguna menghapus minimal satu game; penghapusan tidak pernah otomatis.
-Peringatan muncul mulai 40 game (mendekati batas) dan 45 game (kritis). Riwayat
-dan pengaturan lokal tidak keluar dari browser; bila IndexedDB tidak tersedia,
-penyimpanan memakai memori untuk sesi saat ini.
+### Klasifikasi langkah
+
+Ulasan tersimpan MEeL-Lens dan Mode Belajar berbagi `classifyMove` dan
+`detectSacrifice` dari `lens-analysis.js`. Langkah diklasifikasikan **Brilian**
+hanya bila merupakan langkah terbaik engine, ditandai pengorbanan oleh
+`detectSacrifice`, dan pihak yang melangkah masih memiliki peluang menang
+minimal 55% setelah langkah. Klasifikasi Bagus Sekali tetap memakai pemeriksaan
+langkah terbaik dan selisih langkah terbaik kedua. Deteksi pengorbanan
+menjalankan static exchange evaluation (SEE) pada petak tujuan dari papan
+sebelum/sesudah: nilai bidak yang digerakkan minimal 3 pion dan kerugian SEE
+bersih (setelah materi yang ditangkap) minimal 2 pion; daftar langkah legal
+lawan opsional membatasi filter rekaptur. `classifyMove` juga mengembalikan
+properti boolean `sacrifice`. Ini heuristik: rekaptur lebih dalam diperlakukan
+sebagai pseudo-legal dan pin/check diabaikan, jadi tinjau ulang bila muncul
+sengketa klasifikasi.
+
+### Mode Belajar
+
+**Belajar** harus diaktifkan sebelum permainan dimulai dan terkunci untuk game
+tersebut. Sakelar setup bot dapat diubah sebelum **Mulai**; game AI terkunci
+saat Mulai, game lokal terkunci pada langkah pertama, dan mode LAN/online
+menonaktifkan Mode Belajar. Game tersimpan yang dipulihkan mengembalikan state
+sesi Belajar terkunci dari snapshot, dan hidrasi tidak pernah mengaktifkan
+Belajar di tengah game. Pada game lokal Mode Belajar menganalisis dan
+mengklasifikasi kedua sisi; pada game vs AI hanya langkah pemain manusia.
+Petunjuk/saran sebelum langkah dan highlight `is-learn-from`/`is-learn-to`
+tidak ditampilkan. Sebagai gantinya, setelah langkah manusia panel Belajar
+menampilkan indikator klasifikasi pasca-langkah, penjelasan, akurasi, perubahan
+evaluasi, dan langkah terbaik memakai Stockfish Lite cepat (depth 8, 180 ms,
+MultiPV 2) dengan fallback MEeL-Chess. Analisis langsung mengantrekan pasangan
+langkah manusia terbaru (atau pasangan langkah terbaru pada game lokal) dan
+melanjutkan setelah tampilan Lens ditutup.
+
+### Riwayat & cache engine
+
+Tampilan riwayat lokal yang didesain ulang menampilkan kartu ringkasan (total
+game, ulasan selesai, rata-rata akurasi), filter mode dan status ulasan,
+urutan terbaru/terlama, pilih banyak dan hapus tunggal/terpilih/semua dengan
+konfirmasi, meter pemakaian 50 slot, peringatan mendekati batas, perkiraan
+pemakaian penyimpanan browser, serta kontrol Simpan/Hapus/Batalkan cache per
+engine dengan progres. Checkbox, switch, dan select native diganti secara
+progresif oleh kontrol kustom aksesibel sambil mempertahankan ID/nilai select
+native. Riwayat lokal menyimpan maksimal **50 game** dan hanya permainan lokal
+atau vs AI; permainan LAN/online tidak disimpan. Saat 50 game, penyimpanan game
+baru diblokir sampai pengguna menghapus minimal satu game; penghapusan tidak
+pernah otomatis. Peringatan muncul mulai 40 game (mendekati batas) dan 45 game
+(kritis). Riwayat dan pengaturan lokal tidak keluar dari browser; bila
+IndexedDB tidak tersedia, penyimpanan memakai memori untuk sesi saat ini.
+
+Cache engine mati secara default untuk Stockfish Lite maupun Full;
+masing-masing hanya diisi lewat aksi Simpan/Unduh eksplisit dari tampilan
+riwayat/penyimpanan atau alur muat Full terkonfirmasi sebelum bermain/meninjau.
+Resolusi WASM Full mencoba Cache Storage dulu, lalu unduhan on-demand remote,
+lalu aset server lokal; bila kedua sumber remote dan lokal gagal, Full
+dinonaktifkan dan Stockfish Lite/MEeL-Chess tetap dapat dipakai. Entri cache
+disimpan sebagai byte terdekode tanpa `Content-Encoding` agar tidak mengalami
+dekompresi ganda saat diputar ulang, dan byte terverifikasi dapat dihapus dari
+tampilan yang sama.
 
 Permainan lokal atau vs-AI terakhir juga disimpan sebagai snapshot di
 `localStorage` setelah setiap langkah. **Muat Permainan Terakhir** memulihkan
-langkah, mode, model/tingkat/warna AI, orientasi papan, dan overlay selesai;
-snapshot tidak valid dibersihkan, dan permainan LAN/online tidak pernah
+langkah, mode, model/tingkat/warna AI, orientasi papan, overlay selesai, dan
+state Belajar terkunci; snapshot tidak valid dibersihkan, hidrasi tidak pernah
+mengaktifkan Mode Belajar di tengah game, dan permainan LAN/online tidak pernah
 di-snapshot.
 
 ## Berkas & Test
@@ -202,22 +261,24 @@ di-snapshot.
 - `arcade/chess/assets/js/engine.js` — facade tipis `ChessGame` (injeksi audio dan komposisi prototype).
 - `arcade/chess/assets/js/engine/` — modul `constants.js`, `rules.js`, `state.js`, `evaluation.js`, `search.js`, dan `ai.js`; loader dan harness menyalin seluruh direktori.
 - `arcade/chess/assets/js/opening-book.js` — buku pembukaan 24 garis, 8 ply untuk permainan lokal/vs-AI normal di semua level; harness benchmark dan match langsung memakai set opening masing-masing.
-- `arcade/chess/assets/js/chess-db.js`, `last-game.js`, `history.js`, `learn.js`, `engine-cache.js` — penyimpanan lokal, snapshot `localStorage` permainan terakhir, UI riwayat, mode belajar langsung, dan cache engine eksplisit.
-- `arcade/chess/assets/stockfish/` — aset JS Stockfish 19 Lite Single dan full Single; aset `.wasm.br` Lite di-commit, sedangkan `.wasm.br` full Single dan berkas `.wasm` mentah diabaikan Git/lokal opsional karena aset Brotli penuh melebihi batas unggah proyek. `.htaccess` memetakan permintaan `.wasm` ke `.wasm.br` dengan `Content-Encoding: br` dan `application/wasm` bila browser menerima Brotli. Lisensi ada di `Copying.txt` dan `AUTHORS`.
+- `arcade/chess/assets/js/chess-db.js`, `last-game.js`, `lens-analysis.js`, `history.js`, `ui-select.js`, `learn.js`, `engine-cache.js`, `lens-engines.js` — penyimpanan browser, snapshot permainan terakhir, deteksi pengorbanan/klasifikasi bersama, riwayat/kontrol aksesibel, Mode Belajar, cache engine, dan registry engine ulasan.
+- `arcade/chess/assets/stockfish/` — aset worker JS Stockfish 19 Lite Single dan full Single bawaan; aset `.wasm.br` Lite di-commit, sedangkan `.wasm.br` full (`73 MB`) dan berkas `.wasm` mentah diabaikan Git/lokal opsional atau diambil on-demand untuk Full. `.htaccess` memetakan permintaan `.wasm` ke `.wasm.br` dengan `Content-Encoding: br` dan `application/wasm` bila browser menerima Brotli. Lisensi ada di `Copying.txt` dan `AUTHORS`.
 - `tests/arcade/js/chess-engine.harness.js` — perft, langkah taktis, langkah
   legal per level, aturan draw, Zobrist, TT, pruning, evaluasi, SEE, diagnostik
   pencarian, kasus terminal/check quiescence, pencarian materi tidak cukup,
   konsistensi hash en passant legal, seed repetisi historis, dan pemulihan state
   saat deadline membatalkan pencarian.
 - `tests/arcade/js/chess-local.harness.js` — fallback penyimpanan memori, pengaturan,
-  status/batas riwayat, metadata cache engine/jalur tidak didukung, roundtrip/
-  validasi `localStorage` permainan terakhir, dan alur fallback belajar.
+  status/batas/hapus riwayat, alur simpan/hapus cache engine/jalur tidak
+  didukung, aksesibilitas select kustom, roundtrip/validasi `localStorage`
+  permainan terakhir, registry engine ulasan, dan alur Belajar human-only/
+  fallback.
 - `tests/arcade/js/chess-match.harness.js` — harness match manual fixed-time/
   fixed-node antar versi engine.
 - `tests/arcade/js/chess-lens.harness.js` — test klasifikasi analisis
-  MEeL-Lens.
-- `tests/arcade/unit/ChessEngineJsTest.php`, `ChessLocalJsTest.php`, dan
-  `ChessBootConfigTest.php` — wrapper PHPUnit.
+  MEeL-Lens, termasuk deteksi pengorbanan SEE bersama dan syarat Brilian.
+- `tests/arcade/unit/ChessEngineJsTest.php`, `ChessLocalJsTest.php`,
+  `ChessLensJsTest.php`, dan `ChessBootConfigTest.php` — wrapper PHPUnit.
 
 Jalankan harness engine manual dengan:
 
@@ -243,24 +304,36 @@ dan bukan bagian dari `node --test` atau `composer test:all`.
   benchmark eksplisit, bukan buku.
 - **Kedalaman ulasan:** MEeL-Lens memakai level MEeL-Chess sesuai preset;
   Stockfish Lite atau Stockfish penuh lebih kuat bila tersedia. Stockfish penuh
-  jauh lebih besar dan lambat inisialisasi; aset Brotli-nya lokal/opsional
-  (diabaikan Git karena melebihi batas unggah), dan mode bot beralih ke Lite
-  bila tidak tersedia.
+  jauh lebih besar dan lambat inisialisasi; WASM-nya diselesaikan dari cache
+  browser → unduhan on-demand remote → fallback aset server lokal, dan opsi
+  dinonaktifkan bila kedua sumber tidak tersedia (permainan/ulasan beralih ke
+  Lite atau MEeL-Chess).
 - **Rating bot Stockfish bersifat nominal:** tingkat Mudah–Ahli Stockfish
   memakai acuan `UCI_Elo` nominal ditambah batas depth/movetime dan belum
   dikalibrasi empiris di proyek ini.
+- **Kaveat benchmark dan klasifikasi:** rentang Elo MEeL di tabel adalah
+  estimasi relatif dari run benchmark manual yang sudah ada, bukan rating
+  universal, dan tidak dijalankan ulang untuk pembaruan Full on-demand/Belajar/
+  riwayat ini. Klasifikasi langkah dan akurasi adalah sinyal bimbingan heuristik
+  dari kedalaman pencarian yang dikonfigurasi; Brilian bergantung pada heuristik
+  pengorbanan SEE bersama di atas dan bukan penilaian objektif.
 - **Riwayat hanya lokal:** riwayat/ulasan lokal berada di browser (IndexedDB,
   maksimal 50 game) dan snapshot permainan terakhir memakai `localStorage`; semuanya
   bisa hilang bila penyimpanan browser dibersihkan atau dihapus. Permainan
   LAN/online tidak disimpan atau di-snapshot lokal, dan tidak ada sinkronisasi server.
-- **Aset Stockfish memakai Brotli:** deployment membawa aset `.wasm.br` Lite;
-  aset `.wasm.br` penuh tidak di-commit (73 MB, melebihi batas unggah) dan harus
-  disediakan lokal di server untuk Stockfish penuh. Berkas `.wasm` mentah
-  di-untrack dari Git. Engine Stockfish membutuhkan browser dengan dukungan
-  content-encoding Brotli (browser saat ini mendukungnya).
-- **Cache engine opsional:** berkas Stockfish Lite dan Stockfish penuh tidak
-  di-cache otomatis di Cache Storage; browser masih bisa memakai cache HTTP
-  normal, dan penyimpanan bisa dihapus oleh browser. Stockfish penuh berukuran
-  ~95 MB terdekode (~70 MB Brotli), sehingga pemakaian cache cukup besar.
+- **Aset Stockfish memakai Brotli / Full on-demand:** deployment membawa aset
+  `.wasm.br` Lite; aset `.wasm.br` penuh (73 MB, melebihi batas unggah) dan
+  berkas `.wasm` mentah tidak di-commit. Worker Full bawaan menyelesaikan WASM
+  dari cache browser, lalu sumber unpkg remote yang dipatok setelah persetujuan
+  eksplisit, lalu aset server lokal. Full remote membutuhkan akses jaringan/CORS
+  dan WebCrypto browser untuk verifikasi SHA-256; fallback lokal dan aset
+  Stockfish Brotli membutuhkan dukungan content-encoding Brotli (browser saat ini
+  mendukungnya). Implementasi offline/PWA bukan bagian dari pembaruan ini.
+- **Cache engine opsional:** berkas Stockfish Lite dan Full tidak di-cache
+  otomatis di Cache Storage; browser masih bisa memakai cache HTTP normal, dan
+  penyimpanan bisa dihapus oleh browser. Full berukuran `99,169,054` byte WASM
+  (~73 MB Brotli; `99,197,314` byte termasuk worker bawaan), dan harus lolos
+  verifikasi ukuran terdekode serta SHA-256 sebelum di-cache; penyimpanan cukup
+  besar dan dapat dihapus dari tampilan riwayat.
 - **Tanpa impor/ekspor PGN:** game lokal tidak bisa diekspor/impor sebagai PGN;
   langkah room online tetap di server untuk permainan LAN.
