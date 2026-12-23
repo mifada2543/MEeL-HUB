@@ -7,31 +7,22 @@ const ACCURACY_OFFSET = 3.1669;
 const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const SACRIFICE_MIN_VALUE = 3;
 const SACRIFICE_MIN_LOSS = 2;
+const TRICKY_MAX_WIN_LOSS = 10;
 
 export const CLASSIFICATIONS = {
   brilliant: { label: "Brilian", badge: "!!" },
-  great: { label: "Bagus Sekali", badge: "!" },
+  great: { label: "Bagus", badge: "!" },
+  tricky: { label: "Tricky", badge: "!?" },
+  book: { label: "Buku", badge: "B" },
   best: { label: "Terbaik", badge: "★" },
   excellent: { label: "Sangat Baik", badge: "✓" },
-  good: { label: "Baik", badge: "•" },
-  book: { label: "Teori", badge: "B" },
-  inaccuracy: { label: "Kurang Akurat", badge: "?!" },
+  good: { label: "Baik", badge: "✓" },
+  inaccuracy: { label: "Tidak Akurat", badge: "?!" },
   mistake: { label: "Kesalahan", badge: "?" },
   miss: { label: "Terlewat", badge: "✕" },
   blunder: { label: "Blunder", badge: "??" },
   forced: { label: "Terpaksa", badge: "→" },
 };
-
-function materialFor(board, color) {
-  let total = 0;
-  for (let r = 0; r < 8; r++) {
-    for (let c = 0; c < 8; c++) {
-      const piece = board?.[r]?.[c];
-      if (piece && piece.color === color) total += PIECE_VALUES[piece.type] || 0;
-    }
-  }
-  return total;
-}
 
 function inside(r, c) {
   return r >= 0 && r < 8 && c >= 0 && c < 8;
@@ -163,6 +154,167 @@ export function detectSacrifice({
   return opponentGain - capturedValue >= SACRIFICE_MIN_LOSS;
 }
 
+function parseUci(uci) {
+  if (typeof uci !== "string" || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) {
+    return null;
+  }
+  return {
+    from: { r: 8 - Number(uci[1]), c: uci.charCodeAt(0) - 97 },
+    to: { r: 8 - Number(uci[3]), c: uci.charCodeAt(2) - 97 },
+    promotion: uci[4] || null,
+  };
+}
+
+function isRetreat(move) {
+  if (!move?.from || !move?.to) return false;
+  const forward = move.color === "b" ? 1 : -1;
+  return (move.to.r - move.from.r) * forward < 0;
+}
+
+function isSimpleRecapture(beforeBoard, move, previousMove = null) {
+  if (!beforeBoard || !move?.to || !previousMove?.to) return false;
+  if (previousMove.to.r !== move.to.r || previousMove.to.c !== move.to.c) return false;
+  const target = beforeBoard[move.to.r]?.[move.to.c];
+  return !!target && target.color !== move.color;
+}
+
+function createsFork(afterBoard, move, turn) {
+  const piece = afterBoard?.[move.to.r]?.[move.to.c];
+  if (!piece || piece.color !== turn) return false;
+  const attacker = { r: move.to.r, c: move.to.c, type: piece.type, color: turn };
+  const opponent = turn === "w" ? "b" : "w";
+  let targets = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const target = afterBoard[r]?.[c];
+      if (!target || target.color !== opponent || target.type === "k") continue;
+      if (target.type === "p") continue;
+      if (attacksSquare(afterBoard, attacker, r, c, turn)) targets += 1;
+    }
+  }
+  return targets >= 2;
+}
+
+function attacksSquare(board, attacker, targetR, targetC, color) {
+  const { r, c, type } = attacker;
+  const dr = targetR - r;
+  const dc = targetC - c;
+  if (type === "n") {
+    return (
+      (Math.abs(dr) === 2 && Math.abs(dc) === 1) ||
+      (Math.abs(dr) === 1 && Math.abs(dc) === 2)
+    );
+  }
+  if (type === "p") {
+    const forward = color === "w" ? -1 : 1;
+    return dr === forward && Math.abs(dc) === 1;
+  }
+  if (type === "k") return Math.max(Math.abs(dr), Math.abs(dc)) === 1;
+  const straight = dr === 0 || dc === 0;
+  const diagonal = Math.abs(dr) === Math.abs(dc);
+  if (type === "r" && !straight) return false;
+  if (type === "b" && !diagonal) return false;
+  if (type === "q" && !straight && !diagonal) return false;
+  const stepR = Math.sign(dr);
+  const stepC = Math.sign(dc);
+  let rr = r + stepR;
+  let cc = c + stepC;
+  while (rr !== targetR || cc !== targetC) {
+    if (board?.[rr]?.[cc]) return false;
+    rr += stepR;
+    cc += stepC;
+  }
+  return true;
+}
+
+function isKingAttacked(board, kingColor) {
+  const attacker = kingColor === "w" ? "b" : "w";
+  let king = null;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const piece = board?.[r]?.[c];
+      if (piece && piece.type === "k" && piece.color === kingColor) {
+        king = { r, c };
+      }
+    }
+  }
+  if (!king) return false;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const piece = board?.[r]?.[c];
+      if (!piece || piece.color !== attacker) continue;
+      if (attacksSquare(board, { ...piece, r, c }, king.r, king.c, attacker)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function createsMateThreat(afterBoard, afterLegalMoves, turn) {
+  if (!Array.isArray(afterLegalMoves) || afterLegalMoves.length > 0) {
+    return false;
+  }
+  const opponent = turn === "w" ? "b" : "w";
+  return isKingAttacked(afterBoard, opponent);
+}
+
+function bestMoveMakesSameThreat(bestUci, beforeBoard, turn) {
+  const move = parseUci(bestUci);
+  if (!move) return false;
+  const board = beforeBoard?.map((row) =>
+    row.map((cell) => (cell ? { ...cell } : null)),
+  );
+  if (!board) return false;
+  const piece = board[move.from.r]?.[move.from.c];
+  if (!piece || piece.color !== turn) return false;
+  const captured = board[move.to.r]?.[move.to.c];
+  board[move.from.r][move.from.c] = null;
+  board[move.to.r][move.to.c] = move.promotion
+    ? { type: move.promotion, color: turn }
+    : piece;
+  const candidate = { ...move, color: turn, captured: !!captured };
+  if (isRetreat(candidate)) return false;
+  const opponent = turn === "w" ? "b" : "w";
+  return (
+    createsFork(board, candidate, turn) ||
+    isKingAttacked(board, opponent)
+  );
+}
+
+function detectTricky({
+  turn,
+  playedUci,
+  bestUci,
+  beforeBoard,
+  afterBoard,
+  afterLegalMoves = null,
+  afterCheck = false,
+  previousMove = null,
+  isSacrifice = false,
+  winLoss = 0,
+}) {
+  if (!turn || !playedUci) return false;
+  if (winLoss <= 2 || winLoss > TRICKY_MAX_WIN_LOSS) return false;
+  const move = parseUci(playedUci);
+  if (!move) return false;
+  if (!beforeBoard || !afterBoard) return isSacrifice === true;
+  if (isRetreat({ ...move, color: turn })) return false;
+  if (isSimpleRecapture(beforeBoard, { ...move, color: turn }, previousMove)) {
+    return false;
+  }
+  if (bestMoveMakesSameThreat(bestUci, beforeBoard, turn)) return false;
+  const mateThreat =
+    Array.isArray(afterLegalMoves) &&
+    createsMateThreat(afterBoard, afterLegalMoves, turn);
+  return (
+    isSacrifice ||
+    createsFork(afterBoard, move, turn) ||
+    mateThreat ||
+    afterCheck
+  );
+}
+
 export function formatEvalForTurn(score, turn) {
   if (!score) return "0.0";
   const sign = turn === "b" ? -1 : 1;
@@ -215,6 +367,11 @@ export function classifyMove(input) {
     bestUci,
     before,
     after,
+    beforeBoard = null,
+    afterBoard = null,
+    afterLegalMoves = null,
+    afterCheck = false,
+    previousMove = null,
     isForced = false,
     isSacrifice = false,
     secondBestGapCp = 0,
@@ -232,27 +389,51 @@ export function classifyMove(input) {
     before.mate != null &&
     before.mate > 0 &&
     (!after || after.mate == null || after.mate <= 0);
+  const isTricky = detectTricky({
+    turn,
+    playedUci,
+    bestUci,
+    beforeBoard,
+    afterBoard,
+    afterLegalMoves,
+    afterCheck,
+    previousMove,
+    isSacrifice,
+    winLoss,
+  });
+
+  const nearBest = isBest || winLoss <= 1;
+  const criticalSwing =
+    (beforeWin < 50 && afterWin >= 65) ||
+    (beforeWin >= 45 && beforeWin < 60 && afterWin >= 70) ||
+    (beforeWin < 35 && afterWin >= 50);
+  const missedOpportunity = missedMate || (beforeWin >= 65 && afterWin <= 50);
 
   let key = "good";
   if (isForced) key = "forced";
-  else if (isBest && isSacrifice && afterWin >= 55) key = "brilliant";
-  else if (isBest && secondBestGapCp >= 150) key = "great";
+  else if (nearBest && isSacrifice && afterWin >= 55 && beforeWin < 90)
+    key = "brilliant";
+  else if (isBest && secondBestGapCp >= 150 && (secondBestGapCp >= 250 || criticalSwing))
+    key = "great";
   else if (isBest) key = "best";
+  else if (isTricky) key = "tricky";
   else if (winLoss <= 2) key = "excellent";
   else if (winLoss <= 5) key = "good";
   else if (winLoss <= 10) key = "inaccuracy";
+  else if (missedOpportunity) key = "miss";
   else if (winLoss <= 20) key = "mistake";
-  else if (missedMate || (beforeWin >= 65 && afterWin <= 50)) key = "miss";
   else key = "blunder";
 
   const meta = CLASSIFICATIONS[key];
   let explanation = "Langkah solid.";
   if (key === "forced") explanation = "Satu-satunya langkah legal.";
+  else if (key === "best") explanation = "Langkah terbaik menurut mesin.";
   else if (key === "brilliant")
     explanation = "Pengorbanan terbaik yang tetap mempertahankan keunggulan.";
   else if (key === "great")
     explanation = "Langkah terbaik dan jauh lebih kuat dari alternatif lain.";
-  else if (key === "best") explanation = "Langkah terbaik menurut mesin.";
+  else if (key === "tricky")
+    explanation = "Langkah mengecoh yang sulit dihadapi lawan.";
   else if (key === "excellent")
     explanation = "Sangat akurat; peluang menang hampir tidak berubah.";
   else if (key === "good")
@@ -276,6 +457,8 @@ export function classifyMove(input) {
     winLoss,
     accuracy,
     sacrifice: isSacrifice === true,
+    tricky: key === "tricky",
+    forced: isForced === true,
     explanation,
   };
 }

@@ -30,6 +30,8 @@ class ChessLensJsTest extends TestCase
             'classify-black-perspective',
             'sacrifice-see',
             'classify-brilliant',
+            'classify-tricky',
+            'classification-catalog',
             'summarize-accuracy',
             'engine-switch-keeps-selection',
         ];

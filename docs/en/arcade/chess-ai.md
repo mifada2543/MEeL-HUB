@@ -194,17 +194,35 @@ when the saved game is opened from history.
 ### Move classification
 
 MEeL-Lens saved reviews and Learn Mode share `classifyMove` and
-`detectSacrifice` from `lens-analysis.js`. A move is classified **Brilian**
-(Brilliant) only when it is the engine's best move, `detectSacrifice` flags it
-as a sacrifice, and the side to move still has at least 55% win probability
-after the move. Great classifications (`Bagus Sekali`) still use the best-move
-and second-best gap check. Sacrifice detection runs static exchange evaluation
-(SEE) on the destination square from the before/after boards: the moved piece
-must be worth at least 3 pawns and the net SEE loss (after captured material)
-must be at least 2 pawns; optional opponent legal moves restrict the recapture
-filter. `classifyMove` also returns a boolean `sacrifice` property. This is a
-heuristic: deeper recaptures are treated as pseudo-legal and pins/check are
-ignored, so it should be revisited if classification disputes appear.
+`detectSacrifice` from `lens-analysis.js`. The Game Review summary follows the
+Chess.com-style icon list: **Brilian** (`!!`, teal), **Bagus** (`!`, blue-gray),
+**Tricky** (`!?`, purple), **Buku** (book icon, tan), **Terbaik** (`★`, green),
+**Sangat Baik** (thumbs-up, green), **Baik** (`✓`, light green), **Tidak
+Akurat** (`?!`, yellow), **Kesalahan** (`?`, orange), **Terlewat** (`✕`, coral),
+and **Blunder** (`??`, red); forced moves (`Terpaksa`) remain a separate badge
+and are not counted in the 11-row summary. Labels/icons are based on Chess.com
+Help Center's Game Review classification guide (Expected Points model and
+special-move rules), but the exact cutoffs remain this project's own heuristic.
+
+Classification uses win-loss change, best-move match, gap to the second
+candidate, forced moves, mate evaluation, and shared SEE sacrifice detection
+(`detectSacrifice` from `lens-analysis.js`). **Brilian** requires a best or
+near-best move, a detected sacrifice (moved piece worth ≥3 pawns, net SEE loss
+≥2 pawns), at least 55% win probability after the move, and not already being
+completely winning before the move. **Bagus** is a best move with a ≥250 cp
+second-best gap, or a ≥150 cp gap plus a critical win-probability swing. **Tricky** is a non-best,
+non-forced Good/Inaccuracy-range move (2–10 win% loss) that is a sacrifice or
+creates a fork, checkmate threat, or check, is not a retreat or simple recapture
+of the previous move's destination, and when the best move makes the same kind
+of threat. **Terlewat** marks missed mate/winning chances; **Tidak Akurat**,
+**Kesalahan**, and **Blunder** use increasing win-loss ranges. Book moves come
+from the small local opening book and are marked **Buku**. Sacrifice detection
+runs static exchange evaluation (SEE) on the destination square from the
+before/after boards; optional opponent legal moves restrict the recapture
+filter. `classifyMove` also returns boolean `sacrifice` and `tricky`
+properties. This is a heuristic: deeper recaptures are treated as pseudo-legal,
+pins/check are ignored, and Tricky's fork/check/mate-threat checks are
+approximate, so it should be revisited if classification disputes appear.
 
 ### Learn Mode
 

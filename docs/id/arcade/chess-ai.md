@@ -193,18 +193,38 @@ disimpan di IndexedDB dan dilanjutkan saat game tersimpan dibuka dari riwayat.
 ### Klasifikasi langkah
 
 Ulasan tersimpan MEeL-Lens dan Mode Belajar berbagi `classifyMove` dan
-`detectSacrifice` dari `lens-analysis.js`. Langkah diklasifikasikan **Brilian**
-hanya bila merupakan langkah terbaik engine, ditandai pengorbanan oleh
-`detectSacrifice`, dan pihak yang melangkah masih memiliki peluang menang
-minimal 55% setelah langkah. Klasifikasi Bagus Sekali tetap memakai pemeriksaan
-langkah terbaik dan selisih langkah terbaik kedua. Deteksi pengorbanan
-menjalankan static exchange evaluation (SEE) pada petak tujuan dari papan
-sebelum/sesudah: nilai bidak yang digerakkan minimal 3 pion dan kerugian SEE
-bersih (setelah materi yang ditangkap) minimal 2 pion; daftar langkah legal
-lawan opsional membatasi filter rekaptur. `classifyMove` juga mengembalikan
-properti boolean `sacrifice`. Ini heuristik: rekaptur lebih dalam diperlakukan
-sebagai pseudo-legal dan pin/check diabaikan, jadi tinjau ulang bila muncul
-sengketa klasifikasi.
+`detectSacrifice` dari `lens-analysis.js`. Ringkasan Game Review mengikuti
+daftar ikon ala Chess.com: **Brilian** (`!!`, toska), **Bagus** (`!`, biru
+kelabu), **Tricky** (`!?`, ungu), **Buku** (ikon buku, tan), **Terbaik** (`★`,
+hijau), **Sangat Baik** (jempol, hijau), **Baik** (`✓`, hijau muda), **Tidak
+Akurat** (`?!`, kuning), **Kesalahan** (`?`, oranye), **Terlewat** (`✕`,
+koral), dan **Blunder** (`??`, merah); langkah terpaksa (`Terpaksa`) tetap
+menjadi badge terpisah dan tidak dihitung dalam ringkasan 11 baris. Label/ikon
+mengacu pada panduan klasifikasi Game Review Chess.com Help Center (model
+Expected Points dan aturan langkah khusus), tetapi batas ambang pastinya tetap
+heuristik proyek ini.
+
+Klasifikasi memakai perubahan win-loss, kecocokan langkah terbaik, selisih
+kandidat kedua, langkah terpaksa, evaluasi mate, dan deteksi pengorbanan SEE
+bersama (`detectSacrifice` dari `lens-analysis.js`). **Brilian** mensyaratkan
+langkah terbaik/hampir terbaik, pengorbanan terdeteksi (bidak bergerak bernilai
+≥3 pion, kerugian SEE bersih ≥2 pion), peluang menang minimal 55% setelah
+langkah, dan belum sepenuhnya menang sebelum langkah. **Bagus** adalah langkah
+terbaik dengan selisih kandidat kedua ≥250 cp, atau ≥150 cp disertai
+perubahan peluang menang kritis. **Tricky** adalah langkah non-terbaik/non-terpaksa dalam rentang
+Good/Inaccuracy (kehilangan 2–10% win) yang merupakan pengorbanan atau membuat
+fork, ancaman skakmat, atau skak, bukan mundur/rekaptur sederhana ke petak
+tujuan langkah sebelumnya, dan bukan jenis ancaman yang sama dengan langkah
+terbaik. **Terlewat** menandai peluang skakmat/menang yang terlewat; **Tidak
+Akurat**, **Kesalahan**, dan **Blunder** memakai rentang win-loss yang makin
+besar. Langkah buku berasal dari buku pembukaan lokal dan ditandai **Buku**.
+Deteksi pengorbanan menjalankan static exchange evaluation (SEE) pada petak
+tujuan dari papan sebelum/sesudah; daftar langkah legal lawan opsional
+membatasi filter rekaptur. `classifyMove` juga mengembalikan properti boolean
+`sacrifice` dan `tricky`. Ini heuristik: rekaptur lebih dalam diperlakukan
+sebagai pseudo-legal, pin/check diabaikan, dan pemeriksaan fork/skak/ancaman
+skakmat Tricky bersifat perkiraan, jadi tinjau ulang bila muncul sengketa
+klasifikasi.
 
 ### Mode Belajar
 

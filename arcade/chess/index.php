@@ -183,7 +183,7 @@ include __DIR__ . '/../../partials/scripts.php';
               </div>
 
               <div id="review-quick-stats" class="review-quick-stats hidden">
-                <div class="review-stat"><span id="review-stat-good">0</span><small>Bagus</small></div>
+                <div class="review-stat"><span id="review-stat-good">0</span><small>Baik</small></div>
                 <div class="review-stat"><span id="review-stat-best">0</span><small>Terbaik</small></div>
                 <div class="review-stat"><span id="review-stat-excellent">0</span><small>Sangat Baik</small></div>
               </div>

@@ -1,20 +1,20 @@
 /* reference build: MEeL-C3H7NO2S [fdd1aafa52e00dd1] */
-import { SVG_PIECES } from "./assets.js?v=20261223-2";
-import { sounds } from "./audio.js?v=20261223-2";
-import { ChessGame } from "./engine.js?v=20261223-2";
-import { getOpeningBookMove } from "./opening-book.js?v=20261223-2";
-import { initLens, openLens, resetLens } from "./lens.js?v=20261223-2";
-import { createReviewEngine } from "./lens-engines.js?v=20261223-2";
-import { initHistory, openHistoryView } from "./history.js?v=20261223-2";
+import { SVG_PIECES } from "./assets.js?v=20261223-3";
+import { sounds } from "./audio.js?v=20261223-3";
+import { ChessGame } from "./engine.js?v=20261223-3";
+import { getOpeningBookMove } from "./opening-book.js?v=20261223-3";
+import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-3";
+import { createReviewEngine } from "./lens-engines.js?v=20261223-3";
+import { initHistory, openHistoryView } from "./history.js?v=20261223-3";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261223-2";
+} from "./engine-cache.js?v=20261223-3";
 import {
   clearLastGame,
   loadLastGame,
   saveLastGame,
-} from "./last-game.js?v=20261223-2";
+} from "./last-game.js?v=20261223-3";
 import {
   getReview,
   getSetting,
@@ -23,7 +23,7 @@ import {
   saveGame,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-2";
+} from "./chess-db.js?v=20261223-3";
 import {
   clearLearn,
   getLearnReview,
@@ -34,7 +34,7 @@ import {
   resumeLearn,
   startLearn,
   stopLearn,
-} from "./learn.js?v=20261223-2";
+} from "./learn.js?v=20261223-3";
 import {
   saveMoveAPI,
   fetchMovesAPI,
@@ -42,7 +42,7 @@ import {
   createRoomAPI,
   joinRoomAPI,
   sendGameActionAPI,
-} from "./api.js?v=20261223-2";
+} from "./api.js?v=20261223-3";
 const game = new ChessGame();
 game.useOpeningBook = true;
 const DESKTOP_LEARN_QUERY = "(min-width: 1024px)";
@@ -248,7 +248,7 @@ function renderLearnPanel(state = learnState) {
   if (badgeEl) {
     if (review) {
       setLearnBadgeTone(badgeEl, review.key);
-      badgeEl.textContent = review.badge || "—";
+      badgeEl.innerHTML = classificationBadgeMarkup(review.key);
     } else {
       setLearnBadgeTone(badgeEl, "balanced");
       badgeEl.textContent = "—";
@@ -1155,7 +1155,7 @@ function renderBoard() {
         cell.classList.add("is-learn-reviewed", `learn-tone--${markerKey}`);
         const reviewBadge = document.createElement("span");
         reviewBadge.className = `learn-board-badge learn-tone--${markerKey}`;
-        reviewBadge.textContent = learnMarker.badge || "•";
+        reviewBadge.innerHTML = classificationBadgeMarkup(markerKey);
         reviewBadge.title = learnMarker.label || "Klasifikasi langkah";
         reviewBadge.setAttribute("aria-hidden", "true");
         cell.appendChild(reviewBadge);

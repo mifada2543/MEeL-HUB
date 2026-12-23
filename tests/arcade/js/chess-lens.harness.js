@@ -47,7 +47,7 @@ tests["classify-best-and-gap"] = () => {
     bestUci: "e2e4",
     before: { cp: 0, mate: null },
     after: { cp: 20, mate: null },
-    secondBestGapCp: 200,
+    secondBestGapCp: 300,
   });
   assert.equal(best.key, "great", "langkah terbaik dengan gap besar bukan great");
   const plain = lens.classifyMove({
@@ -96,6 +96,75 @@ tests["classify-black-perspective"] = () => {
   );
 };
 
+tests["classify-tricky"] = () => {
+  const board = () =>
+    Array.from({ length: 8 }, () => Array(8).fill(null));
+  const put = (b, r, c, type, color) => {
+    b[r][c] = { type, color };
+  };
+  const before = board();
+  put(before, 5, 2, "n", "w");
+  put(before, 2, 6, "r", "b");
+  put(before, 1, 5, "b", "b");
+  const after = before.map((row) =>
+    row.map((cell) => (cell ? { ...cell } : null)),
+  );
+  after[5][2] = null;
+  put(after, 3, 4, "n", "w");
+  const tricky = lens.classifyMove({
+    turn: "w",
+    playedUci: "c3e5",
+    bestUci: "e2e4",
+    before: { cp: 0, mate: null },
+    after: { cp: -30, mate: null },
+    beforeBoard: before,
+    afterBoard: after,
+    afterLegalMoves: ["a7a6", "h7h6"],
+  });
+  assert.equal(tricky.key, "tricky", "fork non-best harus diklasifikasi tricky");
+  assert.equal(tricky.tricky, true, "properti tricky harus true");
+  assert.equal(tricky.badge, "!?", "badge tricky harus !?");
+  const retreatBoard = board();
+  put(retreatBoard, 4, 4, "n", "w");
+  const retreatAfter = retreatBoard.map((row) =>
+    row.map((cell) => (cell ? { ...cell } : null)),
+  );
+  retreatAfter[4][4] = null;
+  put(retreatAfter, 5, 4, "n", "w");
+  put(retreatAfter, 3, 3, "r", "b");
+  put(retreatAfter, 3, 5, "b", "b");
+  const retreat = lens.classifyMove({
+    turn: "w",
+    playedUci: "e4e3",
+    bestUci: "e2e4",
+    before: { cp: 0, mate: null },
+    after: { cp: -30, mate: null },
+    beforeBoard: retreatBoard,
+    afterBoard: retreatAfter,
+    afterLegalMoves: ["a7a6"],
+  });
+  assert.equal(retreat.key, "good", "mundur tidak boleh dianggap tricky");
+  const mateAfter = board();
+  put(mateAfter, 0, 0, "k", "b");
+  put(mateAfter, 2, 0, "r", "w");
+  put(mateAfter, 7, 7, "k", "w");
+  const mateThreat = lens.classifyMove({
+    turn: "w",
+    playedUci: "a1b1",
+    bestUci: "h1h8",
+    before: { cp: 0, mate: null },
+    after: { cp: -30, mate: null },
+    beforeBoard: board(),
+    afterBoard: mateAfter,
+    afterLegalMoves: [],
+  });
+  assert.equal(mateThreat.key, "tricky", "ancaman skakmat harus tricky");
+  assert.equal(lens.CLASSIFICATIONS.tricky.label, "Tricky");
+  assert.equal(lens.CLASSIFICATIONS.great.label, "Bagus");
+  assert.equal(lens.CLASSIFICATIONS.book.label, "Buku");
+  assert.equal(lens.CLASSIFICATIONS.inaccuracy.label, "Tidak Akurat");
+};
+
 tests["summarize-accuracy"] = () => {
   const reviews = [
     { key: "best", turn: "w", accuracy: 100 },
@@ -109,6 +178,26 @@ tests["summarize-accuracy"] = () => {
   assert.equal(summary.counts.best, 1, "hitungan best salah");
   assert.equal(summary.counts.blunder, 1, "hitungan blunder salah");
   assert.equal(summary.counts.forced, 1, "hitungan forced salah");
+};
+
+tests["classification-catalog"] = () => {
+  const expected = [
+    ["brilliant", "Brilian"],
+    ["great", "Bagus"],
+    ["tricky", "Tricky"],
+    ["book", "Buku"],
+    ["best", "Terbaik"],
+    ["excellent", "Sangat Baik"],
+    ["good", "Baik"],
+    ["inaccuracy", "Tidak Akurat"],
+    ["mistake", "Kesalahan"],
+    ["miss", "Terlewat"],
+    ["blunder", "Blunder"],
+  ];
+  const actual = Object.entries(lens.CLASSIFICATIONS)
+    .filter(([key]) => key !== "forced")
+    .map(([key, meta]) => [key, meta.label]);
+  assert.deepEqual(actual, expected, "urutan/label klasifikasi harus mengikuti daftar Game Review");
 };
 
 function emptyBoard() {
@@ -251,7 +340,7 @@ tests["classify-brilliant"] = () => {
     playedUci: "d1h5",
     bestUci: "d1h5",
     before: { cp: 0, mate: null },
-    after: { cp: 300, mate: null },
+    after: { cp: 30, mate: null },
     isSacrifice: false,
   });
   assert.equal(notSacrifice.key, "best", "langkah terbaik non-pengorbanan bukan Brilian");
@@ -307,7 +396,7 @@ tests["engine-switch-keeps-selection"] = async () => {
   if (typeof globalThis.CustomEvent === "undefined") {
     globalThis.CustomEvent = class { constructor(type) { this.type = type; } };
   }
-  const db = await import(pathToFileURL(path.join(ROOT, "arcade", "chess", "assets", "js", "chess-db.js")).href + "?v=20261223-2");
+  const db = await import(pathToFileURL(path.join(ROOT, "arcade", "chess", "assets", "js", "chess-db.js")).href + "?v=20261223-3");
   await db.clearGames();
   await db.setSetting("lens.engine", "stockfish");
   await db.setSetting("lens.preset", "quick");
@@ -317,7 +406,7 @@ tests["engine-switch-keeps-selection"] = async () => {
     status: "complete",
     engine: "stockfish-full",
     preset: "quick",
-    analysisVersion: "20261223-1",
+    analysisVersion: "20261223-2",
     analysis: {
       0: {
         engine: "stockfish-full",

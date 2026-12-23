@@ -1,17 +1,28 @@
 /* reference build: MEeL-C₂H₅NO₂ [f5890098952a46f9] */
-import { ChessGame } from "./engine.js?v=20261223-2";
+import { ChessGame } from "./engine.js?v=20261223-3";
+import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-3";
 import {
+  CLASSIFICATIONS,
   classifyMove,
   detectSacrifice,
   formatEvalForTurn,
   scoreToCp,
   summarizeReview,
-} from "./lens-analysis.js?v=20261223-2";
-import { createReviewEngine } from "./lens-engines.js?v=20261223-2";
+} from "./lens-analysis.js?v=20261223-3";
+import { createReviewEngine } from "./lens-engines.js?v=20261223-3";
 
-const ANALYSIS_VERSION = "20261223-1";
+const ANALYSIS_VERSION = "20261223-2";
 const STOCKFISH_OPTIONS = { depth: 8, movetime: 180, multiPv: 2 };
 const MEEL_LEVEL = "medium";
+const BOOK_PREFIXES = new Set();
+for (const line of OPENING_BOOK_LINES) {
+  let prefix = "";
+  for (const uci of line) {
+    prefix += uci;
+    BOOK_PREFIXES.add(prefix);
+  }
+}
+const BOOK_MAX_PLIES = Math.max(...OPENING_BOOK_LINES.map((line) => line.length));
 
 let active = false;
 let history = [];
@@ -38,6 +49,15 @@ function moveToUci(move) {
     square(move.to) +
     (move.promotedPieceType || move.promotion || "")
   );
+}
+
+function isBookMove(index) {
+  let prefix = "";
+  const max = Math.min(index + 1, BOOK_MAX_PLIES);
+  for (let i = 0; i < max; i++) {
+    prefix += moveToUci(history[i]) || "";
+  }
+  return BOOK_PREFIXES.has(prefix);
 }
 
 function makeReplay(ply) {
@@ -186,11 +206,16 @@ function updateReview(index) {
     bestUci: before.bestUci,
     before: beforeScore,
     after: afterScore,
+    beforeBoard: snapBefore.board,
+    afterBoard: snapshots.get(index + 1)?.board,
+    afterLegalMoves: snapshots.get(index + 1)?.legalMoves,
+    afterCheck: !!snapshots.get(index + 1)?.check,
+    previousMove: index > 0 ? history[index - 1] : null,
     isForced: snapBefore.legalCount <= 1,
     isSacrifice,
     secondBestGapCp: gap,
   });
-  reviews.set(index, {
+  const finalReview = {
     ...review,
     turn: move.color,
     ply: index + 1,
@@ -199,7 +224,18 @@ function updateReview(index) {
     bestSan: before.bestUci ? sanForUci(index, before.bestUci) : null,
     beforeEval: formatEvalForTurn(beforeScore, snapBefore.turn),
     afterEval: formatEvalForTurn(afterScore, snapBefore.turn),
-  });
+  };
+  if (isBookMove(index)) {
+    const meta = CLASSIFICATIONS.book;
+    finalReview.key = "book";
+    finalReview.label = meta.label;
+    finalReview.badge = meta.badge;
+    finalReview.accuracy = 100;
+    finalReview.winLoss = 0;
+    finalReview.cpLoss = 0;
+    finalReview.explanation = "Langkah pembukaan yang umum.";
+  }
+  reviews.set(index, finalReview);
 }
 
 function storeAnalysis(ply, snap, result) {

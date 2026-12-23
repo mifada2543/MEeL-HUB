@@ -1,7 +1,7 @@
 /* reference build: MEeL-C₂H₅NO₂ [173509bd5e98a955] */
-import { ChessGame } from "./engine.js?v=20261223-2";
-import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-2";
-import { SVG_PIECES } from "./assets.js?v=20261223-2";
+import { ChessGame } from "./engine.js?v=20261223-3";
+import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-3";
+import { SVG_PIECES } from "./assets.js?v=20261223-3";
 import {
   CLASSIFICATIONS,
   classifyMove,
@@ -10,21 +10,21 @@ import {
   scoreToCp,
   scoreToWinPct,
   summarizeReview,
-} from "./lens-analysis.js?v=20261223-2";
-import { createReviewEngine, listReviewEngines } from "./lens-engines.js?v=20261223-2";
+} from "./lens-analysis.js?v=20261223-3";
+import { createReviewEngine, listReviewEngines } from "./lens-engines.js?v=20261223-3";
 import {
   getReview,
   getSetting,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-2";
+} from "./chess-db.js?v=20261223-3";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261223-2";
-import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-2";
+} from "./engine-cache.js?v=20261223-3";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-3";
 
-const ANALYSIS_VERSION = "20261223-1";
+const ANALYSIS_VERSION = "20261223-2";
 const REVIEW_SAVE_EVERY = 4;
 
 const PRESETS = {
@@ -64,6 +64,29 @@ let lensFullStatus = null;
 const analysisCache = new Map();
 const BOOK_SVG =
   '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>';
+const THUMB_UP_SVG =
+  '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"></path></svg>';
+const BADGE_ICONS = {
+  brilliant: "!!",
+  great: "!",
+  tricky: "!?",
+  book: BOOK_SVG,
+  best: "★",
+  excellent: THUMB_UP_SVG,
+  good: "✓",
+  inaccuracy: "?!",
+  mistake: "?",
+  miss: "✕",
+  blunder: "??",
+  forced: "→",
+};
+export function classificationBadgeMarkup(key) {
+  return BADGE_ICONS[key] || "•";
+}
+function badgeContent(review) {
+  if (!review) return "";
+  return classificationBadgeMarkup(review.key) || review.badge || "•";
+}
 
 function $(id) {
   return document.getElementById(id);
@@ -200,6 +223,11 @@ function buildMoveReview(index) {
     bestUci: before.bestUci,
     before: beforeScore,
     after: afterScore,
+    beforeBoard: session.snapshots[index].board,
+    afterBoard: session.snapshots[index + 1]?.board,
+    afterLegalMoves: session.snapshots[index + 1]?.legalMoves,
+    afterCheck: !!session.snapshots[index + 1]?.check,
+    previousMove: index > 0 ? session.moves[index - 1] : null,
     isForced: session.snapshots[index].legalCount <= 1,
     isSacrifice: detectSacrifice({
       beforeBoard: session.snapshots[index].board,
@@ -408,7 +436,7 @@ function renderBoard() {
         const review = session.reviews[currentPly - 1];
         const badge = document.createElement("span");
         badge.className = `lens-square-badge lens-square-badge--${review.key}`;
-        badge.innerHTML = review.key === "book" ? BOOK_SVG : review.badge;
+        badge.innerHTML = badgeContent(review);
         badge.title = review.label;
         cell.appendChild(badge);
       }
@@ -534,8 +562,7 @@ function renderGraph() {
 
 function classificationBadge(review) {
   if (!review) return "";
-  const content = review.key === "book" ? BOOK_SVG : review.badge;
-  return `<span class="lens-badge lens-badge--${review.key}" title="${review.label}">${content}</span>`;
+  return `<span class="lens-badge lens-badge--${review.key}" title="${review.label}">${badgeContent(review)}</span>`;
 }
 
 function renderMoveList() {
@@ -590,11 +617,15 @@ function renderSummary() {
     return;
   }
   target.innerHTML = Object.entries(CLASSIFICATIONS)
-    .filter(([key]) => counts[key] > 0)
-    .map(
-      ([key, meta]) =>
-        `<span class="lens-count lens-count--${key}"><b>${counts[key]}</b>${meta.label}</span>`,
-    )
+    .filter(([key]) => key !== "forced")
+    .map(([key, meta]) => {
+      const icon = classificationBadgeMarkup(key) || meta.badge;
+      return `<div class="lens-count lens-count--${key}">
+        <span class="lens-count__label">${meta.label}</span>
+        <b>${counts[key] || 0}</b>
+        <span class="lens-badge lens-badge--${key}" aria-hidden="true">${icon}</span>
+      </div>`;
+    })
     .join("");
   if (countTarget)
     countTarget.innerText = `${session.reviews.filter(Boolean).length} langkah dianalisis`;

@@ -2,7 +2,7 @@
 import {
   ensureEngineCached,
   getEngineDescriptor,
-} from "./engine-cache.js?v=20261223-2";
+} from "./engine-cache.js?v=20261223-3";
 
 const STOCKFISH_WORKER = getEngineDescriptor("stockfish").workerUrl;
 
