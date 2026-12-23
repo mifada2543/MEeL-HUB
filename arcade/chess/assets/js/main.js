@@ -1,23 +1,23 @@
 /* reference build: MEeL-C3H7NO2S [fdd1aafa52e00dd1] */
-import { SVG_PIECES } from "./assets.js?v=20261223-9";
-import { sounds } from "./audio.js?v=20261223-9";
-import { ChessGame } from "./engine.js?v=20261223-9";
-import { getOpeningBookMove } from "./opening-book.js?v=20261223-9";
-import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-9";
-import { createReviewEngine } from "./lens-engines.js?v=20261223-9";
-import { initHistory, openHistoryView } from "./history.js?v=20261223-9";
-import { normalizePlayerName } from "./result-format.js?v=20261223-9";
-import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-9";
+import { SVG_PIECES } from "./assets.js?v=20261223-10";
+import { sounds } from "./audio.js?v=20261223-10";
+import { ChessGame } from "./engine.js?v=20261223-10";
+import { getOpeningBookMove } from "./opening-book.js?v=20261223-10";
+import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-10";
+import { createReviewEngine } from "./lens-engines.js?v=20261223-10";
+import { initHistory, openHistoryView } from "./history.js?v=20261223-10";
+import { normalizePlayerName } from "./result-format.js?v=20261223-10";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-10";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261223-9";
+} from "./engine-cache.js?v=20261223-10";
 import {
   clearLastGame,
   isResumableLastGame,
   loadLastGame,
   saveLastGame,
-} from "./last-game.js?v=20261223-9";
+} from "./last-game.js?v=20261223-10";
 import {
   getReview,
   getSetting,
@@ -26,7 +26,7 @@ import {
   saveGame,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-9";
+} from "./chess-db.js?v=20261223-10";
 import {
   clearLearn,
   getLearnReview,
@@ -37,7 +37,7 @@ import {
   resumeLearn,
   startLearn,
   stopLearn,
-} from "./learn.js?v=20261223-9";
+} from "./learn.js?v=20261223-10";
 import {
   saveMoveAPI,
   fetchMovesAPI,
@@ -45,7 +45,7 @@ import {
   createRoomAPI,
   joinRoomAPI,
   sendGameActionAPI,
-} from "./api.js?v=20261223-9";
+} from "./api.js?v=20261223-10";
 const game = new ChessGame();
 game.useOpeningBook = true;
 let roomCode = null;
@@ -1747,7 +1747,9 @@ function syncAiProgressText() {
     const label =
       aiEngineProgress.source === "remote"
         ? "Mengunduh Stockfish Full (on-demand)"
-        : "Memuat aset lokal Stockfish Full";
+        : aiEngineProgress.engineId === "stockfish"
+          ? "Memuat aset lokal Stockfish Lite"
+          : "Memuat aset lokal Stockfish Full";
     indText.innerText = `${label}... ${aiEngineProgress.percent}% (${formatBytes(aiEngineProgress.loaded)} / ${formatBytes(aiEngineProgress.total)})`;
   } else {
     indText.innerText = "Lawan Komputer (AI) sedang berpikir...";

@@ -3,7 +3,7 @@ import {
   getEngineMeta,
   saveEngineMeta,
   deleteEngineMeta,
-} from "./chess-db.js?v=20261223-9";
+} from "./chess-db.js?v=20261223-10";
 
 export const ENGINE_CACHE_NAME = "meel-chess-engines-v1";
 
@@ -269,7 +269,7 @@ export async function saveEngine(engineId, options = {}) {
   }
 
   const hadExisting = existing.cached === true;
-  const { signal = null, onProgress = null } = options;
+  const { signal = null, onProgress = null, allowRemote = false } = options;
   const written = [];
   const report = (progress) => {
     if (typeof onProgress !== "function") return;
@@ -300,10 +300,12 @@ export async function saveEngine(engineId, options = {}) {
       engineId === "stockfish-full"
         ? [
             { url: descriptor.wasmUrl.href, source: "local" },
-            ...(descriptor.remoteUrls || []).map((url) => ({
-              url,
-              source: "remote",
-            })),
+            ...(allowRemote === true
+              ? (descriptor.remoteUrls || []).map((url) => ({
+                  url,
+                  source: "remote",
+                }))
+              : []),
           ]
         : [{ url: descriptor.wasmUrl.href, source: "local" }];
     let wasmResult = null;
@@ -440,9 +442,6 @@ export async function ensureEngineCached(engineId, options = {}) {
   }
   const status = await getEngineCacheStatus(engineId, { force: true });
   if (status.cached) return { ok: true, status };
-  if (status.available && status.source === "local") {
-    return { ok: true, status, direct: true };
-  }
   if (!status.available) {
     return {
       ok: false,
@@ -453,13 +452,21 @@ export async function ensureEngineCached(engineId, options = {}) {
     };
   }
   if (!status.supported) {
+    if (status.source === "local") return { ok: true, status, direct: true };
     return {
       ok: false,
       status,
       error: "Cache Storage tidak didukung browser ini.",
     };
   }
-  return saveEngine(engineId, options);
+  const saved = await saveEngine(engineId, {
+    ...options,
+    allowRemote: status.source === "remote",
+  });
+  if (saved.ok || saved.aborted || status.source !== "local") return saved;
+  if (/Ukuran|Hash|SHA-256/i.test(saved.error || "")) return saved;
+  // Cache write failed; load the local server asset directly instead.
+  return { ok: true, status, direct: true };
 }
 
 export async function removeEngine(engineId) {

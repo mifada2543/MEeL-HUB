@@ -30,6 +30,7 @@ class ChessLocalJsTest extends TestCase
             'engine-cache-files',
             'engine-cache-save-remove-flow',
             'full-local-direct-flow',
+            'local-cache-first-fallback-flow',
             'no-engine-cache-ui',
             'load-last-game-blocked-after-game-over',
             'custom-select-accessibility',

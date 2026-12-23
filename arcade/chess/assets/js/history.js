@@ -9,15 +9,15 @@ import {
   historyStatus,
   isPersistentStorageAvailable,
   listGames,
-} from "./chess-db.js?v=20261223-9";
-import { closeLens, openStoredGame } from "./lens.js?v=20261223-9";
+} from "./chess-db.js?v=20261223-10";
+import { closeLens, openStoredGame } from "./lens.js?v=20261223-10";
 import {
   formatGameResult,
   humanAccuracyForGame,
   humanColorForGame,
   normalizePlayerName,
-} from "./result-format.js?v=20261223-9";
-import { estimateStorage, formatBytes } from "./engine-cache.js?v=20261223-9";
+} from "./result-format.js?v=20261223-10";
+import { estimateStorage, formatBytes } from "./engine-cache.js?v=20261223-10";
 
 const DIFFICULTY = {
   easy: "Mudah",

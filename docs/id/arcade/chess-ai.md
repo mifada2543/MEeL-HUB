@@ -17,20 +17,25 @@ nama model saat ini adalah **MEeL-Chess**.
 
 Model MEeL-Chess bersifat deterministik kecuali randomisasi yang disengaja pada
 tingkat Mudah dan injeksi RNG benchmark. Stockfish Lite berjalan lokal dari aset
-WebAssembly bawaan. Stockfish Full langsung memakai aset server lokal bila
-tersedia (tanpa dialog konfirmasi dan tanpa menyimpan ke cache browser); hanya
-bila aset lokal tidak ada, ia beralih ke unduhan WASM on-demand remote (CDN
-unpkg yang dipatok) setelah persetujuan eksplisit pengguna. Bila kedua sumber
-gagal, Full dinonaktifkan dan Stockfish Lite/MEeL-Chess tetap tersedia.
-Pemeriksaan ketersediaan memakai HEAD ringan (cache singkat): aset lokal dulu,
-lalu CDN unpkg yang dipatok hanya bila lokal tidak ada; unduhan remote harus
-cocok dengan ukuran terdekode/SHA-256 dan disimpan sementara secara internal di Cache
-Storage agar worker bawaan dapat memuatnya. Tidak ada UI pengelolaan cache
-engine di riwayat atau pengaturan. Tidak ada panggilan backend aplikasi atau
-endpoint API baru. Riwayat lokal, ulasan tersimpan, mode **Belajar** langsung,
-dan snapshot permainan lokal/vs-AI terakhir hanya memakai penyimpanan browser
-(IndexedDB `meel-chess`, kunci `localStorage` `meelChessLastGame`; Cache Storage
-`meel-chess-engines-v1` hanya dipakai internal untuk fallback Full remote).
+WebAssembly bawaan. Stockfish Lite dan aset Full lokal (worker/WASM) diunduh
+dari server lokal saat pertama dipakai lalu otomatis disimpan di Cache Storage
+browser; pemuatan berikutnya mengambil dari cache lebih dulu dan fallback ke
+server lokal bila cache belum ada, terhapus, tidak tersedia, atau Cache Storage
+tidak dapat ditulis (termasuk browser tanpa Cache Storage). Stockfish Full
+tidak perlu dialog konfirmasi bila aset lokal tersedia; hanya bila aset lokal
+tidak ada ia beralih ke unduhan WASM on-demand remote (CDN unpkg yang dipatok)
+setelah persetujuan eksplisit pengguna. Bila kedua sumber gagal, Full
+dinonaktifkan dan Stockfish Lite/MEeL-Chess tetap tersedia. Pemeriksaan
+ketersediaan memakai HEAD ringan (cache singkat): aset lokal dulu, lalu CDN
+unpkg yang dipatok hanya bila lokal tidak ada; unduhan harus cocok dengan ukuran
+terdekode/SHA-256 dan disimpan sementara secara internal di Cache Storage agar
+worker bawaan dapat memuatnya. Tidak ada UI pengelolaan cache engine di riwayat
+atau pengaturan. Tidak ada panggilan backend aplikasi atau endpoint API baru.
+Riwayat lokal, ulasan tersimpan, mode **Belajar** langsung, dan snapshot
+permainan lokal/vs-AI terakhir hanya memakai penyimpanan browser (IndexedDB
+`meel-chess`, kunci `localStorage` `meelChessLastGame`; Cache Storage
+`meel-chess-engines-v1` dipakai internal untuk cache otomatis Lite/Full dan
+fallback Full remote).
 
 ## Arsitektur
 
@@ -42,20 +47,20 @@ dan snapshot permainan lokal/vs-AI terakhir hanya memakai penyimpanan browser
 | Evaluasi | `arcade/chess/assets/js/engine/evaluation.js` | Material/PST, struktur pion, keamanan raja, mobilitas, evaluasi tapered |
 | Pencarian | `arcade/chess/assets/js/engine/search.js` | Move ordering, SEE, PVS/alpha-beta, quiescence, TT, null move, LMR, repetisi, deadline |
 | AI + konstanta | `arcade/chess/assets/js/engine/ai.js`, `arcade/chess/assets/js/engine/constants.js` | Pemilih langkah Mudah, `getBestMove`/dispatch kesulitan, `lastSearchInfo`; nilai bidak, pengaturan kesulitan, tabel Zobrist, PST, helper mate |
-| UI game | `arcade/chess/assets/js/main.js` | Setup bot model-first (`MEeL`, `Stockfish Lite`, `Stockfish`), card nama pemain **Lawan Teman** sebelum mulai, label/rentang Elo kesulitan, penjadwalan langkah Stockfish async dengan fallback, render papan, sinkronisasi LAN, muat Full lokal langsung / persetujuan+progres Full remote, kunci/restore Belajar, pemilih model Belajar (`Stockfish Lite`/`Stockfish`/`MEeL-Chess`), simpan game/ulasan lokal |
+| UI game | `arcade/chess/assets/js/main.js` | Setup bot model-first (`MEeL`, `Stockfish Lite`, `Stockfish`), card nama pemain **Lawan Teman** sebelum mulai, label/rentang Elo kesulitan, penjadwalan langkah Stockfish async dengan fallback, render papan, sinkronisasi LAN, muat Stockfish cache-first otomatis / persetujuan+progres Full remote, kunci/restore Belajar, pemilih model Belajar (`Stockfish Lite`/`Stockfish`/`MEeL-Chess`), simpan game/ulasan lokal |
 | Buku pembukaan | `arcade/chess/assets/js/opening-book.js` | Buku 24 garis, 8 ply berbasis prefiks posisi untuk semua level AI; nonaktif di benchmark/harness/ulasan |
 | Penyimpanan lokal | `arcade/chess/assets/js/chess-db.js` | IndexedDB `meel-chess` (`games`, `reviews`, `settings`, `engineCache`) dengan fallback memori dan batas 50 game |
 | Permainan terakhir | `arcade/chess/assets/js/last-game.js` | Snapshot `localStorage` kunci `meelChessLastGame`: langkah, mode, pengaturan AI, nama pemain lokal, orientasi, hasil (termasuk sisi stalemate), dan state Belajar terkunci terakhir yang tervalidasi |
 | UI riwayat | `arcade/chess/assets/js/history.js` | Ringkasan riwayat lokal yang didesain ulang, filter mode/ulasan, urutan, pilih/hapus banyak, peringatan, pemakaian penyimpanan, judul dengan nama pemain, dan badge hasil yang jelas |
 | Label hasil | `arcade/chess/assets/js/result-format.js` | Teks hasil bersama: bot/pemain menang dengan warna di vs-AI, nama pemenang lokal dengan warna, dan alasan seri (3 langkah berulang, tidak ada langkah legal dengan sisi, kehabisan bidak, aturan 50 langkah, kesepakatan) |
 | Belajar langsung | `arcade/chess/assets/js/learn.js` | Umpan balik langsung terkunci per game; kedua sisi di lokal atau hanya langkah manusia vs AI; model analisis dapat dipilih (Stockfish Lite default, Stockfish penuh, atau MEeL-Chess) dengan rantai fallback; jeda/lanjut |
-| Resolver engine | `arcade/chess/assets/js/engine-cache.js` | Helper resolusi engine sisi browser (tanpa UI cache): aset Full/Lite lokal dimuat langsung tanpa menulis Cache Storage; fallback Full remote menyimpan sementara byte terdekode terverifikasi ke Cache Storage setelah persetujuan eksplisit; probe ketersediaan lokal dulu |
+| Resolver engine | `arcade/chess/assets/js/engine-cache.js` | Helper resolusi engine sisi browser (tanpa UI cache): pemuatan pertama aset Stockfish Lite/Full lokal mengunduh worker+WASM dari server lalu menulisnya otomatis ke Cache Storage; pemuatan berikutnya cache-first dengan fallback server lokal bila cache kosong/terhapus/tidak tersedia/tidak dapat ditulis (langsung ke server lokal bila Cache Storage tidak didukung); fallback Full remote menyimpan sementara byte terdekode terverifikasi ke Cache Storage setelah persetujuan eksplisit; probe ketersediaan lokal dulu |
 | Kontrol aksesibel | `arcade/chess/assets/js/ui-select.js` | Peningkatan progresif select native dengan kontrol listbox/keyboard aksesibel sambil mempertahankan ID/nilai native |
 | Parser boot | `arcade/chess/controller/boot_config.php` | Parsing query `?bot=` dan alias |
 | Adapter ulasan | `arcade/chess/assets/js/lens-engines.js` | Registry Stockfish Lite (`stockfish`), Stockfish penuh (`stockfish-full`), dan MEeL-Chess; dipakai MEeL-Lens dan bot Stockfish |
 | Analisis ulasan | `arcade/chess/assets/js/lens-analysis.js` | Klasifikasi bersama, probabilitas menang/akurasi, dan deteksi pengorbanan berbasis SEE untuk MEeL-Lens dan Mode Belajar |
 | Test | `tests/arcade/js/chess-engine.harness.js` | Harness Node manual untuk aturan, pencarian, evaluasi, dan diagnostik level |
-| Test lokal | `tests/arcade/js/chess-local.harness.js` | Harness Node manual untuk penyimpanan, batas/hapus riwayat, alur simpan/hapus cache engine internal, muat langsung Full lokal tanpa Cache Storage, kontrak UI cache yang dihapus, aksesibilitas select kustom, registry engine ulasan, `localStorage` permainan terakhir (termasuk nama lokal/sisi stalemate), label hasil/kontrak setup nama lokal, serta pemilihan model/human-only/fallback Belajar |
+| Test lokal | `tests/arcade/js/chess-local.harness.js` | Harness Node manual untuk penyimpanan, batas/hapus riwayat, alur simpan/hapus cache engine internal, pemuatan cache-first lokal dengan fallback server dan fallback langsung tanpa Cache Storage, kontrak UI cache yang dihapus, aksesibilitas select kustom, registry engine ulasan, `localStorage` permainan terakhir (termasuk nama lokal/sisi stalemate), label hasil/kontrak setup nama lokal, serta pemilihan model/human-only/fallback Belajar |
 
 Engine mengekspos satu class `ChessGame`. `getBestMove(color)` mengembalikan
 objek langkah legal dan mengisi `lastSearchInfo` dengan kedalaman selesai,
@@ -139,18 +144,19 @@ Setup bot memilih model terlebih dahulu, lalu warna dan tingkat kesulitan:
 |---|---|---|
 | `MEeL` | Mudah–Ahli, Extreme | Pencarian MEeL-Chess lokal dengan rentang Elo di atas |
 | `Stockfish Lite` | Mudah–Ahli | Stockfish 19 Lite Single WASM dengan `UCI_Elo` nominal 1320/1600/1900/2400, depth 4/6/8/12, dan movetime 250/400/700/1200 ms |
-| `Stockfish` | Mudah–Ahli | Stockfish 19 full Single WASM (worker JS lokal; WASM dimuat langsung dari aset server lokal, atau dari CDN unpkg yang dipatok secara on-demand hanya bila lokal tidak ada) dengan pemetaan tingkat sama; WASM penuh `99,169,054` byte terdekode (~73 MB Brotli), dan opsi dinonaktifkan bila sumber lokal maupun remote tidak tersedia |
+| `Stockfish` | Mudah–Ahli | Stockfish 19 full Single WASM (worker JS lokal; aset lokal di-cache otomatis di Cache Storage lalu diambil cache-first dengan fallback server lokal, atau dari CDN unpkg yang dipatok secara on-demand hanya bila lokal tidak ada) dengan pemetaan tingkat sama; WASM penuh `99,169,054` byte terdekode (~73 MB Brotli), dan opsi dinonaktifkan bila sumber lokal maupun remote tidak tersedia |
 
 Tingkat Stockfish hanya menampilkan nama kesulitan, bukan rentang Elo MEeL.
 Stockfish memakai `UCI_LimitStrength true` dengan acuan `UCI_Elo` nominal; acuan
 ini bukan rating MEeL yang telah dikalibrasi. WASM Stockfish Full tidak
-di-commit: bila aset Full lokal tersedia, worker bawaannya memuat aset itu
-langsung tanpa dialog konfirmasi dan tanpa menulis Cache Storage. Hanya bila
-aset lokal tidak ada, UI menampilkan persetujuan eksplisit untuk unduhan
-on-demand dari CDN unpkg yang dipatok, lengkap dengan progres dan batalkan;
-WASM harus cocok dengan ukuran terdekode dan SHA-256 yang dipatok lalu
-disimpan sementara secara internal di Cache Storage agar worker dapat
-memuatnya. Bila Full tidak tersedia dari semua sumber, opsinya dinonaktifkan
+di-commit: bila aset Full lokal tersedia, worker bawaannya menyimpannya
+otomatis ke Cache Storage saat pertama dipakai tanpa dialog konfirmasi, lalu
+pemuatan berikutnya cache-first dengan fallback server lokal bila cache belum
+ada, terhapus, atau tidak tersedia. Hanya bila aset lokal tidak ada, UI
+menampilkan persetujuan eksplisit untuk unduhan on-demand dari CDN unpkg yang
+dipatok, lengkap dengan progres dan batalkan; WASM harus cocok dengan ukuran
+terdekode dan SHA-256 yang dipatok lalu disimpan sementara secara internal di
+Cache Storage agar worker dapat memuatnya. Bila Full tidak tersedia dari semua sumber, opsinya dinonaktifkan
 dan permainan beralih berurutan: Stockfish Lite → MEeL. Bila engine gagal saat dimuat atau mencari, urutan fallback yang
 sama berlaku (Full → Stockfish Lite → MEeL). Riwayat mencatat model yang diminta
 dan `aiModelUsed` efektif bila berbeda. Buku pembukaan tetap diprioritaskan
@@ -246,8 +252,8 @@ tidak ditampilkan. Sebagai gantinya, setelah langkah manusia panel Belajar
 menampilkan indikator klasifikasi pasca-langkah, penjelasan, akurasi, perubahan
 evaluasi, dan langkah terbaik. Model analisis dapat dipilih sebelum game
 dimulai/terkunci: **Stockfish Lite** (default, depth 8, 180 ms, MultiPV 2),
-**Stockfish** penuh (depth 10, 300 ms, MultiPV 2, dengan persetujuan/cache
-pemuatan eksplisit dan fallback penuh → Lite → MEeL), atau **MEeL-Chess**
+**Stockfish** penuh (depth 10, 300 ms, MultiPV 2, dengan cache-first lokal otomatis,
+persetujuan unduhan remote bila lokal tidak ada, dan fallback penuh → Lite → MEeL), atau **MEeL-Chess**
 langsung. Analisis langsung mengantrekan pasangan langkah manusia terbaru (atau
 pasangan langkah terbaru pada game lokal) dan melanjutkan setelah tampilan Lens
 ditutup. Klasifikasi memakai logika bersama `classifyMove`/`detectSacrifice`/
@@ -282,13 +288,16 @@ pernah otomatis. Peringatan muncul mulai 40 game (mendekati batas) dan 45 game
 IndexedDB tidak tersedia, penyimpanan memakai memori untuk sesi saat ini.
 
 Tidak ada kontrol Simpan/Hapus cache engine di riwayat maupun pengaturan.
-Aset Stockfish Lite dan Full lokal dimuat langsung dari server; aplikasi tidak
-menuliskannya ke Cache Storage. Bila aset Full lokal tidak tersedia, fallback
-unduhan on-demand remote terkonfirmasi (CDN unpkg yang dipatok) menyimpan sementara byte
-WASM/worker terdekode terverifikasi secara internal di Cache Storage
-`meel-chess-engines-v1` (tanpa `Content-Encoding` agar tidak mengalami dekompresi
-ganda) sehingga worker bawaan dapat memuatnya; bila sumber lokal dan remote
-gagal, Full dinonaktifkan dan Stockfish Lite/MEeL-Chess tetap dapat dipakai.
+Aset Stockfish Lite dan Full lokal (worker/WASM) diunduh dari server lokal saat
+pertama dipakai lalu otomatis di-cache di Cache Storage `meel-chess-engines-v1`;
+pemuatan berikutnya dilayani service worker secara cache-first dengan fallback
+server lokal bila cache kosong, terhapus, tidak tersedia, atau tidak dapat
+ditulis. Bila aset Full lokal tidak tersedia, fallback unduhan on-demand remote
+terkonfirmasi (CDN unpkg yang dipatok) menyimpan sementara byte WASM/worker
+terdekode terverifikasi secara internal di Cache Storage (tanpa `Content-Encoding`
+agar tidak mengalami dekompresi ganda) sehingga worker bawaan dapat memuatnya;
+bila sumber lokal dan remote gagal, Full dinonaktifkan dan Stockfish
+Lite/MEeL-Chess tetap dapat dipakai.
 
 Permainan lokal atau vs-AI terakhir juga disimpan sebagai snapshot di
 `localStorage` setelah setiap langkah. **Muat Permainan Terakhir** memulihkan
@@ -315,8 +324,8 @@ LAN/online tidak pernah di-snapshot.
   saat deadline membatalkan pencarian.
 - `tests/arcade/js/chess-local.harness.js` — fallback penyimpanan memori, pengaturan,
   status/batas/hapus riwayat, alur simpan/hapus cache engine internal/jalur
-  tidak didukung, muat langsung Full lokal tanpa Cache Storage, kontrak UI cache
-  yang dihapus, aksesibilitas select kustom, roundtrip/validasi `localStorage`
+  tidak didukung, pemuatan cache-first lokal dengan fallback server dan fallback
+  langsung tanpa Cache Storage, kontrak UI cache yang dihapus, aksesibilitas select kustom, roundtrip/validasi `localStorage`
   permainan terakhir (termasuk nama pemain lokal/sisi stalemate), label hasil/
   kontrak setup nama lokal, registry engine ulasan, dan alur Belajar human-
   only/fallback.
@@ -351,9 +360,10 @@ dan bukan bagian dari `node --test` atau `composer test:all`.
   benchmark eksplisit, bukan buku.
 - **Kedalaman ulasan:** MEeL-Lens memakai level MEeL-Chess sesuai preset;
   Stockfish Lite atau Stockfish penuh lebih kuat bila tersedia. Stockfish penuh
-  jauh lebih besar dan lambat inisialisasi; WASM-nya dimuat langsung dari aset
-  server lokal, atau dari CDN unpkg yang dipatok secara on-demand hanya bila
-  lokal tidak ada, dan opsi dinonaktifkan bila kedua sumber tidak tersedia
+  jauh lebih besar dan lambat inisialisasi; aset lokalnya di-cache otomatis dan
+  diambil cache-first dengan fallback server lokal, atau dari CDN unpkg yang
+  dipatok secara on-demand hanya bila lokal tidak ada, dan opsi dinonaktifkan
+  bila kedua sumber tidak tersedia
   (permainan/ulasan/Belajar beralih ke Lite atau MEeL-Chess).
 - **Rating bot Stockfish bersifat nominal:** tingkat Mudah–Ahli Stockfish
   memakai acuan `UCI_Elo` nominal ditambah batas depth/movetime dan belum
@@ -368,22 +378,25 @@ dan bukan bagian dari `node --test` atau `composer test:all`.
   maksimal 50 game) dan snapshot permainan terakhir memakai `localStorage`; semuanya
   bisa hilang bila penyimpanan browser dibersihkan atau dihapus. Permainan
   LAN/online tidak disimpan atau di-snapshot lokal, dan tidak ada sinkronisasi server.
-- **Aset Stockfish memakai Brotli / Full lokal-langsung:** deployment membawa
+- **Aset Stockfish memakai Brotli / pemuatan cache-first:** deployment membawa
   aset `.wasm.br` Lite dan dapat menyediakan `.wasm.br`/`.wasm` Full secara lokal
-  (di atas batas unggah, jadi tidak di-commit). Full memuat aset server lokal
-  langsung tanpa konfirmasi atau penulisan Cache Storage. Hanya bila Full lokal
-  tidak tersedia ia memakai CDN unpkg yang dipatok secara on-demand setelah
-  persetujuan eksplisit. Full remote membutuhkan akses jaringan/CORS dan WebCrypto
-  untuk verifikasi SHA-256; fallback remote berukuran `99,169,054` byte WASM
+  (di atas batas unggah, jadi tidak di-commit). Aset Stockfish Lite dan Full
+  lokal (worker/WASM) diunduh dari server lokal saat pertama dipakai lalu
+  otomatis di-cache di Cache Storage tanpa konfirmasi, kemudian dilayani
+  cache-first dengan fallback server lokal bila cache belum ada, terhapus,
+  tidak tersedia, atau tidak dapat ditulis. Hanya bila Full lokal tidak tersedia
+  ia memakai CDN unpkg yang dipatok secara on-demand setelah persetujuan
+  eksplisit. Full remote membutuhkan akses jaringan/CORS dan WebCrypto untuk
+  verifikasi SHA-256; fallback remote berukuran `99,169,054` byte WASM
   terdekode (~73 MB Brotli; `99,197,314` byte termasuk worker bawaan) dan
-  disimpan sementara secara internal di Cache Storage agar worker dapat memuatnya. Aset
-  lokal dan Stockfish Brotli membutuhkan dukungan content-encoding Brotli
-  (browser saat ini mendukungnya). Implementasi offline/PWA bukan bagian dari
-  pembaruan ini.
-- **Tanpa UI cache engine:** berkas Stockfish Lite dan Full lokal dimuat langsung
-  dan tidak ditulis aplikasi ke Cache Storage; riwayat/pengaturan tidak punya
-  kontrol Simpan/Hapus cache. Browser masih bisa memakai cache HTTP normal, dan
-  penyimpanan bisa dihapus oleh browser. Cache Storage `meel-chess-engines-v1`
-  hanya dipakai internal untuk menyimpan sementara fallback Full remote yang terverifikasi.
+  disimpan sementara secara internal di Cache Storage agar worker dapat
+  memuatnya. Aset lokal dan Stockfish Brotli membutuhkan dukungan
+  content-encoding Brotli (browser saat ini mendukungnya). Implementasi
+  offline/PWA bukan bagian dari pembaruan ini.
+- **Tanpa UI cache engine:** riwayat/pengaturan tidak punya kontrol Simpan/Hapus
+  cache; cache berjalan otomatis secara internal. Cache Storage browser tetap
+  bisa terhapus atau dievict, dan browser tanpa Cache Storage yang dapat dipakai
+  beralih langsung ke server lokal. Cache Storage `meel-chess-engines-v1` dipakai
+  internal untuk cache aset Lite/Full dan fallback Full remote terverifikasi.
 - **Tanpa impor/ekspor PGN:** game lokal tidak bisa diekspor/impor sebagai PGN;
   langkah room online tetap di server untuk permainan LAN.

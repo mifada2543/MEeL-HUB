@@ -701,6 +701,8 @@
             "Memuat aset lokal Stockfish Full": "Loading local Stockfish Full asset",
             "Mengunduh Stockfish Full (on-demand)... {percent}% ({loaded} / {total})": "Downloading Stockfish Full (on-demand)... {percent}% ({loaded} / {total})",
             "Memuat aset lokal Stockfish Full... {percent}% ({loaded} / {total})": "Loading local Stockfish Full asset... {percent}% ({loaded} / {total})",
+            "Memuat aset lokal Stockfish Lite": "Loading local Stockfish Lite asset",
+            "Memuat aset lokal Stockfish Lite... {percent}% ({loaded} / {total})": "Loading local Stockfish Lite asset... {percent}% ({loaded} / {total})",
             "Stockfish Full tidak tersedia dari aset lokal maupun unduhan on-demand": "Stockfish Full is unavailable from both local assets and on-demand download",
             "Stockfish Full tidak tersedia dari unduhan on-demand maupun aset lokal": "Stockfish Full is unavailable from both on-demand download and local assets",
             "Pilih Stockfish Full (unduhan on-demand sekitar 95 MB)": "Choose Stockfish Full (on-demand download, about 95 MB)",

@@ -2,7 +2,7 @@
 import {
   ensureEngineCached,
   getEngineDescriptor,
-} from "./engine-cache.js?v=20261223-9";
+} from "./engine-cache.js?v=20261223-10";
 
 const STOCKFISH_WORKER = getEngineDescriptor("stockfish").workerUrl;
 
@@ -66,8 +66,8 @@ export class StockfishReviewEngine {
   }
 
   async startWorker() {
-    if (this.id === "stockfish-full") {
-      const prepared = await ensureEngineCached("stockfish-full", {
+    if (this.id === "stockfish" || this.id === "stockfish-full") {
+      const prepared = await ensureEngineCached(this.id, {
         signal: this.abortController?.signal,
         onProgress: (progress) => {
           try {
@@ -81,7 +81,7 @@ export class StockfishReviewEngine {
       }
       if (!prepared.ok) {
         this.initPromise = null;
-        throw new Error(prepared.error || "Stockfish penuh tidak tersedia.");
+        throw new Error(prepared.error || `${this.label} tidak tersedia.`);
       }
     }
     if (navigator.serviceWorker && !navigator.serviceWorker.controller) {

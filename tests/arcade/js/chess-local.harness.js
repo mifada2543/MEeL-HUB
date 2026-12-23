@@ -234,28 +234,107 @@ tests["full-local-direct-flow"] = async () => {
     assert.equal(status.cached, false);
     assert.equal(status.available, true, "aset lokal Full harus tersedia tanpa Cache Storage");
     assert.equal(status.source, "local");
+    const progress = [];
     const prepared = await cache.ensureEngineCached("stockfish-full", {
-      onProgress: () => {
-        throw new Error("progres cache tidak boleh muncul untuk aset lokal");
-      },
+      onProgress: (item) => progress.push(item),
     });
     assert.equal(prepared.ok, true, prepared.error);
     assert.equal(prepared.direct, true);
     assert.equal(prepared.status.source, "local");
+    assert.equal(progress.length, 0, "tanpa Cache Storage tidak ada tahap simpan cache");
     assert.equal(requests.some((req) => req.method !== "HEAD"), false);
     assert.equal(requests.some((req) => req.url.includes("unpkg.com")), false);
 
-    const opened = [];
+    const stores = new Map();
     globalThis.caches = {
       async open(name) {
-        opened.push(name);
-        throw new Error("cache tidak boleh dibuka");
+        if (!stores.has(name)) stores.set(name, new Map());
+        const store = stores.get(name);
+        return {
+          async match(url) { return store.get(String(url)); },
+          async put(url, response) { store.set(String(url), response); },
+          async delete(url) { return store.delete(String(url)); },
+        };
       },
     };
-    const again = await cache.ensureEngineCached("stockfish-full");
-    assert.equal(again.ok, true);
-    assert.equal(again.direct, true);
-    assert.equal(opened.length, 0, "muat Full lokal tidak boleh menulis Cache Storage");
+    requests.length = 0;
+    globalThis.fetch = async (url, init = {}) => {
+      requests.push({ url: String(url), method: init.method || "GET" });
+      if (init.method === "HEAD") return { ok: true };
+      return { ok: false, status: 503 };
+    };
+    const fallback = await cache.ensureEngineCached("stockfish-full");
+    assert.equal(fallback.ok, true, "gagal mengisi cache lokal harus fallback ke server");
+    assert.equal(fallback.direct, true);
+    assert.ok(requests.some((req) => req.method !== "HEAD" && req.url.includes("/stockfish-19-single.js")));
+    assert.equal(
+      requests.some((req) => req.url.includes("unpkg.com")),
+      false,
+      "fallback remote tidak boleh dipakai tanpa persetujuan",
+    );
+  } finally {
+    if (realCaches === undefined) delete globalThis.caches;
+    else globalThis.caches = realCaches;
+    globalThis.fetch = realFetch;
+  }
+};
+
+tests["local-cache-first-fallback-flow"] = async () => {
+  const realCaches = globalThis.caches;
+  const realFetch = globalThis.fetch;
+  const stores = new Map();
+  const requests = [];
+  const openCache = async (name) => {
+    if (!stores.has(name)) stores.set(name, new Map());
+    const store = stores.get(name);
+    return {
+      async match(url) { return store.get(String(url)); },
+      async put(url, response) { store.set(String(url), response); },
+      async delete(url) { return store.delete(String(url)); },
+    };
+  };
+  const blobResponse = (size, type) => ({
+    ok: true,
+    status: 200,
+    headers: { get: () => type },
+    async blob() {
+      return new Blob([new Uint8Array(size)], { type });
+    },
+  });
+  globalThis.caches = { async open(name) { return openCache(name); } };
+  globalThis.fetch = async (url, init = {}) => {
+    requests.push({ url: String(url), method: init.method || "GET" });
+    if (init.method === "HEAD") return { ok: true };
+    const href = String(url);
+    if (href.endsWith("/stockfish-19-lite-single.js")) {
+      return blobResponse(100, "text/javascript");
+    }
+    if (href.endsWith("/stockfish-19-lite-single.wasm")) {
+      return blobResponse(1874231, "application/wasm");
+    }
+    return { ok: false, status: 404 };
+  };
+  try {
+    const first = await cache.ensureEngineCached("stockfish");
+    assert.equal(first.ok, true, first.error);
+    assert.equal(first.status.cached, true);
+    assert.equal(first.status.source, "cache");
+    assert.ok(requests.some((req) => req.url.endsWith("/stockfish-19-lite-single.js")));
+    assert.ok(requests.some((req) => req.url.endsWith("/stockfish-19-lite-single.wasm")));
+
+    requests.length = 0;
+    const second = await cache.ensureEngineCached("stockfish");
+    assert.equal(second.ok, true, second.error);
+    assert.equal(second.status.cached, true);
+    assert.equal(second.status.source, "cache");
+    assert.equal(requests.length, 0, "cache hit tidak boleh menyentuh server");
+
+    await cache.removeEngine("stockfish");
+    requests.length = 0;
+    const rebuilt = await cache.ensureEngineCached("stockfish");
+    assert.equal(rebuilt.ok, true, rebuilt.error);
+    assert.equal(rebuilt.status.cached, true, "cache kosong harus mengunduh ulang dari server");
+    assert.ok(requests.some((req) => req.method !== "HEAD"));
   } finally {
     if (realCaches === undefined) delete globalThis.caches;
     else globalThis.caches = realCaches;
