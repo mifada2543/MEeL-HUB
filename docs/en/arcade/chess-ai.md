@@ -254,7 +254,7 @@ Before a local **Lawan Teman** game starts, the setup card asks for White and
 Black player names (defaults `Pemain 1`/`Pemain 2`); the names appear on the
 board player strips, are stored with saved games and the last-game snapshot,
 and are restored when loading the last game. The redesigned local history view
-shows summary cards (total games, completed reviews, average accuracy), mode
+shows summary cards (total games, completed reviews, vs-AI human-side average accuracy), mode
 and review-status filters, newest/oldest sort, bulk selection and confirmed
 single/selected/clear-all deletion, a 50-slot usage meter, near-limit warnings,
 browser storage usage estimate. History titles include local player names and outcome
@@ -263,6 +263,9 @@ badges clearly identify the winner — `bot menang sebagai putih/hitam` or
 and `permainan seri · <reason>` for draws (`3 langkah berulang`, `tidak ada
 langkah legal (putih|hitam)`, `kehabisan bidak`, `aturan 50 langkah`, or
 `kesepakatan`; stalemate side comes from the saved result or final FEN).
+Per-game accuracy and the average accuracy card apply only to vs-AI games and
+use the human player's side only (one value per game); local **Lawan Teman**
+reviews remain available but do not contribute accuracy or the average.
 Native checkboxes, switches, and selects are progressively replaced by
 accessible custom controls while preserving the native select IDs/values.
 Local history stores at most **50 games** and only local or vs-AI games;

@@ -646,7 +646,7 @@
             "dari 50 slot tersisa": "of 50 slots remaining",
             "tersimpan di perangkat ini": "stored on this device",
             "Rata-rata akurasi": "Average accuracy",
-            "dari ulasan tersimpan": "from saved reviews",
+            "dari ulasan vs AI": "from vs-AI reviews",
             "Filter mode permainan": "Game mode filter",
             "Filter status ulasan": "Review status filter",
             "Urutkan riwayat berdasarkan waktu": "Sort history by time",

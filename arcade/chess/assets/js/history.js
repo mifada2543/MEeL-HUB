@@ -9,10 +9,15 @@ import {
   historyStatus,
   isPersistentStorageAvailable,
   listGames,
-} from "./chess-db.js?v=20261223-8";
-import { closeLens, openStoredGame } from "./lens.js?v=20261223-8";
-import { formatGameResult, normalizePlayerName } from "./result-format.js?v=20261223-8";
-import { estimateStorage, formatBytes } from "./engine-cache.js?v=20261223-8";
+} from "./chess-db.js?v=20261223-9";
+import { closeLens, openStoredGame } from "./lens.js?v=20261223-9";
+import {
+  formatGameResult,
+  humanAccuracyForGame,
+  humanColorForGame,
+  normalizePlayerName,
+} from "./result-format.js?v=20261223-9";
+import { estimateStorage, formatBytes } from "./engine-cache.js?v=20261223-9";
 
 const DIFFICULTY = {
   easy: "Mudah",
@@ -97,13 +102,11 @@ function reviewMeta(review) {
   return { label: "Belum diulas", openLabel: "Analisis" };
 }
 
-function accuracyParts(review) {
-  const accuracy = review?.summary?.accuracy;
-  if (!accuracy) return [];
-  const parts = [];
-  if (Number.isFinite(accuracy.w)) parts.push({ key: "w", label: "Putih", value: accuracy.w });
-  if (Number.isFinite(accuracy.b)) parts.push({ key: "b", label: "Hitam", value: accuracy.b });
-  return parts;
+function accuracyParts(game, review) {
+  const value = humanAccuracyForGame(game, review);
+  if (value == null) return [];
+  const key = humanColorForGame(game);
+  return [{ key, label: key === "w" ? "Putih" : "Hitam", value }];
 }
 
 function filteredEntries() {
@@ -177,11 +180,9 @@ function updateStats(games) {
     );
   }
   const accuracyValues = [];
-  for (const { review } of entries) {
-    const accuracy = review?.summary?.accuracy;
-    if (!accuracy) continue;
-    if (Number.isFinite(accuracy.w)) accuracyValues.push(accuracy.w);
-    if (Number.isFinite(accuracy.b)) accuracyValues.push(accuracy.b);
+  for (const { game, review } of entries) {
+    const value = humanAccuracyForGame(game, review);
+    if (value != null) accuracyValues.push(value);
   }
   const average = accuracyValues.length
     ? accuracyValues.reduce((sum, value) => sum + value, 0) / accuracyValues.length
@@ -289,7 +290,7 @@ function renderList() {
     reviewPill.className = `history-review-pill history-review-pill--${status}`;
     reviewPill.textContent = reviewMeta(review).label;
     reviewRow.appendChild(reviewPill);
-    const accuracies = accuracyParts(review);
+    const accuracies = accuracyParts(game, review);
     if (accuracies.length) {
       const accGroup = document.createElement("div");
       accGroup.className = "history-accuracy-group";

@@ -259,7 +259,7 @@ Sebelum permainan **Lawan Teman** lokal dimulai, card setup meminta nama pemain
 Putih dan Hitam (default `Pemain 1`/`Pemain 2`); nama tampil di strip pemain
 papan, tersimpan pada game dan snapshot permainan terakhir, serta dipulihkan
 saat memuat permainan terakhir. Tampilan riwayat lokal yang didesain ulang
-menampilkan kartu ringkasan (total game, ulasan selesai, rata-rata akurasi),
+menampilkan kartu ringkasan (total game, ulasan selesai, rata-rata akurasi sisi manusia vs AI),
 filter mode dan status ulasan, urutan terbaru/terlama, pilih banyak dan hapus
 tunggal/terpilih/semua dengan konfirmasi, meter pemakaian 50 slot, peringatan
 mendekati batas, dan perkiraan pemakaian penyimpanan browser. Judul riwayat memuat
@@ -268,7 +268,10 @@ nama pemain lokal dan badge hasil menunjukkan pemenang dengan jelas —
 vs-AI, nama pemain lokal dengan warnanya, dan `permainan seri · <alasan>`
 untuk seri (`3 langkah berulang`, `tidak ada langkah legal (putih|hitam)`,
 `kehabisan bidak`, `aturan 50 langkah`, atau `kesepakatan`; sisi stalemate
-diambil dari hasil tersimpan atau FEN akhir). Checkbox, switch, dan select
+diambil dari hasil tersimpan atau FEN akhir). Akurasi per game dan kartu
+rata-rata akurasi hanya berlaku untuk game vs AI serta memakai sisi manusia
+saja (satu nilai per game); ulasan **Lawan Teman** tetap tersedia tetapi tidak
+menyumbang akurasi maupun rata-rata. Checkbox, switch, dan select
 native diganti secara progresif oleh kontrol kustom aksesibel sambil
 mempertahankan ID/nilai select native. Riwayat lokal menyimpan maksimal **50
 game** dan hanya permainan lokal atau vs AI; permainan LAN/online tidak

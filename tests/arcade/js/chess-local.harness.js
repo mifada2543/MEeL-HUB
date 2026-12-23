@@ -841,6 +841,24 @@ tests["result-labels-and-local-names"] = async () => {
     fmt.formatGameResult({ status: "checkmate", winner: "w" }, { mode: "ai" }),
     "putih menang",
   );
+  const review = { summary: { accuracy: { w: 92.9, b: 71.2 } } };
+  assert.equal(
+    fmt.humanAccuracyForGame({ mode: "ai", playerColor: "w" }, review),
+    92.9,
+  );
+  assert.equal(
+    fmt.humanAccuracyForGame({ mode: "ai", playerColor: "b" }, review),
+    71.2,
+  );
+  assert.equal(
+    fmt.humanAccuracyForGame({ mode: "ai", aiColor: "w" }, review),
+    92.9,
+  );
+  assert.equal(
+    fmt.humanAccuracyForGame({ mode: "local", players: { w: "Andi", b: "Budi" } }, review),
+    null,
+  );
+  assert.equal(fmt.humanAccuracyForGame({ mode: "ai" }, review), null);
   assert.equal(
     fmt.formatGameResult(
       { status: "checkmate", winner: "w" },
@@ -901,6 +919,8 @@ tests["result-labels-and-local-names"] = async () => {
   assert.match(main, /whiteName\.innerText = whiteTitle/);
   assert.match(main, /blackName\.innerText = blackTitle/);
   assert.match(history, /formatGameResult\(result, game\)/);
+  assert.match(history, /humanAccuracyForGame\(game, review\)/);
+  assert.match(history, /accuracyParts\(game, review\)/);
   assert.match(history, /game\.players\?\.w/);
   assert.match(css, /\.chess-input/);
 };

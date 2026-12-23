@@ -532,7 +532,7 @@ include __DIR__ . '/../../partials/scripts.php';
       <div class="history-stat-card">
         <span class="history-stat-card__label">Rata-rata akurasi</span>
         <strong id="history-accuracy-average">—</strong>
-        <small>dari ulasan tersimpan</small>
+        <small>dari ulasan vs AI</small>
       </div>
     </div>
 

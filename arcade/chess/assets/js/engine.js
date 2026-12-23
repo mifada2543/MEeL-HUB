@@ -1,10 +1,10 @@
 /* reference build: MEeL-C4H9NO2 [c3482e52023068bd] */
-import { sounds } from "./audio.js?v=20261223-8";
-import { createRulesMethods } from "./engine/rules.js?v=20261223-8";
-import { stateMethods } from "./engine/state.js?v=20261223-8";
-import { evaluationMethods } from "./engine/evaluation.js?v=20261223-8";
-import { searchMethods } from "./engine/search.js?v=20261223-8";
-import { aiMethods } from "./engine/ai.js?v=20261223-8";
+import { sounds } from "./audio.js?v=20261223-9";
+import { createRulesMethods } from "./engine/rules.js?v=20261223-9";
+import { stateMethods } from "./engine/state.js?v=20261223-9";
+import { evaluationMethods } from "./engine/evaluation.js?v=20261223-9";
+import { searchMethods } from "./engine/search.js?v=20261223-9";
+import { aiMethods } from "./engine/ai.js?v=20261223-9";
 
 export class ChessGame {
   constructor() {

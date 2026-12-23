@@ -16,6 +16,20 @@ function turnFromFen(fen) {
   return parts[1] === "b" ? "b" : parts[1] === "w" ? "w" : null;
 }
 
+export function humanColorForGame(game = {}) {
+  if (game.playerColor === "w" || game.playerColor === "b") return game.playerColor;
+  // legacy records stored the human player's color in aiColor
+  if (game.aiColor === "w" || game.aiColor === "b") return game.aiColor;
+  return null;
+}
+
+export function humanAccuracyForGame(game = {}, review = null) {
+  if (game.mode !== "ai") return null;
+  const color = humanColorForGame(game);
+  const value = color ? review?.summary?.accuracy?.[color] : null;
+  return Number.isFinite(value) ? value : null;
+}
+
 export function formatDrawReason(result, game = {}) {
   const reason = result?.reason || "";
   if (result?.status === "stalemate" || reason === "stalemate") {
@@ -57,14 +71,8 @@ export function formatGameResult(result, game = {}) {
   }
   const color = colorWord(winner);
   if (game.mode === "ai") {
-    const playerColor =
-      game.playerColor === "w" || game.playerColor === "b"
-        ? game.playerColor
-        : game.aiColor === "w" || game.aiColor === "b"
-          ? game.aiColor
-          : null;
+    const playerColor = humanColorForGame(game);
     if (!playerColor) return `${color} menang`;
-    // legacy records stored the human player's color in aiColor
     return `${winner === playerColor ? "pemain" : "bot"} menang sebagai ${color}`;
   }
   if (game.mode === "local") {
