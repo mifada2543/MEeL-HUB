@@ -28,9 +28,20 @@ class ChessLocalJsTest extends TestCase
             'history-limit',
             'engine-cache-unsupported',
             'engine-cache-files',
+            'engine-cache-save-remove-flow',
+            'full-local-direct-flow',
+            'local-cache-first-fallback-flow',
+            'no-engine-cache-ui',
+            'load-last-game-blocked-after-game-over',
+            'custom-select-accessibility',
             'bot-model-and-review-engines',
             'last-game-localstorage',
             'learn-fallback-flow',
+            'learn-engine-selection',
+            'learn-engine-ui-contract',
+            'learn-ai-human-only',
+            'learn-card-below-history',
+            'result-labels-and-local-names',
         ];
         foreach ($scenarios as $scenario) {
             $this->assertStringContainsString('PASS ' . $scenario, $log, "Skenario harness gagal: {$scenario}");

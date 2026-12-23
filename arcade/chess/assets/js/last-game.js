@@ -31,11 +31,28 @@ function normalizeMove(move) {
   return { from, to, promotedPieceType: promotion };
 }
 
+function normalizePlayerName(value, fallback) {
+  const name =
+    typeof value === "string"
+      ? value.replace(/\s+/g, " ").trim().slice(0, 24)
+      : "";
+  return name || fallback;
+}
+
+function normalizePlayers(players, mode) {
+  if (mode !== "local") return null;
+  return {
+    w: normalizePlayerName(players?.w, "Pemain 1"),
+    b: normalizePlayerName(players?.b, "Pemain 2"),
+  };
+}
+
 function normalizeResult(result) {
   if (result === null || result === undefined) return null;
   if (typeof result !== "object" || !RESULT_STATUSES.includes(result.status)) return null;
   const normalized = { status: result.status };
   if (result.winner === "w" || result.winner === "b") normalized.winner = result.winner;
+  if (result.side === "w" || result.side === "b") normalized.side = result.side;
   if (typeof result.reason === "string" && result.reason) {
     normalized.reason = result.reason.slice(0, 80);
   }
@@ -73,9 +90,11 @@ function normalizeSnapshot(data) {
     id: typeof data.id === "string" ? data.id.slice(0, 128) : "",
     startedAt: Number.isFinite(data.startedAt) && data.startedAt > 0 ? data.startedAt : 0,
     saved: data.saved === true,
+    learn: data.learn === true,
     mode: data.mode,
     moves,
     result: normalizeResult(data.result),
+    players: normalizePlayers(data.players, data.mode),
     ai: data.mode === "ai" ? normalizeAi(data.ai) : null,
     localFlipped: data.localFlipped === true,
     manualFlipped: data.manualFlipped === true,
@@ -121,6 +140,15 @@ export function loadLastGame() {
     return null;
   }
   return normalized;
+}
+
+export function isResumableLastGame(snapshot) {
+  return (
+    !!snapshot &&
+    !snapshot.result &&
+    Array.isArray(snapshot.moves) &&
+    snapshot.moves.length > 0
+  );
 }
 
 export function clearLastGame() {

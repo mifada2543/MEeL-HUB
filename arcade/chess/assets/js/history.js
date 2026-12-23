@@ -9,15 +9,15 @@ import {
   historyStatus,
   isPersistentStorageAvailable,
   listGames,
-} from "./chess-db.js?v=20261223-1";
-import { closeLens, openStoredGame } from "./lens.js?v=20261223-1";
+} from "./chess-db.js?v=20261223-10";
+import { closeLens, openStoredGame } from "./lens.js?v=20261223-10";
 import {
-  estimateStorage,
-  formatBytes,
-  getEngineCacheStatus,
-  removeEngine,
-  saveEngine,
-} from "./engine-cache.js?v=20261223-1";
+  formatGameResult,
+  humanAccuracyForGame,
+  humanColorForGame,
+  normalizePlayerName,
+} from "./result-format.js?v=20261223-10";
+import { estimateStorage, formatBytes } from "./engine-cache.js?v=20261223-10";
 
 const DIFFICULTY = {
   easy: "Mudah",
@@ -31,11 +31,11 @@ const AI_MODELS = {
   "stockfish-lite": "Stockfish Lite",
   stockfish: "Stockfish",
 };
-
 let selected = new Set();
 let entries = [];
-let cacheBusy = false;
-
+let filterMode = "all";
+let filterReview = "all";
+let sortOrder = "newest";
 function $(id) {
   return document.getElementById(id);
 }
@@ -43,12 +43,6 @@ function $(id) {
 function confirmDialog(options) {
   if (typeof window.meelConfirm === "function") return window.meelConfirm(options);
   return Promise.resolve(window.confirm(options.text || options.title || "Lanjutkan?"));
-}
-
-function alertDialog(options) {
-  if (typeof window.meelAlert === "function") {
-    window.meelAlert({ icon: "warning", ...options });
-  }
 }
 
 function formatDate(timestamp) {
@@ -70,50 +64,80 @@ function modeLabel(game) {
     const level = DIFFICULTY[game.difficulty] || game.difficulty || "AI";
     return `Lawan Komputer · ${model ? `${model} · ` : ""}${level}`;
   }
-  return "Lawan Teman";
+  const white = normalizePlayerName(game.players?.w, "");
+  const black = normalizePlayerName(game.players?.b, "");
+  return white || black
+    ? `Lawan Teman · ${white || "Pemain 1"} vs ${black || "Pemain 2"}`
+    : "Lawan Teman";
 }
 
-function resultLabel(result) {
-  if (!result) return "Selesai";
-  const winner = result.winner === "w" ? "Putih" : result.winner === "b" ? "Hitam" : null;
-  if (result.status === "checkmate") return `${winner || "Pemenang"} menang (Skakmat)`;
-  if (result.status === "resign") return `${winner || "Pemenang"} menang (Menyerah)`;
-  if (result.status === "disconnect") return `${winner || "Pemenang"} menang (Terputus)`;
-  if (result.status === "draw") return "Remis";
-  if (result.status === "stalemate") return "Remis (buntu)";
-  if (result.reason === "stalemate") return "Remis (buntu)";
-  if (result.winner) return `${winner} menang`;
-  return "Selesai";
+function resultLabel(result, game = {}) {
+  return formatGameResult(result, game);
+}
+
+function resultTone(result) {
+  if (!result) return "done";
+  if (
+    result.status === "draw" ||
+    result.status === "stalemate" ||
+    result.reason === "stalemate"
+  ) {
+    return "draw";
+  }
+  if (result.winner) return "win";
+  return "done";
+}
+
+function reviewStatus(review) {
+  if (!review) return "pending";
+  if (review.status === "complete") return "complete";
+  if (review.status === "partial" || review.status === "stopped") return "partial";
+  return "pending";
 }
 
 function reviewMeta(review) {
-  if (!review) return { label: "Belum diulas", openLabel: "Analisis" };
-  if (review.status === "complete") return { label: "Ulasan selesai", openLabel: "Lihat Ulasan" };
-  if (review.status === "partial" || review.status === "stopped") {
-    return { label: "Ulasan sebagian", openLabel: "Lanjutkan" };
-  }
-  return { label: "Ulasan tersimpan", openLabel: "Lihat Ulasan" };
+  const status = reviewStatus(review);
+  if (status === "complete") return { label: "Ulasan selesai", openLabel: "Lihat Ulasan" };
+  if (status === "partial") return { label: "Ulasan sebagian", openLabel: "Lanjutkan" };
+  return { label: "Belum diulas", openLabel: "Analisis" };
 }
 
-function accuracyLabel(review) {
-  const accuracy = review?.summary?.accuracy;
-  if (!accuracy) return "";
-  const parts = [];
-  if (Number.isFinite(accuracy.w)) parts.push(`Putih ${accuracy.w.toFixed(1)}%`);
-  if (Number.isFinite(accuracy.b)) parts.push(`Hitam ${accuracy.b.toFixed(1)}%`);
-  return parts.join(" · ");
+function accuracyParts(game, review) {
+  const value = humanAccuracyForGame(game, review);
+  if (value == null) return [];
+  const key = humanColorForGame(game);
+  return [{ key, label: key === "w" ? "Putih" : "Hitam", value }];
 }
 
-function updateBulkState() {
+function filteredEntries() {
+  const filtered = entries.filter(({ game, review }) => {
+    if (filterMode !== "all" && game.mode !== filterMode) return false;
+    if (filterReview !== "all" && reviewStatus(review) !== filterReview) return false;
+    return true;
+  });
+  const direction = sortOrder === "oldest" ? 1 : -1;
+  return filtered.sort((a, b) => {
+    const aTime = Number(a.game.finishedAt) || 0;
+    const bTime = Number(b.game.finishedAt) || 0;
+    return (aTime - bTime) * direction;
+  });
+}
+
+function updateBulkState(visible = filteredEntries()) {
   const selectAll = $("history-select-all");
   const deleteBtn = $("btn-history-delete-selected");
-  const count = entries.length;
+  const label = $("history-selection-label");
+  const count = visible.length;
   const selectedCount = selected.size;
   if (selectAll) {
+    const allSelected = count > 0 && selectedCount === count;
+    const someSelected = selectedCount > 0 && selectedCount < count;
     selectAll.disabled = count === 0;
-    selectAll.checked = count > 0 && selectedCount === count;
-    selectAll.indeterminate = selectedCount > 0 && selectedCount < count;
+    selectAll.setAttribute("aria-checked", allSelected ? "true" : someSelected ? "mixed" : "false");
+    selectAll.classList.toggle("is-indeterminate", someSelected);
+    selectAll.classList.toggle("is-checked", allSelected);
   }
+  if (label) label.textContent = `${selectedCount} dipilih`;
   if (deleteBtn) {
     deleteBtn.disabled = selectedCount === 0;
     deleteBtn.textContent = selectedCount
@@ -144,53 +168,152 @@ function updateWarning(count) {
   warning.classList.toggle("is-critical", status.critical || !isPersistentStorageAvailable());
 }
 
+function updateStats(games) {
+  const countEl = $("history-count");
+  if (countEl) countEl.textContent = String(games.length);
+  const remainingEl = $("history-remaining-slots");
+  if (remainingEl) remainingEl.textContent = String(Math.max(0, MAX_GAMES - games.length));
+  const reviewedEl = $("history-reviewed-count");
+  if (reviewedEl) {
+    reviewedEl.textContent = String(
+      entries.filter(({ review }) => reviewStatus(review) === "complete").length,
+    );
+  }
+  const accuracyValues = [];
+  for (const { game, review } of entries) {
+    const value = humanAccuracyForGame(game, review);
+    if (value != null) accuracyValues.push(value);
+  }
+  const average = accuracyValues.length
+    ? accuracyValues.reduce((sum, value) => sum + value, 0) / accuracyValues.length
+    : null;
+  const averageEl = $("history-accuracy-average");
+  if (averageEl) averageEl.textContent = average == null ? "—" : `${average.toFixed(1)}%`;
+
+  const percent = Math.max(0, Math.min(100, (games.length / MAX_GAMES) * 100));
+  const limitText = $("history-limit-text");
+  if (limitText) limitText.textContent = `${games.length} dari ${MAX_GAMES} slot`;
+  const limitPercent = $("history-limit-percent");
+  if (limitPercent) limitPercent.textContent = `${Math.round(percent)}%`;
+  const limitFill = $("history-limit-fill");
+  if (limitFill) limitFill.style.width = `${percent}%`;
+}
+
+function createSelectionButton(label) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "meel-check-btn";
+  button.setAttribute("role", "checkbox");
+  button.setAttribute("aria-label", label);
+  button.setAttribute("aria-checked", "false");
+  const box = document.createElement("span");
+  box.className = "meel-check-box";
+  box.setAttribute("aria-hidden", "true");
+  button.appendChild(box);
+  return button;
+}
+
 function renderList() {
   const list = $("history-list");
   const empty = $("history-empty");
   if (!list) return;
+  const visible = filteredEntries();
+  const visibleIds = new Set(visible.map(({ game }) => game.id));
+  selected = new Set([...selected].filter((id) => visibleIds.has(id)));
   list.innerHTML = "";
-  if (!entries.length) {
-    if (empty) empty.classList.remove("hidden");
-    updateBulkState();
+  if (!visible.length) {
+    if (empty) {
+      empty.classList.remove("hidden");
+      const titleEl = $("history-empty-title");
+      const textEl = $("history-empty-text");
+      if (titleEl) {
+        titleEl.textContent = entries.length
+          ? "Tidak ada game yang cocok"
+          : "Belum ada riwayat";
+      }
+      if (textEl) {
+        textEl.textContent = entries.length
+          ? "Ubah filter mode atau status ulasan untuk menampilkan game lainnya."
+          : "Selesaikan permainan lokal atau vs AI untuk menyimpannya di sini.";
+      }
+    }
+    updateBulkState(visible);
     return;
   }
   if (empty) empty.classList.add("hidden");
-  for (const { game, review } of entries) {
+  for (const { game, review } of visible) {
+    const isSelected = selected.has(game.id);
     const item = document.createElement("article");
     item.className = "history-item";
+    item.classList.toggle("is-selected", isSelected);
     item.dataset.id = game.id;
 
-    const check = document.createElement("input");
-    check.type = "checkbox";
-    check.className = "history-item__check";
-    check.checked = selected.has(game.id);
-    check.setAttribute("aria-label", `Pilih game ${formatDate(game.finishedAt)}`);
-    check.addEventListener("change", () => {
-      if (check.checked) selected.add(game.id);
-      else selected.delete(game.id);
+    const check = createSelectionButton(
+      `Pilih game ${formatDate(game.finishedAt)}`,
+    );
+    check.classList.add("history-item__check");
+    check.setAttribute("aria-checked", isSelected ? "true" : "false");
+    check.classList.toggle("is-checked", isSelected);
+    check.addEventListener("click", () => {
+      if (selected.has(game.id)) selected.delete(game.id);
+      else selected.add(game.id);
+      const nowSelected = selected.has(game.id);
+      check.setAttribute("aria-checked", nowSelected ? "true" : "false");
+      check.classList.toggle("is-checked", nowSelected);
+      item.classList.toggle("is-selected", nowSelected);
       updateBulkState();
     });
     item.appendChild(check);
 
     const body = document.createElement("div");
     body.className = "history-item__body";
+
+    const top = document.createElement("div");
+    top.className = "history-item__top";
     const title = document.createElement("h3");
     title.className = "history-item__title";
-    title.textContent = `${modeLabel(game)} · ${formatDate(game.finishedAt)}`;
+    title.textContent = modeLabel(game);
+    const resultBadge = document.createElement("span");
+    resultBadge.className = `history-result-badge history-result-badge--${resultTone(game.result)}`;
+    resultBadge.textContent = resultLabel(game.result, game);
+    top.append(title, resultBadge);
+
     const meta = document.createElement("p");
     meta.className = "history-item__meta";
     const moveCount = Array.isArray(game.moves) ? game.moves.length : 0;
-    const acc = accuracyLabel(review);
-    meta.textContent = [
-      resultLabel(game.result),
-      `${moveCount} langkah`,
-      reviewMeta(review).label,
-      acc,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    body.appendChild(title);
-    body.appendChild(meta);
+    meta.textContent = `${formatDate(game.finishedAt)} · ${moveCount} langkah`;
+
+    const reviewRow = document.createElement("div");
+    reviewRow.className = "history-review-row";
+    const status = reviewStatus(review);
+    const reviewPill = document.createElement("span");
+    reviewPill.className = `history-review-pill history-review-pill--${status}`;
+    reviewPill.textContent = reviewMeta(review).label;
+    reviewRow.appendChild(reviewPill);
+    const accuracies = accuracyParts(game, review);
+    if (accuracies.length) {
+      const accGroup = document.createElement("div");
+      accGroup.className = "history-accuracy-group";
+      for (const part of accuracies) {
+        const accItem = document.createElement("div");
+        accItem.className = `history-accuracy history-accuracy--${part.key}`;
+        const accLabel = document.createElement("span");
+        accLabel.textContent = part.label;
+        const accValue = document.createElement("strong");
+        accValue.textContent = `${part.value.toFixed(1)}%`;
+        const track = document.createElement("span");
+        track.className = "history-accuracy__track";
+        const fill = document.createElement("span");
+        fill.className = "history-accuracy__fill";
+        fill.style.width = `${Math.max(0, Math.min(100, part.value))}%`;
+        track.appendChild(fill);
+        accItem.append(accLabel, accValue, track);
+        accGroup.appendChild(accItem);
+      }
+      reviewRow.appendChild(accGroup);
+    }
+
+    body.append(top, meta, reviewRow);
     item.appendChild(body);
 
     const actions = document.createElement("div");
@@ -206,12 +329,11 @@ function renderList() {
     deleteBtn.textContent = "Hapus";
     deleteBtn.setAttribute("aria-label", `Hapus game ${formatDate(game.finishedAt)}`);
     deleteBtn.addEventListener("click", () => handleDeleteOne(game));
-    actions.appendChild(openBtn);
-    actions.appendChild(deleteBtn);
+    actions.append(openBtn, deleteBtn);
     item.appendChild(actions);
     list.appendChild(item);
   }
-  updateBulkState();
+  updateBulkState(visible);
 }
 
 function openEntry(game, review) {
@@ -242,102 +364,33 @@ async function refreshHistory() {
   );
   entries = loaded;
   selected = new Set([...selected].filter((id) => games.some((g) => g.id === id)));
-  const countEl = $("history-count");
-  if (countEl) countEl.textContent = String(games.length);
+  updateStats(games);
   updateWarning(games.length);
   renderList();
   await refreshHistoryBadge();
 }
 
-const CACHE_CONTROLS = {
-  stockfish: {
-    toggle: "engine-cache-toggle",
-    status: "engine-cache-status",
-    save: "btn-engine-cache-save",
-    remove: "btn-engine-cache-remove",
-  },
-  "stockfish-full": {
-    toggle: "engine-cache-full-toggle",
-    status: "engine-cache-full-status",
-    save: "btn-engine-cache-full-save",
-    remove: "btn-engine-cache-full-remove",
-  },
-};
-
-async function refreshCacheControl(engineId) {
-  const ids = CACHE_CONTROLS[engineId];
-  if (!ids) return;
-  const toggle = $(ids.toggle);
-  const statusEl = $(ids.status);
-  const saveBtn = $(ids.save);
-  const removeBtn = $(ids.remove);
-  const status = await getEngineCacheStatus(engineId);
-  if (toggle) {
-    toggle.checked = status.cached;
-    toggle.disabled = !status.supported || cacheBusy;
-  }
-  if (saveBtn) saveBtn.disabled = !status.supported || cacheBusy || status.cached;
-  if (removeBtn) removeBtn.disabled = !status.supported || cacheBusy || !status.cached;
-  if (statusEl) {
-    if (!status.supported) {
-      statusEl.textContent = "Cache Storage tidak didukung browser ini.";
-    } else if (status.cached) {
-      statusEl.textContent = `Tersimpan di perangkat · ${formatBytes(status.totalBytes)}${
-        status.savedAt ? ` · ${formatDate(status.savedAt)}` : ""
-      }`;
-    } else {
-      statusEl.textContent = `Belum disimpan · sekitar ${formatBytes(status.totalBytes)}`;
-    }
-  }
-}
-
 async function refreshStorage() {
-  await Promise.all(
-    Object.keys(CACHE_CONTROLS).map((engineId) => refreshCacheControl(engineId)),
-  );
   const usageEl = $("storage-usage");
-  if (usageEl) {
-    const estimate = await estimateStorage();
-    if (estimate?.usage != null && estimate?.quota != null) {
-      usageEl.textContent = `Perkiraan pemakaian browser: ${formatBytes(estimate.usage)} dari ${formatBytes(estimate.quota)}.`;
-    } else {
-      usageEl.textContent = "Browser tidak menyediakan informasi kuota penyimpanan.";
+  const percentEl = $("history-storage-percent");
+  const fillEl = $("history-storage-fill");
+  const estimate = await estimateStorage();
+  if (estimate?.usage != null && estimate?.quota != null && estimate.quota > 0) {
+    const usage = Number(estimate.usage) || 0;
+    const quota = Number(estimate.quota) || 0;
+    const percent = Math.max(0, Math.min(100, (usage / quota) * 100));
+    if (usageEl) {
+      usageEl.textContent = `Perkiraan pemakaian browser: ${formatBytes(usage)} dari ${formatBytes(quota)}.`;
     }
-  }
-}
-
-async function setEngineCache(enabled, engineId = "stockfish") {
-  if (cacheBusy) return;
-  cacheBusy = true;
-  const ids = CACHE_CONTROLS[engineId];
-  const toggle = ids ? $(ids.toggle) : null;
-  const saveBtn = ids ? $(ids.save) : null;
-  const removeBtn = ids ? $(ids.remove) : null;
-  if (toggle) toggle.disabled = true;
-  if (saveBtn) saveBtn.disabled = true;
-  if (removeBtn) removeBtn.disabled = true;
-  const statusEl = ids ? $(ids.status) : null;
-  if (statusEl) statusEl.textContent = enabled ? "Menyimpan model..." : "Menghapus cache...";
-  try {
-    if (enabled) {
-      const result = await saveEngine(engineId);
-      if (!result.ok) {
-        alertDialog({
-          title: "Gagal Menyimpan Model",
-          text: result.error || "Model tidak dapat disimpan.",
-        });
-      }
-    } else {
-      await removeEngine(engineId);
+    if (percentEl) {
+      percentEl.textContent =
+        percent > 0 && percent < 1 ? "<1%" : `${Math.round(percent)}%`;
     }
-  } catch (error) {
-    alertDialog({
-      title: "Gagal",
-      text: error?.message || "Penyimpanan model gagal diperbarui.",
-    });
-  } finally {
-    cacheBusy = false;
-    await refreshStorage();
+    if (fillEl) fillEl.style.width = `${percent}%`;
+  } else {
+    if (usageEl) usageEl.textContent = "Browser tidak menyediakan informasi kuota penyimpanan.";
+    if (percentEl) percentEl.textContent = "—";
+    if (fillEl) fillEl.style.width = "0%";
   }
 }
 
@@ -385,7 +438,7 @@ async function handleClearAll() {
 function openHistoryView() {
   const lens = $("lens-view");
   if (lens && !lens.classList.contains("hidden")) {
-    closeLens({ returnToHistory: false });
+    closeLens({ returnToHistory: false, silent: true });
   }
   const view = $("history-view");
   if (view) view.classList.remove("hidden");
@@ -401,11 +454,50 @@ function closeHistoryView() {
 function initHistory() {
   const back = $("btn-history-back");
   if (back) back.addEventListener("click", closeHistoryView);
+
+  const modeFilters = document.querySelectorAll("[data-history-mode]");
+  modeFilters.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      filterMode = btn.dataset.historyMode || "all";
+      modeFilters.forEach((other) => {
+        const active = other === btn;
+        other.classList.toggle("is-active", active);
+        other.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      renderList();
+    });
+  });
+  const reviewFilters = document.querySelectorAll("[data-history-review]");
+  reviewFilters.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      filterReview = btn.dataset.historyReview || "all";
+      reviewFilters.forEach((other) => {
+        const active = other === btn;
+        other.classList.toggle("is-active", active);
+        other.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      renderList();
+    });
+  });
+  const sortBtn = $("btn-history-sort");
+  if (sortBtn) {
+    sortBtn.addEventListener("click", () => {
+      sortOrder = sortOrder === "newest" ? "oldest" : "newest";
+      sortBtn.dataset.order = sortOrder;
+      sortBtn.setAttribute("aria-label", `Urutkan riwayat: ${sortOrder === "newest" ? "terbaru" : "terlama"}`);
+      const textEl = sortBtn.querySelector("span");
+      if (textEl) textEl.textContent = sortOrder === "newest" ? "Terbaru" : "Terlama";
+      renderList();
+    });
+  }
   const selectAll = $("history-select-all");
   if (selectAll) {
-    selectAll.addEventListener("change", () => {
-      if (selectAll.checked) selected = new Set(entries.map(({ game }) => game.id));
-      else selected.clear();
+    selectAll.addEventListener("click", () => {
+      const visible = filteredEntries();
+      if (!visible.length) return;
+      const allSelected = visible.every(({ game }) => selected.has(game.id));
+      if (allSelected) selected.clear();
+      else selected = new Set(visible.map(({ game }) => game.id));
       renderList();
     });
   }
@@ -413,34 +505,7 @@ function initHistory() {
   if (deleteSelected) deleteSelected.addEventListener("click", handleDeleteSelected);
   const clearBtn = $("btn-history-clear");
   if (clearBtn) clearBtn.addEventListener("click", handleClearAll);
-  const cacheToggle = $("engine-cache-toggle");
-  if (cacheToggle) {
-    cacheToggle.addEventListener("change", () => {
-      void setEngineCache(cacheToggle.checked);
-    });
-  }
-  const cacheSave = $("btn-engine-cache-save");
-  if (cacheSave) cacheSave.addEventListener("click", () => void setEngineCache(true));
-  const cacheRemove = $("btn-engine-cache-remove");
-  if (cacheRemove) cacheRemove.addEventListener("click", () => void setEngineCache(false));
-  const fullToggle = $("engine-cache-full-toggle");
-  if (fullToggle) {
-    fullToggle.addEventListener("change", () => {
-      void setEngineCache(fullToggle.checked, "stockfish-full");
-    });
-  }
-  const fullSave = $("btn-engine-cache-full-save");
-  if (fullSave) {
-    fullSave.addEventListener("click", () =>
-      void setEngineCache(true, "stockfish-full"),
-    );
-  }
-  const fullRemove = $("btn-engine-cache-full-remove");
-  if (fullRemove) {
-    fullRemove.addEventListener("click", () =>
-      void setEngineCache(false, "stockfish-full"),
-    );
-  }
+
   document.addEventListener("meel-chess:show-history", openHistoryView);
   document.addEventListener("meel-chess:history-changed", () => {
     void refreshHistoryBadge();

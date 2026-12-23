@@ -1,24 +1,32 @@
 /* reference build: MEeL-C₂H₅NO₂ [173509bd5e98a955] */
-import { ChessGame } from "./engine.js?v=20261223-1";
-import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-1";
-import { SVG_PIECES } from "./assets.js?v=20261223-1";
+import { ChessGame } from "./engine.js?v=20261223-10";
+import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-10";
+import { SVG_PIECES } from "./assets.js?v=20261223-10";
 import {
   CLASSIFICATIONS,
+  applyBookClassification,
+  buildBookPrefixes,
   classifyMove,
+  detectSacrifice,
   formatEval,
   scoreToCp,
   scoreToWinPct,
   summarizeReview,
-} from "./lens-analysis.js?v=20261223-1";
-import { createReviewEngine, listReviewEngines } from "./lens-engines.js?v=20261223-1";
+} from "./lens-analysis.js?v=20261223-10";
+import { createReviewEngine, listReviewEngines } from "./lens-engines.js?v=20261223-10";
 import {
   getReview,
   getSetting,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-1";
+} from "./chess-db.js?v=20261223-10";
+import {
+  formatBytes,
+  getEngineCacheStatus,
+} from "./engine-cache.js?v=20261223-10";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-10";
 
-const ANALYSIS_VERSION = "20261221-1";
+const ANALYSIS_VERSION = "20261223-2";
 const REVIEW_SAVE_EVERY = 4;
 
 const PRESETS = {
@@ -53,9 +61,34 @@ let activeEngine = null;
 let reviewSaveCounter = 0;
 let reviewHydrateToken = 0;
 let returnToHistory = false;
+let lensUiReady = false;
+let lensFullStatus = null;
 const analysisCache = new Map();
 const BOOK_SVG =
   '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>';
+const THUMB_UP_SVG =
+  '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"></path></svg>';
+const BADGE_ICONS = {
+  brilliant: "!!",
+  great: "!",
+  tricky: "!?",
+  book: BOOK_SVG,
+  best: "★",
+  excellent: THUMB_UP_SVG,
+  good: "✓",
+  inaccuracy: "?!",
+  mistake: "?",
+  miss: "✕",
+  blunder: "??",
+  forced: "→",
+};
+export function classificationBadgeMarkup(key) {
+  return BADGE_ICONS[key] || "•";
+}
+function badgeContent(review) {
+  if (!review) return "";
+  return classificationBadgeMarkup(review.key) || review.badge || "•";
+}
 
 function $(id) {
   return document.getElementById(id);
@@ -133,14 +166,7 @@ function buildSessionFromMoves(moves, result, options = {}) {
     prefix += moveToUci(move);
     session.prefixes.push(prefix);
   }
-  session.bookPrefixes = new Set();
-  for (const line of OPENING_BOOK_LINES) {
-    let linePrefix = "";
-    for (const uci of line) {
-      linePrefix += uci;
-      session.bookPrefixes.add(linePrefix);
-    }
-  }
+  session.bookPrefixes = buildBookPrefixes(OPENING_BOOK_LINES);
   currentPly = options.initialPly || 0;
   lensFlipped = !!options.flipped;
   graphPerspective = "w";
@@ -192,21 +218,26 @@ function buildMoveReview(index) {
     bestUci: before.bestUci,
     before: beforeScore,
     after: afterScore,
+    beforeBoard: session.snapshots[index].board,
+    afterBoard: session.snapshots[index + 1]?.board,
+    afterLegalMoves: session.snapshots[index + 1]?.legalMoves,
+    afterCheck: !!session.snapshots[index + 1]?.check,
+    previousMove: index > 0 ? session.moves[index - 1] : null,
     isForced: session.snapshots[index].legalCount <= 1,
+    isSacrifice: detectSacrifice({
+      beforeBoard: session.snapshots[index].board,
+      afterBoard: session.snapshots[index + 1]?.board,
+      move,
+      turn: session.snapshots[index].turn,
+      opponentLegalMoves: session.snapshots[index + 1]?.legalMoves,
+    }),
     secondBestGapCp: gap,
   });
   const finalReview = { ...review, turn: move.color, ply: index + 1, san: move.algebraic };
-  if (session.bookPrefixes?.has(session.prefixes[index])) {
-    const meta = CLASSIFICATIONS.book;
-    finalReview.key = "book";
-    finalReview.label = meta.label;
-    finalReview.badge = meta.badge;
-    finalReview.accuracy = 100;
-    finalReview.winLoss = 0;
-    finalReview.cpLoss = 0;
-    finalReview.explanation = "Langkah pembukaan yang umum.";
-  }
-  return finalReview;
+  return applyBookClassification(
+    finalReview,
+    session.bookPrefixes?.has(session.prefixes[index]),
+  );
 }
 
 function compactAnalysis(result) {
@@ -267,6 +298,8 @@ function applyReview(review) {
   }
   const presetSelect = $("lens-preset-select");
   if (presetSelect && review.preset) presetSelect.value = review.preset;
+  syncSelect(engineSelect);
+  syncSelect(presetSelect);
   renderAll();
   updateQuickStats();
   const count = analysis.filter(Boolean).length;
@@ -391,7 +424,7 @@ function renderBoard() {
         const review = session.reviews[currentPly - 1];
         const badge = document.createElement("span");
         badge.className = `lens-square-badge lens-square-badge--${review.key}`;
-        badge.innerHTML = review.key === "book" ? BOOK_SVG : review.badge;
+        badge.innerHTML = badgeContent(review);
         badge.title = review.label;
         cell.appendChild(badge);
       }
@@ -517,8 +550,7 @@ function renderGraph() {
 
 function classificationBadge(review) {
   if (!review) return "";
-  const content = review.key === "book" ? BOOK_SVG : review.badge;
-  return `<span class="lens-badge lens-badge--${review.key}" title="${review.label}">${content}</span>`;
+  return `<span class="lens-badge lens-badge--${review.key}" title="${review.label}">${badgeContent(review)}</span>`;
 }
 
 function renderMoveList() {
@@ -573,11 +605,15 @@ function renderSummary() {
     return;
   }
   target.innerHTML = Object.entries(CLASSIFICATIONS)
-    .filter(([key]) => counts[key] > 0)
-    .map(
-      ([key, meta]) =>
-        `<span class="lens-count lens-count--${key}"><b>${counts[key]}</b>${meta.label}</span>`,
-    )
+    .filter(([key]) => key !== "forced")
+    .map(([key, meta]) => {
+      const icon = classificationBadgeMarkup(key) || meta.badge;
+      return `<div class="lens-count lens-count--${key}">
+        <span class="lens-count__label">${meta.label}</span>
+        <b>${counts[key] || 0}</b>
+        <span class="lens-badge lens-badge--${key}" aria-hidden="true">${icon}</span>
+      </div>`;
+    })
     .join("");
   if (countTarget)
     countTarget.innerText = `${session.reviews.filter(Boolean).length} langkah dianalisis`;
@@ -677,6 +713,8 @@ function setAnalyzingState(value) {
   if (stopBtn) stopBtn.classList.toggle("hidden", !value);
   if (engineSelect) engineSelect.disabled = value;
   if (presetSelect) presetSelect.disabled = value;
+  syncSelect(engineSelect);
+  syncSelect(presetSelect);
 }
 
 function resetAnalysis() {
@@ -713,8 +751,12 @@ function disposeEngine() {
   }
 }
 
+let startingAnalysis = false;
+
 async function startAnalysis() {
-  if (!session || analyzing) return;
+  if (!session || analyzing || startingAnalysis) return;
+  startingAnalysis = true;
+  try {
   if (session.recordId && !session.loadedReview && !session.analysis.some(Boolean)) {
     await hydrateSavedReview(session.recordId);
     if (!session || analyzing) return;
@@ -737,13 +779,61 @@ async function startAnalysis() {
     renderAll();
     return;
   }
-  const engine = createReviewEngine(engineId, { makeGameAtPly });
+  if (engineId === "stockfish-full" && lensUiReady) {
+    const status = await getEngineCacheStatus("stockfish-full", {
+      checkAvailability: true,
+    });
+    lensFullStatus = status;
+    if (!status.available) {
+      const text = $("lens-coach-text");
+      if (text) {
+        text.innerText =
+          "Stockfish penuh tidak tersedia dari aset lokal maupun unduhan on-demand. Pilih Stockfish Lite atau MEeL-Chess.";
+      }
+      setProgress(0, session.snapshots.length, "Stockfish penuh tidak tersedia");
+      void refreshLensEngineAvailability(true);
+      return;
+    }
+    if (!status.cached && status.source === "remote") {
+      const confirmed = await new Promise((resolve) => {
+        if (typeof window.meelConfirm === "function") {
+          window
+            .meelConfirm({
+              title: "Unduh Stockfish Full?",
+              text: `Stockfish Full (${formatBytes(status.totalBytes)}) akan diunduh on-demand melalui CDN.`,
+              confirmButtonText: "UNDUH",
+              cancelButtonText: "BATAL",
+            })
+            .then((value) => resolve(!!value))
+            .catch(() => resolve(false));
+        } else resolve(true);
+      });
+      if (!confirmed) return;
+    }
+  }
+  const token = ++analysisToken;
+  const engine = createReviewEngine(engineId, {
+    makeGameAtPly,
+    onProgress: (progress) => {
+      if (token !== analysisToken || !session) return;
+      const sourceLabel =
+        progress.source === "remote"
+          ? "Mengunduh Stockfish on-demand"
+          : progress.engineId === "stockfish"
+            ? "Memuat aset lokal Stockfish Lite"
+            : "Memuat aset lokal Stockfish";
+      setProgress(
+        (progress.percent / 100) * session.snapshots.length,
+        session.snapshots.length,
+        `${sourceLabel}... ${progress.percent}% (${formatBytes(progress.loaded)} / ${formatBytes(progress.total)})`,
+      );
+    },
+  });
   if (!engine) return;
   disposeEngine();
   activeEngine = engine;
   analyzing = true;
   reviewSaveCounter = 0;
-  const token = ++analysisToken;
   setAnalyzingState(true);
   setProgress(0, session.snapshots.length, "Menyiapkan engine...");
   try {
@@ -804,7 +894,7 @@ async function startAnalysis() {
       if (text)
         text.innerText = `Analisis gagal: ${error.message}${
           STOCKFISH_ENGINES.has(engineId)
-            ? " Coba muat ulang halaman, pilih Stockfish Lite/MEeL-Chess, atau aktifkan simpan model di Riwayat."
+            ? " Coba pilih Stockfish Lite/MEeL-Chess atau periksa koneksi/aset lokal di Riwayat."
             : ""
         }`;
       const done = session ? session.analysis.filter(Boolean).length : 0;
@@ -816,6 +906,9 @@ async function startAnalysis() {
       setAnalyzingState(false);
       disposeEngine();
     }
+  }
+  } finally {
+    startingAnalysis = false;
   }
 }
 
@@ -836,6 +929,7 @@ export function openLens(game, result, options = {}) {
   currentPly = Math.min(currentPly, session.moves.length);
   const view = $("lens-view");
   if (view) view.classList.remove("hidden");
+  void refreshLensEngineAvailability();
   renderAll();
   if (session.recordId && !session.loadedReview) {
     void hydrateSavedReview(session.recordId);
@@ -853,6 +947,7 @@ export function openStoredGame(record, review, options = {}) {
   if (review) applyReview(review);
   const view = $("lens-view");
   if (view) view.classList.remove("hidden");
+  void refreshLensEngineAvailability();
   renderAll();
   if (!review) {
     setProgress(0, session.snapshots.length, "Siap");
@@ -868,6 +963,8 @@ export function closeLens(options = {}) {
   returnToHistory = false;
   if (shouldReturn) {
     document.dispatchEvent(new CustomEvent("meel-chess:show-history"));
+  } else if (options.silent !== true) {
+    document.dispatchEvent(new CustomEvent("meel-chess:lens-closed"));
   }
 }
 
@@ -885,6 +982,53 @@ export function resetLens() {
   if (view) view.classList.add("hidden");
 }
 
+let lensAvailabilityPromise = null;
+
+async function refreshLensEngineAvailability(force = false) {
+  if (!lensUiReady) return null;
+  if (lensAvailabilityPromise) {
+    if (!force) return lensAvailabilityPromise;
+    while (lensAvailabilityPromise) {
+      await lensAvailabilityPromise.catch(() => {});
+    }
+  }
+  if (!lensUiReady) return null;
+  const engineSelect = $("lens-engine-select");
+  if (!engineSelect || !engineSelect.options) return null;
+  const promise = (async () => {
+    const status = await getEngineCacheStatus("stockfish-full", {
+      force,
+      checkAvailability: true,
+    });
+    lensFullStatus = status;
+    const fullOption = [...engineSelect.options].find(
+      (option) => option.value === "stockfish-full",
+    );
+    if (fullOption) {
+      fullOption.disabled = !status.available;
+      fullOption.textContent = status.available
+        ? "Stockfish"
+        : "Stockfish (tidak tersedia)";
+    }
+    if (
+      !status.available &&
+      engineSelect.value === "stockfish-full" &&
+      !session?.loadedReview
+    ) {
+      engineSelect.value = "stockfish";
+      void setSetting("lens.engine", "stockfish").catch(() => {});
+    }
+    syncSelect(engineSelect);
+    return status;
+  })();
+  lensAvailabilityPromise = promise;
+  try {
+    return await promise;
+  } finally {
+    if (lensAvailabilityPromise === promise) lensAvailabilityPromise = null;
+  }
+}
+
 export function initLens() {
   const engineSelect = $("lens-engine-select");
   let engineTouched = false;
@@ -893,18 +1037,35 @@ export function initLens() {
     engineSelect.innerHTML = listReviewEngines()
       .map((engine) => `<option value="${engine.id}">${engine.label}</option>`)
       .join("");
+    const presetSelect = $("lens-preset-select");
+    if (
+      typeof document.createElement === "function" &&
+      typeof document.querySelector === "function"
+    ) {
+      lensUiReady = true;
+      enhanceSelect(engineSelect, { label: "Engine ulasan" });
+      if (presetSelect) enhanceSelect(presetSelect, { label: "Preset analisis" });
+      void refreshLensEngineAvailability();
+    }
     void Promise.all([
       getSetting("lens.engine", "stockfish"),
       getSetting("lens.preset", "balanced"),
     ]).then(([engine, preset]) => {
       if (session?.loadedReview) return;
-      if (engineSelect && !engineTouched && engine && [...engineSelect.options].some((o) => o.value === engine)) {
+      const option = [...engineSelect.options].find((o) => o.value === engine);
+      if (engineSelect && !engineTouched && option && !option.disabled) {
         engineSelect.value = engine;
       }
-      const presetSelect = $("lens-preset-select");
-      if (presetSelect && !presetTouched && preset && [...presetSelect.options].some((o) => o.value === preset)) {
+      if (
+        presetSelect &&
+        !presetTouched &&
+        preset &&
+        [...presetSelect.options].some((o) => o.value === preset)
+      ) {
         presetSelect.value = preset;
       }
+      syncSelect(engineSelect);
+      syncSelect(presetSelect);
     }).catch(() => {});
   }
   const back = $("btn-lens-back");
@@ -968,6 +1129,9 @@ export function initLens() {
       void setSetting("lens.preset", preset.value).catch(() => {});
     });
   }
+  document.addEventListener("meel-chess:engine-status-changed", () => {
+    void refreshLensEngineAvailability(true);
+  });
   window.addEventListener("pagehide", () => {
     if (session?.recordId && session.analysis.some(Boolean)) {
       void persistReview("partial");
@@ -978,6 +1142,7 @@ export function initLens() {
     if (!view || view.classList.contains("hidden")) return;
     const tag = event.target?.tagName;
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+    if (event.target?.closest?.(".meel-select")) return;
     if (event.key === "ArrowLeft") {
       event.preventDefault();
       goToPly(currentPly - 1);
