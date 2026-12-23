@@ -3,7 +3,7 @@
 return [
     'name' => 'MEeL Arcade',
     'slug' => 'arcade',
-    'version' => '1.1.0',
+    'version' => '1.2.0',
     'core' => '2.7.0',
     'home_route' => 'arcade/beranda',
     'docs' => 'docs/{locale}/arcade/index.md',

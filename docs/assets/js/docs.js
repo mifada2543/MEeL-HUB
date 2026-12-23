@@ -19,6 +19,8 @@ const DOCS = {
             ['arcade/development',   '👨‍💻 Arcade Dev'],
             ['arcade/migration',     '🗄️ Arcade DB'],
             ['arcade/testing',       '🧪 Arcade Test'],
+            ['arcade/chess-ai',      '♟️ MEeL-Chess'],
+            ['arcade/benchmark',     '📊 Elo Benchmark'],
             ['arcade/api',           '🔌 Rhythm API'],
             ['download',          '🤖 Download'],
         ]
@@ -43,6 +45,8 @@ const DOCS = {
             ['arcade/development',   '👨‍💻 Dev Arcade'],
             ['arcade/migration',     '🗄️ DB Arcade'],
             ['arcade/testing',       '🧪 Test Arcade'],
+            ['arcade/chess-ai',      '♟️ MEeL-Chess'],
+            ['arcade/benchmark',     '📊 Benchmark Elo'],
             ['arcade/api',           '🔌 API Rhythm'],
             ['download',          '🤖 Download'],
         ]

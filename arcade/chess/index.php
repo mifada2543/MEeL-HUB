@@ -42,6 +42,10 @@ include __DIR__ . '/../../partials/scripts.php';
         </div>
       </div>
       <div class="flex items-center gap-2">
+        <button id="btn-history" class="chess-icon-btn history-header-btn" title="Riwayat &amp; penyimpanan" aria-label="Riwayat dan penyimpanan">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span id="history-count-badge" class="history-count-badge hidden">0/50</span>
+        </button>
         <a href="../../profile/" class="chess-icon-btn" title="Pengaturan" aria-label="Pengaturan">
           <i data-lucide="settings" class="w-4 h-4"></i>
         </a>
@@ -105,6 +109,9 @@ include __DIR__ . '/../../partials/scripts.php';
             </div>
             <div class="mode-indicator" aria-hidden="true"></div>
           </button>
+          <button id="btn-load-last-game" class="chess-btn chess-btn--ghost w-full hidden" title="Muat permainan terakhir dari penyimpanan browser" aria-label="Muat permainan terakhir dari penyimpanan browser">
+            <i data-lucide="history" class="w-4 h-4"></i> Muat Permainan Terakhir
+          </button>
         </div>
       </div>
 
@@ -130,6 +137,29 @@ include __DIR__ . '/../../partials/scripts.php';
           </div>
         </div>
         <button id="btn-leave-room" class="chess-btn chess-btn--ghost" title="Keluar dari mode multiplayer" aria-label="Keluar dari mode multiplayer">Keluar</button>
+      </div>
+
+      <div id="learn-card" class="chess-card learn-card">
+        <div class="chess-card__head">
+          <span class="chess-card__title"><i data-lucide="graduation-cap" class="w-4 h-4"></i> Mode Belajar</span>
+          <label class="chess-switch" title="Aktifkan atau matikan mode belajar">
+            <input id="learn-toggle" type="checkbox" aria-label="Mode Belajar">
+            <span class="chess-switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <p id="learn-hint" class="chess-label learn-hint">Umpan balik langsung untuk kedua pemain saat bermain lokal atau vs AI.</p>
+        <div id="learn-panel" class="learn-panel hidden" aria-live="polite">
+          <div class="learn-row">
+            <span class="learn-label">Rating langkah</span>
+            <strong id="learn-rating">—</strong>
+          </div>
+          <p id="learn-explanation" class="learn-explanation">Pilih langkah; rating dan saran akan muncul di sini.</p>
+          <div class="learn-row">
+            <span class="learn-label">Saran berikutnya</span>
+            <strong id="learn-suggestion">—</strong>
+          </div>
+          <p id="learn-status" class="learn-status">Siap</p>
+        </div>
       </div>
     </aside>
 
@@ -179,8 +209,13 @@ include __DIR__ . '/../../partials/scripts.php';
                 <div class="review-stat"><span id="review-stat-excellent">0</span><small>Sangat Baik</small></div>
               </div>
 
+              <p id="game-save-status" class="game-save-status hidden" aria-live="polite"></p>
+
               <button id="btn-open-lens" class="chess-btn chess-btn--primary w-full" title="Buka MEeL-Lens untuk meninjau permainan">
                 <i data-lucide="scan-search" class="w-4 h-4"></i> Ulasan Permainan
+              </button>
+              <button id="btn-history-overlay" class="chess-btn chess-btn--ghost w-full hidden" title="Buka riwayat pertandingan lokal">
+                <i data-lucide="history" class="w-4 h-4"></i> Riwayat Pertandingan
               </button>
 
               <div id="rematch-actions" class="hidden flex flex-col gap-2 w-full">
@@ -237,14 +272,21 @@ include __DIR__ . '/../../partials/scripts.php';
                 <i data-lucide="cpu" class="w-6 h-6"></i>
               </div>
               <h3 class="chess-modal__title">Lawan Komputer</h3>
-              <p class="chess-modal__text">Pilih warna dan tingkat kesulitan, lalu tekan Mulai.</p>
+              <p class="chess-modal__text">Pilih model, warna, dan tingkat kesulitan, lalu tekan Mulai.</p>
               <div class="w-full text-left">
-                <label class="chess-label">Tingkat Kesulitan AI</label>
+                <label class="chess-label">Model Bot</label>
+                <div class="diff-grid" role="group" aria-label="Model bot">
+                  <button data-bot-model="meel" class="diff-btn is-active" aria-pressed="true" title="Pilih model bot: MEeL">MEeL</button>
+                  <button data-bot-model="stockfish-lite" class="diff-btn" aria-pressed="false" title="Pilih model bot: Stockfish Lite">Stockfish Lite</button>
+                  <button data-bot-model="stockfish" class="diff-btn" aria-pressed="false" title="Pilih model bot: Stockfish">Stockfish</button>
+                </div>
+                <label class="chess-label bot-setup-label">Tingkat Kesulitan AI</label>
                 <div class="diff-grid diff-grid--2" role="group" aria-label="Tingkat kesulitan AI">
-                  <button data-level="easy" class="diff-btn is-active" aria-pressed="true" title="Tingkat kesulitan AI: Mudah">Mudah</button>
-                  <button data-level="medium" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Sedang">Sedang</button>
-                  <button data-level="hard" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Sulit">Sulit</button>
-                  <button data-level="expert" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Ahli">Ahli</button>
+                  <button data-level="easy" class="diff-btn is-active" aria-pressed="true" title="Tingkat kesulitan AI: Mudah · 750-950">Mudah (750-950)</button>
+                  <button data-level="medium" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Sedang · 1500-1650">Sedang (1500-1650)</button>
+                  <button data-level="hard" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Sulit · 1950-2100">Sulit (1950-2100)</button>
+                  <button data-level="expert" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Ahli · 2300-2450">Ahli (2300-2450)</button>
+                  <button data-level="extreme" class="diff-btn diff-btn--wide" aria-pressed="false" title="Tingkat kesulitan AI: Berbahaya · 2400-2550">Berbahaya (2400-2550)</button>
                 </div>
                 <label class="chess-label bot-setup-label">Main sebagai</label>
                 <div class="diff-grid diff-grid--2" role="group" aria-label="Pilih warna bidak">
@@ -418,6 +460,77 @@ include __DIR__ . '/../../partials/scripts.php';
           <div id="lens-move-list" class="lens-move-list"></div>
         </div>
         <div id="lens-summary" class="lens-summary"></div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="history-view" class="lens-view history-view hidden" aria-label="Riwayat pertandingan dan penyimpanan lokal">
+    <header class="lens-header">
+      <div class="lens-brand">
+        <div class="lens-brand__icon"><i data-lucide="history" class="w-5 h-5"></i></div>
+        <div>
+          <h2 class="lens-brand__title">Riwayat <span>Lokal</span></h2>
+          <p class="lens-brand__sub">Tersimpan hanya di browser ini</p>
+        </div>
+      </div>
+      <button id="btn-history-back" class="chess-btn chess-btn--ghost" title="Kembali ke permainan">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali
+      </button>
+    </header>
+
+    <div class="history-layout">
+      <div class="history-main">
+        <div class="history-summary lens-card">
+          <div class="history-summary__count">
+            <strong id="history-count">0</strong><span> / 50 game</span>
+          </div>
+          <p id="history-warning" class="history-warning hidden" role="status"></p>
+          <div class="history-bulk">
+            <label class="history-select-all">
+              <input type="checkbox" id="history-select-all"> Pilih semua
+            </label>
+            <button id="btn-history-delete-selected" class="chess-btn chess-btn--ghost chess-btn--sm" disabled>Hapus terpilih</button>
+            <button id="btn-history-clear" class="chess-btn chess-btn--ghost chess-btn--sm">Hapus semua</button>
+          </div>
+        </div>
+        <div id="history-list" class="history-list"></div>
+        <p id="history-empty" class="history-empty hidden">Belum ada riwayat. Selesaikan permainan lokal atau vs AI untuk menyimpannya di sini.</p>
+      </div>
+
+      <aside class="history-side">
+        <div class="lens-card">
+          <div class="lens-card__head"><h3>Penyimpanan Lokal</h3></div>
+          <p class="history-note">Riwayat, pengaturan, dan model ulasan hanya disimpan di browser ini. Tidak ada database server, login, atau sinkronisasi.</p>
+          <label class="history-toggle">
+            <input type="checkbox" id="engine-cache-toggle">
+            <span>
+              <strong>Simpan Stockfish Lite</strong>
+              <small>Hindari mengunduh ulang Stockfish Lite dan hemat kuota. Default mati.</small>
+            </span>
+          </label>
+          <p id="engine-cache-status" class="history-cache-status">Belum disimpan</p>
+          <div class="history-storage-actions">
+            <button id="btn-engine-cache-save" class="chess-btn chess-btn--primary chess-btn--sm">Simpan model</button>
+            <button id="btn-engine-cache-remove" class="chess-btn chess-btn--ghost chess-btn--sm">Hapus cache</button>
+          </div>
+          <p id="storage-usage" class="history-note"></p>
+          <label class="history-toggle">
+            <input type="checkbox" id="engine-cache-full-toggle">
+            <span>
+              <strong>Simpan Stockfish</strong>
+              <small>Model penuh (~95 MB) untuk Lawan Komputer dan ulasan. Default mati.</small>
+            </span>
+          </label>
+          <p id="engine-cache-full-status" class="history-cache-status">Belum disimpan</p>
+          <div class="history-storage-actions">
+            <button id="btn-engine-cache-full-save" class="chess-btn chess-btn--primary chess-btn--sm">Simpan Stockfish</button>
+            <button id="btn-engine-cache-full-remove" class="chess-btn chess-btn--ghost chess-btn--sm">Hapus cache</button>
+          </div>
+        </div>
+        <div class="lens-card">
+          <div class="lens-card__head"><h3>Batas Riwayat</h3></div>
+          <p class="history-note">Maksimal 50 game. Peringatan muncul mulai 40 game. Game ke-51 tidak disimpan sampai ada yang dihapus. Riwayat LAN/online tidak disimpan.</p>
+        </div>
       </aside>
     </div>
   </section>

@@ -1,8 +1,36 @@
 /* reference build: MEeL-C3H7NO2S [fdd1aafa52e00dd1] */
-import { SVG_PIECES } from "./assets.js";
-import { sounds } from "./audio.js";
-import { ChessGame } from "./engine.js";
-import { initLens, openLens, resetLens } from "./lens.js?v=20261221-1";
+import { SVG_PIECES } from "./assets.js?v=20261223-1";
+import { sounds } from "./audio.js?v=20261223-1";
+import { ChessGame } from "./engine.js?v=20261223-1";
+import { getOpeningBookMove } from "./opening-book.js?v=20261223-1";
+import { initLens, openLens, resetLens } from "./lens.js?v=20261223-1";
+import { createReviewEngine } from "./lens-engines.js?v=20261223-1";
+import { initHistory, openHistoryView } from "./history.js?v=20261223-1";
+import {
+  clearLastGame,
+  loadLastGame,
+  saveLastGame,
+} from "./last-game.js?v=20261223-1";
+import {
+  getReview,
+  getSetting,
+  historyStatus,
+  newId,
+  saveGame,
+  saveReview,
+  setSetting,
+} from "./chess-db.js?v=20261223-1";
+import {
+  clearLearn,
+  getLearnReview,
+  hasLearnData,
+  initLearn,
+  onLearnMove,
+  pauseLearn,
+  resumeLearn,
+  startLearn,
+  stopLearn,
+} from "./learn.js?v=20261223-1";
 import {
   saveMoveAPI,
   fetchMovesAPI,
@@ -10,8 +38,9 @@ import {
   createRoomAPI,
   joinRoomAPI,
   sendGameActionAPI,
-} from "./api.js";
+} from "./api.js?v=20261223-1";
 const game = new ChessGame();
+game.useOpeningBook = true;
 let roomCode = null;
 let myColor = null;
 let lastMoveId = 0;
@@ -28,10 +57,25 @@ let lastGameResult = null;
 let aiPlayerColor = "w";
 let aiSelectedColor = "w";
 let aiSelectedDifficulty = "easy";
+let aiSelectedModel = "meel";
 let aiThinking = false;
 let aiMoveTimer = null;
+let aiMoveGeneration = 0;
+let aiSearchToken = 0;
+let playEngine = null;
+let playEngineId = null;
+let aiFallbackModel = null;
 let botSetupOpen = false;
 let botSetupTimer = null;
+let currentGameId = null;
+let currentGameStartedAt = 0;
+let currentGameSaved = false;
+let gameSavePromise = null;
+let lastGameSnapshot = null;
+let learnEnabled = false;
+let learnHighlight = null;
+let learnReviewTimer = null;
+let learnVisible = true;
 
 let drawOfferPending = false;
 let drawModalShown = false;
@@ -62,7 +106,481 @@ const DIFFICULTY_LABELS = {
   medium: "Sedang",
   hard: "Sulit",
   expert: "Ahli",
+  extreme: "Berbahaya",
 };
+const DIFFICULTY_ELO_RANGES = {
+  easy: "750-950",
+  medium: "1500-1650",
+  hard: "1950-2100",
+  expert: "2300-2450",
+  extreme: "2400-2550",
+};
+const BOT_MODELS = {
+  meel: { label: "MEeL", levels: ["easy", "medium", "hard", "expert", "extreme"] },
+  "stockfish-lite": {
+    label: "Stockfish Lite",
+    levels: ["easy", "medium", "hard", "expert"],
+  },
+  stockfish: {
+    label: "Stockfish",
+    levels: ["easy", "medium", "hard", "expert"],
+  },
+};
+const STOCKFISH_BOT_LEVELS = {
+  easy: { elo: 1320, depth: 4, movetime: 250 },
+  medium: { elo: 1600, depth: 6, movetime: 400 },
+  hard: { elo: 1900, depth: 8, movetime: 700 },
+  expert: { elo: 2400, depth: 12, movetime: 1200 },
+};
+const BOT_MODEL_ENGINE_IDS = {
+  "stockfish-lite": "stockfish",
+  stockfish: "stockfish-full",
+};
+function botModelLabel(model) {
+  return BOT_MODELS[model]?.label || "MEeL";
+}
+function activeBotModel() {
+  return botSetupOpen ? aiSelectedModel : game.aiModel || "meel";
+}
+function difficultyLabel(level, model = "meel") {
+  const label = DIFFICULTY_LABELS[level] || level;
+  const range = model === "meel" ? DIFFICULTY_ELO_RANGES[level] : null;
+  return range ? `${label} (${range})` : label;
+}
+function difficultyMetaLabel(level, model = "meel") {
+  const label = DIFFICULTY_LABELS[level] || level;
+  const range = model === "meel" ? DIFFICULTY_ELO_RANGES[level] : null;
+  return range ? `${label} · ${range}` : label;
+}
+
+function sideLabel(color) {
+  return color === "w" ? "Putih" : "Hitam";
+}
+
+function parseSuggestion(uci) {
+  if (!/^[a-h][1-8][a-h][1-8]/.test(uci || "")) return null;
+  return {
+    uci,
+    from: { c: uci.charCodeAt(0) - 97, r: 8 - Number(uci[1]) },
+    to: { c: uci.charCodeAt(2) - 97, r: 8 - Number(uci[3]) },
+  };
+}
+
+function renderLearnPanel(state = null) {
+  const online = game.gameMode === "online";
+  const toggle = document.getElementById("learn-toggle");
+  if (toggle) {
+    toggle.checked = online ? false : learnEnabled;
+    toggle.disabled = online;
+  }
+  const hint = document.getElementById("learn-hint");
+  if (hint) {
+    hint.textContent = online
+      ? "Mode belajar tidak tersedia di LAN/online."
+      : "Umpan balik langsung untuk kedua pemain saat bermain lokal atau vs AI.";
+  }
+  const panel = document.getElementById("learn-panel");
+  const visible = learnEnabled && !online;
+  if (panel) panel.classList.toggle("hidden", !visible);
+  if (!visible) return;
+  const ratingEl = document.getElementById("learn-rating");
+  const explanationEl = document.getElementById("learn-explanation");
+  const suggestionEl = document.getElementById("learn-suggestion");
+  const statusEl = document.getElementById("learn-status");
+  if (ratingEl) {
+    if (state?.lastReview) {
+      const review = state.lastReview;
+      const side = sideLabel(review.turn || state.lastMove?.color);
+      const san = state.lastMove?.san ? ` ${state.lastMove.san}` : "";
+      ratingEl.textContent = `${side}${san} · ${review.label}`;
+    } else if (state?.lastMove) {
+      ratingEl.textContent = "Menganalisis langkah...";
+    } else {
+      ratingEl.textContent = "—";
+    }
+  }
+  if (explanationEl) {
+    explanationEl.textContent =
+      state?.lastReview?.explanation ||
+      state?.error ||
+      (state?.status === "analyzing"
+        ? "Menganalisis posisi..."
+        : "Pilih langkah; rating dan saran akan muncul di sini.");
+  }
+  if (suggestionEl) {
+    if (game.isGameOver) {
+      suggestionEl.textContent = "Permainan selesai";
+    } else if (state?.suggestion?.san) {
+      suggestionEl.textContent = `${sideLabel(game.turn)} · ${state.suggestion.san}`;
+    } else if (state?.error) {
+      suggestionEl.textContent = "—";
+    } else {
+      suggestionEl.textContent = "Menganalisis...";
+    }
+  }
+  if (statusEl) {
+    if (state?.error) statusEl.textContent = `Gagal: ${state.error}`;
+    else if (state?.status === "analyzing") statusEl.textContent = "Menganalisis...";
+    else if (state?.status === "fallback") statusEl.textContent = "Menganalisis · MEeL-Chess (cadangan)";
+    else if (state?.engine === "meel") statusEl.textContent = "Siap · MEeL-Chess (cadangan)";
+    else if (state?.status === "ready") statusEl.textContent = "Siap · Stockfish Lite";
+    else statusEl.textContent = "Siap";
+  }
+}
+
+function setLearnHighlight(next) {
+  const previous = learnHighlight?.uci || null;
+  const nextUci = next?.uci || null;
+  if (previous === nextUci) return;
+  learnHighlight = next;
+  if (
+    !dragState &&
+    !game.activeSquare &&
+    !boardEl.classList.contains("board-flip-out") &&
+    !boardEl.classList.contains("board-flip-in")
+  ) {
+    renderBoard();
+  }
+}
+
+function handleLearnUpdate(state) {
+  renderLearnPanel(state);
+  const nextHighlight =
+    learnEnabled &&
+    game.gameMode !== "online" &&
+    state?.suggestion?.uci &&
+    !game.isGameOver
+      ? parseSuggestion(state.suggestion.uci)
+      : null;
+  setLearnHighlight(nextHighlight);
+  if (game.isGameOver && currentGameSaved && currentGameId && hasLearnData()) {
+    scheduleLearnReviewSave();
+  }
+}
+
+function notifyLearnMove() {
+  if (game.gameMode !== "online" && learnEnabled) onLearnMove(game);
+}
+
+function updateSaveStatus(kind, text) {
+  const el = document.getElementById("game-save-status");
+  if (!el) return;
+  if (!text) {
+    el.textContent = "";
+    el.className = "game-save-status hidden";
+    return;
+  }
+  el.textContent = text;
+  el.className = `game-save-status ${kind || "is-ok"}`;
+}
+
+function buildGameRecord(result) {
+  return {
+    id: currentGameId,
+    createdAt: currentGameStartedAt || Date.now(),
+    finishedAt: Date.now(),
+    status: "finished",
+    mode: game.gameMode === "ai" ? "ai" : "local",
+    difficulty: game.gameMode === "ai" ? game.aiDifficulty : null,
+    aiModel: game.gameMode === "ai" ? game.aiModel || "meel" : null,
+    aiColor: game.gameMode === "ai" ? aiPlayerColor : null,
+    aiModelUsed: game.gameMode === "ai" ? game.aiModelUsed || game.aiModel || "meel" : null,
+    moves: game.history.map((move) => ({
+      from: { r: move.from.r, c: move.from.c },
+      to: { r: move.to.r, c: move.to.c },
+      color: move.color,
+      algebraic: move.algebraic,
+      promotedPieceType: move.promotedPieceType || move.promotion || null,
+    })),
+    result: result ? { ...result } : null,
+    finalFen: game.getFen(),
+    moveCount: game.history.length,
+  };
+}
+
+function buildLastGameSnapshot() {
+  if (game.gameMode === "online" || game.history.length === 0) return null;
+  return {
+    id: currentGameId || "",
+    startedAt: currentGameStartedAt || Date.now(),
+    saved: currentGameSaved === true,
+    mode: game.gameMode === "ai" ? "ai" : "local",
+    moves: game.history.map((move) => ({
+      from: { r: move.from.r, c: move.from.c },
+      to: { r: move.to.r, c: move.to.c },
+      promotedPieceType: move.promotedPieceType || null,
+    })),
+    result: lastGameResult ? { ...lastGameResult } : null,
+    ai:
+      game.gameMode === "ai"
+        ? {
+            model: game.aiModel || "meel",
+            difficulty: game.aiDifficulty || "easy",
+            color: aiPlayerColor === "b" ? "b" : "w",
+            usedModel: game.aiModelUsed || null,
+            fallbackModel: aiFallbackModel || null,
+          }
+        : null,
+    localFlipped: localBoardFlipped === true,
+    manualFlipped: manualBoardFlipped === true,
+  };
+}
+
+function refreshLoadLastGameButton() {
+  const btn = document.getElementById("btn-load-last-game");
+  if (!btn) return;
+  const available =
+    game.gameMode !== "online" &&
+    !!lastGameSnapshot &&
+    Array.isArray(lastGameSnapshot.moves) &&
+    lastGameSnapshot.moves.length > 0;
+  btn.classList.toggle("hidden", !available);
+  btn.disabled = !available;
+}
+
+function persistLastGame() {
+  const snapshot = buildLastGameSnapshot();
+  if (snapshot && saveLastGame(snapshot)) lastGameSnapshot = snapshot;
+  else lastGameSnapshot = loadLastGame();
+  refreshLoadLastGameButton();
+}
+
+function resultMatchesSnapshot(actual, stored) {
+  if (!stored) return !actual;
+  if (!actual) return false;
+  return (
+    actual.status === stored.status &&
+    (actual.winner || null) === (stored.winner || null) &&
+    (actual.reason || null) === (stored.reason || null)
+  );
+}
+
+function replayStoredMoves(target, moves) {
+  target.reset();
+  target.muteSounds = true;
+  let terminal = null;
+  for (const move of moves) {
+    const result = target.executeMove(
+      move.from.r,
+      move.from.c,
+      move.to.r,
+      move.to.c,
+      move.promotedPieceType || null,
+    );
+    if (!result || result === false || result === "promotion") {
+      target.muteSounds = false;
+      return { ok: false, terminal: null };
+    }
+    if (result.status !== "success") {
+      if (terminal) {
+        target.muteSounds = false;
+        return { ok: false, terminal: null };
+      }
+      terminal = result;
+    }
+  }
+  target.muteSounds = false;
+  return { ok: true, terminal };
+}
+
+function restoreLastGame(snapshot) {
+  if (!snapshot || game.gameMode === "online") return false;
+  const probe = replayStoredMoves(new ChessGame(), snapshot.moves);
+  if (!probe.ok || !resultMatchesSnapshot(probe.terminal, snapshot.result)) {
+    clearLastGame();
+    lastGameSnapshot = null;
+    refreshLoadLastGameButton();
+    if (typeof window.meelAlert === "function") {
+      window.meelAlert({
+        title: "Gagal Memuat",
+        text: "Data permainan terakhir tidak valid.",
+        icon: "warning",
+      });
+    }
+    return false;
+  }
+
+  cancelPendingAi();
+  disposePlayEngine();
+  if (learnReviewTimer) {
+    clearTimeout(learnReviewTimer);
+    learnReviewTimer = null;
+  }
+  stopLearn({ dispose: true });
+  resetLens();
+  hideBotSetup(true);
+  game.reset();
+  game.gameMode = snapshot.mode === "ai" ? "ai" : "local";
+  const replayed = replayStoredMoves(game, snapshot.moves);
+  game.isGameOver = !!replayed.terminal;
+  lastGameResult = null;
+  if (game.gameMode === "ai") {
+    const ai = snapshot.ai || {};
+    const model = BOT_MODELS[ai.model] ? ai.model : "meel";
+    let difficulty = DIFFICULTY_LABELS[ai.difficulty] ? ai.difficulty : "easy";
+    if (!BOT_MODELS[model].levels.includes(difficulty)) difficulty = "expert";
+    game.aiModel = model;
+    game.aiDifficulty = difficulty;
+    game.aiModelUsed = ai.usedModel && BOT_MODELS[ai.usedModel] ? ai.usedModel : null;
+    aiFallbackModel = ai.fallbackModel && BOT_MODELS[ai.fallbackModel] ? ai.fallbackModel : null;
+    aiPlayerColor = ai.color === "b" ? "b" : "w";
+    aiSelectedColor = aiPlayerColor;
+    aiSelectedModel = model;
+    aiSelectedDifficulty = difficulty;
+  } else {
+    game.aiModelUsed = null;
+    aiFallbackModel = null;
+  }
+  currentGameId = snapshot.id || newId();
+  currentGameStartedAt = snapshot.startedAt || Date.now();
+  currentGameSaved = snapshot.saved === true;
+  gameSavePromise = null;
+  updateSaveStatus("", "");
+  learnHighlight = null;
+  localBoardFlipped = snapshot.localFlipped === true;
+  manualBoardFlipped = snapshot.manualFlipped === true;
+  drawOfferPending = false;
+  drawModalShown = false;
+  rematchOfferPending = false;
+  rematchModalShown = false;
+  rematchLeaving = false;
+  clearRematchTimeout();
+  opponentOnline = true;
+  opponentOfflineNotified = false;
+  opponentOfflineNextPromptAt = 0;
+  opponentOfflineModalOpen = false;
+  gameOverEventSent = false;
+
+  resetAllModes();
+  const activeModeBtn = document.getElementById(
+    game.gameMode === "ai" ? "mode-vs-ai" : "mode-vs-local",
+  );
+  if (activeModeBtn) {
+    activeModeBtn.classList.add("is-active");
+    activeModeBtn.setAttribute("aria-pressed", "true");
+  }
+  updateRoomUI();
+  const overlay = document.getElementById("game-over-overlay");
+  if (overlay) {
+    overlay.classList.add("opacity-0");
+    overlay.classList.add("hidden");
+  }
+  const badge = document.getElementById("game-status-badge");
+  if (badge) {
+    badge.className = "chess-badge chess-badge--active";
+    badge.innerText = "Berlangsung";
+  }
+  const btnRestart = document.getElementById("btn-restart");
+  if (btnRestart) btnRestart.classList.remove("hidden");
+  renderBoard();
+  updateGameStatus(replayed.terminal);
+  renderLearnPanel(null);
+  if (game.gameMode !== "online" && learnEnabled && !game.isGameOver) startLearn(game);
+  else clearLearn();
+  if (game.gameMode === "ai" && !game.isGameOver && game.turn !== aiPlayerColor) {
+    scheduleAiMove(500);
+  }
+  refreshLoadLastGameButton();
+  return true;
+}
+
+async function persistLearnReviewNow() {
+  if (!currentGameSaved || !currentGameId || game.gameMode === "online") return;
+  if (!hasLearnData()) return;
+  const gameId = currentGameId;
+  const review = getLearnReview(gameId);
+  if (!review) return;
+  try {
+    const existing = await getReview(gameId);
+    const existingCount = existing?.analysis ? Object.keys(existing.analysis).length : 0;
+    const nextCount = review.analysis ? Object.keys(review.analysis).length : 0;
+    const existingComplete = existing?.status === "complete";
+    const nextComplete = review.status === "complete";
+    if (
+      existing &&
+      (existingComplete && !nextComplete ||
+        (existingComplete === nextComplete &&
+          (existingCount > nextCount ||
+            (existingCount === nextCount &&
+              (existing.updatedAt || 0) > (review.updatedAt || 0)))))
+    ) {
+      return;
+    }
+    await saveReview(review);
+    document.dispatchEvent(new CustomEvent("meel-chess:history-changed"));
+  } catch (error) {
+    console.warn("Gagal menyimpan ulasan langsung:", error);
+  }
+}
+
+function scheduleLearnReviewSave() {
+  if (learnReviewTimer) clearTimeout(learnReviewTimer);
+  learnReviewTimer = setTimeout(() => {
+    learnReviewTimer = null;
+    void persistLearnReviewNow();
+  }, 300);
+}
+
+function saveFinishedGame(result) {
+  if (game.gameMode === "online" || currentGameSaved) return gameSavePromise;
+  if (gameSavePromise) return gameSavePromise;
+  if (!currentGameId) {
+    currentGameId = newId();
+    currentGameStartedAt = Date.now();
+  }
+  const gameId = currentGameId;
+  const record = buildGameRecord(result);
+  let promise;
+  promise = (async () => {
+    const saveResult = await saveGame(record);
+    if (gameId !== currentGameId) {
+      document.dispatchEvent(new CustomEvent("meel-chess:history-changed"));
+      return;
+    }
+    if (!saveResult.ok) {
+      currentGameSaved = false;
+      updateSaveStatus(
+        "is-full",
+        "Riwayat penuh (50/50). Game ini tidak disimpan. Hapus game lama di Riwayat untuk menyimpan permainan berikutnya.",
+      );
+      document.dispatchEvent(new CustomEvent("meel-chess:history-changed"));
+      return;
+    }
+    currentGameSaved = true;
+    persistLastGame();
+    const status = historyStatus(saveResult.count);
+    let text = `Tersimpan di riwayat (${saveResult.count}/${status.max}).`;
+    let kind = "is-ok";
+    if (status.full) {
+      text += " Riwayat penuh; hapus game lama untuk permainan berikutnya.";
+      kind = "is-full";
+    } else if (status.critical) {
+      text += " Riwayat hampir penuh (45/50).";
+      kind = "is-warning";
+    } else if (status.nearLimit) {
+      text += " Riwayat mulai penuh (40/50).";
+      kind = "is-warning";
+    }
+    updateSaveStatus(kind, text);
+    if (learnReviewTimer) {
+      clearTimeout(learnReviewTimer);
+      learnReviewTimer = null;
+    }
+    await persistLearnReviewNow();
+    document.dispatchEvent(new CustomEvent("meel-chess:history-changed"));
+  })()
+    .catch((error) => {
+      console.warn("Gagal menyimpan riwayat:", error);
+      if (gameId === currentGameId) {
+        updateSaveStatus("is-warning", "Gagal menyimpan riwayat lokal.");
+      }
+    })
+    .finally(() => {
+      if (gameSavePromise === promise) gameSavePromise = null;
+    });
+  gameSavePromise = promise;
+  return gameSavePromise;
+}
 const CHESS_DIALOG_CLASS = {
   popup: "border border-red-600/25 border-t-2 border-t-red-600 rounded-2xl shadow-2xl",
   title: "text-sm font-black uppercase tracking-wider pt-4 text-red-500",
@@ -146,10 +664,11 @@ function syncPlayerLabels() {
   let blackLabel = "Pemain 2";
   let whiteLabel = "Pemain 1";
   if (game.gameMode === "ai") {
+    const activeModel = activeBotModel();
     const activeBotDifficulty = botSetupOpen
       ? aiSelectedDifficulty
       : game.aiDifficulty;
-    const aiLabel = `Lawan Komputer (AI - ${DIFFICULTY_LABELS[activeBotDifficulty] || activeBotDifficulty})`;
+    const aiLabel = `Lawan Komputer (AI - ${botModelLabel(activeModel)} · ${difficultyMetaLabel(activeBotDifficulty, activeModel)})`;
     if (aiPlayerColor === "b") {
       blackLabel = "Anda";
       whiteLabel = aiLabel;
@@ -220,6 +739,10 @@ function showBotSetup() {
   closeNavDrawer();
   aiSelectedColor = aiPlayerColor;
   aiSelectedDifficulty = game.aiDifficulty;
+  aiSelectedModel = game.aiModel || "meel";
+  if (!BOT_MODELS[aiSelectedModel].levels.includes(aiSelectedDifficulty)) {
+    aiSelectedDifficulty = "expert";
+  }
   const overlay = document.getElementById("bot-setup-overlay");
   if (overlay) {
     if (botSetupTimer) {
@@ -479,6 +1002,17 @@ function renderBoard() {
           (to.r === boardR && to.c === boardC)
         ) {
           cell.classList.add("is-last-move");
+        }
+      }
+      if (learnHighlight && !game.isGameOver) {
+        if (
+          learnHighlight.from.r === boardR &&
+          learnHighlight.from.c === boardC
+        ) {
+          cell.classList.add("is-learn-from");
+        }
+        if (learnHighlight.to.r === boardR && learnHighlight.to.c === boardC) {
+          cell.classList.add("is-learn-to");
         }
       }
       if (
@@ -792,6 +1326,8 @@ function performMoveTo(r, c) {
   }
   if (game.gameMode === "ai" && !game.isGameOver && game.turn !== aiPlayerColor)
     scheduleAiMove(800);
+  notifyLearnMove();
+  persistLastGame();
   return true;
 }
 function handleCellClick(r, c) {
@@ -822,18 +1358,94 @@ function handleCellClick(r, c) {
     }
   }
 }
+function disposePlayEngine() {
+  if (playEngine) {
+    try {
+      playEngine.dispose();
+    } catch {}
+  }
+  playEngine = null;
+  playEngineId = null;
+}
+function ensurePlayEngine(model) {
+  const engineId = BOT_MODEL_ENGINE_IDS[model];
+  if (!engineId) return null;
+  if (playEngine && playEngineId === model) return playEngine;
+  disposePlayEngine();
+  const engine = createReviewEngine(engineId);
+  if (!engine) return null;
+  playEngine = engine;
+  playEngineId = model;
+  return engine;
+}
+function cancelPendingAi() {
+  aiMoveGeneration += 1;
+  aiSearchToken += 1;
+  if (aiMoveTimer) {
+    clearTimeout(aiMoveTimer);
+    aiMoveTimer = null;
+  }
+  aiThinking = false;
+}
 function scheduleAiMove(delay = 800) {
   if (aiMoveTimer) clearTimeout(aiMoveTimer);
+  const token = ++aiMoveGeneration;
   aiThinking = true;
   aiMoveTimer = setTimeout(() => {
     aiMoveTimer = null;
-    triggerAiMove();
+    void triggerAiMove(token);
   }, delay);
   syncDifficultyUI();
 }
-function triggerAiMove() {
-  aiThinking = false;
+async function findStockfishMove(model, level, searchToken, fen, turn) {
+  if (aiFallbackModel === "meel") return null;
+  const activeModel = aiFallbackModel || model;
+  const chain = activeModel === "stockfish" ? ["stockfish", "stockfish-lite"] : ["stockfish-lite"];
+  for (const candidate of chain) {
+    if (searchToken !== aiSearchToken) return null;
+    const engine = ensurePlayEngine(candidate);
+    if (!engine) continue;
+    try {
+      await engine.init();
+      if (searchToken !== aiSearchToken) return null;
+      if (!engine.playStarted) {
+        engine.newGame();
+        engine.playStarted = true;
+      }
+      const settings = STOCKFISH_BOT_LEVELS[level] || STOCKFISH_BOT_LEVELS.easy;
+      const result = await engine.analyze(
+        { fen, turn },
+        {
+          depth: settings.depth,
+          movetime: settings.movetime,
+          multiPv: 1,
+          uciOptions: {
+            UCI_LimitStrength: true,
+            UCI_Elo: settings.elo,
+          },
+        },
+      );
+      if (searchToken !== aiSearchToken) return null;
+      if (!result?.bestUci) continue;
+      const move = game.uciToMove(result.bestUci);
+      const legal = move && game.generateMoves(turn).find((item) => game.sameMove(item, move));
+      if (legal) {
+        game.aiModelUsed = candidate;
+        if (candidate !== model) aiFallbackModel = candidate;
+        return legal;
+      }
+    } catch (error) {
+      if (searchToken !== aiSearchToken) return null;
+      console.warn(`Stockfish (${candidate}) gagal:`, error);
+      disposePlayEngine();
+    }
+  }
+  aiFallbackModel = "meel";
+  return null;
+}
+async function triggerAiMove(token = aiMoveGeneration) {
   if (
+    token !== aiMoveGeneration ||
     game.isGameOver ||
     game.gameMode !== "ai" ||
     game.turn === aiPlayerColor
@@ -841,9 +1453,29 @@ function triggerAiMove() {
     syncDifficultyUI();
     return;
   }
-  const aiDecision = game.getBestMove(game.turn);
+  aiThinking = true;
+  syncDifficultyUI();
+  const searchToken = ++aiSearchToken;
+  const fen = game.getFen();
+  const turn = game.turn;
+  const bookMove = getOpeningBookMove(game);
+  let aiDecision = bookMove;
+  if (!aiDecision) {
+    const model = aiFallbackModel || game.aiModel || "meel";
+    if (model === "meel") {
+      aiDecision = game.getBestMove(turn);
+    } else {
+      aiDecision = await findStockfishMove(model, game.aiDifficulty, searchToken, fen, turn);
+      if (searchToken !== aiSearchToken || token !== aiMoveGeneration) return;
+      if (!aiDecision) {
+        game.aiModelUsed = "meel";
+        aiDecision = game.getBestMove(turn);
+      }
+    }
+  }
+  if (searchToken !== aiSearchToken || token !== aiMoveGeneration) return;
+  aiThinking = false;
   if (aiDecision) {
-
     const aiTarget = game.getPiece(aiDecision.to.r, aiDecision.to.c);
     const isEnPassant = aiDecision.to && aiDecision.to.isEnPassant;
     if (aiTarget) {
@@ -884,6 +1516,8 @@ function triggerAiMove() {
       renderBoard();
       updateGameStatus(result);
     }
+    notifyLearnMove();
+    persistLastGame();
   }
   syncDifficultyUI();
 }
@@ -930,6 +1564,8 @@ function showPromotionModal() {
         }
         if (game.gameMode === "ai" && !game.isGameOver && game.turn !== aiPlayerColor)
           scheduleAiMove(800);
+        notifyLearnMove();
+        persistLastGame();
       }
     };
     choices.appendChild(btn);
@@ -1049,10 +1685,15 @@ function updateGameStatus(result) {
       if (coach) coach.innerText = "Mari tinjau momen kunci permainan ini.";
       const quickStats = document.getElementById("review-quick-stats");
       if (quickStats) quickStats.classList.add("hidden");
+      if (game.gameMode !== "online") void saveFinishedGame(result);
     }
     const overlay = document.getElementById("game-over-overlay");
     overlay.classList.remove("hidden");
     setTimeout(() => overlay.classList.remove("opacity-0"), 50);
+    const historyOverlayBtn = document.getElementById("btn-history-overlay");
+    if (historyOverlayBtn) {
+      historyOverlayBtn.classList.toggle("hidden", game.gameMode === "online");
+    }
     const badge = document.getElementById("game-status-badge");
     badge.className = "chess-badge chess-badge--over";
     badge.innerText = "Selesai";
@@ -1086,7 +1727,7 @@ function updateGameStatus(result) {
     stripBlack.classList.toggle("is-turn", activeTurn && game.turn === "b");
   if (indText) {
     if (botSetupOpen) {
-      indText.innerText = "Pilih warna dan kesulitan, lalu tekan Mulai";
+      indText.innerText = "Pilih model, warna, dan kesulitan, lalu tekan Mulai";
     } else if (game.isGameOver) {
       indText.innerText = "Permainan selesai";
     } else if (game.turn === "w") {
@@ -1128,18 +1769,34 @@ function syncDifficultyUI() {
     !game.isGameOver &&
     !botSetupOpen &&
     (game.history.length > 0 || aiThinking);
+  const activeModel = activeBotModel();
+  const modelConfig = BOT_MODELS[activeModel] || BOT_MODELS.meel;
   const activeDifficulty = botSetupOpen ? aiSelectedDifficulty : game.aiDifficulty;
   buttons.forEach((btn) => {
     const level = btn.dataset.level;
-    const active = level === activeDifficulty;
-    const label = DIFFICULTY_LABELS[level] || level;
+    const available = modelConfig.levels.includes(level);
+    const active = available && level === activeDifficulty;
+    const label = difficultyLabel(level, activeModel);
+    btn.textContent = label;
+    btn.classList.toggle("hidden", !available);
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+    btn.disabled = locked || !available;
+    btn.setAttribute("aria-disabled", locked || !available ? "true" : "false");
+    btn.title = locked
+      ? `Tingkat kesulitan terkunci sampai permainan selesai (${difficultyMetaLabel(level, activeModel)})`
+      : `Tingkat kesulitan AI: ${difficultyMetaLabel(level, activeModel)}`;
+  });
+  document.querySelectorAll("[data-bot-model]").forEach((btn) => {
+    const model = btn.dataset.botModel;
+    const active = model === activeModel;
     btn.classList.toggle("is-active", active);
     btn.setAttribute("aria-pressed", active ? "true" : "false");
     btn.disabled = locked;
     btn.setAttribute("aria-disabled", locked ? "true" : "false");
     btn.title = locked
-      ? `Tingkat kesulitan terkunci sampai permainan selesai (${label})`
-      : `Tingkat kesulitan AI: ${label}`;
+      ? `Model bot terkunci sampai permainan selesai (${botModelLabel(model)})`
+      : `Pilih model bot: ${botModelLabel(model)}`;
   });
   document.querySelectorAll("[data-ai-color]").forEach((btn) => {
     const color = btn.dataset.aiColor === "b" ? "b" : "w";
@@ -1629,12 +2286,27 @@ function restartGame() {
     clearTimeout(aiMoveTimer);
     aiMoveTimer = null;
   }
-  aiThinking = false;
+  cancelPendingAi();
+  disposePlayEngine();
+  game.aiModelUsed = null;
+  aiFallbackModel = null;
   lastGameResult = null;
+  if (learnReviewTimer) {
+    clearTimeout(learnReviewTimer);
+    learnReviewTimer = null;
+    void persistLearnReviewNow();
+  }
+  stopLearn({ dispose: true });
   resetLens();
   hideBotSetup(true);
   if (game.gameMode === "ai") aiSelectedColor = aiPlayerColor;
   game.reset();
+  currentGameId = game.gameMode === "online" ? null : newId();
+  currentGameStartedAt = Date.now();
+  currentGameSaved = false;
+  gameSavePromise = null;
+  updateSaveStatus("", "");
+  learnHighlight = null;
   localBoardFlipped = false;
   manualBoardFlipped = false;
   drawOfferPending = false;
@@ -1667,9 +2339,24 @@ function restartGame() {
   }
   renderBoard();
   updateGameStatus(null);
+  renderLearnPanel(null);
+  if (game.gameMode !== "online" && learnEnabled) startLearn(game);
+  else clearLearn();
+  refreshLoadLastGameButton();
   if (game.gameMode === "ai" && !game.isGameOver && game.turn !== aiPlayerColor)
     scheduleAiMove(500);
 }
+
+document.addEventListener("visibilitychange", () => {
+  learnVisible = !document.hidden;
+  if (game.gameMode === "online" || !learnEnabled) return;
+  if (learnVisible && !game.isGameOver) {
+    if (hasLearnData()) resumeLearn(game);
+    else startLearn(game);
+  } else {
+    pauseLearn();
+  }
+});
 
 document.addEventListener("DOMContentLoaded", () => {
   const onlineBtn = document.getElementById("mode-vs-online");
@@ -1678,9 +2365,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const panel = document.getElementById("multiplayer-panel");
   const boot = window.MEEL_CHESS_BOOT || {};
   const bootLoggedIn = !!boot.loggedIn;
+  lastGameSnapshot = loadLastGame();
   if (boot.difficulty && DIFFICULTY_LABELS[boot.difficulty]) {
     game.aiDifficulty = boot.difficulty;
   }
+  game.aiModel = "meel";
+  aiSelectedModel = game.aiModel;
 
   function confirmSwitchMode(proceed) {
     if (game.history.length > 0 && !game.isGameOver) {
@@ -2059,6 +2749,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (botSetupOpen) {
       aiSelectedColor = aiPlayerColor;
       aiSelectedDifficulty = game.aiDifficulty;
+      aiSelectedModel = game.aiModel || "meel";
       hideBotSetup();
       return;
     }
@@ -2096,17 +2787,105 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   const btnOpenLens = document.getElementById("btn-open-lens");
   if (btnOpenLens) {
-    btnOpenLens.addEventListener("click", () => {
+    btnOpenLens.addEventListener("click", async () => {
+      if (gameSavePromise) await gameSavePromise;
+      if (learnEnabled) pauseLearn();
+      if (learnReviewTimer) {
+        clearTimeout(learnReviewTimer);
+        learnReviewTimer = null;
+      }
+      await persistLearnReviewNow();
       const flipped =
         game.gameMode === "online"
           ? myColor === "b"
           : game.gameMode === "ai"
             ? aiPlayerColor === "b"
             : false;
-      openLens(game, lastGameResult, { flipped });
+      openLens(game, lastGameResult, {
+        flipped,
+        gameId: currentGameSaved ? currentGameId : null,
+      });
     });
   }
+  initLearn(handleLearnUpdate);
   initLens();
+  initHistory();
+  const btnHistory = document.getElementById("btn-history");
+  if (btnHistory) btnHistory.addEventListener("click", openHistoryView);
+  const btnLoadLastGame = document.getElementById("btn-load-last-game");
+  if (btnLoadLastGame) {
+    btnLoadLastGame.addEventListener("click", () => {
+      const snapshot = loadLastGame();
+      if (!snapshot) {
+        lastGameSnapshot = null;
+        refreshLoadLastGameButton();
+        return;
+      }
+      if (game.gameMode === "online") return;
+      if (game.history.length > 0 && !game.isGameOver) {
+        window
+          .meelConfirm({
+            title: "Muat Permainan Terakhir?",
+            text: "Permainan saat ini akan diganti dengan permainan terakhir yang tersimpan di browser.",
+            confirmButtonText: "MUAT",
+            cancelButtonText: "BATAL",
+          })
+          .then((isConfirmed) => {
+            if (isConfirmed) restoreLastGame(snapshot);
+          });
+      } else {
+        restoreLastGame(snapshot);
+      }
+    });
+  }
+  const btnHistoryOverlay = document.getElementById("btn-history-overlay");
+  if (btnHistoryOverlay) {
+    btnHistoryOverlay.addEventListener("click", openHistoryView);
+  }
+  const learnToggle = document.getElementById("learn-toggle");
+  if (learnToggle) {
+    learnToggle.addEventListener("change", () => {
+      learnToggle.dataset.touched = "1";
+      if (game.gameMode === "online") {
+        learnToggle.checked = false;
+        return;
+      }
+      learnEnabled = learnToggle.checked;
+      void setSetting("learn.enabled", learnEnabled).catch(() => {});
+      if (learnEnabled) {
+        if (!game.isGameOver && learnVisible) startLearn(game);
+        else renderLearnPanel(null);
+      } else {
+        stopLearn({ dispose: true });
+        learnHighlight = null;
+        renderBoard();
+        renderLearnPanel(null);
+      }
+    });
+    void getSetting("learn.enabled", false)
+      .then((enabled) => {
+        if (!enabled || learnEnabled || learnToggle.dataset.touched === "1") return;
+        learnEnabled = true;
+        learnToggle.checked = true;
+        if (game.gameMode !== "online" && !game.isGameOver && learnVisible) startLearn(game);
+        else renderLearnPanel(null);
+      })
+      .catch(() => {});
+  }
+  renderLearnPanel(null);
+  document.querySelectorAll("[data-bot-model]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.disabled) return;
+      const model = btn.dataset.botModel;
+      if (!BOT_MODELS[model]) return;
+      aiSelectedModel = model;
+      if (!BOT_MODELS[model].levels.includes(aiSelectedDifficulty)) {
+        aiSelectedDifficulty = "expert";
+      }
+      syncDifficultyUI();
+      syncPlayerLabels();
+    });
+  });
   document.querySelectorAll("[data-level]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (btn.disabled) return;
@@ -2127,6 +2906,7 @@ document.addEventListener("DOMContentLoaded", () => {
     btnCloseBotSetup.addEventListener("click", () => {
       aiSelectedColor = aiPlayerColor;
       aiSelectedDifficulty = game.aiDifficulty;
+      aiSelectedModel = game.aiModel || "meel";
       hideBotSetup();
     });
   }
@@ -2136,6 +2916,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (btnStartAi.disabled) return;
       aiPlayerColor = aiSelectedColor;
       game.aiDifficulty = aiSelectedDifficulty;
+      game.aiModel = aiSelectedModel;
       restartGame();
     });
   }

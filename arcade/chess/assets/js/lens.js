@@ -1,6 +1,7 @@
 /* reference build: MEeL-C₂H₅NO₂ [173509bd5e98a955] */
-import { ChessGame } from "./engine.js";
-import { SVG_PIECES } from "./assets.js";
+import { ChessGame } from "./engine.js?v=20261223-1";
+import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-1";
+import { SVG_PIECES } from "./assets.js?v=20261223-1";
 import {
   CLASSIFICATIONS,
   classifyMove,
@@ -8,26 +9,39 @@ import {
   scoreToCp,
   scoreToWinPct,
   summarizeReview,
-} from "./lens-analysis.js?v=20261221-1";
-import { createReviewEngine, listReviewEngines } from "./lens-engines.js?v=20261221-1";
+} from "./lens-analysis.js?v=20261223-1";
+import { createReviewEngine, listReviewEngines } from "./lens-engines.js?v=20261223-1";
+import {
+  getReview,
+  getSetting,
+  saveReview,
+  setSetting,
+} from "./chess-db.js?v=20261223-1";
+
+const ANALYSIS_VERSION = "20261221-1";
+const REVIEW_SAVE_EVERY = 4;
 
 const PRESETS = {
   quick: {
     label: "Cepat",
     stockfish: { depth: 8, movetime: 180, multiPv: 2 },
+    "stockfish-full": { depth: 10, movetime: 300, multiPv: 2 },
     meelLevel: "medium",
   },
   balanced: {
     label: "Seimbang",
     stockfish: { depth: 12, movetime: 500, multiPv: 2 },
+    "stockfish-full": { depth: 14, movetime: 800, multiPv: 2 },
     meelLevel: "hard",
   },
   deep: {
     label: "Mendalam",
     stockfish: { depth: 16, movetime: 1400, multiPv: 2 },
+    "stockfish-full": { depth: 18, movetime: 2200, multiPv: 2 },
     meelLevel: "expert",
   },
 };
+const STOCKFISH_ENGINES = new Set(["stockfish", "stockfish-full"]);
 
 let session = null;
 let lensFlipped = false;
@@ -36,21 +50,12 @@ let graphPerspective = "w";
 let analyzing = false;
 let analysisToken = 0;
 let activeEngine = null;
+let reviewSaveCounter = 0;
+let reviewHydrateToken = 0;
+let returnToHistory = false;
 const analysisCache = new Map();
 const BOOK_SVG =
   '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>';
-const OPENING_BOOK_LINES = [
-  ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5"],
-  ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4"],
-  ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4"],
-  ["d2d4", "d7d5", "c2c4"],
-  ["d2d4", "g8f6", "c2c4", "e7e6"],
-  ["c2c4", "e7e5", "b1c3", "g8f6"],
-  ["g1f3", "d7d5", "g2g3"],
-  ["e2e4", "e7e6", "d2d4", "d7d5"],
-  ["e2e4", "c7c6", "d2d4", "d7d5"],
-  ["e2e4", "d7d5"],
-];
 
 function $(id) {
   return document.getElementById(id);
@@ -95,27 +100,31 @@ function snapshot(game) {
   };
 }
 
-function buildSession(game, result) {
+function buildSessionFromMoves(moves, result, options = {}) {
   const replay = new ChessGame();
   replay.muteSounds = true;
   const snapshots = [snapshot(replay)];
-  for (const move of game.history) {
+  for (const move of moves) {
     replay.executeMove(
       move.from.r,
       move.from.c,
       move.to.r,
       move.to.c,
-      move.promotedPieceType || null,
+      move.promotedPieceType || move.promotion || null,
     );
     snapshots.push(snapshot(replay));
   }
   session = {
-    sourceGame: game,
+    sourceGame: options.sourceGame || null,
+    recordId: options.recordId || null,
+    loadedReview: null,
+    engineId: null,
+    skipSavedReview: false,
     result,
-    moves: game.history.map((move) => ({ ...move })),
+    moves: moves.map((move) => ({ ...move })),
     snapshots,
     analysis: new Array(snapshots.length).fill(null),
-    reviews: new Array(game.history.length).fill(null),
+    reviews: new Array(moves.length).fill(null),
     summary: null,
   };
   session.prefixes = [];
@@ -132,9 +141,18 @@ function buildSession(game, result) {
       session.bookPrefixes.add(linePrefix);
     }
   }
-  currentPly = 0;
-  lensFlipped = false;
+  currentPly = options.initialPly || 0;
+  lensFlipped = !!options.flipped;
   graphPerspective = "w";
+  reviewSaveCounter = 0;
+  reviewHydrateToken += 1;
+}
+
+function buildSession(game, result, options = {}) {
+  buildSessionFromMoves(game.history, result, {
+    ...options,
+    sourceGame: game,
+  });
 }
 
 function terminalAnalysis(snap) {
@@ -162,9 +180,9 @@ function buildMoveReview(index) {
   const after = session.analysis[index + 1];
   if (!before || !after) return null;
   const move = session.moves[index];
-  const beforeScore = before.lines[0]?.score || { cp: 0, mate: null };
-  const afterScore = after.lines[0]?.score || { cp: 0, mate: null };
-  const second = before.lines[1]?.score;
+  const beforeScore = before.lines?.[0]?.score || { cp: 0, mate: null };
+  const afterScore = after.lines?.[0]?.score || { cp: 0, mate: null };
+  const second = before.lines?.[1]?.score;
   const gap = second
     ? Math.abs(scoreToCp(beforeScore) - scoreToCp(second))
     : 0;
@@ -191,8 +209,138 @@ function buildMoveReview(index) {
   return finalReview;
 }
 
+function compactAnalysis(result) {
+  if (!result) return null;
+  return {
+    engine: result.engine || null,
+    bestUci: result.bestUci || null,
+    lines: (result.lines || []).slice(0, 2).map((line) => ({
+      multipv: line.multipv,
+      score: line.score,
+      pv: (line.pv || []).slice(0, 16),
+    })),
+    depth: Number(result.depth) || 0,
+  };
+}
+
+function applyReview(review) {
+  if (!session || !review) return;
+  const analysis = new Array(session.snapshots.length).fill(null);
+  const reviews = new Array(session.moves.length).fill(null);
+  const analysisEntries = Array.isArray(review.analysis)
+    ? review.analysis.map((value, index) => [index, value])
+    : Object.entries(review.analysis || {});
+  for (const [key, value] of analysisEntries) {
+    const index = Number(key);
+    if (Number.isInteger(index) && index >= 0 && index < analysis.length) {
+      analysis[index] = value || null;
+    }
+  }
+  const reviewEntries = Array.isArray(review.reviews)
+    ? review.reviews.map((value, index) => [index, value])
+    : Object.entries(review.reviews || {});
+  for (const [key, value] of reviewEntries) {
+    const index = Number(key);
+    if (Number.isInteger(index) && index >= 0 && index < reviews.length) {
+      reviews[index] = value || null;
+    }
+  }
+  session.analysis = analysis;
+  session.reviews = reviews;
+  if (review.analysisVersion && review.analysisVersion !== ANALYSIS_VERSION) {
+    for (let i = 0; i < session.moves.length; i++) {
+      session.reviews[i] = buildMoveReview(i);
+    }
+  }
+  session.summary =
+    review.analysisVersion && review.analysisVersion !== ANALYSIS_VERSION
+      ? summarizeReview(session.reviews.filter(Boolean))
+      : review.summary || summarizeReview(reviews.filter(Boolean));
+  session.loadedReview = review;
+  session.engineId = review.engine || null;
+  const engineSelect = $("lens-engine-select");
+  if (engineSelect && review.engine) {
+    const available = [...engineSelect.options].some(
+      (option) => option.value === review.engine,
+    );
+    if (available) engineSelect.value = review.engine;
+  }
+  const presetSelect = $("lens-preset-select");
+  if (presetSelect && review.preset) presetSelect.value = review.preset;
+  renderAll();
+  updateQuickStats();
+  const count = analysis.filter(Boolean).length;
+  setProgress(
+    count,
+    session.snapshots.length,
+    review.status === "complete" ? "Selesai" : count ? `Tersimpan ${count}/${session.snapshots.length}` : "Siap",
+  );
+}
+
+function serializeReview(status) {
+  if (!session?.recordId) return null;
+  const analysis = {};
+  let lastPly = 0;
+  session.analysis.forEach((result, index) => {
+    if (!result) return;
+    analysis[index] = compactAnalysis(result);
+    lastPly = Math.max(lastPly, index + 1);
+  });
+  if (!Object.keys(analysis).length) return null;
+  const reviews = {};
+  session.reviews.forEach((review, index) => {
+    if (review) reviews[index] = review;
+  });
+  const complete = session.analysis.every(Boolean);
+  return {
+    gameId: session.recordId,
+    updatedAt: Date.now(),
+    status: complete ? "complete" : status || "partial",
+    engine: $("lens-engine-select")?.value || session.loadedReview?.engine || "stockfish",
+    preset: $("lens-preset-select")?.value || session.loadedReview?.preset || "balanced",
+    analysisVersion: ANALYSIS_VERSION,
+    analysis,
+    reviews,
+    summary: session.summary || summarizeReview(session.reviews.filter(Boolean)),
+    lastPly,
+    totalPlies: session.snapshots.length,
+  };
+}
+
+async function persistReview(status) {
+  if (!session?.recordId) return;
+  const payload = serializeReview(status);
+  if (!payload) return;
+  try {
+    await saveReview(payload);
+    document.dispatchEvent(new CustomEvent("meel-chess:history-changed"));
+  } catch (error) {
+    console.warn("Gagal menyimpan ulasan:", error);
+  }
+}
+
+async function hydrateSavedReview(gameId) {
+  if (!session || session.skipSavedReview) return;
+  const token = ++reviewHydrateToken;
+  try {
+    const review = await getReview(gameId);
+    if (
+      token !== reviewHydrateToken ||
+      !session ||
+      session.recordId !== gameId ||
+      analyzing ||
+      session.analysis.some(Boolean)
+    ) {
+      return;
+    }
+    if (review) applyReview(review);
+  } catch (error) {
+    console.warn("Gagal memuat ulasan:", error);
+  }
+}
+
 function currentScore() {
-  return session?.analysis[currentPly]?.lines[0]?.score || null;
+  return session?.analysis[currentPly]?.lines?.[0]?.score || null;
 }
 
 function renderBoard() {
@@ -320,7 +468,7 @@ function renderGraph() {
   const total = Math.max(1, session.moves.length);
   const points = [];
   const pointAt = (index) => {
-    const score = session.analysis[index]?.lines[0]?.score;
+    const score = session.analysis[index]?.lines?.[0]?.score;
     if (!score) return null;
     const win = scoreToWinPct(score);
     const shownWin = graphPerspective === "w" ? win : 100 - win;
@@ -536,6 +684,10 @@ function resetAnalysis() {
   session.analysis = new Array(session.snapshots.length).fill(null);
   session.reviews = new Array(session.moves.length).fill(null);
   session.summary = null;
+  session.loadedReview = null;
+  session.engineId = null;
+  session.skipSavedReview = true;
+  reviewHydrateToken += 1;
   setProgress(0, session.snapshots.length, "Siap");
   renderAll();
 }
@@ -544,10 +696,14 @@ function stopAnalysis() {
   if (!analyzing) return;
   analysisToken += 1;
   analyzing = false;
+  if (session?.recordId && session.analysis.some(Boolean)) {
+    void persistReview("partial");
+  }
   if (activeEngine) activeEngine.stop();
   disposeEngine();
   setAnalyzingState(false);
-  setProgress(0, session ? session.snapshots.length : 0, "Dihentikan");
+  const done = session ? session.analysis.filter(Boolean).length : 0;
+  setProgress(done, session ? session.snapshots.length : 0, "Dihentikan");
 }
 
 function disposeEngine() {
@@ -559,14 +715,34 @@ function disposeEngine() {
 
 async function startAnalysis() {
   if (!session || analyzing) return;
+  if (session.recordId && !session.loadedReview && !session.analysis.some(Boolean)) {
+    await hydrateSavedReview(session.recordId);
+    if (!session || analyzing) return;
+  }
   const engineId = $("lens-engine-select")?.value || "stockfish";
+  const previousEngine = session.engineId || session.loadedReview?.engine;
+  const hasSavedAnalysis = session.analysis.some(Boolean);
+  if (hasSavedAnalysis && previousEngine && previousEngine !== engineId) {
+    session.analysis = session.snapshots.map(() => null);
+    session.reviews = session.snapshots.map(() => null);
+    session.summary = summarizeReview([]);
+    session.loadedReview = null;
+    session.engineId = null;
+    analysisCache.clear();
+  }
   const presetId = $("lens-preset-select")?.value || "balanced";
   const preset = PRESETS[presetId] || PRESETS.balanced;
+  if (session.analysis.every(Boolean)) {
+    setProgress(session.snapshots.length, session.snapshots.length, "Selesai");
+    renderAll();
+    return;
+  }
   const engine = createReviewEngine(engineId, { makeGameAtPly });
   if (!engine) return;
   disposeEngine();
   activeEngine = engine;
   analyzing = true;
+  reviewSaveCounter = 0;
   const token = ++analysisToken;
   setAnalyzingState(true);
   setProgress(0, session.snapshots.length, "Menyiapkan engine...");
@@ -574,6 +750,11 @@ async function startAnalysis() {
     await engine.init();
     for (let i = 0; i < session.snapshots.length; i++) {
       if (token !== analysisToken) return;
+      if (session.analysis[i]) {
+        setProgress(i + 1, session.snapshots.length, `Menganalisis ${i + 1}/${session.snapshots.length}`);
+        renderAll();
+        continue;
+      }
       const snap = session.snapshots[i];
       let result = terminalAnalysis(snap);
       if (!result) {
@@ -581,8 +762,9 @@ async function startAnalysis() {
         if (analysisCache.has(cacheKey)) {
           result = analysisCache.get(cacheKey);
         } else {
-          const options =
-            engineId === "stockfish" ? preset.stockfish : { meelLevel: preset.meelLevel };
+          const options = STOCKFISH_ENGINES.has(engineId)
+            ? preset[engineId]
+            : { meelLevel: preset.meelLevel };
           result = await engine.analyze(
             { fen: snap.fen, turn: snap.turn, ply: i },
             options,
@@ -604,19 +786,29 @@ async function startAnalysis() {
       );
       renderAll();
       updateQuickStats();
+      reviewSaveCounter += 1;
+      if (session.recordId && reviewSaveCounter % REVIEW_SAVE_EVERY === 0) {
+        void persistReview("partial");
+      }
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
+    session.engineId = engineId;
     setProgress(session.snapshots.length, session.snapshots.length, "Selesai");
+    void persistReview("complete");
   } catch (error) {
     if (token === analysisToken) {
+      if (session?.recordId && session.analysis.some(Boolean)) {
+        void persistReview("partial");
+      }
       const text = $("lens-coach-text");
       if (text)
         text.innerText = `Analisis gagal: ${error.message}${
-          engineId === "stockfish"
-            ? " Coba muat ulang halaman atau pilih MEeL Engine."
+          STOCKFISH_ENGINES.has(engineId)
+            ? " Coba muat ulang halaman, pilih Stockfish Lite/MEeL-Chess, atau aktifkan simpan model di Riwayat."
             : ""
         }`;
-      setProgress(0, session.snapshots.length, "Gagal");
+      const done = session ? session.analysis.filter(Boolean).length : 0;
+      setProgress(done, session ? session.snapshots.length : 0, "Gagal");
     }
   } finally {
     if (token === analysisToken) {
@@ -628,39 +820,92 @@ async function startAnalysis() {
 }
 
 export function openLens(game, result, options = {}) {
-  if (!session || session.sourceGame !== game) buildSession(game, result);
-  if (options.flipped != null) lensFlipped = !!options.flipped;
+  const needsBuild =
+    !session ||
+    session.sourceGame !== game ||
+    (options.gameId && session.recordId !== options.gameId);
+  if (needsBuild) {
+    buildSession(game, result, {
+      recordId: options.gameId || null,
+      flipped: options.flipped,
+    });
+  } else if (options.flipped != null) {
+    lensFlipped = !!options.flipped;
+  }
+  returnToHistory = false;
   currentPly = Math.min(currentPly, session.moves.length);
   const view = $("lens-view");
   if (view) view.classList.remove("hidden");
   renderAll();
+  if (session.recordId && !session.loadedReview) {
+    void hydrateSavedReview(session.recordId);
+  }
 }
 
-export function closeLens() {
+export function openStoredGame(record, review, options = {}) {
+  if (!record) return;
+  const moves = Array.isArray(record.moves) ? record.moves : [];
+  buildSessionFromMoves(moves, record.result || null, {
+    recordId: record.id,
+    flipped: !!options.flipped,
+  });
+  returnToHistory = !!options.fromHistory;
+  if (review) applyReview(review);
+  const view = $("lens-view");
+  if (view) view.classList.remove("hidden");
+  renderAll();
+  if (!review) {
+    setProgress(0, session.snapshots.length, "Siap");
+  }
+}
+
+export function closeLens(options = {}) {
   stopAnalysis();
   disposeEngine();
   const view = $("lens-view");
   if (view) view.classList.add("hidden");
+  const shouldReturn = options.returnToHistory !== false && returnToHistory;
+  returnToHistory = false;
+  if (shouldReturn) {
+    document.dispatchEvent(new CustomEvent("meel-chess:show-history"));
+  }
 }
 
 export function resetLens() {
   stopAnalysis();
   disposeEngine();
   analysisCache.clear();
+  reviewHydrateToken += 1;
   session = null;
   currentPly = 0;
   lensFlipped = false;
   graphPerspective = "w";
+  returnToHistory = false;
   const view = $("lens-view");
   if (view) view.classList.add("hidden");
 }
 
 export function initLens() {
   const engineSelect = $("lens-engine-select");
+  let engineTouched = false;
+  let presetTouched = false;
   if (engineSelect) {
     engineSelect.innerHTML = listReviewEngines()
       .map((engine) => `<option value="${engine.id}">${engine.label}</option>`)
       .join("");
+    void Promise.all([
+      getSetting("lens.engine", "stockfish"),
+      getSetting("lens.preset", "balanced"),
+    ]).then(([engine, preset]) => {
+      if (session?.loadedReview) return;
+      if (engineSelect && !engineTouched && engine && [...engineSelect.options].some((o) => o.value === engine)) {
+        engineSelect.value = engine;
+      }
+      const presetSelect = $("lens-preset-select");
+      if (presetSelect && !presetTouched && preset && [...presetSelect.options].some((o) => o.value === preset)) {
+        presetSelect.value = preset;
+      }
+    }).catch(() => {});
   }
   const back = $("btn-lens-back");
   if (back) back.addEventListener("click", closeLens);
@@ -708,9 +953,26 @@ export function initLens() {
     });
   }
   const engine = $("lens-engine-select");
-  if (engine) engine.addEventListener("change", resetAnalysis);
+  if (engine) {
+    engine.addEventListener("change", () => {
+      engineTouched = true;
+      resetAnalysis();
+      void setSetting("lens.engine", engine.value).catch(() => {});
+    });
+  }
   const preset = $("lens-preset-select");
-  if (preset) preset.addEventListener("change", resetAnalysis);
+  if (preset) {
+    preset.addEventListener("change", () => {
+      presetTouched = true;
+      resetAnalysis();
+      void setSetting("lens.preset", preset.value).catch(() => {});
+    });
+  }
+  window.addEventListener("pagehide", () => {
+    if (session?.recordId && session.analysis.some(Boolean)) {
+      void persistReview("partial");
+    }
+  });
   document.addEventListener("keydown", (event) => {
     const view = $("lens-view");
     if (!view || view.classList.contains("hidden")) return;

@@ -7,27 +7,41 @@ const { pathToFileURL } = require("node:url");
 
 const ROOT = path.join(__dirname, "..", "..", "..");
 const ENGINE = path.join(ROOT, "arcade", "chess", "assets", "js", "engine.js");
-const IMPORT_LINE = 'import { sounds } from "./audio.js";';
+const ENGINE_DIR = path.join(ROOT, "arcade", "chess", "assets", "js", "engine");
+const IMPORT_LINE = /import \{ sounds \} from "\.\/audio\.js(?:\?[^"]+)?";/;
 const SOUNDS_STUB =
   "const sounds = { initialized:true, init(){}, playMove(){}, playCapture(){}, playCheck(){}, playCastle(){}, playPromotion(){}, playGameOver(){} };";
-const OPENINGS = [
-  ["e2e4", "e7e5"],
-  ["d2d4", "d7d5"],
-  ["c2c4", "e7e5"],
-  ["g1f3", "d7d5"],
-  ["e2e4", "c7c5"],
-  ["d2d4", "g8f6"],
-  ["e2e4", "e7e6"],
-  ["c2c4", "c7c5"],
-];
 
 function arg(name, fallback) {
   const index = process.argv.indexOf(`--${name}`);
   return index >= 0 && process.argv[index + 1] ? process.argv[index + 1] : fallback;
 }
 
+const OPENINGS = (() => {
+  const file = arg("openings", "");
+  if (!file) {
+    return [
+      ["e2e4", "e7e5"],
+      ["d2d4", "d7d5"],
+      ["c2c4", "e7e5"],
+      ["g1f3", "d7d5"],
+      ["e2e4", "c7c5"],
+      ["d2d4", "g8f6"],
+      ["e2e4", "e7e6"],
+      ["c2c4", "c7c5"],
+    ];
+  }
+  const data = JSON.parse(fs.readFileSync(path.resolve(ROOT, file), "utf8"));
+  return data.map((entry) => entry.moves || entry);
+})();
+
 async function loadEngine(source, tag) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `chess-match-${tag}-`));
+  if (fs.existsSync(ENGINE_DIR)) {
+    fs.mkdirSync(path.join(dir, "engine"));
+    for (const name of fs.readdirSync(ENGINE_DIR))
+      fs.copyFileSync(path.join(ENGINE_DIR, name), path.join(dir, "engine", name));
+  }
   const file = path.join(dir, "engine.mjs");
   fs.writeFileSync(file, source.replace(IMPORT_LINE, SOUNDS_STUB));
   const module = await import(pathToFileURL(file).href);
@@ -82,7 +96,7 @@ function playGame(White, Black, masterClass, opening, options) {
   while (!master.isGameOver && plies < options.maxPlies) {
     const Engine = master.turn === "w" ? White : Black;
     const game = replay(Engine.ChessGame, moves);
-    game.aiDifficulty = "hard";
+    game.aiDifficulty = Engine.level || "hard";
     game.nodeLimit = options.mode === "nodes" ? options.nodes : 0;
     const best = game.getBestMove(game.turn);
     if (!best) break;
@@ -145,10 +159,22 @@ function summarize(scores, label) {
 async function runRound(oldModule, newModule, options) {
   const scores = [];
   for (let i = 0; i < options.games; i++) {
-    const opening = OPENINGS[i % OPENINGS.length];
-    const newIsWhite = i % 2 === 0;
-    const White = newIsWhite ? { ...newModule, isA: true } : { ...oldModule, isA: false };
-    const Black = newIsWhite ? { ...oldModule, isA: false } : { ...newModule, isA: true };
+    const perOpening = options.perOpening || 0;
+    const openingIndex =
+      perOpening > 0
+        ? Math.floor(i / perOpening) % OPENINGS.length
+        : i % OPENINGS.length;
+    const opening = OPENINGS[openingIndex];
+    const newIsWhite =
+      perOpening > 0
+        ? (Math.floor(i / perOpening) + (i % perOpening)) % 2 === 0
+        : i % 2 === 0;
+    const White = newIsWhite
+      ? { ...newModule, isA: true, level: options.levelA }
+      : { ...oldModule, isA: false, level: options.levelB };
+    const Black = newIsWhite
+      ? { ...oldModule, isA: false, level: options.levelB }
+      : { ...newModule, isA: true, level: options.levelA };
     const game = playGame(White, Black, newModule.ChessGame, opening, options);
     scores.push(game.score);
     process.stdout.write(
@@ -164,6 +190,9 @@ async function runRound(oldModule, newModule, options) {
   const nodes = Number(arg("nodes", "20000"));
   const mode = arg("mode", "nodes");
   const maxPlies = Number(arg("max-plies", "160"));
+  const levelA = arg("level-a", "hard");
+  const levelB = arg("level-b", "hard");
+  const perOpening = Number(arg("per-opening", "0"));
   const oldSource =
     fs.existsSync(oldRef) && fs.statSync(oldRef).isFile()
       ? fs.readFileSync(oldRef, "utf8")
@@ -186,7 +215,10 @@ async function runRound(oldModule, newModule, options) {
         nodes,
         mode: "nodes",
         maxPlies,
-        label: `fixed-nodes-${nodes}`,
+        levelA,
+        levelB,
+        perOpening,
+        label: `fixed-nodes-${nodes}-${levelA}-vs-${levelB}`,
       }),
     );
   }
@@ -197,7 +229,10 @@ async function runRound(oldModule, newModule, options) {
         nodes: 0,
         mode: "time",
         maxPlies,
-        label: "fixed-time-hard-900ms",
+        levelA,
+        levelB,
+        perOpening,
+        label: `fixed-time-${levelA}-vs-${levelB}`,
       }),
     );
   }

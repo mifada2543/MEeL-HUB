@@ -7,7 +7,7 @@ suites in `phpunit.xml`.
 
 | Folder | Contents |
 |---|---|
-| `tests/arcade/unit/` | PHP unit tests (chess boot, JS engine, MEeL-Lens, disabled-module guard, Tangkap Pukul) |
+| `tests/arcade/unit/` | PHP unit tests (chess boot, JS engine, MEeL-Lens, chess local, disabled-module guard, Tangkap Pukul) |
 | `tests/arcade/integration/` | Chess + garbage collector integration tests that need MySQL |
 | `tests/arcade/js/` | JS tests (`node:test`) and manual harnesses |
 
@@ -47,8 +47,13 @@ JS tests use `node:test` + `node:assert/strict` (ES modules):
 node --test "tests/arcade/js/tangkap-pukul/*.test.js"
 ```
 
-The `tests/arcade/js/*.harness.js` files (chess engine, MEeL-Lens, chess match)
+The `tests/arcade/js/*.harness.js` files (chess engine, MEeL-Lens, chess local, chess match)
 are manual harnesses/benchmarks, not part of `node --test`.
+
+The manual chess Elo benchmark against Stockfish lives in `benchmark/chess-elo/`
+(gitignored local artifacts) and is not part of `node --test` or
+`composer test:all`. See [AI Elo Benchmark](benchmark.md) for the benchmark
+report.
 
 ## Coverage
 

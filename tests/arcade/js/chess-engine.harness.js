@@ -7,16 +7,21 @@ const { pathToFileURL } = require("node:url");
 
 const ROOT = path.join(__dirname, "..", "..", "..");
 const ENGINE = path.join(ROOT, "arcade", "chess", "assets", "js", "engine.js");
-const IMPORT_LINE = 'import { sounds } from "./audio.js";';
+const ENGINE_DIR = path.join(ROOT, "arcade", "chess", "assets", "js", "engine");
+const IMPORT_LINE = /import \{ sounds \} from "\.\/audio\.js(?:\?[^"]+)?";/;
 const SOUNDS_STUB =
   "const sounds = { initialized:true, init(){}, playMove(){}, playCapture(){}, playCheck(){}, playCastle(){}, playPromotion(){}, playGameOver(){} };";
 
 let ChessGame;
+let engineModule;
 
 async function loadEngine() {
   const source = fs.readFileSync(ENGINE, "utf8");
-  assert.ok(source.includes(IMPORT_LINE), "engine.js tidak lagi mengimpor ./audio.js");
+  assert.ok(IMPORT_LINE.test(source), "engine.js tidak lagi mengimpor ./audio.js");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "chess-engine-"));
+  fs.mkdirSync(path.join(dir, "engine"));
+  for (const name of fs.readdirSync(ENGINE_DIR))
+    fs.copyFileSync(path.join(ENGINE_DIR, name), path.join(dir, "engine", name));
   const file = path.join(dir, "engine.mjs");
   fs.writeFileSync(file, source.replace(IMPORT_LINE, SOUNDS_STUB));
   try {
@@ -31,7 +36,7 @@ function square(pos) {
 }
 
 function loadFen(game, fen) {
-  const [placement, turn, castling] = fen.split(" ");
+  const [placement, turn, castling, ep, halfMove] = fen.split(" ");
   const board = Array.from({ length: 8 }, () => Array(8).fill(null));
   const rows = placement.split("/");
   const kingPositions = {};
@@ -56,9 +61,13 @@ function loadFen(game, fen) {
     w: { k: castling.includes("K"), q: castling.includes("Q") },
     b: { k: castling.includes("k"), q: castling.includes("q") },
   };
+  game.enPassantTarget =
+    ep && ep !== "-"
+      ? { r: 8 - Number(ep[1]), c: ep.charCodeAt(0) - 97 }
+      : null;
   game.history = [];
   game.positionHistory = {};
-  game.halfMoveClock = 0;
+  game.halfMoveClock = Number(halfMove || 0);
   game.isGameOver = false;
   game.promotionPending = null;
   game.activeSquare = null;
@@ -138,9 +147,9 @@ function perftSeries(fen, depths) {
 const tests = {};
 
 tests["perft-start"] = () => {
-  const expected = [20, 400, 8902];
-  const actual = perftSeries(null, [1, 2, 3]);
-  assert.deepEqual(actual, expected, `perft(1..3) = ${actual.join(", ")}`);
+  const expected = [20, 400, 8902, 197281];
+  const actual = perftSeries(null, [1, 2, 3, 4]);
+  assert.deepEqual(actual, expected, `perft(1..4) = ${actual.join(", ")}`);
 };
 
 tests["perft-kiwipete"] = () => {
@@ -177,7 +186,7 @@ tests["ai-free-queen"] = () => {
 };
 
 tests["ai-legal-each-level"] = () => {
-  for (const level of ["easy", "medium", "hard"]) {
+  for (const level of ["easy", "medium", "hard", "expert", "extreme"]) {
     const game = new ChessGame();
     game.reset();
     game.turn = "b";
@@ -816,11 +825,317 @@ tests["ai-difficulty-depth"] = () => {
     hardNormal.lastSearchInfo.depth >= 2 && hardNormal.lastSearchInfo.depth <= 4,
     `hard normal berada di luar rentang depth 2..4 (${hardNormal.lastSearchInfo.depth})`,
   );
+  const extreme = make("extreme");
+  const realNowExtreme = Date.now;
+  let fakeNowExtreme = realNowExtreme();
+  Date.now = () => {
+    fakeNowExtreme += 1000;
+    return fakeNowExtreme;
+  };
+  try {
+    assert.ok(extreme.getBestMove("w"), "extreme: getBestMove mengembalikan null");
+  } finally {
+    Date.now = realNowExtreme;
+  }
+  assert.equal(extreme.lastSearchInfo.level, "extreme", "level extreme tidak tercatat");
+  assert.equal(
+    extreme.lastSearchInfo.depth,
+    2,
+    `extreme tidak menyelesaikan depth 2 sebelum deadline (${extreme.lastSearchInfo.depth})`,
+  );
+  const extremeNormal = make("extreme");
+  extremeNormal.aiDifficulty = "extreme";
+  assert.ok(
+    extremeNormal.getBestMove("w"),
+    "extreme normal: getBestMove mengembalikan null",
+  );
+  assert.ok(
+    extremeNormal.lastSearchInfo.depth >= 2,
+    `extreme normal tidak mencapai depth 2 (${extremeNormal.lastSearchInfo.depth})`,
+  );
+  assert.ok(
+    extremeNormal.lastSearchInfo.checkExtensions > 0,
+    `check extension tidak dipakai (${extremeNormal.lastSearchInfo.checkExtensions})`,
+  );
+};
+
+tests["ai-opening-book"] = async () => {
+  const book = await import(pathToFileURL(path.join(__dirname, "..", "..", "..", "arcade", "chess", "assets", "js", "opening-book.js")).href);
+  const lines = book.OPENING_BOOK_LINES;
+  assert.ok(Array.isArray(lines) && lines.length >= 24, "buku pembukaan kurang lengkap");
+  for (const line of lines) {
+    assert.ok(line.length >= 6 && line.length <= 8, "panjang buku harus 6-8 ply");
+  }
+  for (const level of ["easy", "medium", "hard", "expert", "extreme"]) {
+    const game = new ChessGame();
+    game.muteSounds = true;
+    game.useOpeningBook = true;
+    game.aiDifficulty = level;
+    game.rng = () => 0;
+    const move = book.getOpeningBookMove(game);
+    assert.equal(game.moveToUci(move), "e2e4", `${level}: buku tidak memilih e2e4`);
+  }
+  const game = new ChessGame();
+  game.muteSounds = true;
+  game.useOpeningBook = true;
+  game.aiDifficulty = "hard";
+  game.rng = () => 0;
+  for (const uci of ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4"]) {
+    const move = game.uciToMove(uci);
+    game.executeMove(move.from.r, move.from.c, move.to.r, move.to.c);
+  }
+  const bookMove = book.getOpeningBookMove(game);
+  assert.equal(game.moveToUci(bookMove), "f8c5", "buku tidak melanjutkan garis Italia");
+  for (const uci of ["f8c5", "d2d3", "g8f6"]) {
+    const move = game.uciToMove(uci);
+    game.executeMove(move.from.r, move.from.c, move.to.r, move.to.c);
+  }
+  const outside = new ChessGame();
+  outside.muteSounds = true;
+  outside.useOpeningBook = true;
+  loadFen(outside, "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1");
+  assert.equal(book.getOpeningBookMove(outside), null, "buku aktif di luar posisi awal");
+  assert.equal(book.getOpeningBookMove(game), null, "buku aktif setelah 8 ply");
+};
+
+tests["quiescence-terminal"] = () => {
+  const stalemate = new ChessGame();
+  stalemate.muteSounds = true;
+  loadFen(stalemate, "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1");
+  assert.equal(
+    stalemate.quiescence(-Infinity, Infinity, 0, 0),
+    0,
+    "stalemate di quiescence harus 0",
+  );
+  const mate = new ChessGame();
+  mate.muteSounds = true;
+  loadFen(mate, "7k/6Q1/6K1/8/8/8/8/8 b - - 0 1");
+  assert.equal(
+    mate.quiescence(-Infinity, Infinity, 3, 0),
+    -100000 + 3,
+    "checkmate di quiescence harus mate score",
+  );
+  const check = new ChessGame();
+  check.muteSounds = true;
+  loadFen(check, "7k/8/8/8/8/8/4r3/4K3 w - - 0 1");
+  assert.equal(
+    check.quiescence(-Infinity, Infinity, 0, 4),
+    0,
+    "check pada qdepth maksimum harus tetap mencari evasion",
+  );
+};
+
+tests["insufficient-material-search"] = () => {
+  const fens = [
+    "k7/8/8/8/8/8/8/K7 w - - 0 1",
+    "k7/8/8/8/8/8/8/KB6 w - - 0 1",
+    "k7/8/8/8/8/8/8/KN6 w - - 0 1",
+    "k1b5/8/8/8/8/8/8/K4B2 w - - 0 1",
+  ];
+  for (const fen of fens) {
+    const game = new ChessGame();
+    game.muteSounds = true;
+    loadFen(game, fen);
+    assert.equal(game.isInsufficientMaterial(), true, `bukan insufficient: ${fen}`);
+    assert.equal(
+      game.quiescence(-Infinity, Infinity, 0, 0),
+      0,
+      `quiescence insufficient bukan 0: ${fen}`,
+    );
+    assert.equal(
+      game.search(1, -Infinity, Infinity, 0),
+      0,
+      `search depth 1 insufficient bukan 0: ${fen}`,
+    );
+    assert.equal(
+      game.search(3, -Infinity, Infinity, 0),
+      0,
+      `search depth 3 insufficient bukan 0: ${fen}`,
+    );
+  }
+};
+
+tests["repetition-history-and-ep-hash"] = () => {
+  const noEp = new ChessGame();
+  const noEpPlain = new ChessGame();
+  noEpPlain.muteSounds = noEp.muteSounds = true;
+  loadFen(noEp, "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1");
+  loadFen(noEpPlain, "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1");
+  assert.equal(noEp.getEnPassantHash(), "-", "ep tanpa penangkap tetap masuk hash");
+  assert.equal(noEp.epHashIndex(), 8, "ep tanpa penangkap tetap masuk Zobrist");
+  assert.equal(
+    noEp.computeZobristHash(),
+    noEpPlain.computeZobristHash(),
+    "Zobrist ep tidak konsisten tanpa tangkapan legal",
+  );
+  assert.equal(
+    noEp.getBoardHash(),
+    noEpPlain.getBoardHash(),
+    "board hash ep tidak konsisten tanpa tangkapan legal",
+  );
+  const pinned = new ChessGame();
+  pinned.muteSounds = true;
+  loadFen(pinned, "8/8/8/8/k2pP2R/8/8/K7 b - e3 0 1");
+  assert.equal(pinned.getEnPassantHash(), "-", "ep pinned dianggap legal");
+  assert.equal(pinned.epHashIndex(), 8, "ep pinned masuk Zobrist");
+  const legal = new ChessGame();
+  legal.muteSounds = true;
+  loadFen(legal, "rnbqkbnr/ppp1pppp/8/8/3pP3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1");
+  assert.equal(legal.getEnPassantHash(), "e3", "ep legal tidak masuk hash");
+  assert.equal(legal.epHashIndex(), 4, "ep legal tidak masuk Zobrist");
+
+  const game = new ChessGame();
+  game.muteSounds = true;
+  game.reset();
+  game.trackZobrist = true;
+  game.zobristHash = game.computeZobristHash();
+  const move = game
+    .generateMoves("w")
+    .find((m) => m.from.r === 6 && m.from.c === 4 && m.to.r === 4 && m.to.c === 4);
+  assert.ok(move, "e2-e4 tidak ditemukan");
+  const state = game.makeSearchMove(move);
+  const childHash = game.zobristHash;
+  const childBoardHash = game.getBoardHash();
+  game.unmakeSearchMove(state);
+  game.positionHistory[childBoardHash] = 2;
+  const seeded = game.buildSearchRepetition();
+  assert.equal(seeded.get(childHash), 2, "repetisi historis non-root tidak di-seed");
+  assert.equal(seeded.get(game.zobristHash), 1, "hitungan root berubah");
+  game.searchRepetition = seeded;
+  const state2 = game.makeSearchMove(move);
+  assert.equal(seeded.get(childHash), 3, "makeSearchMove tidak menaikkan hitungan");
+  assert.equal(
+    game.search(1, -Infinity, Infinity, 0),
+    0,
+    "posisi repetisi ketiga tidak bernilai draw",
+  );
+  game.unmakeSearchMove(state2);
+  assert.equal(seeded.get(childHash), 2, "unmakeSearchMove tidak mengembalikan hitungan");
+  game.searchRepetition = null;
+};
+
+tests["deadline-incomplete-iteration"] = () => {
+  const fen =
+    "r1bqkb1r/pp1ppppp/2n2n2/2p5/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq -";
+  const realNow = Date.now;
+  let fakeNow = realNow();
+  Date.now = () => {
+    fakeNow += 1000;
+    return fakeNow;
+  };
+  const baseline = new ChessGame();
+  baseline.muteSounds = true;
+  loadFen(baseline, fen);
+  baseline.zobristHash = baseline.computeZobristHash();
+  baseline.positionHistory[baseline.getBoardHash()] = 1;
+  baseline.aiDifficulty = "hard";
+  const expectedMove = baseline.getBestMove("w");
+  Date.now = realNow;
+  assert.ok(expectedMove, "baseline depth 2 tidak menghasilkan langkah");
+  const expectedScore = baseline.lastSearchInfo.scoreCp;
+  assert.equal(baseline.lastSearchInfo.depth, 2, "baseline bukan depth 2");
+
+  const game = new ChessGame();
+  game.muteSounds = true;
+  loadFen(game, fen);
+  game.zobristHash = game.computeZobristHash();
+  game.positionHistory[game.getBoardHash()] = 1;
+  game.aiDifficulty = "hard";
+  const snapshot = () =>
+    JSON.stringify({
+      board: game.board,
+      turn: game.turn,
+      kingPositions: game.kingPositions,
+      castlingRights: game.castlingRights,
+      enPassantTarget: game.enPassantTarget,
+      halfMoveClock: game.halfMoveClock,
+      history: game.history,
+      positionHistory: game.positionHistory,
+      zobristHash: game.zobristHash,
+      isGameOver: game.isGameOver,
+    });
+  const before = snapshot();
+  let calls = 0;
+  Date.now = () => {
+    calls += 1;
+    return calls < 100 ? fakeNow : fakeNow + 100000;
+  };
+  let best;
+  try {
+    best = game.getBestMove("w");
+  } finally {
+    Date.now = realNow;
+  }
+  assert.equal(snapshot(), before, "state berubah setelah search dibatalkan");
+  assert.ok(best, "iterasi tidak lengkap menghilangkan fallback langkah");
+  assert.equal(
+    game.moveToUci(best),
+    baseline.moveToUci(expectedMove),
+    "iterasi tidak lengkap mengganti langkah terbaik depth 2",
+  );
+  assert.equal(
+    game.lastSearchInfo.scoreCp,
+    expectedScore,
+    "iterasi tidak lengkap mengganti skor depth 2",
+  );
+  assert.equal(game.lastSearchInfo.depth, 2, "lastCompletedDepth salah");
+  const legal = game
+    .getValidMoves(best.from.r, best.from.c)
+    .some((m) => m.r === best.to.r && m.c === best.to.c);
+  assert.ok(legal, "fallback langkah tidak legal");
+
+  const direct = new ChessGame();
+  direct.muteSounds = true;
+  direct.reset();
+  direct.trackZobrist = true;
+  direct.zobristHash = direct.computeZobristHash();
+  direct.searchRepetition = new Map([[direct.zobristHash, 1]]);
+  direct.searchTT = new Map();
+  direct.searchAborted = false;
+  direct.searchDeadline = fakeNow + 100;
+  const directBefore = JSON.stringify({
+    board: direct.board,
+    turn: direct.turn,
+    kingPositions: direct.kingPositions,
+    castlingRights: direct.castlingRights,
+    enPassantTarget: direct.enPassantTarget,
+    halfMoveClock: direct.halfMoveClock,
+    history: direct.history,
+    zobristHash: direct.zobristHash,
+  });
+  let directCalls = 0;
+  Date.now = () => {
+    directCalls += 1;
+    return directCalls < 20 ? fakeNow : fakeNow + 100000;
+  };
+  try {
+    direct.search(3, -Infinity, Infinity, 0);
+  } finally {
+    Date.now = realNow;
+  }
+  const directAfter = JSON.stringify({
+    board: direct.board,
+    turn: direct.turn,
+    kingPositions: direct.kingPositions,
+    castlingRights: direct.castlingRights,
+    enPassantTarget: direct.enPassantTarget,
+    halfMoveClock: direct.halfMoveClock,
+    history: direct.history,
+    zobristHash: direct.zobristHash,
+  });
+  assert.equal(direct.searchAborted, true, "deadline rekursif tidak membatalkan search");
+  assert.equal(directAfter, directBefore, "search langsung tidak memulihkan state");
+  assert.equal(
+    direct.searchTT.has(direct.zobristHash),
+    false,
+    "TT menyimpan bagian search yang dibatalkan",
+  );
 };
 
 (async () => {
   const engine = await loadEngine();
   ChessGame = engine.ChessGame;
+  engineModule = engine;
   const results = [];
   for (const [name, test] of Object.entries(tests)) {
     try {

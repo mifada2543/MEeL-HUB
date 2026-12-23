@@ -1,8 +1,7 @@
 /* reference build: MEeL-C₂H₅NO₂ [ccf9fdcf8a36c960] */
-const STOCKFISH_WORKER = new URL(
-  "../stockfish/stockfish-19-lite-single.js",
-  import.meta.url,
-);
+import { getEngineDescriptor } from "./engine-cache.js?v=20261223-1";
+
+const STOCKFISH_WORKER = getEngineDescriptor("stockfish").workerUrl;
 
 function parseInfo(line, turn) {
   const tokens = line.split(/\s+/);
@@ -36,9 +35,10 @@ function parseInfo(line, turn) {
 
 export class StockfishReviewEngine {
   constructor(options = {}) {
-    this.id = "stockfish";
-    this.label = "Stockfish WASM";
-    this.workerUrl = options.workerUrl || STOCKFISH_WORKER;
+    this.id = options.id || "stockfish";
+    this.label = options.label || "Stockfish Lite";
+    this.workerUrl =
+      options.workerUrl || getEngineDescriptor(this.id)?.workerUrl || STOCKFISH_WORKER;
     this.worker = null;
     this.initPromise = null;
     this.initResolve = null;
@@ -46,6 +46,10 @@ export class StockfishReviewEngine {
     this.initPending = false;
     this.current = null;
     this.multiPv = 2;
+    this.uciOptions = {};
+    this.disposed = false;
+    this.initTimer = null;
+    this.playStarted = false;
   }
 
   init() {
@@ -55,14 +59,30 @@ export class StockfishReviewEngine {
   }
 
   async startWorker() {
+    if (navigator.serviceWorker && !navigator.serviceWorker.controller) {
+      try {
+        await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((resolve) => setTimeout(resolve, 1200)),
+        ]);
+      } catch {}
+    }
+    if (this.disposed) {
+      this.initPromise = null;
+      throw new Error("Engine dihentikan.");
+    }
     let response;
     try {
-      response = await fetch(this.workerUrl, { cache: "no-store" });
+      response = await fetch(this.workerUrl);
     } catch (error) {
       this.initPromise = null;
       throw new Error(
         `Stockfish tidak dapat diakses (${error.message || "jaringan gagal"}).`,
       );
+    }
+    if (this.disposed) {
+      this.initPromise = null;
+      throw new Error("Engine dihentikan.");
     }
     if (!response.ok) {
       this.initPromise = null;
@@ -71,6 +91,11 @@ export class StockfishReviewEngine {
       );
     }
     return new Promise((resolve, reject) => {
+      if (this.disposed) {
+        this.initPromise = null;
+        reject(new Error("Engine dihentikan."));
+        return;
+      }
       try {
         this.worker = new Worker(this.workerUrl);
       } catch (error) {
@@ -81,6 +106,9 @@ export class StockfishReviewEngine {
       this.initResolve = resolve;
       this.initReject = reject;
       this.initPending = true;
+      this.initTimer = setTimeout(() => {
+        if (this.initPending) this.fail(new Error("Waktu memuat Stockfish habis."));
+      }, 90000);
       this.worker.onmessage = (event) => this.onMessage(String(event.data));
       this.worker.onerror = (event) => {
         const error = new Error(event.message || "Worker Stockfish gagal dimuat.");
@@ -100,6 +128,8 @@ export class StockfishReviewEngine {
         return;
       }
       if (line === "readyok") {
+        if (this.initTimer) clearTimeout(this.initTimer);
+        this.initTimer = null;
         this.initPending = false;
         const resolve = this.initResolve;
         this.initResolve = null;
@@ -130,7 +160,7 @@ export class StockfishReviewEngine {
         (a, b) => a.multipv - b.multipv,
       );
       current.resolve({
-        engine: "stockfish",
+        engine: this.id,
         bestUci: best,
         lines,
         depth: current.depth,
@@ -139,6 +169,8 @@ export class StockfishReviewEngine {
   }
 
   fail(error) {
+    if (this.initTimer) clearTimeout(this.initTimer);
+    this.initTimer = null;
     if (this.current) {
       if (this.current.timer) clearTimeout(this.current.timer);
       const current = this.current;
@@ -152,6 +184,10 @@ export class StockfishReviewEngine {
       this.initReject = null;
       if (reject) reject(error);
     }
+    if (this.worker) {
+      this.worker.terminate();
+      this.worker = null;
+    }
     this.initPromise = null;
   }
 
@@ -164,6 +200,11 @@ export class StockfishReviewEngine {
     if (multiPv !== this.multiPv) {
       this.worker.postMessage(`setoption name MultiPV value ${multiPv}`);
       this.multiPv = multiPv;
+    }
+    for (const [name, value] of Object.entries(options.uciOptions || {})) {
+      if (this.uciOptions[name] === value) continue;
+      this.worker.postMessage(`setoption name ${name} value ${value}`);
+      this.uciOptions[name] = value;
     }
     return new Promise((resolve, reject) => {
       const timeoutMs = Math.max(8000, movetime * 5 + depth * 500);
@@ -192,26 +233,40 @@ export class StockfishReviewEngine {
     this.worker.postMessage("stop");
   }
 
+  newGame() {
+    if (this.worker) this.worker.postMessage("ucinewgame");
+  }
+
   dispose() {
+    this.disposed = true;
+    if (this.initTimer) clearTimeout(this.initTimer);
+    this.initTimer = null;
     if (this.current) {
       if (this.current.timer) clearTimeout(this.current.timer);
       const current = this.current;
       this.current = null;
       current.reject(new Error("Engine dihentikan."));
     }
+    if (this.initPending) {
+      this.initPending = false;
+      const reject = this.initReject;
+      this.initResolve = null;
+      this.initReject = null;
+      if (reject) reject(new Error("Engine dihentikan."));
+    }
     if (this.worker) {
       this.worker.terminate();
       this.worker = null;
     }
     this.initPromise = null;
-    this.initPending = false;
+    this.uciOptions = {};
   }
 }
 
 export class MeelReviewEngine {
   constructor(context = {}) {
     this.id = "meel";
-    this.label = "MEeL Engine";
+    this.label = "MEeL-Chess";
     this.makeGameAtPly = context.makeGameAtPly;
     this.stopped = false;
   }
@@ -262,14 +317,31 @@ export class MeelReviewEngine {
 export const REVIEW_ENGINE_REGISTRY = {
   stockfish: {
     id: "stockfish",
-    label: "Stockfish WASM",
+    label: "Stockfish Lite",
+    shortLabel: "Stockfish Lite",
+    kind: "wasm",
+    create: (context) =>
+      new StockfishReviewEngine({
+        ...context,
+        id: "stockfish",
+        label: "Stockfish Lite",
+      }),
+  },
+  "stockfish-full": {
+    id: "stockfish-full",
+    label: "Stockfish",
     shortLabel: "Stockfish",
     kind: "wasm",
-    create: (context) => new StockfishReviewEngine(context),
+    create: (context) =>
+      new StockfishReviewEngine({
+        ...context,
+        id: "stockfish-full",
+        label: "Stockfish",
+      }),
   },
   meel: {
     id: "meel",
-    label: "MEeL Engine",
+    label: "MEeL-Chess",
     shortLabel: "MEeL",
     kind: "js",
     create: (context) => new MeelReviewEngine(context),

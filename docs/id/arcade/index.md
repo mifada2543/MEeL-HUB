@@ -16,6 +16,8 @@ memengaruhi HUB.
 - [👨‍💻 Pengembangan](development.md)
 - [🗄️ Migrasi Database](migration.md)
 - [🧪 Testing](testing.md)
+- [♟️ Model MEeL-Chess](chess-ai.md)
+- [📊 Benchmark Elo AI](benchmark.md)
 - [🔌 API Rhythm](api.md)
 
 ## Ringkasan
@@ -50,7 +52,7 @@ Manifest ekstensi ada di `arcade/module.php`:
 return [
     'name' => 'MEeL Arcade',
     'slug' => 'arcade',
-    'version' => '1.1.0',
+    'version' => '1.2.0',
     'core' => '2.7.0',
     'home_route' => 'arcade/beranda',
     'docs' => 'docs/{locale}/arcade/index.md',
@@ -62,7 +64,7 @@ return [
 
 | Hal | Keterangan |
 |---|---|
-| Versi arcade | `version` di `arcade/module.php` (saat ini `1.1.0`), sejalan dengan tag rilis `arcade-vX.Y.Z` |
+| Versi arcade | `version` di `arcade/module.php` (saat ini `1.2.0`), sejalan dengan tag rilis `arcade-vX.Y.Z` |
 | Kompatibilitas core | `core` di `arcade/module.php` (saat ini `2.7.0`) = versi core minimum; catatan per rilis juga ada di [CHANGELOG-arcade.md](../../../CHANGELOG-arcade.md) |
 | Tag rilis | `core-vX.Y.Z` untuk HUB, `arcade-vX.Y.Z` untuk Arcade |
 | Paket | Tag `arcade-v*` hanya membangun paket addon Arcade (`MEeL-Arcade-vX.Y.Z.zip`) |

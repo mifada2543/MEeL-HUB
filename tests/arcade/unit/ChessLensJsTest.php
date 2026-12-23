@@ -29,6 +29,7 @@ class ChessLensJsTest extends TestCase
             'classify-loss-ranges',
             'classify-black-perspective',
             'summarize-accuracy',
+            'engine-switch-keeps-selection',
         ];
         foreach ($scenarios as $scenario) {
             $this->assertStringContainsString('PASS ' . $scenario, $log, "Skenario harness gagal: {$scenario}");

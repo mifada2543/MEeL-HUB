@@ -204,6 +204,10 @@ storage/chats/**/*.json
 storage/chats/**/.lock
 
 # ---Another----
+# Local chess Elo benchmark artifacts (harness, raw games, logs).
+benchmark/
+# Stockfish WASM mentah tidak di-commit; default memakai .wasm.br (Brotli).
+arcade/chess/assets/stockfish/*.wasm
 skills-lock.json
 marks.php
 tools/*
@@ -219,3 +223,5 @@ tools/llama/*
 *.patch
 # ---GENERATED BUNDLE CSS---
 assets/css/*/bundle.css
+# Full Stockfish Brotli terlalu besar untuk batas upload; sediakan lokal saat deploy.
+arcade/chess/assets/stockfish/stockfish-19-single.wasm.br
