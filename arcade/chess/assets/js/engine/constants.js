@@ -56,6 +56,18 @@ export const DIFFICULTY_SETTINGS = {
     timeCap: 2600,
     checkExtension: true,
   },
+  "expert-upgrade": {
+    label: "Ahli - Upgrade",
+    depth: 6,
+    timeCap: 1800,
+    checkExtension: true,
+  },
+  "extreme-upgrade": {
+    label: "Berbahaya - Upgrade",
+    depth: 8,
+    timeCap: 2600,
+    checkExtension: true,
+  },
 };
 export const EASY_SETTINGS = DIFFICULTY_SETTINGS.easy;
 export const MATE_THRESHOLD = MATE_SCORE - 1000;

@@ -508,6 +508,64 @@ tests["resign-local-ai-flow"] = () => {
   );
 };
 
+tests["meel-upgrade-modes"] = async () => {
+  const fs = require("node:fs");
+  const main = fs.readFileSync(path.join(JS, "main.js"), "utf8");
+  const html = fs.readFileSync(path.join(ROOT, "arcade", "chess", "index.php"), "utf8");
+  const constants = fs.readFileSync(path.join(JS, "engine", "constants.js"), "utf8");
+  const boot = fs.readFileSync(path.join(ROOT, "arcade", "chess", "controller", "boot_config.php"), "utf8");
+  const lastGame = fs.readFileSync(path.join(JS, "last-game.js"), "utf8");
+  const history = fs.readFileSync(path.join(JS, "history.js"), "utf8");
+  const pgn = fs.readFileSync(path.join(JS, "pgn.js"), "utf8");
+  assert.match(main, /"expert-upgrade": "Ahli - Upgrade"/);
+  assert.match(main, /"extreme-upgrade": "Berbahaya - Upgrade"/);
+  assert.match(main, /"expert-upgrade": "~2500"/);
+  assert.match(main, /"extreme-upgrade": "~3000"/);
+  assert.match(main, /import \{ getMeelWasmEngine, disposeMeelUpgradeEngine \} from "\.\/meel-wasm\.js/);
+  assert.match(main, /const timeMs = level === "expert-upgrade" \? 4000 : 6000;/);
+  assert.match(main, /async function findMeelWasmMove/);
+  assert.match(html, /data-level="expert-upgrade"/);
+  assert.match(html, /data-level="extreme-upgrade"/);
+  assert.match(constants, /"expert-upgrade"/);
+  assert.match(constants, /"extreme-upgrade"/);
+  assert.match(boot, /'expert-upgrade'/);
+  assert.match(boot, /'extreme-upgrade'/);
+  assert.match(lastGame, /"expert-upgrade"/);
+  assert.match(lastGame, /"extreme-upgrade"/);
+  assert.match(history, /"expert-upgrade": "Ahli - Upgrade"/);
+  assert.match(pgn, /"extreme-upgrade": "Berbahaya - Upgrade"/);
+  assert.ok(fs.existsSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "engine.wasm")));
+  assert.ok(fs.existsSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "engine.wasm.br")));
+  assert.ok(fs.existsSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "worker.js")));
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js.php"), "utf8");
+  assert.match(sw, /assets\/meel/);
+  assert.match(sw, /engine\.wasm/);
+  assert.match(fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8"), /arcade\/chess\/assets\/meel\/engine\.wasm$/m);
+
+  const realSelf = globalThis.self;
+  const messages = [];
+  globalThis.self = { postMessage: (msg) => messages.push(msg), onmessage: null };
+  try {
+    await import(pathToFileURL(path.join(ROOT, "arcade", "chess", "assets", "meel", "worker.js")).href + "?v=20261223-13");
+    await globalThis.self.onmessage({ data: { id: 1, type: "init" } });
+    await globalThis.self.onmessage({
+      data: {
+        id: 2,
+        type: "search",
+        fen: "7k/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+        depth: 3,
+        timeMs: 500,
+      },
+    });
+    assert.equal(messages[0]?.ok, true);
+    assert.equal(messages[1]?.ok, true);
+    assert.equal(messages[1]?.bestUci, "e5d6", "WASM harus memilih en passant");
+  } finally {
+    if (realSelf === undefined) delete globalThis.self;
+    else globalThis.self = realSelf;
+  }
+};
+
 tests["no-engine-cache-ui"] = () => {
   const fs = require("node:fs");
   const html = fs.readFileSync(path.join(ROOT, "arcade", "chess", "index.php"), "utf8");

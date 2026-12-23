@@ -54,11 +54,14 @@ function chess_boot_config(array $query, bool $loggedIn): array
             'master' => 'expert',
             'berbahaya' => 'extreme',
             'ekstrem' => 'extreme',
+            'ahli-upgrade' => 'expert-upgrade',
+            'berbahaya-upgrade' => 'extreme-upgrade',
+            'ekstrem-upgrade' => 'extreme-upgrade',
         ];
         if (isset($aliases[$value])) {
             $value = $aliases[$value];
         }
-        if (!in_array($value, ['easy', 'medium', 'hard', 'expert', 'extreme'], true)) {
+        if (!in_array($value, ['easy', 'medium', 'hard', 'expert', 'extreme', 'expert-upgrade', 'extreme-upgrade'], true)) {
             $value = 'easy';
         }
         $config['mode'] = 'ai';

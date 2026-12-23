@@ -3,7 +3,15 @@ export const LAST_GAME_KEY = "meelChessLastGame";
 const LAST_GAME_VERSION = 1;
 const MAX_MOVES = 4096;
 const AI_MODELS = ["meel", "stockfish-lite", "stockfish"];
-const AI_LEVELS = ["easy", "medium", "hard", "expert", "extreme"];
+const AI_LEVELS = [
+  "easy",
+  "medium",
+  "hard",
+  "expert",
+  "extreme",
+  "expert-upgrade",
+  "extreme-upgrade",
+];
 const RESULT_STATUSES = ["checkmate", "stalemate", "draw", "resign"];
 
 function getStorage() {

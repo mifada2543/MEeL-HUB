@@ -1,23 +1,23 @@
 /* reference build: MEeL-C3H7NO2S [fdd1aafa52e00dd1] */
-import { SVG_PIECES } from "./assets.js?v=20261223-12";
-import { sounds } from "./audio.js?v=20261223-12";
-import { ChessGame } from "./engine.js?v=20261223-12";
-import { getOpeningBookMove } from "./opening-book.js?v=20261223-12";
-import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-12";
-import { createReviewEngine } from "./lens-engines.js?v=20261223-12";
-import { initHistory, openHistoryView } from "./history.js?v=20261223-12";
-import { normalizePlayerName } from "./result-format.js?v=20261223-12";
-import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-12";
+import { SVG_PIECES } from "./assets.js?v=20261223-13";
+import { sounds } from "./audio.js?v=20261223-13";
+import { ChessGame } from "./engine.js?v=20261223-13";
+import { getOpeningBookMove } from "./opening-book.js?v=20261223-13";
+import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-13";
+import { createReviewEngine } from "./lens-engines.js?v=20261223-13";
+import { initHistory, openHistoryView } from "./history.js?v=20261223-13";
+import { normalizePlayerName } from "./result-format.js?v=20261223-13";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-13";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261223-12";
+} from "./engine-cache.js?v=20261223-13";
 import {
   clearLastGame,
   isResumableLastGame,
   loadLastGame,
   saveLastGame,
-} from "./last-game.js?v=20261223-12";
+} from "./last-game.js?v=20261223-13";
 import {
   getReview,
   getSetting,
@@ -26,7 +26,7 @@ import {
   saveGame,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-12";
+} from "./chess-db.js?v=20261223-13";
 import {
   clearLearn,
   getLearnReview,
@@ -37,7 +37,7 @@ import {
   resumeLearn,
   startLearn,
   stopLearn,
-} from "./learn.js?v=20261223-12";
+} from "./learn.js?v=20261223-13";
 import {
   saveMoveAPI,
   fetchMovesAPI,
@@ -45,8 +45,9 @@ import {
   createRoomAPI,
   joinRoomAPI,
   sendGameActionAPI,
-} from "./api.js?v=20261223-12";
-import { undoPliesForGame, applyUndo } from "./undo.js?v=20261223-12";
+} from "./api.js?v=20261223-13";
+import { undoPliesForGame, applyUndo } from "./undo.js?v=20261223-13";
+import { getMeelWasmEngine, disposeMeelUpgradeEngine } from "./meel-wasm.js?v=20261223-13";
 const game = new ChessGame();
 game.useOpeningBook = true;
 let roomCode = null;
@@ -133,6 +134,8 @@ const DIFFICULTY_LABELS = {
   hard: "Sulit",
   expert: "Ahli",
   extreme: "Berbahaya",
+  "expert-upgrade": "Ahli - Upgrade",
+  "extreme-upgrade": "Berbahaya - Upgrade",
 };
 const DIFFICULTY_ELO_RANGES = {
   easy: "750-950",
@@ -140,9 +143,22 @@ const DIFFICULTY_ELO_RANGES = {
   hard: "1950-2100",
   expert: "2300-2450",
   extreme: "2400-2550",
+  "expert-upgrade": "~2500",
+  "extreme-upgrade": "~3000",
 };
 const BOT_MODELS = {
-  meel: { label: "MEeL", levels: ["easy", "medium", "hard", "expert", "extreme"] },
+  meel: {
+    label: "MEeL",
+    levels: [
+      "easy",
+      "medium",
+      "hard",
+      "expert",
+      "extreme",
+      "expert-upgrade",
+      "extreme-upgrade",
+    ],
+  },
   "stockfish-lite": {
     label: "Stockfish Lite",
     levels: ["easy", "medium", "hard", "expert"],
@@ -1781,6 +1797,7 @@ function cancelPendingAi() {
     clearTimeout(aiMoveTimer);
     aiMoveTimer = null;
   }
+  disposeMeelUpgradeEngine();
   aiThinking = false;
 }
 function scheduleAiMove(delay = 800) {
@@ -1843,6 +1860,43 @@ async function findStockfishMove(model, level, searchToken, fen, turn) {
   aiFallbackModel = "meel";
   return null;
 }
+async function findMeelWasmMove(level, searchToken, fen) {
+  const upgrade = level === "expert-upgrade" || level === "extreme-upgrade";
+  if (!upgrade) return null;
+  const engine = getMeelWasmEngine();
+  const timeMs = level === "expert-upgrade" ? 4000 : 6000;
+  try {
+    await engine.init();
+    if (searchToken !== aiSearchToken) return null;
+    const result = await engine.analyze(
+      { fen, turn: game.turn },
+      { depth: 64, timeMs },
+    );
+    if (searchToken !== aiSearchToken) return null;
+    if (!result?.bestUci) return null;
+    const move = game.uciToMove(result.bestUci);
+    const legal =
+      move && game.generateMoves(game.turn).find((item) => game.sameMove(item, move));
+    if (!legal) return null;
+    game.lastSearchInfo = {
+      level,
+      depth: result.depth || 0,
+      nodes: result.nodes || 0,
+      timeMs: result.elapsedMs || timeMs,
+      scoreCp: result.score ?? null,
+      scoreMate: null,
+      engine: "meel-wasm",
+    };
+    return legal;
+  } catch (error) {
+    if (searchToken === aiSearchToken) {
+      console.warn(`MEeL WASM (${level}) gagal:`, error);
+    }
+    disposeMeelUpgradeEngine();
+    return null;
+  }
+}
+
 async function triggerAiMove(token = aiMoveGeneration) {
   if (
     token !== aiMoveGeneration ||
@@ -1862,7 +1916,22 @@ async function triggerAiMove(token = aiMoveGeneration) {
   let aiDecision = bookMove;
   if (!aiDecision) {
     const model = aiFallbackModel || game.aiModel || "meel";
-    if (model === "meel") {
+    const upgrade =
+      game.aiDifficulty === "expert-upgrade" || game.aiDifficulty === "extreme-upgrade";
+    if (model === "meel" && upgrade) {
+      aiDecision = await findMeelWasmMove(game.aiDifficulty, searchToken, fen);
+      if (searchToken !== aiSearchToken || token !== aiMoveGeneration) return;
+      if (!aiDecision) {
+        game.aiModelUsed = "meel";
+        const savedLevel = game.aiDifficulty;
+        game.aiDifficulty = upgrade === "expert-upgrade" ? "expert" : "extreme";
+        try {
+          aiDecision = game.getBestMove(turn);
+        } finally {
+          game.aiDifficulty = savedLevel;
+        }
+      }
+    } else if (model === "meel") {
       aiDecision = game.getBestMove(turn);
     } else {
       aiDecision = await findStockfishMove(model, game.aiDifficulty, searchToken, fen, turn);

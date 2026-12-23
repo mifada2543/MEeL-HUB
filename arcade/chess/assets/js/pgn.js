@@ -1,5 +1,5 @@
 /* reference build: MEeL-C₂H₅NO₂ [pgn-v1] */
-import { humanColorForGame, normalizePlayerName } from "./result-format.js?v=20261223-12";
+import { humanColorForGame, normalizePlayerName } from "./result-format.js?v=20261223-13";
 
 const AI_MODELS = {
   meel: "MEeL",
@@ -12,6 +12,8 @@ const DIFFICULTY = {
   hard: "Sulit",
   expert: "Ahli",
   extreme: "Berbahaya",
+  "expert-upgrade": "Ahli - Upgrade",
+  "extreme-upgrade": "Berbahaya - Upgrade",
 };
 
 function headerValue(value) {

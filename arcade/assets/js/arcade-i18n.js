@@ -239,6 +239,8 @@
             "Sulit": "Hard",
             "Ahli": "Expert",
             "Berbahaya": "Dangerous",
+            "Ahli - Upgrade": "Expert - Upgrade",
+            "Berbahaya - Upgrade": "Dangerous - Upgrade",
             "Berbahaya (2400-2550)": "Dangerous (2400-2550)",
             "Mudah (750-950)": "Easy (750-950)",
             "Sedang (1500-1650)": "Medium (1500-1650)",

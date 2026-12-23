@@ -72,6 +72,16 @@ class ChessBootConfigTest extends TestCase
                 false,
                 ['mode' => 'ai', 'difficulty' => 'extreme'],
             ],
+            'bot expert-upgrade' => [
+                ['bot' => 'expert-upgrade'],
+                false,
+                ['mode' => 'ai', 'difficulty' => 'expert-upgrade'],
+            ],
+            'bot extreme-upgrade' => [
+                ['bot' => 'extreme-upgrade'],
+                false,
+                ['mode' => 'ai', 'difficulty' => 'extreme-upgrade'],
+            ],
             'bot berbahaya alias' => [
                 ['bot' => 'Berbahaya'],
                 false,

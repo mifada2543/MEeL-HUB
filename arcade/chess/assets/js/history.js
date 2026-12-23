@@ -9,16 +9,16 @@ import {
   historyStatus,
   isPersistentStorageAvailable,
   listGames,
-} from "./chess-db.js?v=20261223-12";
-import { closeLens, openStoredGame } from "./lens.js?v=20261223-12";
+} from "./chess-db.js?v=20261223-13";
+import { closeLens, openStoredGame } from "./lens.js?v=20261223-13";
 import {
   formatGameResult,
   humanAccuracyForGame,
   humanColorForGame,
   normalizePlayerName,
-} from "./result-format.js?v=20261223-12";
-import { estimateStorage, formatBytes } from "./engine-cache.js?v=20261223-12";
-import { gameToPgn, pgnFilename } from "./pgn.js?v=20261223-12";
+} from "./result-format.js?v=20261223-13";
+import { estimateStorage, formatBytes } from "./engine-cache.js?v=20261223-13";
+import { gameToPgn, pgnFilename } from "./pgn.js?v=20261223-13";
 
 const DIFFICULTY = {
   easy: "Mudah",
@@ -26,6 +26,8 @@ const DIFFICULTY = {
   hard: "Sulit",
   expert: "Ahli",
   extreme: "Berbahaya",
+  "expert-upgrade": "Ahli - Upgrade",
+  "extreme-upgrade": "Berbahaya - Upgrade",
 };
 const AI_MODELS = {
   meel: "MEeL",

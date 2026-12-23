@@ -34,6 +34,7 @@ class ChessLocalJsTest extends TestCase
             'undo-flow',
             'pgn-export-flow',
             'resign-local-ai-flow',
+            'meel-upgrade-modes',
             'no-engine-cache-ui',
             'load-last-game-blocked-after-game-over',
             'custom-select-accessibility',

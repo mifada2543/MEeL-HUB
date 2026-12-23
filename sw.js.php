@@ -78,6 +78,14 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(engineCacheFirst(request));
     return;
   }
+  if (url.pathname.includes('/arcade/chess/assets/meel/')) {
+    if (url.pathname.endsWith('/engine.wasm')) {
+      event.respondWith(engineCacheFirst(request));
+    } else {
+      event.respondWith(networkFirst(request, PAGE_CACHE));
+    }
+    return;
+  }
   if (url.pathname.includes('/arcade/chess/assets/js/')) {
     event.respondWith(networkFirst(request, PAGE_CACHE));
     return;
