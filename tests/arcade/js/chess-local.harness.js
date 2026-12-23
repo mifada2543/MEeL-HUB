@@ -806,20 +806,40 @@ tests["result-labels-and-local-names"] = async () => {
   assert.equal(fmt.normalizePlayerName("   ", "Pemain 1"), "Pemain 1");
   assert.equal(fmt.formatGameResult(null), "Selesai");
   assert.equal(
-    fmt.formatGameResult({ status: "checkmate", winner: "b" }, { mode: "ai", aiColor: "b" }),
+    fmt.formatGameResult({ status: "checkmate", winner: "w" }, { mode: "ai", playerColor: "w" }),
+    "pemain menang sebagai putih",
+  );
+  assert.equal(
+    fmt.formatGameResult({ status: "checkmate", winner: "b" }, { mode: "ai", playerColor: "w" }),
     "bot menang sebagai hitam",
   );
   assert.equal(
-    fmt.formatGameResult({ status: "checkmate", winner: "w" }, { mode: "ai", aiColor: "w" }),
+    fmt.formatGameResult({ status: "checkmate", winner: "b" }, { mode: "ai", playerColor: "b" }),
+    "pemain menang sebagai hitam",
+  );
+  assert.equal(
+    fmt.formatGameResult({ status: "checkmate", winner: "w" }, { mode: "ai", playerColor: "b" }),
     "bot menang sebagai putih",
   );
   assert.equal(
-    fmt.formatGameResult({ status: "checkmate", winner: "w" }, { mode: "ai", aiColor: "b" }),
+    fmt.formatGameResult({ status: "checkmate", winner: "w" }, { mode: "ai", aiColor: "w" }),
     "pemain menang sebagai putih",
   );
   assert.equal(
     fmt.formatGameResult({ status: "checkmate", winner: "b" }, { mode: "ai", aiColor: "w" }),
+    "bot menang sebagai hitam",
+  );
+  assert.equal(
+    fmt.formatGameResult({ status: "checkmate", winner: "b" }, { mode: "ai", aiColor: "b" }),
     "pemain menang sebagai hitam",
+  );
+  assert.equal(
+    fmt.formatGameResult({ status: "checkmate", winner: "w" }, { mode: "ai", aiColor: "b" }),
+    "bot menang sebagai putih",
+  );
+  assert.equal(
+    fmt.formatGameResult({ status: "checkmate", winner: "w" }, { mode: "ai" }),
+    "putih menang",
   );
   assert.equal(
     fmt.formatGameResult(
@@ -871,6 +891,8 @@ tests["result-labels-and-local-names"] = async () => {
       html.indexOf('id="local-setup-overlay"') < html.indexOf('id="player-strip-white"'),
     "card nama harus berada di atas papan",
   );
+  assert.match(main, /playerColor: game\.gameMode === "ai" \? aiPlayerColor : null/);
+  assert.equal(main.includes('aiColor: game.gameMode === "ai"'), false);
   assert.match(main, /function showLocalSetup\(\)/);
   assert.match(main, /function startLocalGameFromSetup\(\)/);
   assert.match(main, /localSetupForm\.addEventListener\("submit"/);

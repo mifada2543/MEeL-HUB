@@ -57,8 +57,15 @@ export function formatGameResult(result, game = {}) {
   }
   const color = colorWord(winner);
   if (game.mode === "ai") {
-    const aiColor = game.aiColor === "b" ? "b" : "w";
-    return `${winner === aiColor ? "bot" : "pemain"} menang sebagai ${color}`;
+    const playerColor =
+      game.playerColor === "w" || game.playerColor === "b"
+        ? game.playerColor
+        : game.aiColor === "w" || game.aiColor === "b"
+          ? game.aiColor
+          : null;
+    if (!playerColor) return `${color} menang`;
+    // legacy records stored the human player's color in aiColor
+    return `${winner === playerColor ? "pemain" : "bot"} menang sebagai ${color}`;
   }
   if (game.mode === "local") {
     const rawName = game.players?.[winner];

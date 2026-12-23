@@ -1,23 +1,23 @@
 /* reference build: MEeL-C3H7NO2S [fdd1aafa52e00dd1] */
-import { SVG_PIECES } from "./assets.js?v=20261223-7";
-import { sounds } from "./audio.js?v=20261223-7";
-import { ChessGame } from "./engine.js?v=20261223-7";
-import { getOpeningBookMove } from "./opening-book.js?v=20261223-7";
-import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-7";
-import { createReviewEngine } from "./lens-engines.js?v=20261223-7";
-import { initHistory, openHistoryView } from "./history.js?v=20261223-7";
-import { normalizePlayerName } from "./result-format.js?v=20261223-7";
-import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-7";
+import { SVG_PIECES } from "./assets.js?v=20261223-8";
+import { sounds } from "./audio.js?v=20261223-8";
+import { ChessGame } from "./engine.js?v=20261223-8";
+import { getOpeningBookMove } from "./opening-book.js?v=20261223-8";
+import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-8";
+import { createReviewEngine } from "./lens-engines.js?v=20261223-8";
+import { initHistory, openHistoryView } from "./history.js?v=20261223-8";
+import { normalizePlayerName } from "./result-format.js?v=20261223-8";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-8";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261223-7";
+} from "./engine-cache.js?v=20261223-8";
 import {
   clearLastGame,
   isResumableLastGame,
   loadLastGame,
   saveLastGame,
-} from "./last-game.js?v=20261223-7";
+} from "./last-game.js?v=20261223-8";
 import {
   getReview,
   getSetting,
@@ -26,7 +26,7 @@ import {
   saveGame,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-7";
+} from "./chess-db.js?v=20261223-8";
 import {
   clearLearn,
   getLearnReview,
@@ -37,7 +37,7 @@ import {
   resumeLearn,
   startLearn,
   stopLearn,
-} from "./learn.js?v=20261223-7";
+} from "./learn.js?v=20261223-8";
 import {
   saveMoveAPI,
   fetchMovesAPI,
@@ -45,7 +45,7 @@ import {
   createRoomAPI,
   joinRoomAPI,
   sendGameActionAPI,
-} from "./api.js?v=20261223-7";
+} from "./api.js?v=20261223-8";
 const game = new ChessGame();
 game.useOpeningBook = true;
 let roomCode = null;
@@ -546,7 +546,7 @@ function buildGameRecord(result) {
     mode: game.gameMode === "ai" ? "ai" : "local",
     difficulty: game.gameMode === "ai" ? game.aiDifficulty : null,
     aiModel: game.gameMode === "ai" ? game.aiModel || "meel" : null,
-    aiColor: game.gameMode === "ai" ? aiPlayerColor : null,
+    playerColor: game.gameMode === "ai" ? aiPlayerColor : null,
     aiModelUsed: game.gameMode === "ai" ? game.aiModelUsed || game.aiModel || "meel" : null,
     players:
       game.gameMode === "local"
