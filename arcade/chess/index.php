@@ -52,6 +52,10 @@ include __DIR__ . '/../../partials/scripts.php';
         <button id="btn-sound-toggle" class="chess-icon-btn" title="Matikan suara" aria-label="Matikan suara" aria-pressed="false">
           <i data-lucide="volume-2" class="w-4 h-4"></i>
         </button>
+        <button id="btn-undo" class="chess-btn chess-btn--ghost" title="Urungkan langkah terakhir" aria-label="Urungkan langkah terakhir">
+          <i data-lucide="undo-2" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Urungkan</span>
+        </button>
         <button id="btn-flip-board" class="chess-btn chess-btn--ghost" title="Putar papan" aria-label="Putar papan" aria-pressed="false">
           <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           <span class="hidden sm:inline">Putar Papan</span>
@@ -264,7 +268,9 @@ include __DIR__ . '/../../partials/scripts.php';
                   <button data-level="medium" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Sedang · 1500-1650">Sedang (1500-1650)</button>
                   <button data-level="hard" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Sulit · 1950-2100">Sulit (1950-2100)</button>
                   <button data-level="expert" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Ahli · 2300-2450">Ahli (2300-2450)</button>
-                  <button data-level="extreme" class="diff-btn diff-btn--wide" aria-pressed="false" title="Tingkat kesulitan AI: Berbahaya · 2400-2550">Berbahaya (2400-2550)</button>
+                  <button data-level="expert-upgrade" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Ahli - Upgrade · ~2500">Ahli - Upgrade (~2500)</button>
+                  <button data-level="extreme" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Berbahaya · 2400-2550">Berbahaya (2400-2550)</button>
+                  <button data-level="extreme-upgrade" class="diff-btn diff-btn--wide" aria-pressed="false" title="Tingkat kesulitan AI: Berbahaya - Upgrade · ~3000">Berbahaya - Upgrade (~3000)</button>
                 </div>
                 <label class="chess-label bot-setup-label">Main sebagai</label>
                 <div class="diff-grid diff-grid--2" role="group" aria-label="Pilih warna bidak">
@@ -367,6 +373,7 @@ include __DIR__ . '/../../partials/scripts.php';
             <option value="stockfish" selected>Stockfish Lite</option>
             <option value="stockfish-full">Stockfish</option>
             <option value="meel">MEeL-Chess</option>
+            <option value="meel-upgrade">MEeL-upgrade</option>
           </select>
         </div>
         <div id="learn-panel" class="learn-panel hidden" aria-live="polite">

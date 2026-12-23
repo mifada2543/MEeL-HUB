@@ -46,11 +46,13 @@ for automatic Lite/Full engine caching and remote Full fallback).
 | Evaluation | `arcade/chess/assets/js/engine/evaluation.js` | Material/PST, pawn structure, king safety, mobility, tapered evaluation |
 | Search | `arcade/chess/assets/js/engine/search.js` | Move ordering, SEE, PVS/alpha-beta, quiescence, TT, null move, LMR, repetition, deadlines |
 | AI + constants | `arcade/chess/assets/js/engine/ai.js`, `arcade/chess/assets/js/engine/constants.js` | Easy picker, `getBestMove`/difficulty dispatch, `lastSearchInfo`; piece values, difficulty settings, Zobrist tables, PST, mate helper |
-| Game UI | `arcade/chess/assets/js/main.js` | Model-first bot setup (`MEeL`, `Stockfish Lite`, `Stockfish`), local **Lawan Teman** name setup card before play, difficulty labels/Elo ranges, async Stockfish move scheduling with fallback, board rendering, LAN sync, automatic cache-first Stockfish loading / remote consent+progress, Learn lock/restore, Learn model selector (`Stockfish Lite`/`Stockfish`/`MEeL-Chess`), local game/review saving |
+| Game UI | `arcade/chess/assets/js/main.js` | Model-first bot setup (`MEeL`, `Stockfish Lite`, `Stockfish`), local **Lawan Teman** name setup card before play, difficulty labels/Elo ranges, async Stockfish move scheduling with fallback, board rendering, LAN sync, automatic cache-first Stockfish loading / remote consent+progress, undo in local/vs-AI games, resign in local/vs-AI/online games, Learn lock/restore, Learn model selector (`Stockfish Lite`/`Stockfish`/`MEeL-Chess`), local game/review saving |
 | Opening book | `arcade/chess/assets/js/opening-book.js` | 24-line, 8-ply position-prefix book for all AI levels; disabled in benchmark/harness/review |
 | Local storage | `arcade/chess/assets/js/chess-db.js` | IndexedDB `meel-chess` (`games`, `reviews`, `settings`, `engineCache`) with in-memory fallback and 50-game cap |
 | Last game | `arcade/chess/assets/js/last-game.js` | `localStorage` key `meelChessLastGame`: validated snapshot of the latest local/vs-AI moves, mode, AI settings, local player names, orientation, result (including stalemate side), and locked Learn state |
-| History UI | `arcade/chess/assets/js/history.js` | Redesigned local history overview, mode/review filters, sorting, bulk selection/deletion, warnings, storage usage, player-name titles, and clear outcome badges |
+| History UI | `arcade/chess/assets/js/history.js` | Redesigned local history overview, mode/review filters, sorting, bulk selection/deletion, PGN export per saved game, warnings, storage usage, player-name titles, and clear outcome badges |
+| PGN export | `arcade/chess/assets/js/pgn.js` | Converts saved local/vs-AI game records to standard PGN (headers for event/site/date/players/result, SAN movetext, `1-0`/`0-1`/`1/2-1/2`/`*`) and safe download filenames |
+| Undo helper | `arcade/chess/assets/js/undo.js` | Computes undo depth (one ply for local; one or two plies for vs AI with no bot reply after undo) and rebuilds board state by replaying the retained move history |
 | Result labels | `arcade/chess/assets/js/result-format.js` | Shared outcome text: bot/player win by color in vs-AI, named local winner by color, and draw reasons (threefold repetition, no legal moves with side, insufficient material, 50-move rule, agreement) |
 | Live learn | `arcade/chess/assets/js/learn.js` | Locked per-game live feedback; both sides in local games or human moves only vs AI; selectable analysis model (Stockfish Lite default, Stockfish Full, or MEeL-Chess) with fallback chain; pause/resume |
 | Engine resolver | `arcade/chess/assets/js/engine-cache.js` | Browser-side engine resolution helper (no cache UI): first Stockfish Lite/Full load downloads local worker+WASM and writes them internally to Cache Storage; later loads are cache-first with local-server fallback when cache is empty/evicted/unavailable/not writable; remote Full fallback stages verified decoded bytes in Cache Storage after explicit consent; availability probes local first |
@@ -59,7 +61,7 @@ for automatic Lite/Full engine caching and remote Full fallback).
 | Review adapter | `arcade/chess/assets/js/lens-engines.js` | Registry for Stockfish Lite (`stockfish`), full Stockfish (`stockfish-full`), and MEeL-Chess; shared by MEeL-Lens and Stockfish bots |
 | Review analysis | `arcade/chess/assets/js/lens-analysis.js` | Shared classification, win-probability/accuracy, and SEE-based sacrifice detection used by MEeL-Lens and Learn Mode |
 | Tests | `tests/arcade/js/chess-engine.harness.js` | Manual Node harness for rules, search, evaluation, and level diagnostics |
-| Local tests | `tests/arcade/js/chess-local.harness.js` | Manual Node harness for storage, history cap/delete, internal engine-cache save/remove flow, cache-first local loading with server fallback and no-Cache-Storage direct fallback, removed cache UI contract, custom-select accessibility, review engine registry, last-game localStorage (including local names/stalemate side), result labels/local-name setup contract, and Learn model selection/human-only/fallback behavior |
+| Local tests | `tests/arcade/js/chess-local.harness.js` | Manual Node harness for storage, history cap/delete, internal engine-cache save/remove flow, cache-first local loading with server fallback and no-Cache-Storage direct fallback, removed cache UI contract, custom-select accessibility, review engine registry, last-game localStorage (including local names/stalemate/resign side), result labels/local-name setup contract, undo flow, PGN export, resign local/vs-AI flow, and Learn model selection/human-only/fallback behavior |
 
 The engine exposes a single `ChessGame` class. `getBestMove(color)` returns a
 legal move object and fills `lastSearchInfo` with the completed depth, nodes,
@@ -131,6 +133,8 @@ with a small delay so the board repaints before a search starts.
 | Hard | `hard` | Sulit / Hard | iterative depth 4, 900 ms cap | 1950-2100 |
 | Expert | `expert` | Ahli / Expert | iterative depth 6, 1800 ms cap | 2300-2450 |
 | Extreme | `extreme` | Berbahaya / Dangerous | iterative depth 8, 2600 ms cap, check extension (max 4 per line) | 2400-2550 |
+| Expert - Upgrade | `expert-upgrade` | Ahli - Upgrade / Expert - Upgrade | WASM SIMD search in a Web Worker, 4000 ms max | ~2500 target (unverified) |
+| Extreme - Upgrade | `extreme-upgrade` | Berbahaya - Upgrade / Dangerous - Upgrade | WASM SIMD search in a Web Worker, 6000 ms max | ~3000 target (unverified) |
 
 URL boot accepts `?bot=easy|medium|hard|expert|extreme`; Indonesian aliases
 `mudah`, `normal`, `sukar`, `ahli`, `master`, `berbahaya`, and `ekstrem` are
@@ -142,7 +146,7 @@ The bot setup chooses a model first, then color and difficulty:
 
 | Model | Levels | Play behavior |
 |---|---|---|
-| `MEeL` | Easy–Expert, Extreme | Local MEeL-Chess search with the Elo ranges above |
+| `MEeL` | Easy–Expert, Extreme, Expert - Upgrade, Extreme - Upgrade | Local MEeL-Chess search with the Elo ranges above; upgrade modes use the WASM SIMD core |
 | `Stockfish Lite` | Easy–Expert | Stockfish 19 Lite Single WASM with nominal `UCI_Elo` 1320/1600/1900/2400, depth 4/6/8/12, and movetime 250/400/700/1200 ms |
 | `Stockfish` | Easy–Expert | Stockfish 19 full Single WASM (worker JS local; local asset cached automatically and loaded cache-first with local-server fallback, or from the pinned unpkg CDN on-demand only when local is missing) with the same level mapping; full WASM is `99,169,054` decoded bytes (~73 MB Brotli), and the option is disabled if neither local nor remote source is available |
 
@@ -183,6 +187,22 @@ behavior and Elo ranges.
 The benchmark method, anchors, confidence intervals, and limitations are
 recorded on the [AI Elo Benchmark](benchmark.md) page.
 
+### Upgrade modes (WASM)
+
+`expert-upgrade` ("Ahli - Upgrade") and `extreme-upgrade` ("Berbahaya -
+Upgrade") are separate MEeL-Chess levels that leave the original Expert and
+Extreme configurations untouched. Their search core is an original C++ engine
+compiled to WebAssembly with Emscripten `-O3`, LTO, and SIMD (`-msimd128`),
+served from `arcade/chess/assets/meel/` as Brotli `engine.wasm.br` (~10 KB,
+generated locally from the C++ source; build outputs are not tracked in Git).
+The browser loads that Brotli asset directly into `WebAssembly.instantiate`
+and runs the search inside a module Web Worker
+(`assets/js/meel-wasm.js` + `assets/meel/worker.js`), keeping the board UI
+responsive during the 4-second (Expert - Upgrade) and 6-second (Extreme -
+Upgrade) budgets. If WASM loading/search fails, the mode falls back to the
+existing JavaScript Expert/Extreme search. Targets ~2500 and ~3000 Elo are
+development targets until a full benchmark run validates them.
+
 ## MEeL-Lens Integration
 
 MEeL-Lens selects a review engine from a registry:
@@ -193,10 +213,13 @@ MEeL-Lens selects a review engine from a registry:
   with MultiPV 2; available for Game Review and as a bot model.
 - **MEeL-Chess** (fallback/lightweight): replays the position and calls
   `getBestMove()`, using `scoreCp`/`scoreMate` from `lastSearchInfo`.
+- **MEeL-upgrade** (`meel-upgrade`): runs the compiled WASM+NNUE upgrade engine
+  in its Web Worker (`meel-wasm.js`) for review and Learn Mode analysis.
 
 The review presets map to `medium` (Cepat), `hard` (Seimbang), and `expert`
-(Mendalam) for MEeL-Chess, and to depth/movetime presets for both Stockfish
-engines (full Stockfish uses slightly deeper budgets). Saved reviews keep their
+(Mendalam) for MEeL-Chess, to 600/1200/2400 ms search budgets for MEeL-upgrade,
+and to depth/movetime presets for both Stockfish engines (full Stockfish uses
+slightly deeper budgets). Saved reviews keep their
 engine ID; older reviews using `stockfish` remain compatible with Stockfish
 Lite. For local and vs-AI games, review data is saved in IndexedDB and resumes
 when the saved game is opened from history.
@@ -248,7 +271,8 @@ move the Learn panel shows the post-move classification indicator, explanation,
 accuracy, evaluation change, and best move. The analysis model is selectable
 before the game starts/locks: **Stockfish Lite** (default, depth 8, 180 ms,
 MultiPV 2), **Stockfish** full (depth 10, 300 ms, MultiPV 2, with explicit load
-consent/cache and full → Lite → MEeL fallback), or **MEeL-Chess** directly.
+consent/cache and full → Lite → MEeL fallback), **MEeL-Chess** directly, or
+**MEeL-upgrade** (WASM+NNUE, 800 ms per analysis, falling back to MEeL-Chess).
 Live analysis enqueues the latest human move pair (or latest move pair in local
 games) and resumes after closing the Lens view. Classification uses the same
 shared `classifyMove`/`detectSacrifice`/book-classification logic as MEeL-Lens.
@@ -280,6 +304,10 @@ deletion is never automatic. Warnings appear from 40 games (near limit) and 45
 games (critical). Local history and settings never leave the browser; if
 IndexedDB is unavailable, storage falls back to memory for the current session.
 
+**Undo and resign (local / vs AI):** the header **Urungkan** button is available only before game over; online/LAN games do not expose undo. In **Lawan Teman** each press removes exactly one ply (one move by the active side), and the board auto-flip is restored to face the player whose turn it is. In **Lawan Komputer** undo removes the human move plus the bot reply (or only the human move while the bot is thinking), cancelling any pending AI timer/worker and never scheduling another bot move after undo; if only an AI opening move exists there is nothing to undo. Replaying the retained history restores board, captures, castling, en passant, promotion, clocks, repetition, and last-move highlight. Undo after game over is intentionally unavailable. **Menyerah** is available from the action card in local, vs-AI, and online games (online still notifies the server): local resignation records the current side as the resigning side and awards the opponent, while vs-AI resignation awards the bot and cancels pending AI work. Resignation records `status: "resign"` with the winner and is saved to history/last-game snapshots.
+
+**PGN export:** each saved game in the local history list has an **Ekspor PGN** button that downloads a `.pgn` file. PGN headers include event (`MEeL-Chess - Lawan Teman` or `Lawan Komputer`), site (`Lokal`), date (local date from the finish timestamp), White/Black player names (local names or `Pemain` vs bot model/difficulty), and result (`1-0`, `0-1`, `1/2-1/2`, or `*`). Movetext uses the stored SAN/algebraic moves with move numbers; PGN export is for saved local/vs-AI history only, and PGN import is not implemented.
+
 There are no Save/Delete engine-cache controls in history or settings.
 Stockfish Lite and local Full worker/WASM assets are downloaded from the local
 server on first use and cached automatically in Cache Storage
@@ -305,7 +333,8 @@ enables Learn Mode mid-game, and LAN/online games are never snapshotted.
 - `arcade/chess/assets/js/engine.js` — thin `ChessGame` facade (audio injection and prototype composition).
 - `arcade/chess/assets/js/engine/` — modules `constants.js`, `rules.js`, `state.js`, `evaluation.js`, `search.js`, and `ai.js`; loaders and harnesses copy the whole directory.
 - `arcade/chess/assets/js/opening-book.js` — 24-line, 8-ply opening book used by normal local/vs-AI play for every level; benchmark and direct-match harnesses supply their own opening sets instead.
-- `arcade/chess/assets/js/chess-db.js`, `last-game.js`, `result-format.js`, `lens-analysis.js`, `history.js`, `ui-select.js`, `learn.js`, `engine-cache.js`, `lens-engines.js` — browser storage, last-game snapshot, outcome labels, shared classification/sacrifice detection, history/accessible controls, Learn Mode, internal engine resolution, and review engine registry.
+- `arcade/chess/assets/js/chess-db.js`, `last-game.js`, `result-format.js`, `lens-analysis.js`, `history.js`, `ui-select.js`, `learn.js`, `engine-cache.js`, `lens-engines.js`, `meel-wasm.js` — browser storage, last-game snapshot, outcome labels, shared classification/sacrifice detection, history/accessible controls, Learn Mode, internal engine resolution, review engine registry, and the upgrade WASM worker client.
+- `arcade/chess/assets/meel/` — committed WASM upgrade runtime (`engine.wasm.br` Brotli, `worker.js` module worker); raw `.wasm`, Emscripten `engine.js`, C++ source, and build script are local/untracked build artifacts.
 - `arcade/chess/assets/stockfish/` — bundled Stockfish 19 Lite Single and full Single worker JS assets; the Lite `.wasm.br` asset is tracked, while full `.wasm.br` (`73 MB`) and raw `.wasm` files are gitignored/local optional or resolved on-demand for Full. `.htaccess` maps `.wasm` requests to `.wasm.br` with `Content-Encoding: br` and `application/wasm` when the browser accepts Brotli. License notices are in `Copying.txt` and `AUTHORS`.
 - `tests/arcade/js/chess-engine.harness.js` — perft, tactical moves, legal
   moves per level, draw rules, Zobrist, TT, pruning, evaluation, SEE, search
@@ -316,9 +345,9 @@ enables Learn Mode mid-game, and LAN/online games are never snapshotted.
   history status/limit/delete, internal engine cache save/remove/unsupported
   flow, cache-first local loading with server fallback and no-Cache-Storage
   direct fallback, removed cache UI contract, custom-select accessibility, last-game `localStorage`
-  roundtrip/validation (including local player names and stalemate side), result
-  labels/local-name setup contract, review engine registry, and Learn
-  human-only/fallback flow.
+  roundtrip/validation (including local player names and stalemate/resign side), result
+  labels/local-name setup contract, undo flow, PGN export, resign local/vs-AI
+  flow, review engine registry, and Learn human-only/fallback flow.
 - `tests/arcade/js/chess-match.harness.js` — manual fixed-time/fixed-node
   match harness between engine versions.
 - `tests/arcade/js/chess-lens.harness.js` — MEeL-Lens analysis classification
@@ -387,5 +416,13 @@ gitignored `benchmark/chess-elo/` folder and is not part of `node --test` or
   or cleared, and browsers without usable Cache Storage fall back to direct
   local-server loading. Cache Storage `meel-chess-engines-v1` is used internally
   for cached Lite/Full assets and verified remote Full fallback.
-- **No PGN import/export:** local games cannot be exported or imported as PGN;
-  online room moves remain on the server for LAN play.
+- **Upgrade build artifacts are untracked:** only `engine.wasm.br` and the
+  module worker are committed; `engine.wasm`, `engine.js`, `engine.cpp`, and
+  `build.sh` are local build/training artifacts.
+- **Upgrade target Elo is unverified:** `expert-upgrade` and `extreme-upgrade` are
+  new WASM-backed modes with development targets around 2500 and 3000 Elo;
+  those numbers require a new benchmark run before being treated as measured,
+  and the original Expert/Extreme levels keep their existing measured ranges.
+- **PGN export, no PGN import:** saved local/vs-AI history games can be
+  exported as PGN files from the history list; PGN import is not implemented,
+  and online room moves remain on the server for LAN play.

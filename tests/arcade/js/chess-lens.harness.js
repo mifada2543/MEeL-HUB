@@ -396,7 +396,7 @@ tests["engine-switch-keeps-selection"] = async () => {
   if (typeof globalThis.CustomEvent === "undefined") {
     globalThis.CustomEvent = class { constructor(type) { this.type = type; } };
   }
-  const db = await import(pathToFileURL(path.join(ROOT, "arcade", "chess", "assets", "js", "chess-db.js")).href + "?v=20261223-10");
+  const db = await import(pathToFileURL(path.join(ROOT, "arcade", "chess", "assets", "js", "chess-db.js")).href + "?v=20261223-15");
   await db.clearGames();
   await db.setSetting("lens.engine", "stockfish");
   await db.setSetting("lens.preset", "quick");

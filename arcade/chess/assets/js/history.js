@@ -9,15 +9,16 @@ import {
   historyStatus,
   isPersistentStorageAvailable,
   listGames,
-} from "./chess-db.js?v=20261223-10";
-import { closeLens, openStoredGame } from "./lens.js?v=20261223-10";
+} from "./chess-db.js?v=20261223-15";
+import { closeLens, openStoredGame } from "./lens.js?v=20261223-15";
 import {
   formatGameResult,
   humanAccuracyForGame,
   humanColorForGame,
   normalizePlayerName,
-} from "./result-format.js?v=20261223-10";
-import { estimateStorage, formatBytes } from "./engine-cache.js?v=20261223-10";
+} from "./result-format.js?v=20261223-15";
+import { estimateStorage, formatBytes } from "./engine-cache.js?v=20261223-15";
+import { gameToPgn, pgnFilename } from "./pgn.js?v=20261223-15";
 
 const DIFFICULTY = {
   easy: "Mudah",
@@ -25,6 +26,8 @@ const DIFFICULTY = {
   hard: "Sulit",
   expert: "Ahli",
   extreme: "Berbahaya",
+  "expert-upgrade": "Ahli - Upgrade",
+  "extreme-upgrade": "Berbahaya - Upgrade",
 };
 const AI_MODELS = {
   meel: "MEeL",
@@ -323,17 +326,37 @@ function renderList() {
     openBtn.className = "chess-btn chess-btn--primary chess-btn--sm";
     openBtn.textContent = reviewMeta(review).openLabel;
     openBtn.addEventListener("click", () => openEntry(game, review));
+    const exportBtn = document.createElement("button");
+    exportBtn.type = "button";
+    exportBtn.className = "chess-btn chess-btn--ghost chess-btn--sm";
+    exportBtn.textContent = "Ekspor PGN";
+    exportBtn.setAttribute("aria-label", `Ekspor PGN game ${formatDate(game.finishedAt)}`);
+    exportBtn.addEventListener("click", () => downloadPgn(game));
     const deleteBtn = document.createElement("button");
     deleteBtn.type = "button";
     deleteBtn.className = "chess-btn chess-btn--ghost chess-btn--sm";
     deleteBtn.textContent = "Hapus";
     deleteBtn.setAttribute("aria-label", `Hapus game ${formatDate(game.finishedAt)}`);
     deleteBtn.addEventListener("click", () => handleDeleteOne(game));
-    actions.append(openBtn, deleteBtn);
+    actions.append(openBtn, exportBtn, deleteBtn);
     item.appendChild(actions);
     list.appendChild(item);
   }
   updateBulkState(visible);
+}
+
+function downloadPgn(game) {
+  const blob = new Blob([gameToPgn(game)], {
+    type: "application/x-chess-pgn;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = pgnFilename(game);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function openEntry(game, review) {

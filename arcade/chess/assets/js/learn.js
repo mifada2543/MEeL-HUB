@@ -1,6 +1,6 @@
 /* reference build: MEeL-C₂H₅NO₂ [f5890098952a46f9] */
-import { ChessGame } from "./engine.js?v=20261223-10";
-import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-10";
+import { ChessGame } from "./engine.js?v=20261223-15";
+import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-15";
 import {
   applyBookClassification,
   buildBookPrefixes,
@@ -9,11 +9,12 @@ import {
   formatEvalForTurn,
   scoreToCp,
   summarizeReview,
-} from "./lens-analysis.js?v=20261223-10";
-import { createReviewEngine } from "./lens-engines.js?v=20261223-10";
+} from "./lens-analysis.js?v=20261223-15";
+import { createReviewEngine } from "./lens-engines.js?v=20261223-15";
 
 const ANALYSIS_VERSION = "20261223-2";
 const STOCKFISH_OPTIONS = { depth: 8, movetime: 180, multiPv: 2 };
+const MEEL_UPGRADE_OPTIONS = { depth: 64, timeMs: 800 };
 const MEEL_LEVEL = "medium";
 const BOOK_PREFIXES = buildBookPrefixes(OPENING_BOOK_LINES);
 const BOOK_MAX_PLIES = Math.max(...OPENING_BOOK_LINES.map((line) => line.length));
@@ -246,6 +247,7 @@ function disposeEngineOnly() {
 function learnEngineChain() {
   const id = selectedEngine || "stockfish";
   if (id === "stockfish-full") return ["stockfish-full", "stockfish", "meel"];
+  if (id === "meel-upgrade") return ["meel-upgrade", "meel"];
   if (id === "meel") return ["meel"];
   return ["stockfish", "meel"];
 }
@@ -255,6 +257,7 @@ function learnEngineOptions(id) {
     return { depth: 10, movetime: 300, multiPv: 2 };
   }
   if (id === "stockfish") return STOCKFISH_OPTIONS;
+  if (id === "meel-upgrade") return MEEL_UPGRADE_OPTIONS;
   return { meelLevel: MEEL_LEVEL };
 }
 
@@ -429,7 +432,10 @@ export function startLearn(game, options = {}) {
   if (engine) disposeEngineOnly();
   const requested = options.engineId || options.engine;
   selectedEngine =
-    requested === "stockfish-full" || requested === "meel" || requested === "stockfish"
+    requested === "stockfish-full" ||
+    requested === "meel" ||
+    requested === "meel-upgrade" ||
+    requested === "stockfish"
       ? requested
       : "stockfish";
   resetState(game);

@@ -225,3 +225,8 @@ tools/llama/*
 assets/css/*/bundle.css
 # Full Stockfish Brotli terlalu besar untuk batas upload; sediakan lokal saat deploy.
 arcade/chess/assets/stockfish/stockfish-19-single.wasm.br
+# MEeL WASM build output: keep only committed runtime assets (Brotli .wasm.br, loader, worker).
+arcade/chess/assets/meel/engine.wasm
+arcade/chess/assets/meel/engine.js
+arcade/chess/assets/wasm-src/
+scripts/train-chess-upgrade-colab.ipynb

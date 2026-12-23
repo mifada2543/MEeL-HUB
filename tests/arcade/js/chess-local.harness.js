@@ -342,6 +342,251 @@ tests["local-cache-first-fallback-flow"] = async () => {
   }
 };
 
+tests["undo-flow"] = async () => {
+  const undo = await import(pathToFileURL(path.join(JS, "undo.js")).href);
+  const m = (color) => ({ color });
+  assert.equal(undo.undoPliesForGame({ mode: "local", history: [] }), 0);
+  assert.equal(undo.undoPliesForGame({ mode: "local", history: [m("w")] }), 1);
+  assert.equal(undo.undoPliesForGame({ mode: "local", history: [m("w"), m("b")] }), 1);
+  assert.equal(undo.undoPliesForGame({ mode: "online", history: [m("w")] }), 0);
+  assert.equal(undo.undoPliesForGame({ mode: "local", history: [m("w")], isGameOver: true }), 0);
+  assert.equal(undo.undoPliesForGame({ mode: "local", history: [m("w")], blocked: true }), 0);
+  assert.equal(undo.undoPliesForGame({ mode: "ai", history: [m("w")], aiPlayerColor: "w" }), 1);
+  assert.equal(undo.undoPliesForGame({ mode: "ai", history: [m("w"), m("b")], aiPlayerColor: "w" }), 2);
+  assert.equal(undo.undoPliesForGame({ mode: "ai", history: [m("w")], aiPlayerColor: "b" }), 0);
+  assert.equal(undo.undoPliesForGame({ mode: "ai", history: [m("w"), m("b")], aiPlayerColor: "b" }), 1);
+  assert.equal(
+    undo.undoPliesForGame({ mode: "ai", history: [m("w"), m("b"), m("w")], aiPlayerColor: "b" }),
+    2,
+  );
+
+  const local = new engine.ChessGame();
+  local.muteSounds = true;
+  local.reset();
+  local.executeMove(6, 4, 4, 4);
+  let result = undo.applyUndo(local, 1);
+  assert.equal(result.ok, true);
+  assert.equal(local.history.length, 0);
+  assert.equal(local.turn, "w");
+  assert.equal(local.board[6][4]?.color, "w");
+  assert.equal(local.board[4][4], null);
+
+  local.executeMove(6, 4, 4, 4);
+  local.executeMove(1, 4, 3, 4);
+  assert.equal(local.turn, "w");
+  result = undo.applyUndo(local, 1);
+  assert.equal(result.ok, true);
+  assert.equal(local.history.length, 1);
+  assert.equal(local.turn, "b");
+
+  const ep = new engine.ChessGame();
+  ep.muteSounds = true;
+  ep.reset();
+  for (const [fr, fc, tr, tc] of [
+    [6, 4, 4, 4],
+    [1, 0, 2, 0],
+    [4, 4, 3, 4],
+    [1, 3, 3, 3],
+    [3, 4, 2, 3],
+    [2, 0, 3, 0],
+  ]) {
+    ep.executeMove(fr, fc, tr, tc);
+  }
+  result = undo.applyUndo(ep, 1);
+  assert.equal(result.ok, true);
+  assert.equal(ep.history.length, 5);
+  assert.equal(ep.turn, "b");
+  assert.equal(ep.board[2][3]?.color, "w");
+  assert.equal(ep.board[3][3], null);
+  assert.deepEqual(ep.captured.w, ["p"]);
+
+  const ai = new engine.ChessGame();
+  ai.muteSounds = true;
+  ai.reset();
+  ai.executeMove(6, 4, 4, 4);
+  ai.executeMove(1, 4, 3, 4);
+  const aiCount = undo.undoPliesForGame({
+    mode: "ai",
+    history: ai.history,
+    aiPlayerColor: "w",
+  });
+  assert.equal(aiCount, 2);
+  result = undo.applyUndo(ai, aiCount);
+  assert.equal(result.ok, true);
+  assert.equal(ai.history.length, 0);
+  assert.equal(ai.turn, "w");
+
+  const fs = require("node:fs");
+  const html = fs.readFileSync(path.join(ROOT, "arcade", "chess", "index.php"), "utf8");
+  const main = fs.readFileSync(path.join(JS, "main.js"), "utf8");
+  assert.match(html, /id="btn-undo"/);
+  assert.match(main, /import \{ undoPliesForGame, applyUndo \} from "\.\/undo\.js/);
+  const undoFn = main.slice(
+    main.indexOf("function undoLastMove()"),
+    main.indexOf("function updateGameStatus(result)"),
+  );
+  assert.ok(undoFn.length > 0, "fungsi undoLastMove tidak ditemukan");
+  assert.match(undoFn, /cancelPendingAi\(\)/);
+  assert.doesNotMatch(undoFn, /scheduleAiMove\(/);
+  assert.match(undoFn, /if \(game\.history\.length === 0\)/);
+  assert.match(undoFn, /clearLastGame\(\)/);
+  assert.match(main, /btn\.classList\.toggle\("hidden", online\)/);
+};
+
+tests["pgn-export-flow"] = async () => {
+  const pgn = await import(pathToFileURL(path.join(JS, "pgn.js")).href);
+  const local = {
+    id: "abc-123",
+    mode: "local",
+    players: { w: 'Andi "A"', b: "Budi" },
+    finishedAt: Date.UTC(2026, 11, 23, 10, 0, 0),
+    moves: [
+      { algebraic: "e4" },
+      { algebraic: "e5" },
+      { algebraic: "Nf3" },
+    ],
+    result: { status: "checkmate", winner: "w" },
+  };
+  const pgnText = pgn.gameToPgn(local);
+  assert.match(pgnText, /\[Event "MEeL-Chess - Lawan Teman"\]/);
+  assert.match(pgnText, /\[White "Andi \\"A\\""\]/);
+  assert.match(pgnText, /\[Black "Budi"\]/);
+  assert.match(pgnText, /\[Result "1-0"\]/);
+  assert.match(pgnText, /1\. e4 e5 2\. Nf3 1-0/);
+
+  const ai = {
+    id: "ai-1",
+    mode: "ai",
+    playerColor: "b",
+    aiModelUsed: "stockfish",
+    difficulty: "expert",
+    moves: [{ algebraic: "e4" }, { algebraic: "e5" }],
+    result: { status: "resign", winner: "w" },
+  };
+  const aiPgn = pgn.gameToPgn(ai);
+  assert.match(aiPgn, /\[Event "MEeL-Chess - Lawan Komputer"\]/);
+  assert.match(aiPgn, /\[White "Stockfish \(Ahli\)"\]/);
+  assert.match(aiPgn, /\[Black "Pemain"\]/);
+  assert.match(aiPgn, /\[Result "1-0"\]/);
+  assert.match(aiPgn, /1\. e4 e5 1-0/);
+
+  const draw = pgn.gameToPgn({
+    mode: "ai",
+    playerColor: "w",
+    aiModel: "meel",
+    difficulty: "easy",
+    moves: [],
+    result: { status: "draw", reason: "Agreement" },
+  });
+  assert.match(draw, /\[White "Pemain"\]/);
+  assert.match(draw, /\[Black "MEeL \(Mudah\)"\]/);
+  assert.match(draw, /\[Result "1\/2-1\/2"\]/);
+  assert.equal(pgn.pgnFilename(local), "meel-chess-abc-123.pgn");
+  assert.equal(pgn.pgnFilename({ id: "bad id/!!" }), "meel-chess-badid.pgn");
+
+  const fs = require("node:fs");
+  const history = fs.readFileSync(path.join(JS, "history.js"), "utf8");
+  assert.match(history, /from "\.\/pgn\.js/);
+  assert.match(history, /textContent = "Ekspor PGN"/);
+  assert.match(history, /URL\.createObjectURL\(blob\)/);
+  assert.match(history, /download = pgnFilename\(game\)/);
+};
+
+tests["resign-local-ai-flow"] = () => {
+  const fs = require("node:fs");
+  const main = fs.readFileSync(path.join(JS, "main.js"), "utf8");
+  const html = fs.readFileSync(path.join(ROOT, "arcade", "chess", "index.php"), "utf8");
+  assert.match(html, /id="btn-resign"/);
+  assert.match(main, /const setupOpen =\s*!online &&/);
+  assert.match(main, /: !game\.isGameOver && !setupOpen && game\.history\.length > 0;/);
+  assert.match(main, /const resignColor = game\.gameMode === "ai" \? aiPlayerColor : game\.turn;/);
+  assert.match(main, /const winner = resignColor === "w" \? "b" : "w";/);
+  assert.match(main, /if \(game\.gameMode === "local"\) \{\s*const loserName/);
+  assert.match(
+    main,
+    /cancelPendingAi\(\);\s*if \(wasThinking\) disposePlayEngine\(\);\s*game\.isGameOver = true;\s*updateGameStatus\(\{ status: "resign", winner \}\);/,
+  );
+};
+
+tests["meel-upgrade-modes"] = async () => {
+  const fs = require("node:fs");
+  const main = fs.readFileSync(path.join(JS, "main.js"), "utf8");
+  const html = fs.readFileSync(path.join(ROOT, "arcade", "chess", "index.php"), "utf8");
+  const constants = fs.readFileSync(path.join(JS, "engine", "constants.js"), "utf8");
+  const boot = fs.readFileSync(path.join(ROOT, "arcade", "chess", "controller", "boot_config.php"), "utf8");
+  const lastGame = fs.readFileSync(path.join(JS, "last-game.js"), "utf8");
+  const history = fs.readFileSync(path.join(JS, "history.js"), "utf8");
+  const pgn = fs.readFileSync(path.join(JS, "pgn.js"), "utf8");
+  assert.match(main, /"expert-upgrade": "Ahli - Upgrade"/);
+  assert.match(main, /"extreme-upgrade": "Berbahaya - Upgrade"/);
+  assert.match(main, /"expert-upgrade": "~2500"/);
+  assert.match(main, /"extreme-upgrade": "~3000"/);
+  assert.match(main, /import \{ getMeelWasmEngine, disposeMeelUpgradeEngine \} from "\.\/meel-wasm\.js/);
+  assert.match(main, /const timeMs = level === "expert-upgrade" \? 4000 : 6000;/);
+  assert.match(main, /async function findMeelWasmMove/);
+  assert.match(html, /data-level="expert-upgrade"/);
+  assert.match(html, /data-level="extreme-upgrade"/);
+  assert.match(constants, /"expert-upgrade"/);
+  assert.match(constants, /"extreme-upgrade"/);
+  assert.match(boot, /'expert-upgrade'/);
+  assert.match(boot, /'extreme-upgrade'/);
+  assert.match(lastGame, /"expert-upgrade"/);
+  assert.match(lastGame, /"extreme-upgrade"/);
+  assert.match(history, /"expert-upgrade": "Ahli - Upgrade"/);
+  assert.match(pgn, /"extreme-upgrade": "Berbahaya - Upgrade"/);
+  assert.ok(fs.existsSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "engine.wasm.br")));
+  assert.ok(fs.existsSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "worker.js")));
+  assert.doesNotMatch(
+    fs.readFileSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "worker.js"), "utf8"),
+    /engine\.js/,
+    "worker harus memuat engine.wasm langsung, bukan loader build engine.js",
+  );
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js.php"), "utf8");
+  assert.match(sw, /assets\/meel/);
+  assert.match(sw, /engine\.wasm/);
+  const ignore = fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8");
+  assert.match(ignore, /arcade\/chess\/assets\/meel\/engine\.wasm$/m);
+  assert.match(ignore, /arcade\/chess\/assets\/meel\/engine\.js$/m);
+  assert.match(ignore, /arcade\/chess\/assets\/wasm-src\/$/m);
+
+  const realSelf = globalThis.self;
+  const realFetch = globalThis.fetch;
+  const messages = [];
+  globalThis.self = { postMessage: (msg) => messages.push(msg), onmessage: null };
+  globalThis.fetch = async (url) => {
+    const raw = fs.readFileSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "engine.wasm.br"));
+    const zlib = require("node:zlib");
+    const bytes = zlib.brotliDecompressSync(raw);
+    return {
+      ok: true,
+      status: 200,
+      async arrayBuffer() {
+        return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      },
+    };
+  };
+  try {
+    await import(pathToFileURL(path.join(ROOT, "arcade", "chess", "assets", "meel", "worker.js")).href + "?v=20261223-15");
+    await globalThis.self.onmessage({ data: { id: 1, type: "init" } });
+    await globalThis.self.onmessage({
+      data: {
+        id: 2,
+        type: "search",
+        fen: "7k/8/8/3pP3/8/8/8/4K3 w - d6 0 1",
+        depth: 3,
+        timeMs: 500,
+      },
+    });
+    assert.equal(messages[0]?.ok, true);
+    assert.equal(messages[1]?.ok, true);
+    assert.equal(messages[1]?.bestUci, "e5d6", "WASM harus memilih en passant");
+  } finally {
+    if (realSelf === undefined) delete globalThis.self;
+    else globalThis.self = realSelf;
+    globalThis.fetch = realFetch;
+  }
+};
+
 tests["no-engine-cache-ui"] = () => {
   const fs = require("node:fs");
   const html = fs.readFileSync(path.join(ROOT, "arcade", "chess", "index.php"), "utf8");
@@ -611,7 +856,7 @@ tests["custom-select-accessibility"] = async () => {
 tests["bot-model-and-review-engines"] = async () => {
   const engines = await import(pathToFileURL(path.join(JS, "lens-engines.js")).href);
   const ids = engines.listReviewEngines().map((engine) => engine.id);
-  assert.deepEqual(ids, ["stockfish", "stockfish-full", "meel"]);
+  assert.deepEqual(ids, ["stockfish", "stockfish-full", "meel", "meel-upgrade"]);
   const full = engines.createReviewEngine("stockfish-full");
   assert.equal(full.id, "stockfish-full");
   assert.equal(full.label, "Stockfish");
@@ -620,6 +865,38 @@ tests["bot-model-and-review-engines"] = async () => {
   assert.equal(lite.id, "stockfish");
   assert.equal(lite.label, "Stockfish Lite");
   assert.match(lite.workerUrl.href, /stockfish-19-lite-single\.js$/);
+  const upgrade = engines.createReviewEngine("meel-upgrade");
+  assert.equal(upgrade.id, "meel-upgrade");
+  assert.equal(upgrade.label, "MEeL-upgrade");
+  const calls = [];
+  upgrade.engine = {
+    async analyze(position, options) {
+      calls.push({ position, options });
+      return position.turn === "w"
+        ? { bestUci: "e2e4", depth: 7, score: 42, nodes: 123, elapsedMs: 5 }
+        : { bestUci: "e7e5", depth: 8, score: 29997, nodes: 456, elapsedMs: 6 };
+    },
+    dispose() {
+      calls.push("dispose");
+    },
+  };
+  const white = await upgrade.analyze(
+    { fen: "fen-w", turn: "w" },
+    { timeMs: 600, depth: 64 },
+  );
+  assert.equal(white.engine, "meel-upgrade");
+  assert.equal(white.bestUci, "e2e4");
+  assert.deepEqual(white.lines[0].score, { cp: 42, mate: null });
+  assert.equal(calls[0].options.timeMs, 600);
+  assert.equal(calls[0].options.depth, 64);
+  const black = await upgrade.analyze(
+    { fen: "fen-b", turn: "b" },
+    { timeMs: 1200, depth: 64 },
+  );
+  assert.equal(black.bestUci, "e7e5");
+  assert.deepEqual(black.lines[0].score, { cp: null, mate: -2 });
+  upgrade.dispose();
+  assert.ok(calls.includes("dispose"));
 };
 
 tests["last-game-localstorage"] = async () => {
@@ -677,6 +954,16 @@ tests["last-game-localstorage"] = async () => {
     assert.equal(loadedLocal.result.side, "w");
     assert.equal(loadedLocal.ai, null);
     assert.equal(lastGame.isResumableLastGame(loadedLocal), false);
+    const resignedSnapshot = {
+      ...localSnapshot,
+      id: "local-resign",
+      result: { status: "resign", winner: "w" },
+    };
+    assert.equal(lastGame.saveLastGame(resignedSnapshot), true);
+    const loadedResign = lastGame.loadLastGame();
+    assert.equal(loadedResign.result.status, "resign");
+    assert.equal(loadedResign.result.winner, "w");
+    assert.equal(lastGame.isResumableLastGame(loadedResign), false);
     values.set(lastGame.LAST_GAME_KEY, "{invalid");
     assert.equal(lastGame.loadLastGame(), null);
     assert.equal(values.has(lastGame.LAST_GAME_KEY), false);
@@ -789,6 +1076,16 @@ tests["learn-engine-selection"] = async () => {
     assert.equal(states.at(-1)?.engine, "meel", "rantai fallback Full harus sampai MEeL");
     assert.equal(states.at(-1)?.fallback, true);
     learn.clearLearn();
+
+    learn.startLearn(game, { engineId: "meel-upgrade" });
+    for (let i = 0; i < 100; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      if (states.at(-1)?.status === "ready") break;
+    }
+    assert.equal(states.at(-1)?.preferredEngine, "meel-upgrade");
+    assert.equal(states.at(-1)?.engine, "meel", "rantai fallback Upgrade harus sampai MEeL");
+    assert.equal(states.at(-1)?.fallback, true);
+    learn.clearLearn();
   } finally {
     globalThis.fetch = realFetch;
   }
@@ -804,6 +1101,7 @@ tests["learn-engine-ui-contract"] = () => {
   assert.match(html, /<option value="stockfish" selected>Stockfish Lite<\/option>/);
   assert.match(html, /<option value="stockfish-full">Stockfish<\/option>/);
   assert.match(html, /<option value="meel">MEeL-Chess<\/option>/);
+  assert.match(html, /<option value="meel-upgrade">MEeL-upgrade<\/option>/);
   assert.match(main, /enhanceSelect\(select, \{ label: "Model Belajar" \}\)/);
   assert.match(main, /startLearn\(game, \{[\s\S]*?engineId,/);
   assert.match(main, /setSetting\("learn\.engine", learnEngine\)/);
