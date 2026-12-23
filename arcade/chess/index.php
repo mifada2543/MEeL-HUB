@@ -373,6 +373,7 @@ include __DIR__ . '/../../partials/scripts.php';
             <option value="stockfish" selected>Stockfish Lite</option>
             <option value="stockfish-full">Stockfish</option>
             <option value="meel">MEeL-Chess</option>
+            <option value="meel-upgrade">MEeL-upgrade</option>
           </select>
         </div>
         <div id="learn-panel" class="learn-panel hidden" aria-live="polite">

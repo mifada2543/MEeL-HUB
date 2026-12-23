@@ -214,10 +214,13 @@ MEeL-Lens memilih mesin ulasan dari registry:
   dengan MultiPV 2; tersedia untuk ulasan permainan dan model bot.
 - **MEeL-Chess** (fallback/ringan): memutar ulang posisi lalu memanggil
   `getBestMove()`, memakai `scoreCp`/`scoreMate` dari `lastSearchInfo`.
+- **MEeL-upgrade** (`meel-upgrade`): menjalankan engine upgrade WASM+NNUE
+  terkompilasi di Web Worker (`meel-wasm.js`) untuk ulasan dan Mode Belajar.
 
 Preset ulasan memetakan ke `medium` (Cepat), `hard` (Seimbang), dan `expert`
-(Mendalam) untuk MEeL-Chess, serta preset depth/movetime untuk kedua engine
-Stockfish (Stockfish penuh memakai anggaran sedikit lebih dalam). Ulasan
+(Mendalam) untuk MEeL-Chess, ke anggaran 600/1200/2400 ms untuk MEeL-upgrade,
+serta preset depth/movetime untuk kedua engine Stockfish (Stockfish penuh
+memakai anggaran sedikit lebih dalam). Ulasan
 tersimpan mempertahankan ID engine; ulasan lama dengan `stockfish` tetap
 kompatibel dengan Stockfish Lite. Untuk permainan lokal dan vs AI, data ulasan
 disimpan di IndexedDB dan dilanjutkan saat game tersimpan dibuka dari riwayat.
@@ -273,8 +276,8 @@ menampilkan indikator klasifikasi pasca-langkah, penjelasan, akurasi, perubahan
 evaluasi, dan langkah terbaik. Model analisis dapat dipilih sebelum game
 dimulai/terkunci: **Stockfish Lite** (default, depth 8, 180 ms, MultiPV 2),
 **Stockfish** penuh (depth 10, 300 ms, MultiPV 2, dengan cache-first lokal otomatis,
-persetujuan unduhan remote bila lokal tidak ada, dan fallback penuh → Lite → MEeL), atau **MEeL-Chess**
-langsung. Analisis langsung mengantrekan pasangan langkah manusia terbaru (atau
+persetujuan unduhan remote bila lokal tidak ada, dan fallback penuh → Lite → MEeL), **MEeL-Chess**
+langsung, atau **MEeL-upgrade** (WASM+NNUE, 800 ms per analisis, fallback ke MEeL-Chess). Analisis langsung mengantrekan pasangan langkah manusia terbaru (atau
 pasangan langkah terbaru pada game lokal) dan melanjutkan setelah tampilan Lens
 ditutup. Klasifikasi memakai logika bersama `classifyMove`/`detectSacrifice`/
 klasifikasi buku yang sama dengan MEeL-Lens.

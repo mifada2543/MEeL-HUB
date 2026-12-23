@@ -1,7 +1,7 @@
 /* reference build: MEeL-C₂H₅NO₂ [173509bd5e98a955] */
-import { ChessGame } from "./engine.js?v=20261223-14";
-import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-14";
-import { SVG_PIECES } from "./assets.js?v=20261223-14";
+import { ChessGame } from "./engine.js?v=20261223-15";
+import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-15";
+import { SVG_PIECES } from "./assets.js?v=20261223-15";
 import {
   CLASSIFICATIONS,
   applyBookClassification,
@@ -12,19 +12,19 @@ import {
   scoreToCp,
   scoreToWinPct,
   summarizeReview,
-} from "./lens-analysis.js?v=20261223-14";
-import { createReviewEngine, listReviewEngines } from "./lens-engines.js?v=20261223-14";
+} from "./lens-analysis.js?v=20261223-15";
+import { createReviewEngine, listReviewEngines } from "./lens-engines.js?v=20261223-15";
 import {
   getReview,
   getSetting,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-14";
+} from "./chess-db.js?v=20261223-15";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261223-14";
-import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-14";
+} from "./engine-cache.js?v=20261223-15";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-15";
 
 const ANALYSIS_VERSION = "20261223-2";
 const REVIEW_SAVE_EVERY = 4;
@@ -34,18 +34,21 @@ const PRESETS = {
     label: "Cepat",
     stockfish: { depth: 8, movetime: 180, multiPv: 2 },
     "stockfish-full": { depth: 10, movetime: 300, multiPv: 2 },
+    "meel-upgrade": { depth: 64, timeMs: 600 },
     meelLevel: "medium",
   },
   balanced: {
     label: "Seimbang",
     stockfish: { depth: 12, movetime: 500, multiPv: 2 },
     "stockfish-full": { depth: 14, movetime: 800, multiPv: 2 },
+    "meel-upgrade": { depth: 64, timeMs: 1200 },
     meelLevel: "hard",
   },
   deep: {
     label: "Mendalam",
     stockfish: { depth: 16, movetime: 1400, multiPv: 2 },
     "stockfish-full": { depth: 18, movetime: 2200, multiPv: 2 },
+    "meel-upgrade": { depth: 64, timeMs: 2400 },
     meelLevel: "expert",
   },
 };
@@ -854,7 +857,9 @@ async function startAnalysis() {
         } else {
           const options = STOCKFISH_ENGINES.has(engineId)
             ? preset[engineId]
-            : { meelLevel: preset.meelLevel };
+            : engineId === "meel-upgrade"
+              ? preset["meel-upgrade"]
+              : { meelLevel: preset.meelLevel };
           result = await engine.analyze(
             { fen: snap.fen, turn: snap.turn, ply: i },
             options,

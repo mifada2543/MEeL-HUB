@@ -566,7 +566,7 @@ tests["meel-upgrade-modes"] = async () => {
     };
   };
   try {
-    await import(pathToFileURL(path.join(ROOT, "arcade", "chess", "assets", "meel", "worker.js")).href + "?v=20261223-14");
+    await import(pathToFileURL(path.join(ROOT, "arcade", "chess", "assets", "meel", "worker.js")).href + "?v=20261223-15");
     await globalThis.self.onmessage({ data: { id: 1, type: "init" } });
     await globalThis.self.onmessage({
       data: {
@@ -856,7 +856,7 @@ tests["custom-select-accessibility"] = async () => {
 tests["bot-model-and-review-engines"] = async () => {
   const engines = await import(pathToFileURL(path.join(JS, "lens-engines.js")).href);
   const ids = engines.listReviewEngines().map((engine) => engine.id);
-  assert.deepEqual(ids, ["stockfish", "stockfish-full", "meel"]);
+  assert.deepEqual(ids, ["stockfish", "stockfish-full", "meel", "meel-upgrade"]);
   const full = engines.createReviewEngine("stockfish-full");
   assert.equal(full.id, "stockfish-full");
   assert.equal(full.label, "Stockfish");
@@ -865,6 +865,38 @@ tests["bot-model-and-review-engines"] = async () => {
   assert.equal(lite.id, "stockfish");
   assert.equal(lite.label, "Stockfish Lite");
   assert.match(lite.workerUrl.href, /stockfish-19-lite-single\.js$/);
+  const upgrade = engines.createReviewEngine("meel-upgrade");
+  assert.equal(upgrade.id, "meel-upgrade");
+  assert.equal(upgrade.label, "MEeL-upgrade");
+  const calls = [];
+  upgrade.engine = {
+    async analyze(position, options) {
+      calls.push({ position, options });
+      return position.turn === "w"
+        ? { bestUci: "e2e4", depth: 7, score: 42, nodes: 123, elapsedMs: 5 }
+        : { bestUci: "e7e5", depth: 8, score: 29997, nodes: 456, elapsedMs: 6 };
+    },
+    dispose() {
+      calls.push("dispose");
+    },
+  };
+  const white = await upgrade.analyze(
+    { fen: "fen-w", turn: "w" },
+    { timeMs: 600, depth: 64 },
+  );
+  assert.equal(white.engine, "meel-upgrade");
+  assert.equal(white.bestUci, "e2e4");
+  assert.deepEqual(white.lines[0].score, { cp: 42, mate: null });
+  assert.equal(calls[0].options.timeMs, 600);
+  assert.equal(calls[0].options.depth, 64);
+  const black = await upgrade.analyze(
+    { fen: "fen-b", turn: "b" },
+    { timeMs: 1200, depth: 64 },
+  );
+  assert.equal(black.bestUci, "e7e5");
+  assert.deepEqual(black.lines[0].score, { cp: null, mate: -2 });
+  upgrade.dispose();
+  assert.ok(calls.includes("dispose"));
 };
 
 tests["last-game-localstorage"] = async () => {
@@ -1044,6 +1076,16 @@ tests["learn-engine-selection"] = async () => {
     assert.equal(states.at(-1)?.engine, "meel", "rantai fallback Full harus sampai MEeL");
     assert.equal(states.at(-1)?.fallback, true);
     learn.clearLearn();
+
+    learn.startLearn(game, { engineId: "meel-upgrade" });
+    for (let i = 0; i < 100; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      if (states.at(-1)?.status === "ready") break;
+    }
+    assert.equal(states.at(-1)?.preferredEngine, "meel-upgrade");
+    assert.equal(states.at(-1)?.engine, "meel", "rantai fallback Upgrade harus sampai MEeL");
+    assert.equal(states.at(-1)?.fallback, true);
+    learn.clearLearn();
   } finally {
     globalThis.fetch = realFetch;
   }
@@ -1059,6 +1101,7 @@ tests["learn-engine-ui-contract"] = () => {
   assert.match(html, /<option value="stockfish" selected>Stockfish Lite<\/option>/);
   assert.match(html, /<option value="stockfish-full">Stockfish<\/option>/);
   assert.match(html, /<option value="meel">MEeL-Chess<\/option>/);
+  assert.match(html, /<option value="meel-upgrade">MEeL-upgrade<\/option>/);
   assert.match(main, /enhanceSelect\(select, \{ label: "Model Belajar" \}\)/);
   assert.match(main, /startLearn\(game, \{[\s\S]*?engineId,/);
   assert.match(main, /setSetting\("learn\.engine", learnEngine\)/);

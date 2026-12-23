@@ -1,5 +1,5 @@
 /* reference build: MEeL-C₂H₅NO₂ [meel-wasm-v1] */
-const WORKER_URL = new URL("../meel/worker.js?v=20261223-14", import.meta.url);
+const WORKER_URL = new URL("../meel/worker.js?v=20261223-15", import.meta.url);
 
 export class MeelWasmEngine {
   constructor() {

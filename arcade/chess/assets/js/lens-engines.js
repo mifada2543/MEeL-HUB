@@ -2,7 +2,8 @@
 import {
   ensureEngineCached,
   getEngineDescriptor,
-} from "./engine-cache.js?v=20261223-14";
+} from "./engine-cache.js?v=20261223-15";
+import { MeelWasmEngine } from "./meel-wasm.js?v=20261223-15";
 
 const STOCKFISH_WORKER = getEngineDescriptor("stockfish").workerUrl;
 
@@ -343,6 +344,58 @@ export class MeelReviewEngine {
   }
 }
 
+const MATE_SCORE = 30000;
+const MATE_THRESHOLD = 29000;
+
+export class MeelUpgradeReviewEngine {
+  constructor() {
+    this.id = "meel-upgrade";
+    this.label = "MEeL-upgrade";
+    this.engine = new MeelWasmEngine();
+    this.stopped = false;
+  }
+
+  async init() {
+    this.stopped = false;
+    await this.engine.init();
+  }
+
+  async analyze(position, options = {}) {
+    this.stopped = false;
+    const result = await this.engine.analyze(position, {
+      depth: options.depth || 64,
+      timeMs: options.timeMs || 1200,
+    });
+    if (this.stopped) throw new Error("Engine dihentikan.");
+    const raw = Number(result?.score);
+    const sign = position?.turn === "b" ? -1 : 1;
+    let score;
+    if (Number.isFinite(raw) && Math.abs(raw) >= MATE_THRESHOLD) {
+      const distance = Math.max(1, Math.ceil((MATE_SCORE - Math.abs(raw)) / 2));
+      score = { cp: null, mate: distance * Math.sign(raw) * sign };
+    } else {
+      score = { cp: Number.isFinite(raw) ? raw * sign : 0, mate: null };
+    }
+    const bestUci = result?.bestUci || null;
+    return {
+      engine: "meel-upgrade",
+      bestUci,
+      lines: bestUci ? [{ multipv: 1, score, pv: [bestUci] }] : [],
+      depth: result?.depth || 0,
+      stats: result,
+    };
+  }
+
+  stop() {
+    this.dispose();
+  }
+
+  dispose() {
+    this.stopped = true;
+    this.engine?.dispose();
+  }
+}
+
 export const REVIEW_ENGINE_REGISTRY = {
   stockfish: {
     id: "stockfish",
@@ -374,6 +427,13 @@ export const REVIEW_ENGINE_REGISTRY = {
     shortLabel: "MEeL",
     kind: "js",
     create: (context) => new MeelReviewEngine(context),
+  },
+  "meel-upgrade": {
+    id: "meel-upgrade",
+    label: "MEeL-upgrade",
+    shortLabel: "MEeL-upgrade",
+    kind: "wasm",
+    create: () => new MeelUpgradeReviewEngine(),
   },
 };
 

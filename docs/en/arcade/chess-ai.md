@@ -213,10 +213,13 @@ MEeL-Lens selects a review engine from a registry:
   with MultiPV 2; available for Game Review and as a bot model.
 - **MEeL-Chess** (fallback/lightweight): replays the position and calls
   `getBestMove()`, using `scoreCp`/`scoreMate` from `lastSearchInfo`.
+- **MEeL-upgrade** (`meel-upgrade`): runs the compiled WASM+NNUE upgrade engine
+  in its Web Worker (`meel-wasm.js`) for review and Learn Mode analysis.
 
 The review presets map to `medium` (Cepat), `hard` (Seimbang), and `expert`
-(Mendalam) for MEeL-Chess, and to depth/movetime presets for both Stockfish
-engines (full Stockfish uses slightly deeper budgets). Saved reviews keep their
+(Mendalam) for MEeL-Chess, to 600/1200/2400 ms search budgets for MEeL-upgrade,
+and to depth/movetime presets for both Stockfish engines (full Stockfish uses
+slightly deeper budgets). Saved reviews keep their
 engine ID; older reviews using `stockfish` remain compatible with Stockfish
 Lite. For local and vs-AI games, review data is saved in IndexedDB and resumes
 when the saved game is opened from history.
@@ -268,7 +271,8 @@ move the Learn panel shows the post-move classification indicator, explanation,
 accuracy, evaluation change, and best move. The analysis model is selectable
 before the game starts/locks: **Stockfish Lite** (default, depth 8, 180 ms,
 MultiPV 2), **Stockfish** full (depth 10, 300 ms, MultiPV 2, with explicit load
-consent/cache and full → Lite → MEeL fallback), or **MEeL-Chess** directly.
+consent/cache and full → Lite → MEeL fallback), **MEeL-Chess** directly, or
+**MEeL-upgrade** (WASM+NNUE, 800 ms per analysis, falling back to MEeL-Chess).
 Live analysis enqueues the latest human move pair (or latest move pair in local
 games) and resumes after closing the Lens view. Classification uses the same
 shared `classifyMove`/`detectSacrifice`/book-classification logic as MEeL-Lens.
