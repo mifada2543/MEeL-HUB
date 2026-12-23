@@ -45,6 +45,7 @@ import {
 } from "./api.js?v=20261223-2";
 const game = new ChessGame();
 game.useOpeningBook = true;
+const DESKTOP_LEARN_QUERY = "(min-width: 1024px)";
 let roomCode = null;
 let myColor = null;
 let lastMoveId = 0;
@@ -845,6 +846,18 @@ function syncNavDrawerState() {
     if (backdrop) backdrop.classList.add("hidden");
     toggle.setAttribute("aria-expanded", "false");
   }
+}
+function syncLearnCardPlacement() {
+  const card = document.getElementById("learn-card");
+  const navSlot = document.getElementById("learn-nav-slot");
+  const historySlot = document.getElementById("learn-history-slot");
+  if (!card || !navSlot || !historySlot) return;
+  const desktop =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia(DESKTOP_LEARN_QUERY).matches
+      : window.innerWidth >= 1024;
+  const target = desktop ? navSlot : historySlot;
+  if (card.parentElement !== target) target.appendChild(card);
 }
 function syncSoundButton() {
   const btn = document.getElementById("btn-sound-toggle");
@@ -2602,6 +2615,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const panel = document.getElementById("multiplayer-panel");
   const boot = window.MEEL_CHESS_BOOT || {};
   const bootLoggedIn = !!boot.loggedIn;
+  syncLearnCardPlacement();
+  const desktopLearnQuery =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia(DESKTOP_LEARN_QUERY)
+      : null;
+  if (desktopLearnQuery) {
+    if (typeof desktopLearnQuery.addEventListener === "function") {
+      desktopLearnQuery.addEventListener("change", syncLearnCardPlacement);
+    } else if (typeof desktopLearnQuery.addListener === "function") {
+      desktopLearnQuery.addListener(syncLearnCardPlacement);
+    }
+  } else {
+    window.addEventListener("resize", syncLearnCardPlacement, { passive: true });
+  }
   lastGameSnapshot = loadLastGame();
   if (boot.difficulty && DIFFICULTY_LABELS[boot.difficulty]) {
     game.aiDifficulty = boot.difficulty;

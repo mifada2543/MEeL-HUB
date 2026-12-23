@@ -2131,6 +2131,9 @@ a {
   }
 }
 
+.learn-slot {
+  display: contents;
+}
 .learn-hint {
   margin: 8px 0 0;
   font-size: 11px;

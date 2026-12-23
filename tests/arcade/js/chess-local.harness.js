@@ -593,6 +593,25 @@ tests["learn-ai-human-only"] = async () => {
   }
 };
 
+tests["learn-card-mobile-placement"] = () => {
+  const fs = require("node:fs");
+  const html = fs.readFileSync(path.join(ROOT, "arcade", "chess", "index.php"), "utf8");
+  const main = fs.readFileSync(path.join(JS, "main.js"), "utf8");
+  const css = fs.readFileSync(path.join(ROOT, "arcade", "chess", "assets", "css", "chess.css"), "utf8");
+  const navStart = html.indexOf('id="nav-panel"');
+  const navEnd = html.indexOf("</aside>", navStart);
+  const learnIdx = html.indexOf('id="learn-card"');
+  const historyTitleIdx = html.indexOf("Riwayat Langkah");
+  assert.ok(html.includes('id="learn-nav-slot"'));
+  assert.ok(html.includes('id="learn-history-slot"'));
+  assert.ok(learnIdx > navEnd && learnIdx < historyTitleIdx, "kartu Belajar default harus di atas Riwayat Langkah, bukan di nav");
+  assert.match(main, /const DESKTOP_LEARN_QUERY = "\(min-width: 1024px\)";/);
+  assert.match(main, /function syncLearnCardPlacement\(\)/);
+  assert.match(main, /syncLearnCardPlacement\(\);/);
+  assert.match(main, /addEventListener\("change", syncLearnCardPlacement\)/);
+  assert.match(css, /\.learn-slot \{\s*display: contents;/);
+};
+
 (async () => {
   const dbModule = await import(pathToFileURL(path.join(JS, "chess-db.js")).href);
   const cacheModule = await import(pathToFileURL(path.join(JS, "engine-cache.js")).href);

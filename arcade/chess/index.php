@@ -139,34 +139,7 @@ include __DIR__ . '/../../partials/scripts.php';
         <button id="btn-leave-room" class="chess-btn chess-btn--ghost" title="Keluar dari mode multiplayer" aria-label="Keluar dari mode multiplayer">Keluar</button>
       </div>
 
-      <div id="learn-card" class="chess-card learn-card">
-        <div class="chess-card__head">
-          <span class="chess-card__title"><i data-lucide="graduation-cap" class="w-4 h-4"></i> Mode Belajar</span>
-          <button id="learn-toggle" class="chess-switch" type="button" role="switch" aria-checked="false" aria-label="Mode Belajar" title="Aktifkan atau matikan mode belajar">
-            <span class="chess-switch__track" aria-hidden="true"></span>
-          </button>
-        </div>
-        <p id="learn-hint" class="chess-label learn-hint">Aktifkan sebelum permainan dimulai; pengaturan terkunci setelah game berjalan.</p>
-        <div id="learn-panel" class="learn-panel hidden" aria-live="polite">
-          <div class="learn-result">
-            <span id="learn-badge" class="learn-badge learn-tone--good" aria-hidden="true">—</span>
-            <div class="learn-result__text">
-              <strong id="learn-rating">Belum ada langkah</strong>
-              <span id="learn-class-label" class="learn-class-label">Klasifikasi langkah</span>
-            </div>
-          </div>
-          <p id="learn-explanation" class="learn-explanation">Umpan balik klasifikasi akan muncul setelah Anda melangkah.</p>
-          <div class="learn-metrics">
-            <div class="learn-metric"><span>Akurasi</span><strong id="learn-accuracy">—</strong></div>
-            <div class="learn-metric"><span>Evaluasi</span><strong id="learn-eval">—</strong></div>
-          </div>
-          <div class="learn-row">
-            <span class="learn-label">Langkah terbaik</span>
-            <strong id="learn-best">—</strong>
-          </div>
-          <p id="learn-status" class="learn-status">Siap</p>
-        </div>
-      </div>
+      <div id="learn-nav-slot" class="learn-slot"></div>
     </aside>
 
     <section class="flex-1 flex flex-col items-center justify-center w-full max-w-[560px] order-1 lg:order-2 self-center">
@@ -332,6 +305,36 @@ include __DIR__ . '/../../partials/scripts.php';
     </section>
 
     <section class="w-full lg:w-72 flex flex-col gap-4 shrink-0 order-3">
+      <div id="learn-history-slot" class="learn-slot">
+        <div id="learn-card" class="chess-card learn-card">
+          <div class="chess-card__head">
+            <span class="chess-card__title"><i data-lucide="graduation-cap" class="w-4 h-4"></i> Mode Belajar</span>
+            <button id="learn-toggle" class="chess-switch" type="button" role="switch" aria-checked="false" aria-label="Mode Belajar" title="Aktifkan atau matikan mode belajar">
+              <span class="chess-switch__track" aria-hidden="true"></span>
+            </button>
+          </div>
+          <p id="learn-hint" class="chess-label learn-hint">Aktifkan sebelum permainan dimulai; pengaturan terkunci setelah game berjalan.</p>
+          <div id="learn-panel" class="learn-panel hidden" aria-live="polite">
+            <div class="learn-result">
+              <span id="learn-badge" class="learn-badge learn-tone--good" aria-hidden="true">—</span>
+              <div class="learn-result__text">
+                <strong id="learn-rating">Belum ada langkah</strong>
+                <span id="learn-class-label" class="learn-class-label">Klasifikasi langkah</span>
+              </div>
+            </div>
+            <p id="learn-explanation" class="learn-explanation">Umpan balik klasifikasi akan muncul setelah Anda melangkah.</p>
+            <div class="learn-metrics">
+              <div class="learn-metric"><span>Akurasi</span><strong id="learn-accuracy">—</strong></div>
+              <div class="learn-metric"><span>Evaluasi</span><strong id="learn-eval">—</strong></div>
+            </div>
+            <div class="learn-row">
+              <span class="learn-label">Langkah terbaik</span>
+              <strong id="learn-best">—</strong>
+            </div>
+            <p id="learn-status" class="learn-status">Siap</p>
+          </div>
+        </div>
+      </div>
       <div class="chess-card chess-history-card flex flex-col">
         <h2 class="chess-card__title chess-card__title--divided">
           <i data-lucide="list-ordered" class="w-4 h-4"></i> Riwayat Langkah
