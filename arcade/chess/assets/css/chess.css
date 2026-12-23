@@ -2355,6 +2355,18 @@ a {
   --learn-tone-solid-fg: #fff;
 }
 
+.learn-engine-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+.learn-engine-field .meel-select {
+  width: 100%;
+}
+.learn-engine-field select {
+  width: 100%;
+}
 .learn-panel {
   display: flex;
   flex-direction: column;

@@ -3,7 +3,7 @@ import {
   getEngineMeta,
   saveEngineMeta,
   deleteEngineMeta,
-} from "./chess-db.js?v=20261223-3";
+} from "./chess-db.js?v=20261223-4";
 
 export const ENGINE_CACHE_NAME = "meel-chess-engines-v1";
 
@@ -122,16 +122,18 @@ async function getAvailability(engineId, force = false) {
   }
   let available = false;
   let source = "unavailable";
-  for (const url of descriptor.remoteUrls || []) {
-    if (await probeUrl(url)) {
-      available = true;
-      source = "remote";
-      break;
-    }
-  }
-  if (!available && (await probeUrl(descriptor.wasmUrl.href))) {
+  if (await probeUrl(descriptor.wasmUrl.href)) {
     available = true;
     source = "local";
+  }
+  if (!available) {
+    for (const url of descriptor.remoteUrls || []) {
+      if (await probeUrl(url)) {
+        available = true;
+        source = "remote";
+        break;
+      }
+    }
   }
   const result = { at: Date.now(), available, source };
   availabilityCache.set(engineId, result);
@@ -297,11 +299,11 @@ export async function saveEngine(engineId, options = {}) {
     const wasmCandidates =
       engineId === "stockfish-full"
         ? [
+            { url: descriptor.wasmUrl.href, source: "local" },
             ...(descriptor.remoteUrls || []).map((url) => ({
               url,
               source: "remote",
             })),
-            { url: descriptor.wasmUrl.href, source: "local" },
           ]
         : [{ url: descriptor.wasmUrl.href, source: "local" }];
     let wasmResult = null;
@@ -344,7 +346,7 @@ export async function saveEngine(engineId, options = {}) {
     if (!wasmResult) {
       throw new Error(
         engineId === "stockfish-full"
-          ? `Stockfish penuh tidak tersedia dari unduhan on-demand maupun aset lokal.${
+          ? `Stockfish penuh tidak tersedia dari aset lokal maupun unduhan on-demand.${
               lastError?.message ? ` ${lastError.message}` : ""
             }`
           : lastError?.message || "Berkas WASM engine gagal dimuat.",
@@ -450,7 +452,7 @@ export async function ensureEngineCached(engineId, options = {}) {
       ok: false,
       status,
       error: descriptor.remoteUrls?.length
-        ? "Stockfish penuh tidak tersedia: unduhan on-demand dan aset lokal gagal dimuat."
+        ? "Stockfish penuh tidak tersedia: aset lokal dan unduhan on-demand gagal dimuat."
         : "Model engine tidak tersedia di cache maupun aset lokal.",
     };
   }

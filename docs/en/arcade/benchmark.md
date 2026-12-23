@@ -226,7 +226,7 @@ replay failures, illegal moves, crashes, or timeouts in the final games.
 - **Lite is not full Stockfish:** Stockfish 19 Lite is a reduced build; its
   play differs from full Stockfish builds, so results do not transfer directly.
   The full Stockfish bot and review engine are available in the UI through
-  cache/on-demand remote/local asset resolution, but were not used as benchmark
+  local-first cache/local/remote on-demand resolution, but were not used as benchmark
   opponents or entries here.
 - **Hardware-dependent time caps:** per-move time limits depend on CPU,
   runtime, and load; thinking time and time-cutoff results vary by hardware.
@@ -283,7 +283,7 @@ node benchmark/chess-elo/report.mjs extreme-20261222
 | MEeL Engine source (benchmark run) | `arcade/chess/assets/js/engine.js` pre-modularization single-file — SHA-256 `98d8121104557f5399a5c48da982063a860c9894f2f8af93b5763077650fea0a` |
 | MEeL Engine source (current) | `arcade/chess/assets/js/engine.js` facade — SHA-256 `0d939e93010d9d7c133cae7ee3819dd8c3faae6c8becf43d2181c83ee9bce6ca` + `arcade/chess/assets/js/engine/{constants,rules,state,evaluation,search,ai}.js`; modularization and search-reliability fixes landed after the benchmark runs and were not re-benchmarked |
 | Reference opponent | Stockfish 19 Lite WASM single-thread (`arcade/chess/assets/stockfish/stockfish-19-lite-single.js` — SHA-256 `2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c`; `.wasm` — SHA-256 `ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de`) |
-| Full Stockfish assets | `stockfish-19-single.js` — 28,260 bytes, SHA-256 `e0e7d840d43fdd3070ff90390573dc75f89ff36798ac94b9daf1e5a83343fd08` (bundled worker); `.wasm` — 99,169,054 bytes, SHA-256 `991bede2f253ebb08ff01fcc48270f4b9c8e66b12d5bd5f8d6f52eb3e3b3a740` (gitignored; resolved on-demand from cache/remote/local fallback); `.wasm.br` — 73,358,868 bytes, SHA-256 `904246fbb589d8d1dca7e4ea67986caebee22085fac5ecfb802630b95ed5481d` (local/optional only; gitignored because it exceeds the project upload limit) |
+| Full Stockfish assets | `stockfish-19-single.js` — 28,260 bytes, SHA-256 `e0e7d840d43fdd3070ff90390573dc75f89ff36798ac94b9daf1e5a83343fd08` (bundled worker); `.wasm` — 99,169,054 bytes, SHA-256 `991bede2f253ebb08ff01fcc48270f4b9c8e66b12d5bd5f8d6f52eb3e3b3a740` (gitignored; resolved from cache/local asset/remote on-demand fallback); `.wasm.br` — 73,358,868 bytes, SHA-256 `904246fbb589d8d1dca7e4ea67986caebee22085fac5ecfb802630b95ed5481d` (local/optional only; gitignored because it exceeds the project upload limit) |
 | Opponent settings | Threads 1, Hash 16 MB, Move Overhead 0, Ponder false, MultiPV 1; `UCI_LimitStrength true` with `UCI_Elo` 1320/1600/1900/2200/2400; `go movetime 100` (weak anchors: `w1` 10 ms, `w2` 100 nodes, `w3` 1 node; `max` full strength 100 ms); `ucinewgame` + `Clear Hash` per game |
 | Run date / commit | 2026-12-22; base commit `f1d458bbe883ed30b07b544a5ae4550361eb8a24` (working tree includes uncommitted docs/UI changes) |
 

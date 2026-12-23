@@ -1,27 +1,21 @@
 /* reference build: MEeL-C₂H₅NO₂ [f5890098952a46f9] */
-import { ChessGame } from "./engine.js?v=20261223-3";
-import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-3";
+import { ChessGame } from "./engine.js?v=20261223-4";
+import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-4";
 import {
-  CLASSIFICATIONS,
+  applyBookClassification,
+  buildBookPrefixes,
   classifyMove,
   detectSacrifice,
   formatEvalForTurn,
   scoreToCp,
   summarizeReview,
-} from "./lens-analysis.js?v=20261223-3";
-import { createReviewEngine } from "./lens-engines.js?v=20261223-3";
+} from "./lens-analysis.js?v=20261223-4";
+import { createReviewEngine } from "./lens-engines.js?v=20261223-4";
 
 const ANALYSIS_VERSION = "20261223-2";
 const STOCKFISH_OPTIONS = { depth: 8, movetime: 180, multiPv: 2 };
 const MEEL_LEVEL = "medium";
-const BOOK_PREFIXES = new Set();
-for (const line of OPENING_BOOK_LINES) {
-  let prefix = "";
-  for (const uci of line) {
-    prefix += uci;
-    BOOK_PREFIXES.add(prefix);
-  }
-}
+const BOOK_PREFIXES = buildBookPrefixes(OPENING_BOOK_LINES);
 const BOOK_MAX_PLIES = Math.max(...OPENING_BOOK_LINES.map((line) => line.length));
 
 let active = false;
@@ -29,8 +23,10 @@ let history = [];
 let generation = 0;
 let engine = null;
 let engineId = "stockfish";
+let selectedEngine = "stockfish";
 let enginePromise = null;
 let fallbackTried = false;
+let engineAttemptIndex = 0;
 let working = false;
 let pending = new Set();
 let analysis = new Map();
@@ -162,6 +158,8 @@ function getState() {
     active,
     status,
     engine: engineId,
+    preferredEngine: selectedEngine,
+    fallback: fallbackTried,
     error: errorMessage,
     ply,
     lastMove: serializeMove(lastMove),
@@ -225,17 +223,7 @@ function updateReview(index) {
     beforeEval: formatEvalForTurn(beforeScore, snapBefore.turn),
     afterEval: formatEvalForTurn(afterScore, snapBefore.turn),
   };
-  if (isBookMove(index)) {
-    const meta = CLASSIFICATIONS.book;
-    finalReview.key = "book";
-    finalReview.label = meta.label;
-    finalReview.badge = meta.badge;
-    finalReview.accuracy = 100;
-    finalReview.winLoss = 0;
-    finalReview.cpLoss = 0;
-    finalReview.explanation = "Langkah pembukaan yang umum.";
-  }
-  reviews.set(index, finalReview);
+  reviews.set(index, applyBookClassification(finalReview, isBookMove(index)));
 }
 
 function storeAnalysis(ply, snap, result) {
@@ -255,51 +243,59 @@ function disposeEngineOnly() {
   enginePromise = null;
 }
 
+function learnEngineChain() {
+  const id = selectedEngine || "stockfish";
+  if (id === "stockfish-full") return ["stockfish-full", "stockfish", "meel"];
+  if (id === "meel") return ["meel"];
+  return ["stockfish", "meel"];
+}
+
+function learnEngineOptions(id) {
+  if (id === "stockfish-full") {
+    return { depth: 10, movetime: 300, multiPv: 2 };
+  }
+  if (id === "stockfish") return STOCKFISH_OPTIONS;
+  return { meelLevel: MEEL_LEVEL };
+}
+
 async function ensureEngine() {
   if (engine) return engine;
   if (enginePromise) return enginePromise;
   const runGeneration = generation;
+  const chain = learnEngineChain();
   const promise = (async () => {
-    if (!fallbackTried) {
-      const stockfish = createReviewEngine("stockfish", {
-        makeGameAtPly: makeReplay,
-      });
-      if (stockfish) {
-        try {
-          await stockfish.init();
-          if (runGeneration !== generation || !active) {
-            try {
-              stockfish.dispose();
-            } catch {}
-            return null;
-          }
-          engine = stockfish;
-          engineId = "stockfish";
-          return stockfish;
-        } catch (error) {
-          if (runGeneration !== generation || !active) return null;
-          fallbackTried = true;
-          try {
-            stockfish.dispose();
-          } catch {}
-        }
-      } else {
+    let lastError = null;
+    while (engineAttemptIndex < chain.length) {
+      if (runGeneration !== generation || !active) return null;
+      const id = chain[engineAttemptIndex];
+      engineAttemptIndex += 1;
+      const candidate = createReviewEngine(id, { makeGameAtPly: makeReplay });
+      if (!candidate) {
         fallbackTried = true;
+        lastError = new Error("Engine ulasan tidak tersedia.");
+        continue;
+      }
+      try {
+        await candidate.init();
+        if (runGeneration !== generation || !active) {
+          try {
+            candidate.dispose();
+          } catch {}
+          return null;
+        }
+        engine = candidate;
+        engineId = id;
+        fallbackTried = engineAttemptIndex > 1;
+        return candidate;
+      } catch (error) {
+        fallbackTried = true;
+        lastError = error;
+        try {
+          candidate.dispose();
+        } catch {}
       }
     }
-    if (runGeneration !== generation || !active) return null;
-    engineId = "meel";
-    const meel = createReviewEngine("meel", { makeGameAtPly: makeReplay });
-    if (!meel) throw new Error("Engine ulasan tidak tersedia.");
-    await meel.init();
-    if (runGeneration !== generation || !active) {
-      try {
-        meel.dispose();
-      } catch {}
-      return null;
-    }
-    engine = meel;
-    return meel;
+    throw lastError || new Error("Engine ulasan tidak tersedia.");
   })();
   enginePromise = promise;
   try {
@@ -343,12 +339,9 @@ async function pump() {
         return;
       }
       if (!active || runGeneration !== generation) return;
-      status = engineId === "meel" && fallbackTried ? "fallback" : "analyzing";
+      status = fallbackTried ? "fallback" : "analyzing";
       notify();
-      const options =
-        engineId === "stockfish"
-          ? STOCKFISH_OPTIONS
-          : { meelLevel: MEEL_LEVEL };
+      const options = learnEngineOptions(engineId);
       let result;
       try {
         result = await currentEngine.analyze(
@@ -357,7 +350,9 @@ async function pump() {
         );
       } catch (error) {
         if (!active || runGeneration !== generation) return;
-        if (engineId === "stockfish" && !fallbackTried) {
+        const chain = learnEngineChain();
+        const currentIndex = chain.indexOf(engineId);
+        if (currentIndex >= 0 && currentIndex < chain.length - 1) {
           fallbackTried = true;
           disposeEngineOnly();
           pending.add(ply);
@@ -394,8 +389,10 @@ function resetState(game) {
   reviews = new Map();
   status = "idle";
   errorMessage = "";
-  engineId = "stockfish";
+  engineId = selectedEngine;
   enginePromise = null;
+  engineAttemptIndex = 0;
+  fallbackTried = false;
   humanColor = null;
   history = game?.history || [];
 }
@@ -430,6 +427,11 @@ function enqueueLatestReview() {
 export function startLearn(game, options = {}) {
   if (!game) return;
   if (engine) disposeEngineOnly();
+  const requested = options.engineId || options.engine;
+  selectedEngine =
+    requested === "stockfish-full" || requested === "meel" || requested === "stockfish"
+      ? requested
+      : "stockfish";
   resetState(game);
   humanColor =
     game.gameMode === "ai"
@@ -472,6 +474,7 @@ function resumeLearn(game) {
   history = game.history;
   active = true;
   fallbackTried = false;
+  engineAttemptIndex = 0;
   generation += 1;
   pending = new Set();
   working = false;

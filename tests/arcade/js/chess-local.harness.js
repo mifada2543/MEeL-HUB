@@ -181,23 +181,32 @@ tests["engine-cache-save-remove-flow"] = async () => {
     globalThis.fetch = async (url, init = {}) => {
       if (init.method === "HEAD") {
         heads.push(String(url));
-        const href = String(url);
-        return { ok: !href.includes("unpkg.com") };
+        return { ok: true };
       }
       return { ok: false, status: 404 };
     };
     const fullStatus = await cache.getEngineCacheStatus("stockfish-full", { force: true });
-    assert.equal(fullStatus.available, true, "fallback aset lokal Stockfish Full tidak terdeteksi");
-    assert.equal(fullStatus.source, "local");
-    assert.ok(heads.some((url) => url.includes("unpkg.com/stockfish@19.0.2/")));
+    assert.equal(fullStatus.available, true);
+    assert.equal(fullStatus.source, "local", "aset lokal Stockfish Full harus diutamakan");
     assert.ok(heads.some((url) => url.endsWith("/stockfish-19-single.wasm")));
+    assert.equal(
+      heads.some((url) => url.includes("unpkg.com")),
+      false,
+      "CDN tidak boleh diprobe bila aset lokal tersedia",
+    );
+    heads.length = 0;
     globalThis.fetch = async (url, init = {}) => {
-      if (init.method === "HEAD") return { ok: true };
+      if (init.method === "HEAD") {
+        heads.push(String(url));
+        const href = String(url);
+        return { ok: href.includes("unpkg.com") };
+      }
       return { ok: false, status: 404 };
     };
     const remoteStatus = await cache.getEngineCacheStatus("stockfish-full", { force: true });
     assert.equal(remoteStatus.available, true);
-    assert.equal(remoteStatus.source, "remote");
+    assert.equal(remoteStatus.source, "remote", "CDN menjadi cadangan bila aset lokal gagal");
+    assert.ok(heads.some((url) => url.includes("unpkg.com/stockfish@19.0.2/")));
   } finally {
     if (realCaches === undefined) delete globalThis.caches;
     else globalThis.caches = realCaches;
@@ -545,6 +554,71 @@ tests["learn-fallback-flow"] = async () => {
   } finally {
     globalThis.fetch = realFetch;
   }
+};
+
+tests["learn-engine-selection"] = async () => {
+  const learn = await import(pathToFileURL(path.join(JS, "learn.js")).href);
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error("offline");
+  };
+  try {
+    const states = [];
+    learn.initLearn((state) => states.push(state));
+    const game = new engine.ChessGame();
+    game.muteSounds = true;
+    learn.startLearn(game, { engineId: "meel" });
+    for (let i = 0; i < 80; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      if (states.at(-1)?.status === "ready") break;
+    }
+    assert.equal(states.at(-1)?.engine, "meel", "engine MEeL-Chess harus dipakai saat dipilih");
+    assert.equal(states.at(-1)?.preferredEngine, "meel");
+    assert.equal(states.at(-1)?.fallback, false);
+    game.executeMove(6, 4, 4, 4);
+    learn.onLearnMove(game);
+    game.executeMove(1, 4, 3, 4);
+    learn.onLearnMove(game);
+    for (let i = 0; i < 120; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      if (states.at(-1)?.lastReview) break;
+    }
+    const review = learn.getLearnReview("g-meel");
+    assert.equal(review.engine, "meel");
+    assert.ok(review.reviews[0]);
+    learn.clearLearn();
+
+    learn.startLearn(game, { engineId: "stockfish-full" });
+    for (let i = 0; i < 100; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      if (states.at(-1)?.status === "ready") break;
+    }
+    assert.equal(states.at(-1)?.preferredEngine, "stockfish-full");
+    assert.equal(states.at(-1)?.engine, "meel", "rantai fallback Full harus sampai MEeL");
+    assert.equal(states.at(-1)?.fallback, true);
+    learn.clearLearn();
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+};
+
+tests["learn-engine-ui-contract"] = () => {
+  const fs = require("node:fs");
+  const html = fs.readFileSync(path.join(ROOT, "arcade", "chess", "index.php"), "utf8");
+  const main = fs.readFileSync(path.join(JS, "main.js"), "utf8");
+  const css = fs.readFileSync(path.join(ROOT, "arcade", "chess", "assets", "css", "chess.css"), "utf8");
+  const i18n = fs.readFileSync(path.join(ROOT, "arcade", "assets", "js", "arcade-i18n.js"), "utf8");
+  assert.match(html, /<select id="learn-engine-select"/);
+  assert.match(html, /<option value="stockfish" selected>Stockfish Lite<\/option>/);
+  assert.match(html, /<option value="stockfish-full">Stockfish<\/option>/);
+  assert.match(html, /<option value="meel">MEeL-Chess<\/option>/);
+  assert.match(main, /enhanceSelect\(select, \{ label: "Model Belajar" \}\)/);
+  assert.match(main, /startLearn\(game, \{[\s\S]*?engineId,/);
+  assert.match(main, /setSetting\("learn\.engine", learnEngine\)/);
+  assert.match(main, /getSetting\("learn\.engine", "stockfish"\)/);
+  assert.match(css, /\.learn-engine-field/);
+  assert.match(i18n, /"Model Belajar": "Learn Model"/);
+  assert.match(i18n, /"Stockfish Full diutamakan dari aset server lokal; bila gagal, sistem mencoba unduhan on-demand \(CDN\)/);
 };
 
 tests["learn-ai-human-only"] = async () => {

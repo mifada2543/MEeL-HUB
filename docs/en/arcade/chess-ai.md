@@ -17,12 +17,13 @@ the current model name is **MEeL-Chess**.
 
 The MEeL-Chess model is deterministic apart from the intentional randomness in
 the Easy level and the benchmark RNG injection. Stockfish Lite runs locally from
-bundled WebAssembly assets. Stockfish Full is resolved on demand in this order:
-browser Cache Storage → remote on-demand WASM download → local server asset; if
-none is available, Full is disabled and Lite/MEeL-Chess remain available.
-Remote availability uses a lightweight HEAD probe to the pinned unpkg source
-(cached briefly); the WASM download itself happens only after explicit user
-consent and must match the expected decoded size and SHA-256 before caching.
+bundled WebAssembly assets. Stockfish Full is resolved in this order:
+browser Cache Storage → local server asset → remote on-demand WASM download
+(CDN); if none is available, Full is disabled and Lite/MEeL-Chess remain
+available. Availability uses a lightweight HEAD probe (cached briefly): local
+first, then the pinned unpkg CDN only when local is missing; the remote WASM
+download happens only after explicit user consent and must match the expected
+decoded size and SHA-256 before caching.
 There are no application backend calls or new API endpoints. Local history,
 saved Game Review, live **Belajar** mode, the last local/vs-AI game snapshot,
 and engine caching use browser storage only (IndexedDB `meel-chess`,
@@ -39,19 +40,19 @@ and engine caching use browser storage only (IndexedDB `meel-chess`,
 | Evaluation | `arcade/chess/assets/js/engine/evaluation.js` | Material/PST, pawn structure, king safety, mobility, tapered evaluation |
 | Search | `arcade/chess/assets/js/engine/search.js` | Move ordering, SEE, PVS/alpha-beta, quiescence, TT, null move, LMR, repetition, deadlines |
 | AI + constants | `arcade/chess/assets/js/engine/ai.js`, `arcade/chess/assets/js/engine/constants.js` | Easy picker, `getBestMove`/difficulty dispatch, `lastSearchInfo`; piece values, difficulty settings, Zobrist tables, PST, mate helper |
-| Game UI | `arcade/chess/assets/js/main.js` | Model-first bot setup (`MEeL`, `Stockfish Lite`, `Stockfish`), difficulty labels/Elo ranges, async Stockfish move scheduling with fallback, board rendering, LAN sync, Full consent/progress, Learn lock/restore, local game/review saving |
+| Game UI | `arcade/chess/assets/js/main.js` | Model-first bot setup (`MEeL`, `Stockfish Lite`, `Stockfish`), difficulty labels/Elo ranges, async Stockfish move scheduling with fallback, board rendering, LAN sync, Full consent/progress, Learn lock/restore, Learn model selector (`Stockfish Lite`/`Stockfish`/`MEeL-Chess`), local game/review saving |
 | Opening book | `arcade/chess/assets/js/opening-book.js` | 24-line, 8-ply position-prefix book for all AI levels; disabled in benchmark/harness/review |
 | Local storage | `arcade/chess/assets/js/chess-db.js` | IndexedDB `meel-chess` (`games`, `reviews`, `settings`, `engineCache`) with in-memory fallback and 50-game cap |
 | Last game | `arcade/chess/assets/js/last-game.js` | `localStorage` key `meelChessLastGame`: validated snapshot of the latest local/vs-AI moves, mode, AI settings, orientation, result, and locked Learn state |
 | History UI | `arcade/chess/assets/js/history.js` | Redesigned local history overview, mode/review filters, sorting, bulk selection/deletion, warnings, storage usage, and opt-in engine cache controls |
-| Live learn | `arcade/chess/assets/js/learn.js` | Locked per-game live feedback; both sides in local games or human moves only vs AI; Stockfish quick with MEeL-Chess fallback; pause/resume |
-| Engine cache | `arcade/chess/assets/js/engine-cache.js` | Explicit Cache Storage save/remove/status for Stockfish Lite and Full; Full resolves cache → remote on-demand WASM → local fallback; verifies decoded bytes |
+| Live learn | `arcade/chess/assets/js/learn.js` | Locked per-game live feedback; both sides in local games or human moves only vs AI; selectable analysis model (Stockfish Lite default, Stockfish Full, or MEeL-Chess) with fallback chain; pause/resume |
+| Engine cache | `arcade/chess/assets/js/engine-cache.js` | Explicit Cache Storage save/remove/status for Stockfish Lite and Full; Full resolves cache → local server asset → remote on-demand WASM (CDN) fallback; verifies decoded bytes |
 | Accessible controls | `arcade/chess/assets/js/ui-select.js` | Progressive enhancement for native selects with accessible listbox/keyboard controls while preserving native IDs and values |
 | Boot parser | `arcade/chess/controller/boot_config.php` | `?bot=` query parsing and aliases |
 | Review adapter | `arcade/chess/assets/js/lens-engines.js` | Registry for Stockfish Lite (`stockfish`), full Stockfish (`stockfish-full`), and MEeL-Chess; shared by MEeL-Lens and Stockfish bots |
 | Review analysis | `arcade/chess/assets/js/lens-analysis.js` | Shared classification, win-probability/accuracy, and SEE-based sacrifice detection used by MEeL-Lens and Learn Mode |
 | Tests | `tests/arcade/js/chess-engine.harness.js` | Manual Node harness for rules, search, evaluation, and level diagnostics |
-| Local tests | `tests/arcade/js/chess-local.harness.js` | Manual Node harness for storage, history cap/delete, engine cache save/remove flow, custom-select accessibility, review engine registry, last-game localStorage, and Learn human-only/fallback behavior |
+| Local tests | `tests/arcade/js/chess-local.harness.js` | Manual Node harness for storage, history cap/delete, engine cache save/remove flow and local-first order, custom-select accessibility, review engine registry, last-game localStorage, and Learn model selection/human-only/fallback behavior |
 
 The engine exposes a single `ChessGame` class. `getBestMove(color)` returns a
 legal move object and fills `lastSearchInfo` with the completed depth, nodes,
@@ -136,15 +137,15 @@ The bot setup chooses a model first, then color and difficulty:
 |---|---|---|
 | `MEeL` | Easy–Expert, Extreme | Local MEeL-Chess search with the Elo ranges above |
 | `Stockfish Lite` | Easy–Expert | Stockfish 19 Lite Single WASM with nominal `UCI_Elo` 1320/1600/1900/2400, depth 4/6/8/12, and movetime 250/400/700/1200 ms |
-| `Stockfish` | Easy–Expert | Stockfish 19 full Single WASM (worker JS local; WASM resolved from browser cache → remote on-demand download → local server fallback) with the same level mapping; full WASM is `99,169,054` decoded bytes (~73 MB Brotli), and the option is disabled if neither remote nor local source is available |
+| `Stockfish` | Easy–Expert | Stockfish 19 full Single WASM (worker JS local; WASM resolved from browser cache → local server asset → remote on-demand download (CDN)) with the same level mapping; full WASM is `99,169,054` decoded bytes (~73 MB Brotli), and the option is disabled if neither remote nor local source is available |
 
 Stockfish levels show only the difficulty name, not MEeL Elo ranges. Stockfish
 uses `UCI_LimitStrength true` with nominal `UCI_Elo` anchors; these anchors are
 not calibrated MEeL ratings. Full Stockfish WASM is not committed: its bundled
-worker requests the WASM from browser cache first, then the pinned remote unpkg
-source after explicit consent, then a local server asset. When Full is not
-cached, the UI shows an on-demand confirmation, progress, and cancel; the
-WASM must match the expected decoded size and pinned SHA-256 before caching. If
+worker requests the WASM from browser cache first, then the local server asset,
+then the pinned remote unpkg CDN after explicit consent. When Full is not
+cached, the UI shows a load confirmation, progress, and cancel; the WASM must
+match the expected decoded size and pinned SHA-256 before caching. If
 Full is unavailable from every source, its option is disabled and play falls
 back in order: Stockfish Lite → MEeL. If an engine fails at load or search time,
 the same fallback order applies (Full → Stockfish Lite → MEeL). History records
@@ -235,10 +236,13 @@ and classifies both sides; in vs-AI games it analyzes and classifies only the
 human player's moves. Pre-move hints/suggestions and their
 `is-learn-from`/`is-learn-to` highlights are not shown. Instead, after a human
 move the Learn panel shows the post-move classification indicator, explanation,
-accuracy, evaluation change, and best move using Stockfish Lite quick (depth 8,
-180 ms, MultiPV 2) with MEeL-Chess fallback. Live analysis enqueues the latest
-human move pair (or latest move pair in local games) and resumes after closing
-the Lens view.
+accuracy, evaluation change, and best move. The analysis model is selectable
+before the game starts/locks: **Stockfish Lite** (default, depth 8, 180 ms,
+MultiPV 2), **Stockfish** full (depth 10, 300 ms, MultiPV 2, with explicit load
+consent/cache and full → Lite → MEeL fallback), or **MEeL-Chess** directly.
+Live analysis enqueues the latest human move pair (or latest move pair in local
+games) and resumes after closing the Lens view. Classification uses the same
+shared `classifyMove`/`detectSacrifice`/book-classification logic as MEeL-Lens.
 
 ### History & engine cache
 
@@ -258,9 +262,9 @@ IndexedDB is unavailable, storage falls back to memory for the current session.
 Engine caching is off by default for both Stockfish Lite and Full; each is only
 populated by explicit Save/Download action from the history/storage view or the
 confirmed Full-load flow before play/review. Full WASM resolution tries Cache
-Storage first, then remote on-demand fetch, then a local server asset; if both
-remote and local sources fail, Full is disabled and Lite/MEeL-Chess remain
-usable. Cache entries store decoded bytes without `Content-Encoding` to avoid
+Storage first, then the local server asset, then remote on-demand fetch (CDN);
+if both local and remote sources fail, Full is disabled and Lite/MEeL-Chess
+remain usable. Cache entries store decoded bytes without `Content-Encoding` to avoid
 double-decompression on replay, and verified bytes can be removed from the same
 view.
 
@@ -319,9 +323,9 @@ gitignored `benchmark/chess-elo/` folder and is not part of `node --test` or
 - **Review depth:** MEeL-Lens uses the MEeL-Chess level selected by the preset;
   Stockfish Lite or full Stockfish is stronger when available. Full Stockfish
   is much larger and slower to initialize; its WASM resolves from browser cache
-  → remote on-demand download → local server fallback, and the option is
-  disabled when neither source is available (play/review falls back to Lite or
-  MEeL-Chess).
+  → local server asset → remote on-demand download (CDN), and the option is
+  disabled when neither source is available (play/review/Learn falls back to
+  Lite or MEeL-Chess).
 - **Stockfish bot ratings are nominal:** Stockfish Easy–Expert anchors use
   nominal `UCI_Elo` plus depth/movetime caps and are not empirically calibrated
   in this project.
@@ -338,11 +342,11 @@ gitignored `benchmark/chess-elo/` folder and is not part of `node --test` or
 - **Stockfish assets use Brotli / on-demand Full:** deployments ship the Lite
   `.wasm.br` asset; the full `.wasm.br` (73 MB, above the upload limit) and raw
   `.wasm` files are not committed. The bundled Full worker resolves its WASM
-  from browser cache, then the pinned remote unpkg source after explicit
-  consent, then a local server asset. Remote Full requires network/CORS access
-  and a browser with WebCrypto for SHA-256 verification; local fallback and
-  Stockfish Brotli assets require Brotli content-encoding support (current
-  browsers support it). Offline/PWA implementation is not part of this update.
+  from browser cache, then the local server asset, then the pinned remote unpkg
+  CDN after explicit consent. Remote Full requires network/CORS access and a
+  browser with WebCrypto for SHA-256 verification; local assets and Stockfish
+  Brotli assets require Brotli content-encoding support (current browsers
+  support it). Offline/PWA implementation is not part of this update.
 - **Engine cache is opt-in:** Stockfish Lite and Full files are not auto-cached
   in Cache Storage; the browser may still use its normal HTTP cache, and
   storage may be evicted by the browser. Full is `99,169,054` WASM bytes

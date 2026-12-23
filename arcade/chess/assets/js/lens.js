@@ -1,28 +1,30 @@
 /* reference build: MEeL-C₂H₅NO₂ [173509bd5e98a955] */
-import { ChessGame } from "./engine.js?v=20261223-3";
-import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-3";
-import { SVG_PIECES } from "./assets.js?v=20261223-3";
+import { ChessGame } from "./engine.js?v=20261223-4";
+import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-4";
+import { SVG_PIECES } from "./assets.js?v=20261223-4";
 import {
   CLASSIFICATIONS,
+  applyBookClassification,
+  buildBookPrefixes,
   classifyMove,
   detectSacrifice,
   formatEval,
   scoreToCp,
   scoreToWinPct,
   summarizeReview,
-} from "./lens-analysis.js?v=20261223-3";
-import { createReviewEngine, listReviewEngines } from "./lens-engines.js?v=20261223-3";
+} from "./lens-analysis.js?v=20261223-4";
+import { createReviewEngine, listReviewEngines } from "./lens-engines.js?v=20261223-4";
 import {
   getReview,
   getSetting,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-3";
+} from "./chess-db.js?v=20261223-4";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261223-3";
-import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-3";
+} from "./engine-cache.js?v=20261223-4";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-4";
 
 const ANALYSIS_VERSION = "20261223-2";
 const REVIEW_SAVE_EVERY = 4;
@@ -164,14 +166,7 @@ function buildSessionFromMoves(moves, result, options = {}) {
     prefix += moveToUci(move);
     session.prefixes.push(prefix);
   }
-  session.bookPrefixes = new Set();
-  for (const line of OPENING_BOOK_LINES) {
-    let linePrefix = "";
-    for (const uci of line) {
-      linePrefix += uci;
-      session.bookPrefixes.add(linePrefix);
-    }
-  }
+  session.bookPrefixes = buildBookPrefixes(OPENING_BOOK_LINES);
   currentPly = options.initialPly || 0;
   lensFlipped = !!options.flipped;
   graphPerspective = "w";
@@ -239,17 +234,10 @@ function buildMoveReview(index) {
     secondBestGapCp: gap,
   });
   const finalReview = { ...review, turn: move.color, ply: index + 1, san: move.algebraic };
-  if (session.bookPrefixes?.has(session.prefixes[index])) {
-    const meta = CLASSIFICATIONS.book;
-    finalReview.key = "book";
-    finalReview.label = meta.label;
-    finalReview.badge = meta.badge;
-    finalReview.accuracy = 100;
-    finalReview.winLoss = 0;
-    finalReview.cpLoss = 0;
-    finalReview.explanation = "Langkah pembukaan yang umum.";
-  }
-  return finalReview;
+  return applyBookClassification(
+    finalReview,
+    session.bookPrefixes?.has(session.prefixes[index]),
+  );
 }
 
 function compactAnalysis(result) {
@@ -800,7 +788,7 @@ async function startAnalysis() {
       const text = $("lens-coach-text");
       if (text) {
         text.innerText =
-          "Stockfish penuh tidak tersedia dari unduhan on-demand maupun aset lokal. Pilih Stockfish Lite atau MEeL-Chess.";
+          "Stockfish penuh tidak tersedia dari aset lokal maupun unduhan on-demand. Pilih Stockfish Lite atau MEeL-Chess.";
       }
       setProgress(0, session.snapshots.length, "Stockfish penuh tidak tersedia");
       void refreshLensEngineAvailability(true);
@@ -809,8 +797,8 @@ async function startAnalysis() {
     if (!status.cached) {
       const sourceLabel =
         status.source === "remote"
-          ? "unduhan on-demand"
-          : "aset server lokal (fallback)";
+          ? "unduhan on-demand (CDN)"
+          : "aset server lokal";
       const confirmed = await new Promise((resolve) => {
         if (typeof window.meelConfirm === "function") {
           window

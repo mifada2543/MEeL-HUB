@@ -338,6 +338,14 @@ include __DIR__ . '/../../partials/scripts.php';
           </button>
         </div>
         <p id="learn-hint" class="chess-label learn-hint">Aktifkan sebelum permainan dimulai; pengaturan terkunci setelah game berjalan.</p>
+        <div class="learn-engine-field">
+          <label class="learn-label" for="learn-engine-select">Model Belajar</label>
+          <select id="learn-engine-select" aria-label="Model Belajar" title="Pilih model analisis untuk Mode Belajar">
+            <option value="stockfish" selected>Stockfish Lite</option>
+            <option value="stockfish-full">Stockfish</option>
+            <option value="meel">MEeL-Chess</option>
+          </select>
+        </div>
         <div id="learn-panel" class="learn-panel hidden" aria-live="polite">
           <div class="learn-result">
             <span id="learn-badge" class="learn-badge learn-tone--good" aria-hidden="true">—</span>
@@ -591,7 +599,7 @@ include __DIR__ . '/../../partials/scripts.php';
                 <strong>Stockfish Full</strong>
                 <small>On-demand · sekitar 95 MB</small>
               </div>
-              <span class="engine-option__badge engine-option__badge--on-demand">On-demand</span>
+              <span class="engine-option__badge engine-option__badge--on-demand">Lokal/on-demand</span>
             </div>
             <p id="engine-cache-full-status" class="history-cache-status">Belum disimpan</p>
             <div id="engine-cache-full-progress" class="engine-progress hidden" role="progressbar" aria-label="Progres unduhan Stockfish Full" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -603,7 +611,7 @@ include __DIR__ . '/../../partials/scripts.php';
               <button id="btn-engine-cache-full-cancel" class="chess-btn chess-btn--danger chess-btn--sm hidden">Batalkan</button>
             </div>
           </div>
-          <p class="history-note">Stockfish Full diutamakan dari unduhan on-demand; bila gagal, sistem mencoba aset server lokal. Jika keduanya tidak tersedia, opsi Stockfish Full dinonaktifkan dan analisis memakai Stockfish Lite/MEeL-Chess.</p>
+          <p class="history-note">Stockfish Full diutamakan dari aset server lokal; bila gagal, sistem mencoba unduhan on-demand (CDN). Jika keduanya tidak tersedia, opsi Stockfish Full dinonaktifkan dan analisis memakai Stockfish Lite/MEeL-Chess.</p>
         </div>
 
         <div class="lens-card history-side-card">

@@ -33,6 +33,8 @@ class ChessLocalJsTest extends TestCase
             'bot-model-and-review-engines',
             'last-game-localstorage',
             'learn-fallback-flow',
+            'learn-engine-selection',
+            'learn-engine-ui-contract',
             'learn-ai-human-only',
             'learn-card-below-history',
         ];

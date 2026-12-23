@@ -9,15 +9,15 @@ import {
   historyStatus,
   isPersistentStorageAvailable,
   listGames,
-} from "./chess-db.js?v=20261223-3";
-import { closeLens, openStoredGame } from "./lens.js?v=20261223-3";
+} from "./chess-db.js?v=20261223-4";
+import { closeLens, openStoredGame } from "./lens.js?v=20261223-4";
 import {
   estimateStorage,
   formatBytes,
   getEngineCacheStatus,
   removeEngine,
   saveEngine,
-} from "./engine-cache.js?v=20261223-3";
+} from "./engine-cache.js?v=20261223-4";
 
 const DIFFICULTY = {
   easy: "Mudah",
@@ -458,7 +458,7 @@ async function refreshCacheControl(engineId) {
         : !available
           ? "Engine tidak tersedia"
           : engineId === "stockfish-full"
-            ? "Unduh Stockfish Full secara on-demand lalu simpan ke cache browser"
+            ? "Muat Stockfish Full (lokal/on-demand) lalu simpan ke cache browser"
             : "Simpan Stockfish Lite ke cache browser";
   }
   if (removeBtn) {
@@ -484,14 +484,14 @@ async function refreshCacheControl(engineId) {
   } else if (!available) {
     statusEl.textContent =
       engineId === "stockfish-full"
-        ? "Tidak tersedia · unduhan on-demand dan aset server lokal gagal dimuat."
+        ? "Tidak tersedia · aset server lokal dan unduhan on-demand gagal dimuat."
         : "Tidak tersedia · aset lokal engine gagal dimuat.";
     setStatusTone(statusEl, "is-error");
   } else if (engineId === "stockfish-full") {
     statusEl.textContent =
       status.source === "remote"
-        ? `Tersedia via unduhan on-demand · sekitar ${formatBytes(status.totalBytes)}`
-        : `Tersedia di aset server lokal (fallback) · sekitar ${formatBytes(status.totalBytes)}`;
+        ? `Tersedia via unduhan on-demand (CDN) · sekitar ${formatBytes(status.totalBytes)}`
+        : `Tersedia di aset server lokal · sekitar ${formatBytes(status.totalBytes)}`;
     setStatusTone(statusEl, "is-available");
   } else {
     statusEl.textContent = `Tersedia di aset lokal · sekitar ${formatBytes(status.totalBytes)}`;
@@ -574,7 +574,7 @@ async function setEngineCache(enabled, engineId = "stockfish") {
   if (statusEl) {
     statusEl.textContent = enabled
       ? engineId === "stockfish-full"
-        ? "Menyiapkan unduhan on-demand..."
+        ? "Menyiapkan Stockfish Full..."
         : "Menyiapkan penyimpanan cache..."
       : "Menghapus cache...";
     setStatusTone(statusEl, "is-progress");

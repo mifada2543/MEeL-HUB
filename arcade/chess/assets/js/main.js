@@ -1,20 +1,21 @@
 /* reference build: MEeL-C3H7NO2S [fdd1aafa52e00dd1] */
-import { SVG_PIECES } from "./assets.js?v=20261223-3";
-import { sounds } from "./audio.js?v=20261223-3";
-import { ChessGame } from "./engine.js?v=20261223-3";
-import { getOpeningBookMove } from "./opening-book.js?v=20261223-3";
-import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-3";
-import { createReviewEngine } from "./lens-engines.js?v=20261223-3";
-import { initHistory, openHistoryView } from "./history.js?v=20261223-3";
+import { SVG_PIECES } from "./assets.js?v=20261223-4";
+import { sounds } from "./audio.js?v=20261223-4";
+import { ChessGame } from "./engine.js?v=20261223-4";
+import { getOpeningBookMove } from "./opening-book.js?v=20261223-4";
+import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-4";
+import { createReviewEngine } from "./lens-engines.js?v=20261223-4";
+import { initHistory, openHistoryView } from "./history.js?v=20261223-4";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-4";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261223-3";
+} from "./engine-cache.js?v=20261223-4";
 import {
   clearLastGame,
   loadLastGame,
   saveLastGame,
-} from "./last-game.js?v=20261223-3";
+} from "./last-game.js?v=20261223-4";
 import {
   getReview,
   getSetting,
@@ -23,7 +24,7 @@ import {
   saveGame,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-3";
+} from "./chess-db.js?v=20261223-4";
 import {
   clearLearn,
   getLearnReview,
@@ -34,7 +35,7 @@ import {
   resumeLearn,
   startLearn,
   stopLearn,
-} from "./learn.js?v=20261223-3";
+} from "./learn.js?v=20261223-4";
 import {
   saveMoveAPI,
   fetchMovesAPI,
@@ -42,7 +43,7 @@ import {
   createRoomAPI,
   joinRoomAPI,
   sendGameActionAPI,
-} from "./api.js?v=20261223-3";
+} from "./api.js?v=20261223-4";
 const game = new ChessGame();
 game.useOpeningBook = true;
 let roomCode = null;
@@ -83,6 +84,13 @@ let learnState = null;
 let learnMarker = null;
 let learnReviewTimer = null;
 let learnVisible = true;
+let learnEngine = "stockfish";
+let learnStartToken = 0;
+const LEARN_ENGINE_LABELS = {
+  stockfish: "Stockfish Lite",
+  "stockfish-full": "Stockfish",
+  meel: "MEeL-Chess",
+};
 let fullModelStatus = null;
 let fullModelCheckPromise = null;
 let botStartBusy = false;
@@ -174,12 +182,149 @@ function learnEffectiveEnabled() {
   return learnLocked ? learnSessionEnabled : learnEnabled;
 }
 
-function startLearnForGame() {
-  if (game.gameMode === "online" || game.isGameOver) return;
-  startLearn(
-    game,
-    game.gameMode === "ai" ? { humanColor: aiPlayerColor } : {},
+function learnEngineLabel(engineId) {
+  return LEARN_ENGINE_LABELS[engineId] || "Stockfish Lite";
+}
+
+function learnEngineTouched() {
+  const select = document.getElementById("learn-engine-select");
+  return !!select && select.dataset.touched === "1";
+}
+
+function syncLearnEngineUI() {
+  const select = document.getElementById("learn-engine-select");
+  if (!select) return;
+  const fullOption = [...(select.options || [])].find(
+    (option) => option.value === "stockfish-full",
   );
+  const fullUnavailable = isStockfishFullUnavailable();
+  if (fullOption) {
+    const text = fullUnavailable
+      ? "Stockfish (tidak tersedia)"
+      : "Stockfish";
+    if (fullOption.disabled !== fullUnavailable) {
+      fullOption.disabled = fullUnavailable;
+    }
+    if (fullOption.textContent !== text) fullOption.textContent = text;
+  }
+  const locked =
+    game.gameMode === "online" ||
+    (learnLocked && !botSetupOpen && !game.isGameOver);
+  if (select.disabled !== locked) select.disabled = locked;
+  select.setAttribute("aria-disabled", locked ? "true" : "false");
+  const title =
+    game.gameMode === "online"
+      ? "Mode Belajar tidak tersedia di LAN/online"
+      : locked
+        ? "Model Belajar terkunci untuk permainan ini"
+        : "Pilih model analisis untuk Mode Belajar";
+  if (select.title !== title) select.title = title;
+  if (!locked && learnEngine === "stockfish-full" && fullUnavailable) {
+    learnEngine = "stockfish";
+    void setSetting("learn.engine", learnEngine).catch(() => {});
+  }
+  if (learnEngine !== select.value) select.value = learnEngine;
+  syncSelect(select);
+}
+
+function initLearnEngineSelect() {
+  const select = document.getElementById("learn-engine-select");
+  if (!select) return;
+  if (
+    typeof document.createElement === "function" &&
+    typeof document.querySelector === "function"
+  ) {
+    enhanceSelect(select, { label: "Model Belajar" });
+  }
+  select.addEventListener("change", () => {
+    select.dataset.touched = "1";
+    if (select.disabled) {
+      syncLearnEngineUI();
+      return;
+    }
+    const value = select.value;
+    if (!Object.prototype.hasOwnProperty.call(LEARN_ENGINE_LABELS, value)) {
+      syncLearnEngineUI();
+      return;
+    }
+    learnEngine = value;
+    void setSetting("learn.engine", learnEngine).catch(() => {});
+    syncLearnEngineUI();
+    const effective = learnEffectiveEnabled();
+    if (
+      effective &&
+      !learnLocked &&
+      !botSetupOpen &&
+      game.gameMode !== "online" &&
+      !game.isGameOver &&
+      learnVisible
+    ) {
+      startLearnForGame();
+    } else {
+      renderLearnPanel(learnState);
+    }
+  });
+  syncLearnEngineUI();
+}
+
+async function prepareLearnFullEngine(token) {
+  if (learnEngine !== "stockfish-full") return learnEngine;
+  let status = null;
+  try {
+    status = await getEngineCacheStatus("stockfish-full", {
+      checkAvailability: true,
+    });
+  } catch {
+    status = { available: false, cached: false };
+  }
+  fullModelStatus = status;
+  syncDifficultyUI();
+  syncLearnEngineUI();
+  if (token !== learnStartToken) return null;
+  if (!status.available && !status.cached) {
+    learnEngine = "stockfish";
+    void setSetting("learn.engine", learnEngine).catch(() => {});
+    syncLearnEngineUI();
+    return learnEngine;
+  }
+  if (!status.cached) {
+    const sourceLabel =
+      status.source === "remote"
+        ? "unduhan on-demand (CDN)"
+        : "aset server lokal";
+    const confirmed = await new Promise((resolve) => {
+      if (typeof window.meelConfirm === "function") {
+        window
+          .meelConfirm({
+            title: "Muat Stockfish Full?",
+            text: `Stockfish Full (${formatBytes(status.totalBytes)}) akan dimuat melalui ${sourceLabel} lalu disimpan di cache browser.`,
+            confirmButtonText: "MUAT",
+            cancelButtonText: "BATAL",
+          })
+          .then((value) => resolve(!!value))
+          .catch(() => resolve(false));
+      } else if (typeof window.confirm === "function") {
+        resolve(window.confirm("Muat Stockfish Full?"));
+      } else resolve(true);
+    });
+    if (token !== learnStartToken) return null;
+    if (!confirmed) return null;
+  }
+  return learnEngine;
+}
+
+async function startLearnForGame() {
+  if (game.gameMode === "online" || game.isGameOver) return;
+  const token = ++learnStartToken;
+  const engineId = await prepareLearnFullEngine(token);
+  if (engineId === null || token !== learnStartToken) return;
+  if (game.gameMode === "online" || game.isGameOver) return;
+  const effective = learnLocked ? learnSessionEnabled : learnEnabled;
+  if (!effective) return;
+  startLearn(game, {
+    ...(game.gameMode === "ai" ? { humanColor: aiPlayerColor } : {}),
+    engineId,
+  });
 }
 
 function setLearnBadgeTone(badge, key) {
@@ -194,6 +339,7 @@ function setLearnBadgeTone(badge, key) {
 function renderLearnPanel(state = learnState) {
   const online = game.gameMode === "online";
   const effective = learnEffectiveEnabled();
+  syncLearnEngineUI();
   const toggle = document.getElementById("learn-toggle");
   if (toggle) {
     const disabled =
@@ -292,14 +438,17 @@ function renderLearnPanel(state = learnState) {
     bestEl.textContent = review?.bestSan || "—";
   }
   if (statusEl) {
+    const engineId = state?.engine || learnEngine;
+    const label = learnEngineLabel(engineId);
+    const fallback =
+      state?.fallback === true ||
+      (state?.preferredEngine && state.preferredEngine !== engineId);
     if (state?.error) statusEl.textContent = `Gagal: ${state.error}`;
     else if (state?.status === "analyzing") statusEl.textContent = "Menganalisis...";
     else if (state?.status === "fallback") {
-      statusEl.textContent = "Menganalisis · MEeL-Chess (cadangan)";
-    } else if (state?.engine === "meel") {
-      statusEl.textContent = "Siap · MEeL-Chess (cadangan)";
+      statusEl.textContent = `Menganalisis · ${label} (cadangan)`;
     } else if (state?.status === "ready") {
-      statusEl.textContent = "Siap · Stockfish Lite";
+      statusEl.textContent = `Siap · ${label}${fallback ? " (cadangan)" : ""}`;
     } else if (learnLocked && !effective) {
       statusEl.textContent = "Nonaktif · terkunci";
     } else {
@@ -519,6 +668,7 @@ function restoreLastGame(snapshot) {
     clearTimeout(learnReviewTimer);
     learnReviewTimer = null;
   }
+  learnStartToken += 1;
   stopLearn({ dispose: true });
   resetLens();
   hideBotSetup(true);
@@ -1952,6 +2102,7 @@ async function refreshStockfishFullAvailability(force = false) {
         }
       }
       syncDifficultyUI();
+      syncLearnEngineUI();
       return status;
     })
     .catch(() => {
@@ -1963,6 +2114,7 @@ async function refreshStockfishFullAvailability(force = false) {
         totalBytes: 0,
       };
       syncDifficultyUI();
+      syncLearnEngineUI();
       return fullModelStatus;
     })
     .finally(() => {
@@ -2011,11 +2163,11 @@ function syncDifficultyUI() {
       locked || unavailable ? "true" : "false",
     );
     btn.title = unavailable
-      ? "Stockfish Full tidak tersedia dari unduhan on-demand maupun aset lokal"
+      ? "Stockfish Full tidak tersedia dari aset lokal maupun unduhan on-demand"
       : locked
         ? `Model bot terkunci sampai permainan selesai (${botModelLabel(model)})`
         : model === "stockfish"
-          ? "Pilih Stockfish Full (unduhan on-demand sekitar 95 MB)"
+          ? "Pilih Stockfish Full (aset lokal/unduhan on-demand sekitar 95 MB)"
           : `Pilih model bot: ${botModelLabel(model)}`;
   });
   document.querySelectorAll("[data-ai-color]").forEach((btn) => {
@@ -2536,6 +2688,8 @@ function restartGame(options = {}) {
   currentGameSaved = false;
   gameSavePromise = null;
   updateSaveStatus("", "");
+  learnStartToken += 1;
+  stopLearn({ dispose: true });
   learnState = null;
   learnMarker = null;
   const online = game.gameMode === "online";
@@ -3044,6 +3198,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
   }
+  initLearnEngineSelect();
   initLearn(handleLearnUpdate);
   initLens();
   initHistory();
@@ -3110,6 +3265,7 @@ document.addEventListener("DOMContentLoaded", () => {
           if (!game.isGameOver && learnVisible) startLearnForGame();
           renderLearnPanel(learnState);
         } else {
+          learnStartToken += 1;
           stopLearn({ dispose: true });
           learnSessionEnabled = false;
           learnMarker = null;
@@ -3128,8 +3284,20 @@ document.addEventListener("DOMContentLoaded", () => {
         renderLearnPanel(learnState);
       }
     });
-    void getSetting("learn.enabled", false)
-      .then((enabled) => {
+    void Promise.all([
+      getSetting("learn.enabled", false),
+      getSetting("learn.engine", "stockfish"),
+    ])
+      .then(([enabled, storedEngine]) => {
+        const engineSelect = document.getElementById("learn-engine-select");
+        if (
+          !learnEngineTouched() &&
+          Object.prototype.hasOwnProperty.call(LEARN_ENGINE_LABELS, storedEngine)
+        ) {
+          learnEngine = storedEngine;
+          if (engineSelect) engineSelect.dataset.touched = "0";
+          syncLearnEngineUI();
+        }
         if (
           !enabled ||
           learnEnabled ||
@@ -3202,7 +3370,7 @@ document.addEventListener("DOMContentLoaded", () => {
           if (!status.available && !status.cached) {
             window.meelAlert({
               title: "Stockfish Full Tidak Tersedia",
-              text: "Unduhan on-demand dan aset server lokal gagal dimuat. Pilih Stockfish Lite atau MEeL.",
+              text: "Aset server lokal dan unduhan on-demand gagal dimuat. Pilih Stockfish Lite atau MEeL.",
               icon: "warning",
             });
             syncDifficultyUI();
@@ -3211,8 +3379,8 @@ document.addEventListener("DOMContentLoaded", () => {
           if (!status.cached) {
             const sourceLabel =
               status.source === "remote"
-                ? "unduhan on-demand"
-                : "aset server lokal (fallback)";
+                ? "unduhan on-demand (CDN)"
+                : "aset server lokal";
             const confirmed = await new Promise((resolve) => {
               if (typeof window.meelConfirm === "function") {
                 window

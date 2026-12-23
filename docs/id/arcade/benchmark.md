@@ -233,7 +233,7 @@ game final.
 - **Lite bukan Stockfish penuh:** Stockfish 19 Lite adalah build tereduski;
   permainannya berbeda dari build Stockfish penuh, jadi hasilnya tidak bisa
   dipindahkan langsung. Bot dan mesin ulasan Stockfish penuh tersedia di UI
-  lewat resolusi cache/aset remote on-demand/lokal, tetapi tidak dipakai sebagai
+  lewat resolusi lokal-dulu cache/aset lokal/remote on-demand, tetapi tidak dipakai sebagai
   lawan atau entri benchmark ini.
 - **Batas waktu bergantung perangkat:** batas waktu per langkah bergantung
   pada CPU, runtime, dan beban; waktu berpikir dan hasil yang terpotong batas
@@ -290,7 +290,7 @@ node benchmark/chess-elo/report.mjs extreme-20261222
 | Sumber MEeL Engine (run benchmark) | `arcade/chess/assets/js/engine.js` single-file sebelum modularisasi — SHA-256 `98d8121104557f5399a5c48da982063a860c9894f2f8af93b5763077650fea0a` |
 | Sumber MEeL Engine (saat ini) | Facade `arcade/chess/assets/js/engine.js` — SHA-256 `0d939e93010d9d7c133cae7ee3819dd8c3faae6c8becf43d2181c83ee9bce6ca` + `arcade/chess/assets/js/engine/{constants,rules,state,evaluation,search,ai}.js`; modularisasi dan perbaikan keandalan pencarian masuk setelah run benchmark dan belum di-benchmark ulang |
 | Lawan acuan | Stockfish 19 Lite WASM single-thread (`arcade/chess/assets/stockfish/stockfish-19-lite-single.js` — SHA-256 `2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c`; `.wasm` — SHA-256 `ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de`) |
-| Aset Stockfish penuh | `stockfish-19-single.js` — 28.260 byte, SHA-256 `e0e7d840d43fdd3070ff90390573dc75f89ff36798ac94b9daf1e5a83343fd08` (worker bawaan); `.wasm` — 99.169.054 byte, SHA-256 `991bede2f253ebb08ff01fcc48270f4b9c8e66b12d5bd5f8d6f52eb3e3b3a740` (diabaikan Git; diselesaikan on-demand dari cache/remote/fallback lokal); `.wasm.br` — 73.358.868 byte, SHA-256 `904246fbb589d8d1dca7e4ea67986caebee22085fac5ecfb802630b95ed5481d` (hanya lokal/opsional; diabaikan Git karena melebihi batas unggah proyek) |
+| Aset Stockfish penuh | `stockfish-19-single.js` — 28.260 byte, SHA-256 `e0e7d840d43fdd3070ff90390573dc75f89ff36798ac94b9daf1e5a83343fd08` (worker bawaan); `.wasm` — 99.169.054 byte, SHA-256 `991bede2f253ebb08ff01fcc48270f4b9c8e66b12d5bd5f8d6f52eb3e3b3a740` (diabaikan Git; diselesaikan dari cache/aset lokal/remote on-demand fallback); `.wasm.br` — 73.358.868 byte, SHA-256 `904246fbb589d8d1dca7e4ea67986caebee22085fac5ecfb802630b95ed5481d` (hanya lokal/opsional; diabaikan Git karena melebihi batas unggah proyek) |
 | Pengaturan lawan | Threads 1, Hash 16 MB, Move Overhead 0, Ponder false, MultiPV 1; `UCI_LimitStrength true` dengan `UCI_Elo` 1320/1600/1900/2200/2400; `go movetime 100` (acuan lemah: `w1` 10 ms, `w2` 100 node, `w3` 1 node; `max` kekuatan penuh 100 ms); `ucinewgame` + `Clear Hash` per game |
 | Tanggal / commit run | 2026-12-22; commit dasar `f1d458bbe883ed30b07b544a5ae4550361eb8a24` (working tree berisi perubahan docs/UI yang belum di-commit) |
 

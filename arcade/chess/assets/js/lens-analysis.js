@@ -463,6 +463,33 @@ export function classifyMove(input) {
   };
 }
 
+export function buildBookPrefixes(lines = []) {
+  const prefixes = new Set();
+  for (const line of lines || []) {
+    let prefix = "";
+    for (const uci of line) {
+      prefix += uci;
+      prefixes.add(prefix);
+    }
+  }
+  return prefixes;
+}
+
+export function applyBookClassification(review, isBook = false) {
+  if (!review || !isBook) return review;
+  const meta = CLASSIFICATIONS.book;
+  return {
+    ...review,
+    key: "book",
+    label: meta.label,
+    badge: meta.badge,
+    accuracy: 100,
+    winLoss: 0,
+    cpLoss: 0,
+    explanation: "Langkah pembukaan yang umum.",
+  };
+}
+
 export function summarizeReview(reviews) {
   const accuracy = { w: null, b: null };
   const sums = { w: { total: 0, count: 0 }, b: { total: 0, count: 0 } };
