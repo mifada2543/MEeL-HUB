@@ -193,8 +193,10 @@ recorded on the [AI Elo Benchmark](benchmark.md) page.
 Upgrade") are separate MEeL-Chess levels that leave the original Expert and
 Extreme configurations untouched. Their search core is an original C++ engine
 compiled to WebAssembly with Emscripten `-O3`, LTO, and SIMD (`-msimd128`),
-served from `arcade/chess/assets/meel/` and compressed to `engine.wasm.br`
-with Brotli (~10 KB). The browser runs the search inside a module Web Worker
+served from `arcade/chess/assets/meel/` as Brotli `engine.wasm.br` (~10 KB,
+generated locally from the C++ source; build outputs are not tracked in Git).
+The browser loads that Brotli asset directly into `WebAssembly.instantiate`
+and runs the search inside a module Web Worker
 (`assets/js/meel-wasm.js` + `assets/meel/worker.js`), keeping the board UI
 responsive during the 4-second (Expert - Upgrade) and 6-second (Extreme -
 Upgrade) budgets. If WASM loading/search fails, the mode falls back to the
@@ -328,7 +330,7 @@ enables Learn Mode mid-game, and LAN/online games are never snapshotted.
 - `arcade/chess/assets/js/engine/` — modules `constants.js`, `rules.js`, `state.js`, `evaluation.js`, `search.js`, and `ai.js`; loaders and harnesses copy the whole directory.
 - `arcade/chess/assets/js/opening-book.js` — 24-line, 8-ply opening book used by normal local/vs-AI play for every level; benchmark and direct-match harnesses supply their own opening sets instead.
 - `arcade/chess/assets/js/chess-db.js`, `last-game.js`, `result-format.js`, `lens-analysis.js`, `history.js`, `ui-select.js`, `learn.js`, `engine-cache.js`, `lens-engines.js`, `meel-wasm.js` — browser storage, last-game snapshot, outcome labels, shared classification/sacrifice detection, history/accessible controls, Learn Mode, internal engine resolution, review engine registry, and the upgrade WASM worker client.
-- `arcade/chess/assets/meel/` — WASM upgrade engine runtime (`engine.js`, `engine.wasm.br` Brotli, `worker.js` module worker); `arcade/chess/assets/wasm-src/meel/engine.cpp` and `build.sh` hold the original C++ search source and build script.
+- `arcade/chess/assets/meel/` — committed WASM upgrade runtime (`engine.wasm.br` Brotli, `worker.js` module worker); raw `.wasm`, Emscripten `engine.js`, C++ source, and build script are local/untracked build artifacts.
 - `arcade/chess/assets/stockfish/` — bundled Stockfish 19 Lite Single and full Single worker JS assets; the Lite `.wasm.br` asset is tracked, while full `.wasm.br` (`73 MB`) and raw `.wasm` files are gitignored/local optional or resolved on-demand for Full. `.htaccess` maps `.wasm` requests to `.wasm.br` with `Content-Encoding: br` and `application/wasm` when the browser accepts Brotli. License notices are in `Copying.txt` and `AUTHORS`.
 - `tests/arcade/js/chess-engine.harness.js` — perft, tactical moves, legal
   moves per level, draw rules, Zobrist, TT, pruning, evaluation, SEE, search
@@ -410,6 +412,11 @@ gitignored `benchmark/chess-elo/` folder and is not part of `node --test` or
   or cleared, and browsers without usable Cache Storage fall back to direct
   local-server loading. Cache Storage `meel-chess-engines-v1` is used internally
   for cached Lite/Full assets and verified remote Full fallback.
+- **Upgrade build artifacts are untracked:** only `engine.wasm.br` and the
+  module worker are committed; `engine.wasm`, `engine.js`, `engine.cpp`, and
+  `build.sh` are local build/training artifacts. A Colab notebook for training
+  evaluation weights is available at
+  `scripts/train-chess-upgrade-colab.ipynb` (tracked as a training guide).
 - **Upgrade target Elo is unverified:** `expert-upgrade` and `extreme-upgrade` are
   new WASM-backed modes with development targets around 2500 and 3000 Elo;
   those numbers require a new benchmark run before being treated as measured,

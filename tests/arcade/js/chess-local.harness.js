@@ -534,17 +534,37 @@ tests["meel-upgrade-modes"] = async () => {
   assert.match(lastGame, /"extreme-upgrade"/);
   assert.match(history, /"expert-upgrade": "Ahli - Upgrade"/);
   assert.match(pgn, /"extreme-upgrade": "Berbahaya - Upgrade"/);
-  assert.ok(fs.existsSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "engine.wasm")));
   assert.ok(fs.existsSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "engine.wasm.br")));
   assert.ok(fs.existsSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "worker.js")));
+  assert.doesNotMatch(
+    fs.readFileSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "worker.js"), "utf8"),
+    /engine\.js/,
+    "worker harus memuat engine.wasm langsung, bukan loader build engine.js",
+  );
   const sw = fs.readFileSync(path.join(ROOT, "sw.js.php"), "utf8");
   assert.match(sw, /assets\/meel/);
   assert.match(sw, /engine\.wasm/);
-  assert.match(fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8"), /arcade\/chess\/assets\/meel\/engine\.wasm$/m);
+  const ignore = fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8");
+  assert.match(ignore, /arcade\/chess\/assets\/meel\/engine\.wasm$/m);
+  assert.match(ignore, /arcade\/chess\/assets\/meel\/engine\.js$/m);
+  assert.match(ignore, /arcade\/chess\/assets\/wasm-src\/$/m);
 
   const realSelf = globalThis.self;
+  const realFetch = globalThis.fetch;
   const messages = [];
   globalThis.self = { postMessage: (msg) => messages.push(msg), onmessage: null };
+  globalThis.fetch = async (url) => {
+    const raw = fs.readFileSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "engine.wasm.br"));
+    const zlib = require("node:zlib");
+    const bytes = zlib.brotliDecompressSync(raw);
+    return {
+      ok: true,
+      status: 200,
+      async arrayBuffer() {
+        return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      },
+    };
+  };
   try {
     await import(pathToFileURL(path.join(ROOT, "arcade", "chess", "assets", "meel", "worker.js")).href + "?v=20261223-13");
     await globalThis.self.onmessage({ data: { id: 1, type: "init" } });
@@ -563,6 +583,7 @@ tests["meel-upgrade-modes"] = async () => {
   } finally {
     if (realSelf === undefined) delete globalThis.self;
     else globalThis.self = realSelf;
+    globalThis.fetch = realFetch;
   }
 };
 
