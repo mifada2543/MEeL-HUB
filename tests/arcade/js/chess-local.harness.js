@@ -593,23 +593,24 @@ tests["learn-ai-human-only"] = async () => {
   }
 };
 
-tests["learn-card-mobile-placement"] = () => {
+tests["learn-card-below-history"] = () => {
   const fs = require("node:fs");
   const html = fs.readFileSync(path.join(ROOT, "arcade", "chess", "index.php"), "utf8");
   const main = fs.readFileSync(path.join(JS, "main.js"), "utf8");
   const css = fs.readFileSync(path.join(ROOT, "arcade", "chess", "assets", "css", "chess.css"), "utf8");
   const navStart = html.indexOf('id="nav-panel"');
   const navEnd = html.indexOf("</aside>", navStart);
-  const learnIdx = html.indexOf('id="learn-card"');
+  const historyIdx = html.indexOf("chess-history-card");
   const historyTitleIdx = html.indexOf("Riwayat Langkah");
-  assert.ok(html.includes('id="learn-nav-slot"'));
-  assert.ok(html.includes('id="learn-history-slot"'));
-  assert.ok(learnIdx > navEnd && learnIdx < historyTitleIdx, "kartu Belajar default harus di atas Riwayat Langkah, bukan di nav");
-  assert.match(main, /const DESKTOP_LEARN_QUERY = "\(min-width: 1024px\)";/);
-  assert.match(main, /function syncLearnCardPlacement\(\)/);
-  assert.match(main, /syncLearnCardPlacement\(\);/);
-  assert.match(main, /addEventListener\("change", syncLearnCardPlacement\)/);
-  assert.match(css, /\.learn-slot \{\s*display: contents;/);
+  const learnIdx = html.indexOf('id="learn-card"');
+  const actionsIdx = html.indexOf('id="game-actions-card"');
+  assert.ok(learnIdx > navEnd, "kartu Belajar tidak boleh berada di panel navigasi");
+  assert.ok(historyIdx > 0 && learnIdx > historyIdx && learnIdx > historyTitleIdx, "kartu Belajar harus berada di bawah Riwayat Langkah");
+  assert.ok(actionsIdx > learnIdx, "kartu Belajar harus tepat di bawah Riwayat Langkah sebelum kartu aksi");
+  assert.equal(html.includes('id="learn-nav-slot"'), false);
+  assert.equal(html.includes('id="learn-history-slot"'), false);
+  assert.equal(main.includes("syncLearnCardPlacement"), false, "penempatan Learn tidak boleh bergantung pada lebar layar");
+  assert.equal(css.includes(".learn-slot"), false);
 };
 
 (async () => {

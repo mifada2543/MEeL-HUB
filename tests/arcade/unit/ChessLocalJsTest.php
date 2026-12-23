@@ -34,7 +34,7 @@ class ChessLocalJsTest extends TestCase
             'last-game-localstorage',
             'learn-fallback-flow',
             'learn-ai-human-only',
-            'learn-card-mobile-placement',
+            'learn-card-below-history',
         ];
         foreach ($scenarios as $scenario) {
             $this->assertStringContainsString('PASS ' . $scenario, $log, "Skenario harness gagal: {$scenario}");
