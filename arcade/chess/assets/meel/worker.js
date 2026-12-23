@@ -31,7 +31,9 @@ async function loadEngine() {
   if (moduleError) throw moduleError;
   if (!modulePromise) {
     modulePromise = (async () => {
-      const response = await fetch(new URL("./engine.wasm", import.meta.url));
+      const wasmUrl = new URL("./engine.wasm", import.meta.url);
+      wasmUrl.search = new URL(import.meta.url).search;
+      const response = await fetch(wasmUrl);
       if (!response.ok) {
         throw new Error(`Gagal memuat engine WASM (HTTP ${response.status}).`);
       }
