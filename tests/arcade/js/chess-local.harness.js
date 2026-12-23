@@ -297,13 +297,18 @@ tests["no-engine-cache-ui"] = () => {
 tests["load-last-game-blocked-after-game-over"] = () => {
   const fs = require("node:fs");
   const main = fs.readFileSync(path.join(JS, "main.js"), "utf8");
+  assert.match(main, /isResumableLastGame,\s*loadLastGame,/);
   assert.match(
     main,
-    /const available =\s*game\.gameMode !== "online" &&\s*!game\.isGameOver &&/,
+    /const available =\s*game\.gameMode !== "online" &&\s*!game\.isGameOver &&\s*isResumableLastGame\(lastGameSnapshot\);/,
   );
   assert.match(
     main,
-    /btnLoadLastGame\.addEventListener\("click", \(\) => \{\s*if \(game\.gameMode === "online" \|\| game\.isGameOver\) return;/,
+    /function restoreLastGame\(snapshot\) \{\s*if \(!snapshot \|\| game\.gameMode === "online" \|\| !isResumableLastGame\(snapshot\)\)/,
+  );
+  assert.match(
+    main,
+    /btnLoadLastGame\.addEventListener\("click", \(\) => \{\s*if \(game\.gameMode === "online" \|\| game\.isGameOver\) return;[\s\S]*?if \(!isResumableLastGame\(snapshot\)\)/,
   );
   assert.match(
     main,
@@ -578,6 +583,8 @@ tests["last-game-localstorage"] = async () => {
     assert.equal(loaded.ai.usedModel, "stockfish-lite");
     assert.equal(loaded.manualFlipped, true);
     assert.ok(loaded.savedAt > 0);
+    assert.equal(lastGame.isResumableLastGame(loaded), true);
+    assert.equal(lastGame.isResumableLastGame(null), false);
     const localSnapshot = {
       ...snapshot,
       id: "local-1",
@@ -590,6 +597,7 @@ tests["last-game-localstorage"] = async () => {
     assert.deepEqual(loadedLocal.players, { w: "Andi Saputra", b: "Budi" });
     assert.equal(loadedLocal.result.side, "w");
     assert.equal(loadedLocal.ai, null);
+    assert.equal(lastGame.isResumableLastGame(loadedLocal), false);
     values.set(lastGame.LAST_GAME_KEY, "{invalid");
     assert.equal(lastGame.loadLastGame(), null);
     assert.equal(values.has(lastGame.LAST_GAME_KEY), false);

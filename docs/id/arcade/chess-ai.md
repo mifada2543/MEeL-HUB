@@ -289,12 +289,14 @@ gagal, Full dinonaktifkan dan Stockfish Lite/MEeL-Chess tetap dapat dipakai.
 
 Permainan lokal atau vs-AI terakhir juga disimpan sebagai snapshot di
 `localStorage` setelah setiap langkah. **Muat Permainan Terakhir** memulihkan
-langkah, mode, model/tingkat/warna AI, nama pemain lokal, orientasi papan,
-overlay selesai, dan state Belajar terkunci; tombol ini disembunyikan/dinonaktifkan
-dan mengabaikan klik saat permainan saat ini sudah berakhir, lalu tersedia lagi
-setelah permainan baru dimulai. Snapshot tidak valid dibersihkan, hidrasi tidak
-pernah mengaktifkan Mode Belajar di tengah game, dan permainan LAN/online tidak
-pernah di-snapshot.
+snapshot yang belum selesai: langkah, mode, model/tingkat/warna AI, nama pemain
+lokal, orientasi papan, dan state Belajar terkunci. Tombol ini
+disembunyikan/dinonaktifkan dan mengabaikan klik saat permainan saat ini sudah
+berakhir, serta menolak snapshot terminal (misalnya skakmat yang tersimpan
+sebelum **Mulai Baru**) lewat `isResumableLastGame`, sehingga posisi selesai
+tidak bisa dimuat ulang lewat tombol ini. Snapshot tidak valid dibersihkan,
+hidrasi tidak pernah mengaktifkan Mode Belajar di tengah game, dan permainan
+LAN/online tidak pernah di-snapshot.
 
 ## Berkas & Test
 

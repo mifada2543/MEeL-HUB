@@ -1,22 +1,23 @@
 /* reference build: MEeL-C3H7NO2S [fdd1aafa52e00dd1] */
-import { SVG_PIECES } from "./assets.js?v=20261223-6";
-import { sounds } from "./audio.js?v=20261223-6";
-import { ChessGame } from "./engine.js?v=20261223-6";
-import { getOpeningBookMove } from "./opening-book.js?v=20261223-6";
-import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-6";
-import { createReviewEngine } from "./lens-engines.js?v=20261223-6";
-import { initHistory, openHistoryView } from "./history.js?v=20261223-6";
-import { normalizePlayerName } from "./result-format.js?v=20261223-6";
-import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-6";
+import { SVG_PIECES } from "./assets.js?v=20261223-7";
+import { sounds } from "./audio.js?v=20261223-7";
+import { ChessGame } from "./engine.js?v=20261223-7";
+import { getOpeningBookMove } from "./opening-book.js?v=20261223-7";
+import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-7";
+import { createReviewEngine } from "./lens-engines.js?v=20261223-7";
+import { initHistory, openHistoryView } from "./history.js?v=20261223-7";
+import { normalizePlayerName } from "./result-format.js?v=20261223-7";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-7";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261223-6";
+} from "./engine-cache.js?v=20261223-7";
 import {
   clearLastGame,
+  isResumableLastGame,
   loadLastGame,
   saveLastGame,
-} from "./last-game.js?v=20261223-6";
+} from "./last-game.js?v=20261223-7";
 import {
   getReview,
   getSetting,
@@ -25,7 +26,7 @@ import {
   saveGame,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-6";
+} from "./chess-db.js?v=20261223-7";
 import {
   clearLearn,
   getLearnReview,
@@ -36,7 +37,7 @@ import {
   resumeLearn,
   startLearn,
   stopLearn,
-} from "./learn.js?v=20261223-6";
+} from "./learn.js?v=20261223-7";
 import {
   saveMoveAPI,
   fetchMovesAPI,
@@ -44,7 +45,7 @@ import {
   createRoomAPI,
   joinRoomAPI,
   sendGameActionAPI,
-} from "./api.js?v=20261223-6";
+} from "./api.js?v=20261223-7";
 const game = new ChessGame();
 game.useOpeningBook = true;
 let roomCode = null;
@@ -603,9 +604,7 @@ function refreshLoadLastGameButton() {
   const available =
     game.gameMode !== "online" &&
     !game.isGameOver &&
-    !!lastGameSnapshot &&
-    Array.isArray(lastGameSnapshot.moves) &&
-    lastGameSnapshot.moves.length > 0;
+    isResumableLastGame(lastGameSnapshot);
   btn.classList.toggle("hidden", !available);
   btn.disabled = !available;
 }
@@ -656,7 +655,9 @@ function replayStoredMoves(target, moves) {
 }
 
 function restoreLastGame(snapshot) {
-  if (!snapshot || game.gameMode === "online") return false;
+  if (!snapshot || game.gameMode === "online" || !isResumableLastGame(snapshot)) {
+    return false;
+  }
   const probe = replayStoredMoves(new ChessGame(), snapshot.moves);
   if (!probe.ok || !resultMatchesSnapshot(probe.terminal, snapshot.result)) {
     clearLastGame();
@@ -3325,8 +3326,8 @@ document.addEventListener("DOMContentLoaded", () => {
     btnLoadLastGame.addEventListener("click", () => {
       if (game.gameMode === "online" || game.isGameOver) return;
       const snapshot = loadLastGame();
-      if (!snapshot) {
-        lastGameSnapshot = null;
+      if (!isResumableLastGame(snapshot)) {
+        lastGameSnapshot = snapshot;
         refreshLoadLastGameButton();
         return;
       }

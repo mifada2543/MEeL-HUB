@@ -142,6 +142,15 @@ export function loadLastGame() {
   return normalized;
 }
 
+export function isResumableLastGame(snapshot) {
+  return (
+    !!snapshot &&
+    !snapshot.result &&
+    Array.isArray(snapshot.moves) &&
+    snapshot.moves.length > 0
+  );
+}
+
 export function clearLastGame() {
   const storage = getStorage();
   if (!storage) return false;

@@ -282,12 +282,13 @@ can load them; if the local and remote sources both fail, Full is disabled and
 Lite/MEeL-Chess remain usable.
 
 The most recent local or vs-AI game is also snapshotted to `localStorage` after
-every move. **Muat Permainan Terakhir** restores its moves, mode, AI model/level
-and color, local player names, board orientation, finished overlay, and locked
-Learn state; it is hidden/disabled and ignores clicks when the current game is
-already over, becoming available again after a new game starts. Invalid
-snapshots are cleared, hydration never enables Learn Mode mid-game, and
-LAN/online games are never snapshotted.
+every move. **Muat Permainan Terakhir** restores an unfinished snapshot's moves,
+mode, AI model/level and color, local player names, board orientation, and
+locked Learn state. It is hidden/disabled and ignores clicks while the current
+game is over, rejects terminal snapshots (for example a checkmate stored before
+**Mulai Baru**) through `isResumableLastGame`, so a finished position cannot be
+reloaded from this button. Invalid snapshots are cleared, hydration never
+enables Learn Mode mid-game, and LAN/online games are never snapshotted.
 
 ## Files & Tests
 
