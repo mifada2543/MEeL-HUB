@@ -199,13 +199,13 @@ if (!$is_guest_profile) {
                 <img src="<?= htmlspecialchars($banner_src, ENT_QUOTES, 'UTF-8') ?>" alt="<?= meel_te('profile.cover_alt', ['username' => $u['username']]) ?>" class="block h-full w-full scale-110" style="object-fit:cover;object-position:center;filter:blur(2px)" loading="eager" decoding="async" onerror="this.onerror=null;this.src='upload/default_avatar.png'">
                 <div class="absolute inset-0 profile-banner-gradient"></div>
             </div>
-            <div class="px-8 pb-8">
-                <div class="relative flex justify-between items-end -mt-12">
-                    <div class="relative">
+            <div class="px-4 pb-6 sm:px-8 sm:pb-8">
+                <div class="relative -mt-10 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
+                    <div class="relative self-start">
                         <img src="<?= htmlspecialchars($avatar_src, ENT_QUOTES, 'UTF-8') ?>"
-                            class="w-32 h-32 rounded-3xl border-4 border-[var(--meel-bg,#0b0e14)] object-cover bg-gray-800 shadow-xl" title="<?= meel_te('profile.avatar_title', ['username' => $u['username']]) ?>">
+                            class="w-24 h-24 rounded-2xl sm:w-32 sm:h-32 sm:rounded-3xl border-4 border-[var(--meel-bg,#0b0e14)] object-cover bg-gray-800 shadow-xl" title="<?= meel_te('profile.avatar_title', ['username' => $u['username']]) ?>">
                         <?php if ($is_online): ?>
-                            <div class="absolute bottom-2 right-2 w-5 h-5 bg-green-500 border-4 border-[var(--meel-bg,#0b0e14)] rounded-full"></div>
+                            <div class="absolute bottom-1.5 right-1.5 sm:bottom-2 sm:right-2 w-4 h-4 sm:w-5 sm:h-5 bg-green-500 border-4 border-[var(--meel-bg,#0b0e14)] rounded-full"></div>
                         <?php endif; ?>
                     </div>
                     <?php
@@ -213,19 +213,22 @@ if (!$is_guest_profile) {
                     if ($is_owner):
                         $_mfa_on = $profileRepo->isMfaEnabled($profile_id);
                     ?>
-                        <div class="grid grid-cols-2 gap-3 mb-2">
+                        <div class="flex w-full flex-col gap-3 sm:w-auto sm:items-end">
+                            <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end sm:gap-3">
                             <a href="../profile/edit"
-                                class="bg-white/10 hover:bg-white/20 text-white px-4 py-3 rounded-2xl text-sm font-bold transition-all flex items-center justify-center gap-2"
+                                class="bg-white/10 hover:bg-white/20 text-white px-3 sm:px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 whitespace-nowrap"
                                 title="<?= meel_te('profile.edit_title') ?>">
                                 <i data-lucide="edit-3" class="w-4 h-4"></i> <?= meel_te('common.action.edit_profile') ?>
                             </a>
                             <a href="manage"
-                                class="bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-600/30 hover:border-blue-500/50 px-4 py-3 rounded-2xl text-sm font-bold transition-all flex items-center justify-center gap-2"
+                                class="bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-600/30 hover:border-blue-500/50 px-3 sm:px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 whitespace-nowrap"
                                 title="<?= meel_te('profile.manage_title') ?>">
                                 <i data-lucide="layout-dashboard" class="w-4 h-4"></i> <?= meel_te('common.action.manage_content') ?>
                             </a>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-white/[.06] bg-white/[.03] px-4 py-3 sm:justify-end">
                             <a href="../auth/mfa-setup"
-                                class="mfa-switch justify-center"
+                                class="mfa-switch"
                                 role="link"
                                 aria-label="<?= meel_te('profile.mfa.state_aria', ['state' => $_mfa_on ? meel_t('profile.mfa.active') : meel_t('profile.mfa.inactive')]) ?>"
                                 title="<?= meel_te('profile.mfa.manage_title') ?>">
@@ -238,8 +241,8 @@ if (!$is_guest_profile) {
                                 </span>
                             </a>
                             <button type="button" id="theme-toggle" onclick="MEELTheme.toggle()"
-                                class="mfa-switch justify-center cursor-pointer ml-auto"
-                                style="background:none;border:none;padding:0;margin-left:auto;outline:none"
+                                class="mfa-switch cursor-pointer"
+                                style="background:none;border:none;padding:0"
                                 title="<?= meel_te('common.theme.title') ?>">
                                 <span class="mfa-track mfa-track--off" id="theme-track">
                                     <span id="theme-icon" class="mfa-knob" style="font-size:14px;display:flex;align-items:center;justify-content:center;width:20px;height:20px;line-height:1">🌙</span>
@@ -250,8 +253,8 @@ if (!$is_guest_profile) {
                                 </span>
                             </button>
                             <button type="button" id="lang-toggle" onclick="MEEL_I18N.toggle()"
-                                class="mfa-switch justify-center cursor-pointer ml-auto"
-                                style="background:none;border:none;padding:0;margin-left:auto;outline:none"
+                                class="mfa-switch cursor-pointer"
+                                style="background:none;border:none;padding:0"
                                 title="<?= meel_te('common.language.title') ?>">
                                 <span class="mfa-track <?= $lang_is_en ? 'mfa-track--on' : 'mfa-track--off' ?>" id="lang-track">
                                     <span id="lang-icon" class="mfa-knob" style="font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;width:20px;height:20px;line-height:1"><?= $lang_is_en ? 'EN' : 'ID' ?></span>
@@ -269,12 +272,13 @@ if (!$is_guest_profile) {
                                     <?= meel_te('profile.mfa.backup_codes') ?>
                                 </button>
                             <?php endif; ?>
+                            </div>
                         </div>
                     <?php elseif ($is_guest_profile && !$is_logged_in): ?>
-                        <div class="flex justify-end mb-2">
+                        <div class="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-white/[.06] bg-white/[.03] px-4 py-3 sm:mb-2">
                             <button type="button" id="theme-toggle" onclick="MEELTheme.toggle()"
-                                class="mfa-switch justify-center cursor-pointer"
-                                style="background:none;border:none;padding:0;outline:none"
+                                class="mfa-switch cursor-pointer"
+                                style="background:none;border:none;padding:0"
                                 title="<?= meel_te('common.theme.title') ?>">
                                 <span class="mfa-track mfa-track--off" id="theme-track">
                                     <span id="theme-icon" class="mfa-knob" style="font-size:14px;display:flex;align-items:center;justify-content:center;width:20px;height:20px;line-height:1">🌙</span>
@@ -285,8 +289,8 @@ if (!$is_guest_profile) {
                                 </span>
                             </button>
                             <button type="button" id="lang-toggle" onclick="MEEL_I18N.toggle()"
-                                class="mfa-switch justify-center cursor-pointer"
-                                style="background:none;border:none;padding:0;outline:none"
+                                class="mfa-switch cursor-pointer"
+                                style="background:none;border:none;padding:0"
                                 title="<?= meel_te('common.language.title') ?>">
                                 <span class="mfa-track <?= $lang_is_en ? 'mfa-track--on' : 'mfa-track--off' ?>" id="lang-track">
                                     <span id="lang-icon" class="mfa-knob" style="font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;width:20px;height:20px;line-height:1"><?= $lang_is_en ? 'EN' : 'ID' ?></span>
@@ -299,8 +303,8 @@ if (!$is_guest_profile) {
                         </div>
                     <?php endif; ?>
                 </div>
-                <div class="mt-6">
-                    <h1 class="text-3xl font-black text-white tracking-tight italic">
+                <div class="mt-5 sm:mt-6">
+                    <h1 class="text-3xl font-black text-white tracking-tight italic break-words">
                         <?= htmlspecialchars($u['username']) ?>
                         <?php if ($u['role'] === 'admin'): ?>
                             <span class="ml-2 text-[10px] bg-blue-500/20 text-blue-400 px-2 py-1 rounded-lg uppercase tracking-widest border border-blue-500/30"><?= meel_te('common.role.staff') ?></span>
@@ -312,24 +316,24 @@ if (!$is_guest_profile) {
                     </h1>
                     <p class="text-gray-400 text-sm mt-1"><?= meel_te('profile.subtitle', ['username' => '@' . strtolower($u['username'])]) ?></p>
 
-                    <div class="mt-6 p-4 bg-white/5 rounded-2xl border border-white/5">
+                    <div class="mt-5 sm:mt-6 p-4 bg-white/5 rounded-2xl border border-white/5">
                         <p class="text-gray-400 text-sm italic leading-relaxed">
                             <?= $is_guest_profile ? meel_te('profile.guest_bio') : htmlspecialchars($u['bio'] ?: meel_t('profile.default_bio'), ENT_QUOTES, 'UTF-8') ?>
                         </p>
                     </div>
                     <?php if (!$is_guest_profile): ?>
-                        <div class="flex gap-4 mt-8">
-                            <a href="?tab=all" class="flex-1 glass p-4 rounded-2xl text-center group transition-all <?= $active_tab === 'all' ? 'stat-active-total' : 'stat-total' ?>">
-                                <span class="block text-xl font-bold text-white"><?= $total_uploads ?></span>
-                                <span class="text-[10px] text-gray-400 uppercase tracking-widest transition"><?= meel_te('profile.tab_total') ?></span>
+                        <div class="grid grid-cols-3 gap-2 sm:gap-4 mt-6 sm:mt-8">
+                            <a href="?tab=all" class="glass p-3 sm:p-4 rounded-2xl text-center group transition-all <?= $active_tab === 'all' ? 'stat-active-total' : 'stat-total' ?>">
+                                <span class="block text-lg sm:text-xl font-bold text-white"><?= $total_uploads ?></span>
+                                <span class="text-[9px] sm:text-[10px] text-gray-400 uppercase tracking-widest transition"><?= meel_te('profile.tab_total') ?></span>
                             </a>
-                            <a href="?tab=video" class="flex-1 glass p-4 rounded-2xl text-center group transition-all <?= $active_tab === 'video' ? 'stat-active-video' : 'stat-video' ?>">
-                                <span class="block text-xl font-bold text-white"><?= $total_video ?></span>
-                                <span class="text-[10px] text-gray-400 uppercase tracking-widest transition"><?= meel_te('profile.tab_video') ?></span>
+                            <a href="?tab=video" class="glass p-3 sm:p-4 rounded-2xl text-center group transition-all <?= $active_tab === 'video' ? 'stat-active-video' : 'stat-video' ?>">
+                                <span class="block text-lg sm:text-xl font-bold text-white"><?= $total_video ?></span>
+                                <span class="text-[9px] sm:text-[10px] text-gray-400 uppercase tracking-widest transition"><?= meel_te('profile.tab_video') ?></span>
                             </a>
-                            <a href="?tab=music" class="flex-1 glass p-4 rounded-2xl text-center group transition-all <?= $active_tab === 'music' ? 'stat-active-music' : 'stat-music' ?>">
-                                <span class="block text-xl font-bold text-white"><?= $total_music ?></span>
-                                <span class="text-[10px] text-gray-400 uppercase tracking-widest transition"><?= meel_te('profile.tab_music') ?></span>
+                            <a href="?tab=music" class="glass p-3 sm:p-4 rounded-2xl text-center group transition-all <?= $active_tab === 'music' ? 'stat-active-music' : 'stat-music' ?>">
+                                <span class="block text-lg sm:text-xl font-bold text-white"><?= $total_music ?></span>
+                                <span class="text-[9px] sm:text-[10px] text-gray-400 uppercase tracking-widest transition"><?= meel_te('profile.tab_music') ?></span>
                             </a>
                         </div>
                     <?php endif; ?>

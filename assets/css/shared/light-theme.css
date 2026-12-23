@@ -143,6 +143,9 @@ html[data-theme="light"]{--bg-base:#fafafa!important;--bg-card:#fff!important;--
 #theme-toggle{border-color:var(--meel-border);background:var(--meel-surface);color:var(--meel-text-secondary);box-shadow:var(--meel-shadow-sm)}
 #theme-toggle:hover{background:#fff7ed;color:var(--meel-orange);border-color:rgba(234,88,12,.15)}
 .glass,.glass-card{transition:background .35s ease,border-color .35s ease,box-shadow .35s ease;background:var(--meel-glass)!important;border-color:var(--meel-glass-border)!important;box-shadow:var(--meel-shadow-sm)!important}
+.stat-active-total{background:rgba(37,99,235,.08)!important;border-color:rgba(37,99,235,.35)!important}
+.stat-active-video{background:rgba(220,38,38,.08)!important;border-color:rgba(220,38,38,.35)!important}
+.stat-active-music{background:rgba(234,88,12,.08)!important;border-color:rgba(234,88,12,.35)!important}
 & aside.glass{background:rgba(255,255,255,.92)!important;border-right-color:var(--meel-border)!important}
 .glass-effect{background:var(--meel-glass)!important;border-color:var(--meel-glass-border)!important}
 .media-card,.video-card{transition:background .35s ease,border-color .35s ease,box-shadow .35s ease}

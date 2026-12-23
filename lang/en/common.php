@@ -25,6 +25,8 @@ return [
         'download' => 'Download',
         'continue' => 'Continue this action?',
         'retry' => 'Try Again',
+        'edit_profile' => 'Edit Profile',
+        'manage_content' => 'Manage Content',
     ],
     'confirm' => [
         'logout' => 'Are you sure you want to sign out?',

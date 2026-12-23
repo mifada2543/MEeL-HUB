@@ -25,6 +25,8 @@ return [
         'download' => 'Unduh',
         'continue' => 'Lanjutkan aksi ini?',
         'retry' => 'Coba Lagi',
+        'edit_profile' => 'Edit Profil',
+        'manage_content' => 'Kelola Konten',
     ],
     'confirm' => [
         'logout' => 'Yakin mau keluar?',
