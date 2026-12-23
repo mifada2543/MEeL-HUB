@@ -9,15 +9,16 @@ import {
   historyStatus,
   isPersistentStorageAvailable,
   listGames,
-} from "./chess-db.js?v=20261223-4";
-import { closeLens, openStoredGame } from "./lens.js?v=20261223-4";
+} from "./chess-db.js?v=20261223-5";
+import { closeLens, openStoredGame } from "./lens.js?v=20261223-5";
+import { formatGameResult, normalizePlayerName } from "./result-format.js?v=20261223-5";
 import {
   estimateStorage,
   formatBytes,
   getEngineCacheStatus,
   removeEngine,
   saveEngine,
-} from "./engine-cache.js?v=20261223-4";
+} from "./engine-cache.js?v=20261223-5";
 
 const DIFFICULTY = {
   easy: "Mudah",
@@ -94,20 +95,15 @@ function modeLabel(game) {
     const level = DIFFICULTY[game.difficulty] || game.difficulty || "AI";
     return `Lawan Komputer · ${model ? `${model} · ` : ""}${level}`;
   }
-  return "Lawan Teman";
+  const white = normalizePlayerName(game.players?.w, "");
+  const black = normalizePlayerName(game.players?.b, "");
+  return white || black
+    ? `Lawan Teman · ${white || "Pemain 1"} vs ${black || "Pemain 2"}`
+    : "Lawan Teman";
 }
 
-function resultLabel(result) {
-  if (!result) return "Selesai";
-  const winner = result.winner === "w" ? "Putih" : result.winner === "b" ? "Hitam" : null;
-  if (result.status === "checkmate") return `${winner || "Pemenang"} menang (Skakmat)`;
-  if (result.status === "resign") return `${winner || "Pemenang"} menang (Menyerah)`;
-  if (result.status === "disconnect") return `${winner || "Pemenang"} menang (Terputus)`;
-  if (result.status === "draw") return "Remis";
-  if (result.status === "stalemate") return "Remis (buntu)";
-  if (result.reason === "stalemate") return "Remis (buntu)";
-  if (result.winner) return `${winner} menang`;
-  return "Selesai";
+function resultLabel(result, game = {}) {
+  return formatGameResult(result, game);
 }
 
 function resultTone(result) {
@@ -320,7 +316,7 @@ function renderList() {
     title.textContent = modeLabel(game);
     const resultBadge = document.createElement("span");
     resultBadge.className = `history-result-badge history-result-badge--${resultTone(game.result)}`;
-    resultBadge.textContent = resultLabel(game.result);
+    resultBadge.textContent = resultLabel(game.result, game);
     top.append(title, resultBadge);
 
     const meta = document.createElement("p");

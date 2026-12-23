@@ -1,21 +1,22 @@
 /* reference build: MEeL-C3H7NO2S [fdd1aafa52e00dd1] */
-import { SVG_PIECES } from "./assets.js?v=20261223-4";
-import { sounds } from "./audio.js?v=20261223-4";
-import { ChessGame } from "./engine.js?v=20261223-4";
-import { getOpeningBookMove } from "./opening-book.js?v=20261223-4";
-import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-4";
-import { createReviewEngine } from "./lens-engines.js?v=20261223-4";
-import { initHistory, openHistoryView } from "./history.js?v=20261223-4";
-import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-4";
+import { SVG_PIECES } from "./assets.js?v=20261223-5";
+import { sounds } from "./audio.js?v=20261223-5";
+import { ChessGame } from "./engine.js?v=20261223-5";
+import { getOpeningBookMove } from "./opening-book.js?v=20261223-5";
+import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-5";
+import { createReviewEngine } from "./lens-engines.js?v=20261223-5";
+import { initHistory, openHistoryView } from "./history.js?v=20261223-5";
+import { normalizePlayerName } from "./result-format.js?v=20261223-5";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-5";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261223-4";
+} from "./engine-cache.js?v=20261223-5";
 import {
   clearLastGame,
   loadLastGame,
   saveLastGame,
-} from "./last-game.js?v=20261223-4";
+} from "./last-game.js?v=20261223-5";
 import {
   getReview,
   getSetting,
@@ -24,7 +25,7 @@ import {
   saveGame,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-4";
+} from "./chess-db.js?v=20261223-5";
 import {
   clearLearn,
   getLearnReview,
@@ -35,7 +36,7 @@ import {
   resumeLearn,
   startLearn,
   stopLearn,
-} from "./learn.js?v=20261223-4";
+} from "./learn.js?v=20261223-5";
 import {
   saveMoveAPI,
   fetchMovesAPI,
@@ -43,7 +44,7 @@ import {
   createRoomAPI,
   joinRoomAPI,
   sendGameActionAPI,
-} from "./api.js?v=20261223-4";
+} from "./api.js?v=20261223-5";
 const game = new ChessGame();
 game.useOpeningBook = true;
 let roomCode = null;
@@ -54,6 +55,10 @@ let roomStatusTimer = null;
 let suppressNetworkSync = false;
 let localBoardFlipped = false;
 let manualBoardFlipped = false;
+let localWhiteName = "Pemain 1";
+let localBlackName = "Pemain 2";
+let localSetupOpen = false;
+let localSetupTimer = null;
 let pendingCaptureSvg = null;
 let dragState = null;
 let suppressBoardClickUntil = 0;
@@ -546,6 +551,10 @@ function buildGameRecord(result) {
     aiModel: game.gameMode === "ai" ? game.aiModel || "meel" : null,
     aiColor: game.gameMode === "ai" ? aiPlayerColor : null,
     aiModelUsed: game.gameMode === "ai" ? game.aiModelUsed || game.aiModel || "meel" : null,
+    players:
+      game.gameMode === "local"
+        ? { w: localWhiteName, b: localBlackName }
+        : null,
     moves: game.history.map((move) => ({
       from: { r: move.from.r, c: move.from.c },
       to: { r: move.to.r, c: move.to.c },
@@ -573,6 +582,10 @@ function buildLastGameSnapshot() {
       promotedPieceType: move.promotedPieceType || null,
     })),
     result: lastGameResult ? { ...lastGameResult } : null,
+    players:
+      game.gameMode === "local"
+        ? { w: localWhiteName, b: localBlackName }
+        : null,
     ai:
       game.gameMode === "ai"
         ? {
@@ -672,6 +685,7 @@ function restoreLastGame(snapshot) {
   stopLearn({ dispose: true });
   resetLens();
   hideBotSetup(true);
+  hideLocalSetup(true);
   game.reset();
   game.gameMode = snapshot.mode === "ai" ? "ai" : "local";
   const replayed = replayStoredMoves(game, snapshot.moves);
@@ -693,6 +707,8 @@ function restoreLastGame(snapshot) {
   } else {
     game.aiModelUsed = null;
     aiFallbackModel = null;
+    localWhiteName = normalizePlayerName(snapshot.players?.w, "Pemain 1");
+    localBlackName = normalizePlayerName(snapshot.players?.b, "Pemain 2");
   }
   currentGameId = snapshot.id || newId();
   currentGameStartedAt = snapshot.startedAt || Date.now();
@@ -934,9 +950,16 @@ function syncPlayerLabels() {
   if (!blackName || !whiteName) return;
   const blackSub = document.getElementById("player-black-sub");
   const whiteSub = document.getElementById("player-white-sub");
+  let blackTitle = "Hitam";
+  let whiteTitle = "Putih";
   let blackLabel = "Pemain 2";
   let whiteLabel = "Pemain 1";
-  if (game.gameMode === "ai") {
+  if (game.gameMode === "local") {
+    whiteTitle = localWhiteName || "Pemain 1";
+    blackTitle = localBlackName || "Pemain 2";
+    whiteLabel = "Putih";
+    blackLabel = "Hitam";
+  } else if (game.gameMode === "ai") {
     const activeModel = activeBotModel();
     const activeBotDifficulty = botSetupOpen
       ? aiSelectedDifficulty
@@ -953,6 +976,8 @@ function syncPlayerLabels() {
     blackLabel = myColor === "b" ? "Anda" : myColor === "w" ? "Lawan" : "Online";
     whiteLabel = myColor === "w" ? "Anda" : myColor === "b" ? "Lawan" : "Online";
   }
+  whiteName.innerText = whiteTitle;
+  blackName.innerText = blackTitle;
   if (blackSub) blackSub.innerText = blackLabel;
   if (whiteSub) whiteSub.innerText = whiteLabel;
 }
@@ -1050,6 +1075,66 @@ function hideBotSetup(immediate = false) {
   }
   syncDifficultyUI();
   if (!immediate) updateGameStatus(null);
+  renderLearnPanel(learnState);
+}
+
+function showLocalSetup() {
+  localSetupOpen = true;
+  closeNavDrawer();
+  const overlay = document.getElementById("local-setup-overlay");
+  const whiteInput = document.getElementById("local-white-name");
+  const blackInput = document.getElementById("local-black-name");
+  if (whiteInput) whiteInput.value = localWhiteName || "Pemain 1";
+  if (blackInput) blackInput.value = localBlackName || "Pemain 2";
+  if (overlay) {
+    if (localSetupTimer) {
+      clearTimeout(localSetupTimer);
+      localSetupTimer = null;
+    }
+    overlay.classList.remove("hidden");
+    setTimeout(() => overlay.classList.remove("opacity-0"), 30);
+  }
+  updateGameStatus(null);
+  renderLearnPanel(learnState);
+  if (whiteInput && typeof whiteInput.focus === "function") {
+    setTimeout(() => whiteInput.focus(), 30);
+  }
+}
+
+function hideLocalSetup(immediate = false) {
+  const wasOpen = localSetupOpen;
+  localSetupOpen = false;
+  const overlay = document.getElementById("local-setup-overlay");
+  if (!overlay) return;
+  if (localSetupTimer) {
+    clearTimeout(localSetupTimer);
+    localSetupTimer = null;
+  }
+  if (immediate) {
+    overlay.classList.add("opacity-0");
+    overlay.classList.add("hidden");
+  } else if (wasOpen) {
+    overlay.classList.add("opacity-0");
+    localSetupTimer = setTimeout(() => {
+      overlay.classList.add("hidden");
+      localSetupTimer = null;
+    }, 300);
+  }
+  if (wasOpen) {
+    updateGameStatus(null);
+    renderLearnPanel(learnState);
+  }
+}
+
+function startLocalGameFromSetup() {
+  const whiteInput = document.getElementById("local-white-name");
+  const blackInput = document.getElementById("local-black-name");
+  localWhiteName = normalizePlayerName(whiteInput?.value, "Pemain 1");
+  localBlackName = normalizePlayerName(blackInput?.value, "Pemain 2");
+  hideLocalSetup(true);
+  syncPlayerLabels();
+  updateGameStatus(null);
+  renderBoard();
   renderLearnPanel(learnState);
 }
 
@@ -1405,7 +1490,7 @@ function clearAnimationState() {
 }
 function canManipulateBoard() {
   if (game.isGameOver) return false;
-  if (botSetupOpen) return false;
+  if (botSetupOpen || localSetupOpen) return false;
   if (promotionModal && !promotionModal.classList.contains("hidden"))
     return false;
   if (
@@ -1961,6 +2046,13 @@ function updateGameStatus(result) {
       result.status === "gameover" ||
       result.status === "draw")
   ) {
+    if (
+      (result.status === "stalemate" || result.reason === "stalemate") &&
+      result.side !== "w" &&
+      result.side !== "b"
+    ) {
+      result = { ...result, side: game.turn };
+    }
     const alreadyOver = !!lastGameResult;
     lastGameResult = result;
     game.isGameOver = true;
@@ -2041,7 +2133,9 @@ function updateGameStatus(result) {
   if (stripBlack)
     stripBlack.classList.toggle("is-turn", activeTurn && game.turn === "b");
   if (indText) {
-    if (botSetupOpen) {
+    if (localSetupOpen) {
+      indText.innerText = "Isi nama pemain lalu tekan Mulai";
+    } else if (botSetupOpen) {
       indText.innerText = "Pilih model, warna, dan kesulitan, lalu tekan Mulai";
     } else if (game.isGameOver) {
       indText.innerText = "Permainan selesai";
@@ -2681,6 +2775,7 @@ function restartGame(options = {}) {
   stopLearn({ dispose: true });
   resetLens();
   hideBotSetup(true);
+  hideLocalSetup(true);
   if (game.gameMode === "ai") aiSelectedColor = aiPlayerColor;
   game.reset();
   currentGameId = game.gameMode === "online" ? null : newId();
@@ -2733,6 +2828,9 @@ function restartGame(options = {}) {
   if (!online && effectiveLearn && !game.isGameOver) startLearnForGame();
   else clearLearn();
   refreshLoadLastGameButton();
+  if (game.gameMode === "local" && options.localSetup !== false) {
+    showLocalSetup();
+  }
   if (game.gameMode === "ai" && !game.isGameOver && game.turn !== aiPlayerColor)
     scheduleAiMove(500);
 }
@@ -2757,6 +2855,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const boot = window.MEEL_CHESS_BOOT || {};
   const bootLoggedIn = !!boot.loggedIn;
   lastGameSnapshot = loadLastGame();
+  if (lastGameSnapshot?.mode === "local" && lastGameSnapshot.players) {
+    localWhiteName = normalizePlayerName(lastGameSnapshot.players.w, "Pemain 1");
+    localBlackName = normalizePlayerName(lastGameSnapshot.players.b, "Pemain 2");
+  }
   if (boot.difficulty && DIFFICULTY_LABELS[boot.difficulty]) {
     game.aiDifficulty = boot.difficulty;
   }
@@ -3144,6 +3246,11 @@ document.addEventListener("DOMContentLoaded", () => {
       hideBotSetup();
       return;
     }
+    if (localSetupOpen) {
+      const input = document.getElementById("local-white-name");
+      if (input && typeof input.focus === "function") input.focus();
+      return;
+    }
     if (navDrawerOpen) closeNavDrawer();
   });
   window.addEventListener("blur", () => {
@@ -3353,6 +3460,13 @@ document.addEventListener("DOMContentLoaded", () => {
       aiSelectedDifficulty = game.aiDifficulty;
       aiSelectedModel = game.aiModel || "meel";
       hideBotSetup();
+    });
+  }
+  const localSetupForm = document.getElementById("local-setup-form");
+  if (localSetupForm) {
+    localSetupForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      startLocalGameFromSetup();
     });
   }
   const btnStartAi = document.getElementById("btn-start-ai");

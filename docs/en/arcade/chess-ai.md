@@ -40,11 +40,12 @@ and engine caching use browser storage only (IndexedDB `meel-chess`,
 | Evaluation | `arcade/chess/assets/js/engine/evaluation.js` | Material/PST, pawn structure, king safety, mobility, tapered evaluation |
 | Search | `arcade/chess/assets/js/engine/search.js` | Move ordering, SEE, PVS/alpha-beta, quiescence, TT, null move, LMR, repetition, deadlines |
 | AI + constants | `arcade/chess/assets/js/engine/ai.js`, `arcade/chess/assets/js/engine/constants.js` | Easy picker, `getBestMove`/difficulty dispatch, `lastSearchInfo`; piece values, difficulty settings, Zobrist tables, PST, mate helper |
-| Game UI | `arcade/chess/assets/js/main.js` | Model-first bot setup (`MEeL`, `Stockfish Lite`, `Stockfish`), difficulty labels/Elo ranges, async Stockfish move scheduling with fallback, board rendering, LAN sync, Full consent/progress, Learn lock/restore, Learn model selector (`Stockfish Lite`/`Stockfish`/`MEeL-Chess`), local game/review saving |
+| Game UI | `arcade/chess/assets/js/main.js` | Model-first bot setup (`MEeL`, `Stockfish Lite`, `Stockfish`), local **Lawan Teman** name setup card before play, difficulty labels/Elo ranges, async Stockfish move scheduling with fallback, board rendering, LAN sync, Full consent/progress, Learn lock/restore, Learn model selector (`Stockfish Lite`/`Stockfish`/`MEeL-Chess`), local game/review saving |
 | Opening book | `arcade/chess/assets/js/opening-book.js` | 24-line, 8-ply position-prefix book for all AI levels; disabled in benchmark/harness/review |
 | Local storage | `arcade/chess/assets/js/chess-db.js` | IndexedDB `meel-chess` (`games`, `reviews`, `settings`, `engineCache`) with in-memory fallback and 50-game cap |
-| Last game | `arcade/chess/assets/js/last-game.js` | `localStorage` key `meelChessLastGame`: validated snapshot of the latest local/vs-AI moves, mode, AI settings, orientation, result, and locked Learn state |
-| History UI | `arcade/chess/assets/js/history.js` | Redesigned local history overview, mode/review filters, sorting, bulk selection/deletion, warnings, storage usage, and opt-in engine cache controls |
+| Last game | `arcade/chess/assets/js/last-game.js` | `localStorage` key `meelChessLastGame`: validated snapshot of the latest local/vs-AI moves, mode, AI settings, local player names, orientation, result (including stalemate side), and locked Learn state |
+| History UI | `arcade/chess/assets/js/history.js` | Redesigned local history overview, mode/review filters, sorting, bulk selection/deletion, warnings, storage usage, opt-in engine cache controls, player-name titles, and clear outcome badges |
+| Result labels | `arcade/chess/assets/js/result-format.js` | Shared outcome text: bot/player win by color in vs-AI, named local winner by color, and draw reasons (threefold repetition, no legal moves with side, insufficient material, 50-move rule, agreement) |
 | Live learn | `arcade/chess/assets/js/learn.js` | Locked per-game live feedback; both sides in local games or human moves only vs AI; selectable analysis model (Stockfish Lite default, Stockfish Full, or MEeL-Chess) with fallback chain; pause/resume |
 | Engine cache | `arcade/chess/assets/js/engine-cache.js` | Explicit Cache Storage save/remove/status for Stockfish Lite and Full; Full resolves cache → local server asset → remote on-demand WASM (CDN) fallback; verifies decoded bytes |
 | Accessible controls | `arcade/chess/assets/js/ui-select.js` | Progressive enhancement for native selects with accessible listbox/keyboard controls while preserving native IDs and values |
@@ -52,7 +53,7 @@ and engine caching use browser storage only (IndexedDB `meel-chess`,
 | Review adapter | `arcade/chess/assets/js/lens-engines.js` | Registry for Stockfish Lite (`stockfish`), full Stockfish (`stockfish-full`), and MEeL-Chess; shared by MEeL-Lens and Stockfish bots |
 | Review analysis | `arcade/chess/assets/js/lens-analysis.js` | Shared classification, win-probability/accuracy, and SEE-based sacrifice detection used by MEeL-Lens and Learn Mode |
 | Tests | `tests/arcade/js/chess-engine.harness.js` | Manual Node harness for rules, search, evaluation, and level diagnostics |
-| Local tests | `tests/arcade/js/chess-local.harness.js` | Manual Node harness for storage, history cap/delete, engine cache save/remove flow and local-first order, custom-select accessibility, review engine registry, last-game localStorage, and Learn model selection/human-only/fallback behavior |
+| Local tests | `tests/arcade/js/chess-local.harness.js` | Manual Node harness for storage, history cap/delete, engine cache save/remove flow and local-first order, custom-select accessibility, review engine registry, last-game localStorage (including local names/stalemate side), result labels/local-name setup contract, and Learn model selection/human-only/fallback behavior |
 
 The engine exposes a single `ChessGame` class. `getBestMove(color)` returns a
 legal move object and fills `lastSearchInfo` with the completed depth, nodes,
@@ -246,14 +247,24 @@ shared `classifyMove`/`detectSacrifice`/book-classification logic as MEeL-Lens.
 
 ### History & engine cache
 
-The redesigned local history view shows summary cards (total games, completed
-reviews, average accuracy), mode and review-status filters, newest/oldest sort,
-bulk selection and confirmed single/selected/clear-all deletion, a 50-slot
-usage meter, near-limit warnings, browser storage usage estimate, and per-engine
-cache Save/Remove/Cancel controls with progress. Native checkboxes, switches,
-and selects are progressively replaced by accessible custom controls while
-preserving the native select IDs/values. Local history stores at most **50
-games** and only local or vs-AI games; LAN/online games are not saved. At 50
+Before a local **Lawan Teman** game starts, the setup card asks for White and
+Black player names (defaults `Pemain 1`/`Pemain 2`); the names appear on the
+board player strips, are stored with saved games and the last-game snapshot,
+and are restored when loading the last game. The redesigned local history view
+shows summary cards (total games, completed reviews, average accuracy), mode
+and review-status filters, newest/oldest sort, bulk selection and confirmed
+single/selected/clear-all deletion, a 50-slot usage meter, near-limit warnings,
+browser storage usage estimate, and per-engine cache Save/Remove/Cancel
+controls with progress. History titles include local player names and outcome
+badges clearly identify the winner — `bot menang sebagai putih/hitam` or
+`pemain menang sebagai putih/hitam` in vs-AI, the local player name by color,
+and `permainan seri · <reason>` for draws (`3 langkah berulang`, `tidak ada
+langkah legal (putih|hitam)`, `kehabisan bidak`, `aturan 50 langkah`, or
+`kesepakatan`; stalemate side comes from the saved result or final FEN).
+Native checkboxes, switches, and selects are progressively replaced by
+accessible custom controls while preserving the native select IDs/values.
+Local history stores at most **50 games** and only local or vs-AI games;
+LAN/online games are not saved. At 50
 games, saving a new game is blocked until the user deletes at least one game;
 deletion is never automatic. Warnings appear from 40 games (near limit) and 45
 games (critical). Local history and settings never leave the browser; if
@@ -270,16 +281,16 @@ view.
 
 The most recent local or vs-AI game is also snapshotted to `localStorage` after
 every move. **Muat Permainan Terakhir** restores its moves, mode, AI model/level
-and color, board orientation, finished overlay, and locked Learn state; invalid
-snapshots are cleared, hydration never enables Learn Mode mid-game, and
-LAN/online games are never snapshotted.
+and color, local player names, board orientation, finished overlay, and locked
+Learn state; invalid snapshots are cleared, hydration never enables Learn Mode
+mid-game, and LAN/online games are never snapshotted.
 
 ## Files & Tests
 
 - `arcade/chess/assets/js/engine.js` — thin `ChessGame` facade (audio injection and prototype composition).
 - `arcade/chess/assets/js/engine/` — modules `constants.js`, `rules.js`, `state.js`, `evaluation.js`, `search.js`, and `ai.js`; loaders and harnesses copy the whole directory.
 - `arcade/chess/assets/js/opening-book.js` — 24-line, 8-ply opening book used by normal local/vs-AI play for every level; benchmark and direct-match harnesses supply their own opening sets instead.
-- `arcade/chess/assets/js/chess-db.js`, `last-game.js`, `lens-analysis.js`, `history.js`, `ui-select.js`, `learn.js`, `engine-cache.js`, `lens-engines.js` — browser storage, last-game snapshot, shared classification/sacrifice detection, history/accessible controls, Learn Mode, engine cache, and review engine registry.
+- `arcade/chess/assets/js/chess-db.js`, `last-game.js`, `result-format.js`, `lens-analysis.js`, `history.js`, `ui-select.js`, `learn.js`, `engine-cache.js`, `lens-engines.js` — browser storage, last-game snapshot, outcome labels, shared classification/sacrifice detection, history/accessible controls, Learn Mode, engine cache, and review engine registry.
 - `arcade/chess/assets/stockfish/` — bundled Stockfish 19 Lite Single and full Single worker JS assets; the Lite `.wasm.br` asset is tracked, while full `.wasm.br` (`73 MB`) and raw `.wasm` files are gitignored/local optional or resolved on-demand for Full. `.htaccess` maps `.wasm` requests to `.wasm.br` with `Content-Encoding: br` and `application/wasm` when the browser accepts Brotli. License notices are in `Copying.txt` and `AUTHORS`.
 - `tests/arcade/js/chess-engine.harness.js` — perft, tactical moves, legal
   moves per level, draw rules, Zobrist, TT, pruning, evaluation, SEE, search
@@ -288,8 +299,9 @@ LAN/online games are never snapshotted.
   deadline-abort state preservation.
 - `tests/arcade/js/chess-local.harness.js` — memory storage fallback, settings,
   history status/limit/delete, engine cache save/remove/unsupported flow,
-  custom-select accessibility, last-game `localStorage` roundtrip/validation,
-  review engine registry, and Learn human-only/fallback flow.
+  custom-select accessibility, last-game `localStorage` roundtrip/validation
+  (including local player names and stalemate side), result labels/local-name
+  setup contract, review engine registry, and Learn human-only/fallback flow.
 - `tests/arcade/js/chess-match.harness.js` — manual fixed-time/fixed-node
   match harness between engine versions.
 - `tests/arcade/js/chess-lens.harness.js` — MEeL-Lens analysis classification

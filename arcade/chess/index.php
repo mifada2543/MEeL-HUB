@@ -281,6 +281,29 @@ include __DIR__ . '/../../partials/scripts.php';
               </div>
             </div>
           </div>
+
+          <div id="local-setup-overlay" class="chess-overlay hidden opacity-0">
+            <div class="chess-modal bot-setup-card local-setup-card animate-pop">
+              <div class="chess-modal__icon">
+                <i data-lucide="users" class="w-6 h-6"></i>
+              </div>
+              <h3 class="chess-modal__title">Lawan Teman</h3>
+              <p class="chess-modal__text">Isi nama pemain Putih dan Hitam, lalu tekan Mulai.</p>
+              <form id="local-setup-form" class="w-full text-left flex flex-col gap-3">
+                <div>
+                  <label class="chess-label local-setup-label" for="local-white-name">Nama Putih</label>
+                  <input id="local-white-name" class="chess-input" name="whiteName" type="text" maxlength="24" placeholder="Pemain 1" autocomplete="off" value="Pemain 1" />
+                </div>
+                <div>
+                  <label class="chess-label local-setup-label" for="local-black-name">Nama Hitam</label>
+                  <input id="local-black-name" class="chess-input" name="blackName" type="text" maxlength="24" placeholder="Pemain 2" autocomplete="off" value="Pemain 2" />
+                </div>
+                <button id="btn-start-local" type="submit" class="chess-btn chess-btn--primary ai-start-btn" title="Mulai permainan Lawan Teman">
+                  <i data-lucide="play" class="w-4 h-4"></i> Mulai
+                </button>
+              </form>
+            </div>
+          </div>
         </div>
 
         <div id="player-strip-white" class="player-strip">

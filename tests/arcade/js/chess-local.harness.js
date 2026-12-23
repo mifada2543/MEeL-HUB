@@ -485,6 +485,18 @@ tests["last-game-localstorage"] = async () => {
     assert.equal(loaded.ai.usedModel, "stockfish-lite");
     assert.equal(loaded.manualFlipped, true);
     assert.ok(loaded.savedAt > 0);
+    const localSnapshot = {
+      ...snapshot,
+      id: "local-1",
+      mode: "local",
+      players: { w: "  Andi   Saputra ", b: "Budi" },
+      result: { status: "stalemate", side: "w" },
+    };
+    assert.equal(lastGame.saveLastGame(localSnapshot), true);
+    const loadedLocal = lastGame.loadLastGame();
+    assert.deepEqual(loadedLocal.players, { w: "Andi Saputra", b: "Budi" });
+    assert.equal(loadedLocal.result.side, "w");
+    assert.equal(loadedLocal.ai, null);
     values.set(lastGame.LAST_GAME_KEY, "{invalid");
     assert.equal(lastGame.loadLastGame(), null);
     assert.equal(values.has(lastGame.LAST_GAME_KEY), false);
@@ -685,6 +697,90 @@ tests["learn-card-below-history"] = () => {
   assert.equal(html.includes('id="learn-history-slot"'), false);
   assert.equal(main.includes("syncLearnCardPlacement"), false, "penempatan Learn tidak boleh bergantung pada lebar layar");
   assert.equal(css.includes(".learn-slot"), false);
+};
+
+tests["result-labels-and-local-names"] = async () => {
+  const fmt = await import(pathToFileURL(path.join(JS, "result-format.js")).href);
+  const fs = require("node:fs");
+  assert.equal(fmt.normalizePlayerName("  Andi   Saputra  ", "X"), "Andi Saputra");
+  assert.equal(fmt.normalizePlayerName("   ", "Pemain 1"), "Pemain 1");
+  assert.equal(fmt.formatGameResult(null), "Selesai");
+  assert.equal(
+    fmt.formatGameResult({ status: "checkmate", winner: "b" }, { mode: "ai", aiColor: "b" }),
+    "bot menang sebagai hitam",
+  );
+  assert.equal(
+    fmt.formatGameResult({ status: "checkmate", winner: "w" }, { mode: "ai", aiColor: "w" }),
+    "bot menang sebagai putih",
+  );
+  assert.equal(
+    fmt.formatGameResult({ status: "checkmate", winner: "w" }, { mode: "ai", aiColor: "b" }),
+    "pemain menang sebagai putih",
+  );
+  assert.equal(
+    fmt.formatGameResult({ status: "checkmate", winner: "b" }, { mode: "ai", aiColor: "w" }),
+    "pemain menang sebagai hitam",
+  );
+  assert.equal(
+    fmt.formatGameResult(
+      { status: "checkmate", winner: "w" },
+      { mode: "local", players: { w: "Andi", b: "Budi" } },
+    ),
+    "Andi menang sebagai putih",
+  );
+  assert.equal(
+    fmt.formatGameResult(
+      { status: "checkmate", winner: "b" },
+      { mode: "local", players: { w: "Andi", b: "Budi" } },
+    ),
+    "Budi menang sebagai hitam",
+  );
+  assert.equal(
+    fmt.formatGameResult({ status: "draw", reason: "Threefold repetition" }, { mode: "ai" }),
+    "permainan seri · 3 langkah berulang",
+  );
+  assert.equal(
+    fmt.formatGameResult({ status: "draw", reason: "Insufficient material" }, { mode: "local" }),
+    "permainan seri · kehabisan bidak",
+  );
+  assert.equal(
+    fmt.formatGameResult(
+      { status: "stalemate" },
+      { mode: "ai", finalFen: "8/8/8/8/8/8/8/K6k b - - 0 1" },
+    ),
+    "permainan seri · tidak ada langkah legal (hitam)",
+  );
+  assert.equal(
+    fmt.formatGameResult(
+      { status: "stalemate", side: "w" },
+      { mode: "local" },
+    ),
+    "permainan seri · tidak ada langkah legal (putih)",
+  );
+  const html = fs.readFileSync(path.join(ROOT, "arcade", "chess", "index.php"), "utf8");
+  const main = fs.readFileSync(path.join(JS, "main.js"), "utf8");
+  const history = fs.readFileSync(path.join(JS, "history.js"), "utf8");
+  const css = fs.readFileSync(path.join(ROOT, "arcade", "chess", "assets", "css", "chess.css"), "utf8");
+  assert.match(html, /id="local-setup-overlay"/);
+  assert.match(html, /id="local-setup-form"/);
+  assert.match(html, /id="local-white-name"/);
+  assert.match(html, /id="local-black-name"/);
+  assert.match(html, /id="btn-start-local"/);
+  assert.ok(
+    html.indexOf('id="local-setup-overlay"') > html.indexOf('id="board-area"') &&
+      html.indexOf('id="local-setup-overlay"') < html.indexOf('id="player-strip-white"'),
+    "card nama harus berada di atas papan",
+  );
+  assert.match(main, /function showLocalSetup\(\)/);
+  assert.match(main, /function startLocalGameFromSetup\(\)/);
+  assert.match(main, /localSetupForm\.addEventListener\("submit"/);
+  assert.match(main, /options\.localSetup !== false/);
+  assert.match(main, /players:\s*game\.gameMode === "local"/);
+  assert.match(main, /whiteName\.innerText = whiteTitle/);
+  assert.match(main, /blackName\.innerText = blackTitle/);
+  assert.match(history, /formatGameResult\(result, game\)/);
+  assert.match(history, /game\.players\?\.w/);
+  assert.match(css, /\.chess-input/);
 };
 
 (async () => {

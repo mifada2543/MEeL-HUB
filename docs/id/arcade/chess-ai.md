@@ -39,11 +39,12 @@ penyimpanan browser (IndexedDB `meel-chess`, kunci `localStorage`
 | Evaluasi | `arcade/chess/assets/js/engine/evaluation.js` | Material/PST, struktur pion, keamanan raja, mobilitas, evaluasi tapered |
 | Pencarian | `arcade/chess/assets/js/engine/search.js` | Move ordering, SEE, PVS/alpha-beta, quiescence, TT, null move, LMR, repetisi, deadline |
 | AI + konstanta | `arcade/chess/assets/js/engine/ai.js`, `arcade/chess/assets/js/engine/constants.js` | Pemilih langkah Mudah, `getBestMove`/dispatch kesulitan, `lastSearchInfo`; nilai bidak, pengaturan kesulitan, tabel Zobrist, PST, helper mate |
-| UI game | `arcade/chess/assets/js/main.js` | Setup bot model-first (`MEeL`, `Stockfish Lite`, `Stockfish`), label/rentang Elo kesulitan, penjadwalan langkah Stockfish async dengan fallback, render papan, sinkronisasi LAN, persetujuan/progres Full, kunci/restore Belajar, pemilih model Belajar (`Stockfish Lite`/`Stockfish`/`MEeL-Chess`), simpan game/ulasan lokal |
+| UI game | `arcade/chess/assets/js/main.js` | Setup bot model-first (`MEeL`, `Stockfish Lite`, `Stockfish`), card nama pemain **Lawan Teman** sebelum mulai, label/rentang Elo kesulitan, penjadwalan langkah Stockfish async dengan fallback, render papan, sinkronisasi LAN, persetujuan/progres Full, kunci/restore Belajar, pemilih model Belajar (`Stockfish Lite`/`Stockfish`/`MEeL-Chess`), simpan game/ulasan lokal |
 | Buku pembukaan | `arcade/chess/assets/js/opening-book.js` | Buku 24 garis, 8 ply berbasis prefiks posisi untuk semua level AI; nonaktif di benchmark/harness/ulasan |
 | Penyimpanan lokal | `arcade/chess/assets/js/chess-db.js` | IndexedDB `meel-chess` (`games`, `reviews`, `settings`, `engineCache`) dengan fallback memori dan batas 50 game |
-| Permainan terakhir | `arcade/chess/assets/js/last-game.js` | Snapshot `localStorage` kunci `meelChessLastGame`: langkah, mode, pengaturan AI, orientasi, hasil, dan state Belajar terkunci terakhir yang tervalidasi |
-| UI riwayat | `arcade/chess/assets/js/history.js` | Ringkasan riwayat lokal yang didesain ulang, filter mode/ulasan, urutan, pilih/hapus banyak, peringatan, pemakaian penyimpanan, kontrol cache engine opsional |
+| Permainan terakhir | `arcade/chess/assets/js/last-game.js` | Snapshot `localStorage` kunci `meelChessLastGame`: langkah, mode, pengaturan AI, nama pemain lokal, orientasi, hasil (termasuk sisi stalemate), dan state Belajar terkunci terakhir yang tervalidasi |
+| UI riwayat | `arcade/chess/assets/js/history.js` | Ringkasan riwayat lokal yang didesain ulang, filter mode/ulasan, urutan, pilih/hapus banyak, peringatan, pemakaian penyimpanan, kontrol cache engine opsional, judul dengan nama pemain, dan badge hasil yang jelas |
+| Label hasil | `arcade/chess/assets/js/result-format.js` | Teks hasil bersama: bot/pemain menang dengan warna di vs-AI, nama pemenang lokal dengan warna, dan alasan seri (3 langkah berulang, tidak ada langkah legal dengan sisi, kehabisan bidak, aturan 50 langkah, kesepakatan) |
 | Belajar langsung | `arcade/chess/assets/js/learn.js` | Umpan balik langsung terkunci per game; kedua sisi di lokal atau hanya langkah manusia vs AI; model analisis dapat dipilih (Stockfish Lite default, Stockfish penuh, atau MEeL-Chess) dengan rantai fallback; jeda/lanjut |
 | Cache engine | `arcade/chess/assets/js/engine-cache.js` | Simpan/hapus/status Cache Storage eksplisit untuk Stockfish Lite dan Full; Full: cache → aset server lokal → unduhan WASM on-demand remote (CDN); verifikasi byte terdekode |
 | Kontrol aksesibel | `arcade/chess/assets/js/ui-select.js` | Peningkatan progresif select native dengan kontrol listbox/keyboard aksesibel sambil mempertahankan ID/nilai native |
@@ -51,7 +52,7 @@ penyimpanan browser (IndexedDB `meel-chess`, kunci `localStorage`
 | Adapter ulasan | `arcade/chess/assets/js/lens-engines.js` | Registry Stockfish Lite (`stockfish`), Stockfish penuh (`stockfish-full`), dan MEeL-Chess; dipakai MEeL-Lens dan bot Stockfish |
 | Analisis ulasan | `arcade/chess/assets/js/lens-analysis.js` | Klasifikasi bersama, probabilitas menang/akurasi, dan deteksi pengorbanan berbasis SEE untuk MEeL-Lens dan Mode Belajar |
 | Test | `tests/arcade/js/chess-engine.harness.js` | Harness Node manual untuk aturan, pencarian, evaluasi, dan diagnostik level |
-| Test lokal | `tests/arcade/js/chess-local.harness.js` | Harness Node manual untuk penyimpanan, batas/hapus riwayat, alur simpan/hapus cache engine dan urutan lokal-dulu, aksesibilitas select kustom, registry engine ulasan, `localStorage` permainan terakhir, serta pemilihan model/human-only/fallback Belajar |
+| Test lokal | `tests/arcade/js/chess-local.harness.js` | Harness Node manual untuk penyimpanan, batas/hapus riwayat, alur simpan/hapus cache engine dan urutan lokal-dulu, aksesibilitas select kustom, registry engine ulasan, `localStorage` permainan terakhir (termasuk nama lokal/sisi stalemate), label hasil/kontrak setup nama lokal, serta pemilihan model/human-only/fallback Belajar |
 
 Engine mengekspos satu class `ChessGame`. `getBestMove(color)` mengembalikan
 objek langkah legal dan mengisi `lastSearchInfo` dengan kedalaman selesai,
@@ -250,15 +251,25 @@ klasifikasi buku yang sama dengan MEeL-Lens.
 
 ### Riwayat & cache engine
 
-Tampilan riwayat lokal yang didesain ulang menampilkan kartu ringkasan (total
-game, ulasan selesai, rata-rata akurasi), filter mode dan status ulasan,
-urutan terbaru/terlama, pilih banyak dan hapus tunggal/terpilih/semua dengan
-konfirmasi, meter pemakaian 50 slot, peringatan mendekati batas, perkiraan
-pemakaian penyimpanan browser, serta kontrol Simpan/Hapus/Batalkan cache per
-engine dengan progres. Checkbox, switch, dan select native diganti secara
-progresif oleh kontrol kustom aksesibel sambil mempertahankan ID/nilai select
-native. Riwayat lokal menyimpan maksimal **50 game** dan hanya permainan lokal
-atau vs AI; permainan LAN/online tidak disimpan. Saat 50 game, penyimpanan game
+Sebelum permainan **Lawan Teman** lokal dimulai, card setup meminta nama pemain
+Putih dan Hitam (default `Pemain 1`/`Pemain 2`); nama tampil di strip pemain
+papan, tersimpan pada game dan snapshot permainan terakhir, serta dipulihkan
+saat memuat permainan terakhir. Tampilan riwayat lokal yang didesain ulang
+menampilkan kartu ringkasan (total game, ulasan selesai, rata-rata akurasi),
+filter mode dan status ulasan, urutan terbaru/terlama, pilih banyak dan hapus
+tunggal/terpilih/semua dengan konfirmasi, meter pemakaian 50 slot, peringatan
+mendekati batas, perkiraan pemakaian penyimpanan browser, serta kontrol
+Simpan/Hapus/Batalkan cache per engine dengan progres. Judul riwayat memuat
+nama pemain lokal dan badge hasil menunjukkan pemenang dengan jelas —
+`bot menang sebagai putih/hitam` atau `pemain menang sebagai putih/hitam` di
+vs-AI, nama pemain lokal dengan warnanya, dan `permainan seri · <alasan>`
+untuk seri (`3 langkah berulang`, `tidak ada langkah legal (putih|hitam)`,
+`kehabisan bidak`, `aturan 50 langkah`, atau `kesepakatan`; sisi stalemate
+diambil dari hasil tersimpan atau FEN akhir). Checkbox, switch, dan select
+native diganti secara progresif oleh kontrol kustom aksesibel sambil
+mempertahankan ID/nilai select native. Riwayat lokal menyimpan maksimal **50
+game** dan hanya permainan lokal atau vs AI; permainan LAN/online tidak
+disimpan. Saat 50 game, penyimpanan game
 baru diblokir sampai pengguna menghapus minimal satu game; penghapusan tidak
 pernah otomatis. Peringatan muncul mulai 40 game (mendekati batas) dan 45 game
 (kritis). Riwayat dan pengaturan lokal tidak keluar dari browser; bila
@@ -276,17 +287,17 @@ tampilan yang sama.
 
 Permainan lokal atau vs-AI terakhir juga disimpan sebagai snapshot di
 `localStorage` setelah setiap langkah. **Muat Permainan Terakhir** memulihkan
-langkah, mode, model/tingkat/warna AI, orientasi papan, overlay selesai, dan
-state Belajar terkunci; snapshot tidak valid dibersihkan, hidrasi tidak pernah
-mengaktifkan Mode Belajar di tengah game, dan permainan LAN/online tidak pernah
-di-snapshot.
+langkah, mode, model/tingkat/warna AI, nama pemain lokal, orientasi papan,
+overlay selesai, dan state Belajar terkunci; snapshot tidak valid dibersihkan,
+hidrasi tidak pernah mengaktifkan Mode Belajar di tengah game, dan permainan
+LAN/online tidak pernah di-snapshot.
 
 ## Berkas & Test
 
 - `arcade/chess/assets/js/engine.js` — facade tipis `ChessGame` (injeksi audio dan komposisi prototype).
 - `arcade/chess/assets/js/engine/` — modul `constants.js`, `rules.js`, `state.js`, `evaluation.js`, `search.js`, dan `ai.js`; loader dan harness menyalin seluruh direktori.
 - `arcade/chess/assets/js/opening-book.js` — buku pembukaan 24 garis, 8 ply untuk permainan lokal/vs-AI normal di semua level; harness benchmark dan match langsung memakai set opening masing-masing.
-- `arcade/chess/assets/js/chess-db.js`, `last-game.js`, `lens-analysis.js`, `history.js`, `ui-select.js`, `learn.js`, `engine-cache.js`, `lens-engines.js` — penyimpanan browser, snapshot permainan terakhir, deteksi pengorbanan/klasifikasi bersama, riwayat/kontrol aksesibel, Mode Belajar, cache engine, dan registry engine ulasan.
+- `arcade/chess/assets/js/chess-db.js`, `last-game.js`, `result-format.js`, `lens-analysis.js`, `history.js`, `ui-select.js`, `learn.js`, `engine-cache.js`, `lens-engines.js` — penyimpanan browser, snapshot permainan terakhir, label hasil, deteksi pengorbanan/klasifikasi bersama, riwayat/kontrol aksesibel, Mode Belajar, cache engine, dan registry engine ulasan.
 - `arcade/chess/assets/stockfish/` — aset worker JS Stockfish 19 Lite Single dan full Single bawaan; aset `.wasm.br` Lite di-commit, sedangkan `.wasm.br` full (`73 MB`) dan berkas `.wasm` mentah diabaikan Git/lokal opsional atau diambil on-demand untuk Full. `.htaccess` memetakan permintaan `.wasm` ke `.wasm.br` dengan `Content-Encoding: br` dan `application/wasm` bila browser menerima Brotli. Lisensi ada di `Copying.txt` dan `AUTHORS`.
 - `tests/arcade/js/chess-engine.harness.js` — perft, langkah taktis, langkah
   legal per level, aturan draw, Zobrist, TT, pruning, evaluasi, SEE, diagnostik
@@ -296,8 +307,9 @@ di-snapshot.
 - `tests/arcade/js/chess-local.harness.js` — fallback penyimpanan memori, pengaturan,
   status/batas/hapus riwayat, alur simpan/hapus cache engine/jalur tidak
   didukung, aksesibilitas select kustom, roundtrip/validasi `localStorage`
-  permainan terakhir, registry engine ulasan, dan alur Belajar human-only/
-  fallback.
+  permainan terakhir (termasuk nama pemain lokal/sisi stalemate), label hasil/
+  kontrak setup nama lokal, registry engine ulasan, dan alur Belajar human-
+  only/fallback.
 - `tests/arcade/js/chess-match.harness.js` — harness match manual fixed-time/
   fixed-node antar versi engine.
 - `tests/arcade/js/chess-lens.harness.js` — test klasifikasi analisis
