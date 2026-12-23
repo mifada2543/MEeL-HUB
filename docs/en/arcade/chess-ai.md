@@ -414,9 +414,7 @@ gitignored `benchmark/chess-elo/` folder and is not part of `node --test` or
   for cached Lite/Full assets and verified remote Full fallback.
 - **Upgrade build artifacts are untracked:** only `engine.wasm.br` and the
   module worker are committed; `engine.wasm`, `engine.js`, `engine.cpp`, and
-  `build.sh` are local build/training artifacts. A Colab notebook for training
-  evaluation weights is available at
-  `scripts/train-chess-upgrade-colab.ipynb` (tracked as a training guide).
+  `build.sh` are local build/training artifacts.
 - **Upgrade target Elo is unverified:** `expert-upgrade` and `extreme-upgrade` are
   new WASM-backed modes with development targets around 2500 and 3000 Elo;
   those numbers require a new benchmark run before being treated as measured,

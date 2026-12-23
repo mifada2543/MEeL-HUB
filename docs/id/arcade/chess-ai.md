@@ -425,9 +425,7 @@ dan bukan bagian dari `node --test` atau `composer test:all`.
   internal untuk cache aset Lite/Full dan fallback Full remote terverifikasi.
 - **Artefak build mode upgrade tidak di-track:** hanya `engine.wasm.br` dan
   module worker yang di-commit; `engine.wasm`, `engine.js`, `engine.cpp`, dan
-  `build.sh` adalah artefak build/training lokal. Notebook Colab untuk melatih
-  bobot evaluasi tersedia di
-  `scripts/train-chess-upgrade-colab.ipynb` (di-track sebagai panduan training).
+  `build.sh` adalah artefak build/training lokal.
 - **Target Elo mode upgrade belum terverifikasi:** `expert-upgrade` dan
   `extreme-upgrade` adalah mode baru berbasis WASM dengan target pengembangan
   sekitar 2500 dan 3000 Elo; angka tersebut perlu benchmark baru sebelum

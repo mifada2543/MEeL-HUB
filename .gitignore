@@ -229,3 +229,4 @@ arcade/chess/assets/stockfish/stockfish-19-single.wasm.br
 arcade/chess/assets/meel/engine.wasm
 arcade/chess/assets/meel/engine.js
 arcade/chess/assets/wasm-src/
+scripts/train-chess-upgrade-colab.ipynb
