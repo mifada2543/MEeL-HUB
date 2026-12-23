@@ -17,7 +17,7 @@ Kompatibilitas minimum versi core HUB dicatat di setiap entri (mis. "Membutuhkan
 > migrasi v12. Sekarang semua tabel arcade dielola oleh `arcade/schema.sql`
 > + `arcade/migrate.php`, dan v12 core menjadi no-op.
 
-## [Unreleased] - core 2.7.0
+## [1.3.0] - core 2.7.0
 
 ### Added
 - **Stockfish cache-first otomatis + fallback remote on-demand:** WASM Stockfish Full tetap di luar Git. Aset Stockfish Lite dan Full lokal (worker/WASM) diunduh dari server lokal saat pertama dipakai lalu otomatis disimpan ke Cache Storage `meel-chess-engines-v1` tanpa dialog konfirmasi dan tanpa UI kontrol cache; pemuatan berikutnya mengambil dari Cache Storage lebih dulu dan fallback ke server lokal bila cache belum ada, terhapus, tidak tersedia, atau Cache Storage tidak dapat ditulis (browser tanpa Cache Storage langsung memakai server lokal). Probe HEAD lokal dilakukan lebih dulu. Hanya bila aset lokal tidak ada, alur remote meminta persetujuan eksplisit, menampilkan progres dan tombol batal, memverifikasi ukuran terdekode `99,169,054` byte + SHA-256, lalu menyimpan sementara byte worker/WASM secara internal di Cache Storage agar Web Worker dapat memuatnya dari CDN `unpkg` yang dipatok (probe HEAD singkat 20 detik). Bila sumber lokal dan remote gagal, Full dinonaktifkan dengan fallback Stockfish Lite/MEeL-Chess.
