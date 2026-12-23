@@ -7,7 +7,7 @@ tersendiri di `phpunit.xml`.
 
 | Folder | Isi |
 |---|---|
-| `tests/arcade/unit/` | Test unit PHP (chess boot, engine JS, MEeL-Lens, guard modul nonaktif, Tangkap Pukul) |
+| `tests/arcade/unit/` | Test unit PHP (chess boot, engine JS, MEeL-Lens, chess local, guard modul nonaktif, Tangkap Pukul) |
 | `tests/arcade/integration/` | Test integrasi chess + garbage collector yang membutuhkan MySQL |
 | `tests/arcade/js/` | Test JS (`node:test`) dan harness manual |
 
@@ -47,8 +47,13 @@ Test JS memakai `node:test` + `node:assert/strict` (ES module):
 node --test "tests/arcade/js/tangkap-pukul/*.test.js"
 ```
 
-File `tests/arcade/js/*.harness.js` (chess engine, MEeL-Lens, chess match)
+File `tests/arcade/js/*.harness.js` (chess engine, MEeL-Lens, chess local, chess match)
 adalah harness manual/benchmark, bukan bagian dari `node --test`.
+
+Harness benchmark Elo catur manual melawan Stockfish berada di
+`benchmark/chess-elo/` (artefak lokal yang di-gitignore) dan bukan bagian dari
+`node --test` maupun `composer test:all`. Lihat [Benchmark Elo AI](benchmark.md)
+untuk laporan benchmark-nya.
 
 ## Cakupan
 

@@ -110,6 +110,28 @@ class YtdlpCookiePolicyTest extends TestCase
         }
     }
 
+    public function testBotErrorWithTypographicApostropheTriggersCookieRetry(): void
+    {
+        $service = $this->service();
+        $shouldRetry = new ReflectionMethod(DownloadService::class, 'shouldTryNextYtdlpMode');
+        $shouldRetry->setAccessible(true);
+        $transient = new ReflectionMethod(DownloadService::class, 'isTransientYtdlpError');
+        $transient->setAccessible(true);
+
+        $typographic = "ERROR: [youtube] 6jM_1a9iVZE: Sign in to confirm you\u{2019}re not a bot. Use --cookies-from-browser or --cookies for the authentication.";
+        $ascii = "ERROR: [youtube] 6jM_1a9iVZE: Sign in to confirm you're not a bot.";
+        $reload = 'ERROR: [youtube] 6jM_1a9iVZE: The page needs to be reloaded.';
+        $this->assertTrue($shouldRetry->invoke($service, $reload, false, true));
+        $this->assertTrue($shouldRetry->invoke($service, $reload, true, false));
+
+        $this->assertTrue($shouldRetry->invoke($service, $typographic, false, true));
+        $this->assertTrue($shouldRetry->invoke($service, $ascii, false, true));
+        $this->assertTrue($shouldRetry->invoke($service, $typographic, true, false));
+        $this->assertTrue($shouldRetry->invoke($service, $ascii, true, false));
+        $this->assertTrue($transient->invoke($service, $typographic));
+        $this->assertTrue($transient->invoke($service, $ascii));
+    }
+
     public function testMetadataCacheRemembersCookieMode(): void
     {
         $service = $this->service();

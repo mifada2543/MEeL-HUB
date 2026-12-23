@@ -12,6 +12,7 @@ const STATIC_CACHE = 'meel-static-' + SW_VERSION;
 const PAGE_CACHE = 'meel-pages-' + SW_VERSION;
 const PAGE_CACHE_MAX = 100;
 const THUMB_CACHE = 'meel-thumbs-' + SW_VERSION;
+const ENGINE_CACHE = 'meel-chess-engines-v1';
 const THUMB_TTL = 7 * 24 * 60 * 60 * 1000;
 const THUMB_CACHE_MAX = 400;
 const OFFLINE_URL = new URL('err/offline.php', self.registration.scope).href;
@@ -38,7 +39,8 @@ self.addEventListener('activate', (event) => {
             return name.startsWith('meel-') &&
                    name !== STATIC_CACHE &&
                    name !== PAGE_CACHE &&
-                   name !== THUMB_CACHE;
+                   name !== THUMB_CACHE &&
+                   name !== ENGINE_CACHE;
           })
           .map((name) => {
             console.log('[SW] Delete old cache:', name);
@@ -72,6 +74,10 @@ self.addEventListener('fetch', (event) => {
   if (isStreamingMedia(url)) {
     return;
   }
+  if (url.pathname.includes('/arcade/chess/assets/stockfish/')) {
+    event.respondWith(engineCacheFirst(request));
+    return;
+  }
   if (url.pathname.includes('/arcade/chess/assets/js/')) {
     event.respondWith(networkFirst(request, PAGE_CACHE));
     return;
@@ -95,6 +101,20 @@ async function safeCachePut(cache, request, response) {
     await cache.put(request, response);
   } catch (err) {
     console.warn('[SW] Cache.put diabaikan:', err && err.name ? err.name : 'network error');
+  }
+}
+async function engineCacheFirst(request) {
+  try {
+    const cache = await caches.open(ENGINE_CACHE);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+  } catch (err) {
+    console.warn('[SW] Engine cache read gagal:', err && err.name ? err.name : 'error');
+  }
+  try {
+    return await fetch(request);
+  } catch (err) {
+    return new Response('', { status: 503, headers: { 'Content-Type': 'text/plain' } });
   }
 }
 async function cacheFirst(request, cacheName) {

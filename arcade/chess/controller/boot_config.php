@@ -52,11 +52,13 @@ function chess_boot_config(array $query, bool $loggedIn): array
             'sukar' => 'hard',
             'ahli' => 'expert',
             'master' => 'expert',
+            'berbahaya' => 'extreme',
+            'ekstrem' => 'extreme',
         ];
         if (isset($aliases[$value])) {
             $value = $aliases[$value];
         }
-        if (!in_array($value, ['easy', 'medium', 'hard', 'expert'], true)) {
+        if (!in_array($value, ['easy', 'medium', 'hard', 'expert', 'extreme'], true)) {
             $value = 'easy';
         }
         $config['mode'] = 'ai';

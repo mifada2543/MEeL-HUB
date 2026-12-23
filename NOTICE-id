@@ -39,8 +39,8 @@ perangkat lunak dan teknologi independen berikut:
   (https://creativecommons.org/licenses/by-sa/3.0/).
 * Stockfish chess engine dan build WASM Stockfish.js (para pengembang Stockfish; port WebAssembly oleh Nathan Rugg)
   — https://github.com/nmrugg/stockfish.js
-  Stockfish 19 Lite Single dipakai oleh MEeL-Lens di arcade/chess di bawah GPL-3.0; lihat
-  arcade/chess/assets/stockfish/Copying.txt dan AUTHORS.
+  Stockfish 19 Lite Single dan full Single dipakai bot arcade/chess dan MEeL-Lens di bawah GPL-3.0;
+  lihat arcade/chess/assets/stockfish/Copying.txt dan AUTHORS.
 
 Proyek-proyek tersebut merupakan karya terpisah dan diatur oleh lisensi serta
 pemberitahuan masing-masing. Nama dan merek dagangnya adalah milik pemilik

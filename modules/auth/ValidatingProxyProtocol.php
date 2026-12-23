@@ -129,6 +129,22 @@ function buildForwardedRequest(
 }
 
 /**
+ * Matikan Nagle pada soket stream supaya lalu lintas tunnel tidak tertahan
+ * dan tidak memicu deteksi bot (mis. "Sign in to confirm you're not a bot").
+ */
+function enableTunnelTcpNoDelay($stream): void
+{
+    if (!function_exists('socket_import_stream')) {
+        return;
+    }
+    $socket = @socket_import_stream($stream);
+    if ($socket === false) {
+        return;
+    }
+    @socket_set_option($socket, SOL_TCP, TCP_NODELAY, 1);
+}
+
+/**
  * Pindahkan satu potongan data dari satu soket ke soket lain.
  *
  * Mengembalikan TUNNEL_EOF kalau sisi sumber sudah selesai, TUNNEL_IDLE

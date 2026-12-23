@@ -23,9 +23,12 @@ category filtering, sorting, favorites, and the detail modal.
 
 - **Miku & Teto Run** (`arcade/dino/`) — endless runner in the Chrome Dino
   style; jump over obstacles or duck under them. The folder name stays `dino/`.
-- **Chess** (`arcade/chess/`) — real-time LAN multiplayer chess with 4 AI levels
-  (Easy/Medium/Hard/Expert), Friend-vs-Friend, Player-vs-Computer, and LAN
-  modes. The board supports drag-and-drop, click-to-move, and keyboard navigation.
+- **Chess** (`arcade/chess/`) — real-time LAN multiplayer chess with 5 AI levels
+  (Easy/Medium/Hard/Expert/Extreme-Berbahaya), Friend-vs-Friend,
+  Player-vs-Computer, and LAN modes. The board supports drag-and-drop,
+  click-to-move, and keyboard navigation.
+  Model documentation: [MEeL-Chess Model](chess-ai.md).
+  AI strength benchmark: [AI Elo Benchmark](benchmark.md).
 - **Snake** (`arcade/snake/`) — classic grid snake.
 - **2048** (`arcade/2048/`) — merge numbered tiles until you reach 2048.
 - **Tetris** (`arcade/tetris/`) — classic tetromino with rotation and drop.

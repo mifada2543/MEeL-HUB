@@ -23,9 +23,11 @@ kategori, pengurutan, favorit, dan modal detail.
 
 - **Miku & Teto Run** (`arcade/dino/`) — endless runner bergaya Chrome Dino;
   lompati rintangan atau merunduk di bawahnya. Nama folder tetap `dino/`.
-- **Chess** (`arcade/chess/`) — catur multiplayer LAN real-time dengan 4 tingkat
-  AI (Mudah/Sedang/Sulit/Ahli), mode Lawan Teman, Lawan Komputer, dan LAN.
-  Papan mendukung drag-and-drop, klik-pindah, dan navigasi keyboard.
+- **Chess** (`arcade/chess/`) — catur multiplayer LAN real-time dengan 5 tingkat
+  AI (Mudah/Sedang/Sulit/Ahli/Extreme-Berbahaya), mode Lawan Teman, Lawan
+  Komputer, dan LAN. Papan mendukung drag-and-drop, klik-pindah, dan navigasi
+  keyboard. Dokumentasi model: [Model MEeL-Chess](chess-ai.md).
+  Benchmark kekuatan AI: [Benchmark Elo AI](benchmark.md).
 - **Snake** (`arcade/snake/`) — snake klasik di grid.
 - **2048** (`arcade/2048/`) — puzzle menggabungkan tile bernomor hingga 2048.
 - **Tetris** (`arcade/tetris/`) — tetromino klasik dengan rotasi dan drop.

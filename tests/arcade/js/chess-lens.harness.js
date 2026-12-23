@@ -111,12 +111,99 @@ tests["summarize-accuracy"] = () => {
   assert.equal(summary.counts.forced, 1, "hitungan forced salah");
 };
 
+class FakeElement {
+  constructor(value = "") {
+    this._options = [];
+    this._listeners = {};
+    this.value = value;
+    this.disabled = false;
+    this.classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
+    this.style = {};
+    this.innerText = "";
+    this.textContent = "";
+  }
+  get options() {
+    return this._options;
+  }
+  set innerHTML(html) {
+    this._options = [...String(html).matchAll(/<option value="([^"]+)">([^<]*)<\/option>/g)]
+      .map((match) => ({ value: match[1], textContent: match[2] }));
+    if (this._options.length && !this._options.some((option) => option.value === this.value)) {
+      this.value = this._options[0].value;
+    }
+  }
+  addEventListener(type, handler) {
+    (this._listeners[type] ||= []).push(handler);
+  }
+  async dispatch(type, event = {}) {
+    for (const handler of this._listeners[type] || []) await handler(event);
+  }
+}
+
+tests["engine-switch-keeps-selection"] = async () => {
+  const elements = {
+    "lens-engine-select": new FakeElement(),
+    "lens-preset-select": new FakeElement("balanced"),
+    "btn-lens-analyze": new FakeElement(),
+    "btn-lens-stop": new FakeElement(),
+  };
+  elements["lens-preset-select"]._options = [
+    { value: "quick" }, { value: "balanced" }, { value: "deep" },
+  ];
+  globalThis.document = {
+    getElementById: (id) => elements[id] || null,
+    querySelector: () => null,
+    addEventListener() {},
+    dispatchEvent() {},
+  };
+  globalThis.window = { addEventListener() {} };
+  if (typeof globalThis.CustomEvent === "undefined") {
+    globalThis.CustomEvent = class { constructor(type) { this.type = type; } };
+  }
+  const db = await import(pathToFileURL(path.join(ROOT, "arcade", "chess", "assets", "js", "chess-db.js")).href + "?v=20261223-1");
+  await db.clearGames();
+  await db.setSetting("lens.engine", "stockfish");
+  await db.setSetting("lens.preset", "quick");
+  const record = { id: "lens-regression", moves: [], result: null, status: "finished" };
+  const review = {
+    gameId: record.id,
+    status: "complete",
+    engine: "stockfish-full",
+    preset: "quick",
+    analysisVersion: "20261221-1",
+    analysis: {
+      0: {
+        engine: "stockfish-full",
+        bestUci: "e2e4",
+        lines: [{ multipv: 1, score: { cp: 0, mate: null }, pv: ["e2e4"] }],
+        depth: 10,
+      },
+    },
+    reviews: {},
+    summary: { accuracy: { w: null, b: null }, counts: {} },
+    totalPlies: 1,
+  };
+  await db.saveReview(review);
+  const flow = await import(pathToFileURL(path.join(ROOT, "arcade", "chess", "assets", "js", "lens.js")).href);
+  flow.initLens();
+  await Promise.resolve();
+  flow.openStoredGame(record, review, { fromHistory: true });
+  const select = elements["lens-engine-select"];
+  assert.equal(select.value, "stockfish-full", "ulasan tersimpan tidak memilih engine asalnya");
+  select.value = "meel";
+  await select.dispatch("change");
+  await elements["btn-lens-analyze"].dispatch("click");
+  assert.equal(select.value, "meel", "pilihan engine tertimpa ulasan tersimpan");
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal((await db.getReview(record.id)).engine, "meel", "engine baru tidak tersimpan");
+};
+
 (async () => {
   lens = await import(pathToFileURL(MODULE).href);
   const results = [];
   for (const [name, test] of Object.entries(tests)) {
     try {
-      test();
+      await test();
       results.push({ name, ok: true });
       console.log("PASS " + name);
     } catch (error) {

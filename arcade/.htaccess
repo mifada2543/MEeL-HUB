@@ -4,6 +4,11 @@ DirectoryIndex index.php index.html
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # .htaccess rewrite rules do not inherit from the parent directory.
+    RewriteCond %{HTTP:Accept-Encoding} (^|,)\s*br(\s*;\s*q=([1-9]|0\.[1-9]))?\s*(,|$) [NC]
+    RewriteCond %{REQUEST_FILENAME}.br -f
+    RewriteRule ^(.+\.wasm)$ $1.br [END,E=MEEL_WASM_BR:1]
+
     RewriteCond %{DOCUMENT_ROOT}/arcade/.disabled -f
     RewriteRule ^ /MEeL/ [R=302,L]
 
@@ -15,6 +20,9 @@ DirectoryIndex index.php index.html
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header set Content-Encoding br env=MEEL_WASM_BR
+    Header set Content-Type "application/wasm" env=MEEL_WASM_BR
+    Header append Vary Accept-Encoding env=MEEL_WASM_BR
 </IfModule>
 
 <FilesMatch "(\.env|\.git|\.htaccess|\.htpasswd|\.sql|\.log|config\.php|cookies\.txt|auth\.php|db\.php)$">
