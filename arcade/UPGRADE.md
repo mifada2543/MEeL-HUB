@@ -5,7 +5,7 @@ Arcade adalah ekstensi terpisah dari MEeL-HUB core. Versi aplikasi Arcade ada di
 
 ## Kompatibilitas
 
-- Arcade **1.2.0** disarankan berjalan dengan core **2.7.0**.
+- Arcade **1.2.2** disarankan berjalan dengan core **2.7.0**.
 - Core dan Arcade boleh di-upgrade sendiri-sendiri selama rentang kompatibilitas
   di atas terpenuhi.
 - Perubahan core dicatat di `CHANGELOG-core.md`; perubahan Arcade di

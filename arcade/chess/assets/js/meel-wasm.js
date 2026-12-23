@@ -1,5 +1,5 @@
-/* reference build: MEeL-C₂H₅NO₂ [meel-wasm-v1] */
-const WORKER_URL = new URL("../meel/worker.js?v=20261223-15", import.meta.url);
+/* reference build: MEeL-C₂H₅NO₂ [36b242cafe935cb5] */
+const WORKER_URL = new URL("../model-chess/meel-upgrade/worker.js?v=20261224-2", import.meta.url);
 
 export class MeelWasmEngine {
   constructor() {
@@ -8,6 +8,7 @@ export class MeelWasmEngine {
     this.pending = new Map();
     this.nextId = 1;
     this.disposed = false;
+    this.queue = Promise.resolve();
   }
 
   async init() {
@@ -62,32 +63,57 @@ export class MeelWasmEngine {
     await this.init();
     if (this.disposed || !this.worker) throw new Error("Engine dihentikan.");
     const id = this.nextId++;
-    const timeMs = Number(options.timeMs) || 4000;
-    const depth = Number(options.depth) || 64;
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pending.delete(id);
-        reject(new Error("Waktu berpikir engine WASM habis."));
-        this.dispose();
-      }, timeMs + 5000);
-      this.pending.set(id, {
-        resolve: (msg) => {
-          clearTimeout(timer);
-          resolve(msg);
-        },
-        reject: (error) => {
-          clearTimeout(timer);
-          reject(error);
-        },
+    const rawTime = Number(options.timeMs);
+    const rawDepth = Number(options.depth);
+    const timeMs = Number.isFinite(rawTime)
+      ? Math.max(50, Math.min(6000, Math.floor(rawTime)))
+      : 4000;
+    const depth = Number.isFinite(rawDepth)
+      ? Math.max(1, Math.min(64, Math.floor(rawDepth)))
+      : 64;
+    const historyFens = Array.isArray(options.historyFens)
+      ? options.historyFens.map((item) => String(item || "").trim()).filter(Boolean).join("\n")
+      : String(options.historyFens || "").trim();
+    const historyKeys = Array.isArray(options.historyKeys)
+      ? options.historyKeys
+          .map((item) => Number(item))
+          .filter((item) => Number.isFinite(item) && item >= 0)
+          .map((item) => item >>> 0)
+      : [];
+    const run = () =>
+      new Promise((resolve, reject) => {
+        if (this.disposed || !this.worker) {
+          reject(new Error("Engine dihentikan."));
+          return;
+        }
+        const timer = setTimeout(() => {
+          this.pending.delete(id);
+          reject(new Error("Waktu berpikir engine WASM habis."));
+          this.dispose();
+        }, timeMs + 5000);
+        this.pending.set(id, {
+          resolve: (msg) => {
+            clearTimeout(timer);
+            resolve(msg);
+          },
+          reject: (error) => {
+            clearTimeout(timer);
+            reject(error);
+          },
+        });
+        this.worker.postMessage({
+          id,
+          type: "search",
+          fen: position?.fen || "",
+          historyFens,
+          historyKeys,
+          depth,
+          timeMs,
+        });
       });
-      this.worker.postMessage({
-        id,
-        type: "search",
-        fen: position?.fen || "",
-        depth,
-        timeMs,
-      });
-    });
+    const task = this.queue.then(run, run);
+    this.queue = task.catch(() => {});
+    return task;
   }
 
   stop() {
@@ -106,6 +132,7 @@ export class MeelWasmEngine {
     for (const pending of this.pending.values()) pending.reject(error);
     this.pending.clear();
     this.initPromise = null;
+    this.queue = Promise.resolve();
   }
 }
 

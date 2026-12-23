@@ -2,8 +2,8 @@
 import {
   ensureEngineCached,
   getEngineDescriptor,
-} from "./engine-cache.js?v=20261223-15";
-import { MeelWasmEngine } from "./meel-wasm.js?v=20261223-15";
+} from "./engine-cache.js?v=20261224-2";
+import { MeelWasmEngine } from "./meel-wasm.js?v=20261224-2";
 
 const STOCKFISH_WORKER = getEngineDescriptor("stockfish").workerUrl;
 
@@ -307,6 +307,8 @@ export class MeelReviewEngine {
     this.stopped = false;
     const game = this.makeGameAtPly(position.ply);
     game.aiDifficulty = options.meelLevel || "hard";
+    await game.loadAi();
+    if (this.stopped) throw new Error("Engine dihentikan.");
     const best = game.getBestMove(game.turn);
     if (!best)
       return {

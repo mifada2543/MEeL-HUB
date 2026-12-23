@@ -17,6 +17,18 @@ Kompatibilitas minimum versi core HUB dicatat di setiap entri (mis. "Membutuhkan
 > migrasi v12. Sekarang semua tabel arcade dielola oleh `arcade/schema.sql`
 > + `arcade/migrate.php`, dan v12 core menjadi no-op.
 
+## [1.2.2] - core 2.7.0 (2026-12-24)
+
+### Added
+- **Riwayat posisi untuk engine upgrade:** MEeL-Lens dan Mode Belajar kini mengirim `historyFens` ke engine `meel-upgrade` agar pencarian WASM mengenali posisi berulang dari riwayat permainan secara akurat.
+
+### Changed
+- **Direktori model & lazy-load AI MEeL-Chess:** aset engine dikelompokkan di `arcade/chess/assets/model-chess/` (`meel-default`, `meel-upgrade`, `stockfish`); facade default memuat aturan/state secara eager dan memuat `evaluation.js`, `search.js`, serta `ai.js` lewat `import()` hanya saat bot/analisis MEeL membutuhkannya (dipicu `await game.loadAi()`), sehingga JS awal lebih ringan tanpa mengubah kekuatan atau konfigurasi level. Implementasi inti `generateMoves`/`sameMove` dipindah ke `rules.js`, dan query cache-bust graf modul dinaikkan ke `?v=20261224-2`.
+- **Wrapper & worker WASM upgrade:** pencarian diserialkan lewat antrean, kedalaman dibatasi 1–64 dan waktu 50–6000 ms, riwayat FEN/hash diteruskan ke WASM, worker memakai named export dengan fallback export lama, serta antrean dibersihkan saat dispose. Path aset di dokumentasi EN/ID, service worker, `.gitignore`, harness, dan benchmark disesuaikan ke direktori `model-chess/`.
+
+### Fixed
+- **Keandalan aturan dan pencarian WASM upgrade:** memperbaiki generasi/hash en passant, rollback langkah ilegal, flag TT root, materi tidak cukup, validasi FEN/riwayat yang ketat (input invalid ditolak, bukan fallback diam-diam), serta preservasi riwayat repetisi di seluruh iterative deepening. Pencarian juga diperbarui dengan incremental Zobrist, SIMD NNUE, urutan langkah killer/history, pruning SEE/futility, aspirasi, dan TT 2-way/generasi; `engine.wasm.br` dibangun ulang dan target Elo tetap belum diklaim terverifikasi benchmark penuh.
+
 ## [1.2.1] - core 2.7.0
 
 ### Added

@@ -40,12 +40,12 @@ for automatic Lite/Full engine caching and remote Full fallback).
 
 | Layer | File | Responsibility |
 |---|---|---|
-| Engine facade | `arcade/chess/assets/js/engine.js` | Exports `ChessGame`; injects `sounds` into rules and attaches module methods to the prototype |
-| Rules | `arcade/chess/assets/js/engine/rules.js` | Board reset, legal moves (castling, en passant, promotion), FEN/UCI notation, Zobrist/board hashes, check/termination rules, `executeMove` |
-| State | `arcade/chess/assets/js/engine/state.js` | `cloneState`, `restoreState`, `simulateRawMove`, `applyMove`, `undoMove` |
-| Evaluation | `arcade/chess/assets/js/engine/evaluation.js` | Material/PST, pawn structure, king safety, mobility, tapered evaluation |
-| Search | `arcade/chess/assets/js/engine/search.js` | Move ordering, SEE, PVS/alpha-beta, quiescence, TT, null move, LMR, repetition, deadlines |
-| AI + constants | `arcade/chess/assets/js/engine/ai.js`, `arcade/chess/assets/js/engine/constants.js` | Easy picker, `getBestMove`/difficulty dispatch, `lastSearchInfo`; piece values, difficulty settings, Zobrist tables, PST, mate helper |
+| Engine facade | `arcade/chess/assets/model-chess/meel-default/engine.js` | Exports `ChessGame`; injects `sounds` into rules and attaches module methods to the prototype |
+| Rules | `arcade/chess/assets/model-chess/meel-default/rules.js` | Board reset, legal moves (castling, en passant, promotion), FEN/UCI notation, Zobrist/board hashes, check/termination rules, `executeMove` |
+| State | `arcade/chess/assets/model-chess/meel-default/state.js` | `cloneState`, `restoreState`, `simulateRawMove`, `applyMove`, `undoMove` |
+| Evaluation | `arcade/chess/assets/model-chess/meel-default/evaluation.js` | Material/PST, pawn structure, king safety, mobility, tapered evaluation |
+| Search | `arcade/chess/assets/model-chess/meel-default/search.js` | Move ordering, SEE, PVS/alpha-beta, quiescence, TT, null move, LMR, repetition, deadlines |
+| AI + constants | `arcade/chess/assets/model-chess/meel-default/ai.js`, `arcade/chess/assets/model-chess/meel-default/constants.js` | Easy picker, `getBestMove`/difficulty dispatch, `lastSearchInfo`; piece values, difficulty settings, Zobrist tables, PST, mate helper |
 | Game UI | `arcade/chess/assets/js/main.js` | Model-first bot setup (`MEeL`, `Stockfish Lite`, `Stockfish`), local **Lawan Teman** name setup card before play, difficulty labels/Elo ranges, async Stockfish move scheduling with fallback, board rendering, LAN sync, automatic cache-first Stockfish loading / remote consent+progress, undo in local/vs-AI games, resign in local/vs-AI/online games, Learn lock/restore, Learn model selector (`Stockfish Lite`/`Stockfish`/`MEeL-Chess`), local game/review saving |
 | Opening book | `arcade/chess/assets/js/opening-book.js` | 24-line, 8-ply position-prefix book for all AI levels; disabled in benchmark/harness/review |
 | Local storage | `arcade/chess/assets/js/chess-db.js` | IndexedDB `meel-chess` (`games`, `reviews`, `settings`, `engineCache`) with in-memory fallback and 50-game cap |
@@ -63,7 +63,10 @@ for automatic Lite/Full engine caching and remote Full fallback).
 | Tests | `tests/arcade/js/chess-engine.harness.js` | Manual Node harness for rules, search, evaluation, and level diagnostics |
 | Local tests | `tests/arcade/js/chess-local.harness.js` | Manual Node harness for storage, history cap/delete, internal engine-cache save/remove flow, cache-first local loading with server fallback and no-Cache-Storage direct fallback, removed cache UI contract, custom-select accessibility, review engine registry, last-game localStorage (including local names/stalemate/resign side), result labels/local-name setup contract, undo flow, PGN export, resign local/vs-AI flow, and Learn model selection/human-only/fallback behavior |
 
-The engine exposes a single `ChessGame` class. `getBestMove(color)` returns a
+The engine exposes a single `ChessGame` class. Rules, state, and constants load
+eagerly, while the AI modules (`evaluation.js`, `search.js`, `ai.js`) load
+lazily via `import()` on first use; AI/review callers must `await game.loadAi()`
+before `getBestMove(color)` or `evaluateBoard()`. `getBestMove(color)` returns a
 legal move object and fills `lastSearchInfo` with the completed depth, nodes,
 score, and pruning counters.
 
@@ -193,11 +196,11 @@ recorded on the [AI Elo Benchmark](benchmark.md) page.
 Upgrade") are separate MEeL-Chess levels that leave the original Expert and
 Extreme configurations untouched. Their search core is an original C++ engine
 compiled to WebAssembly with Emscripten `-O3`, LTO, and SIMD (`-msimd128`),
-served from `arcade/chess/assets/meel/` as Brotli `engine.wasm.br` (~10 KB,
+served from `arcade/chess/assets/model-chess/meel-upgrade/` as Brotli `engine.wasm.br` (~315 KB,
 generated locally from the C++ source; build outputs are not tracked in Git).
 The browser loads that Brotli asset directly into `WebAssembly.instantiate`
 and runs the search inside a module Web Worker
-(`assets/js/meel-wasm.js` + `assets/meel/worker.js`), keeping the board UI
+(`assets/js/meel-wasm.js` + `assets/model-chess/meel-upgrade/worker.js`), keeping the board UI
 responsive during the 4-second (Expert - Upgrade) and 6-second (Extreme -
 Upgrade) budgets. If WASM loading/search fails, the mode falls back to the
 existing JavaScript Expert/Extreme search. Targets ~2500 and ~3000 Elo are
@@ -330,12 +333,12 @@ enables Learn Mode mid-game, and LAN/online games are never snapshotted.
 
 ## Files & Tests
 
-- `arcade/chess/assets/js/engine.js` — thin `ChessGame` facade (audio injection and prototype composition).
-- `arcade/chess/assets/js/engine/` — modules `constants.js`, `rules.js`, `state.js`, `evaluation.js`, `search.js`, and `ai.js`; loaders and harnesses copy the whole directory.
+- `arcade/chess/assets/model-chess/meel-default/engine.js` — thin `ChessGame` facade (audio injection and prototype composition).
+- `arcade/chess/assets/model-chess/meel-default/` — modules `constants.js`, `rules.js`, `state.js`, `evaluation.js`, `search.js`, and `ai.js`; loaders and harnesses copy the whole directory.
 - `arcade/chess/assets/js/opening-book.js` — 24-line, 8-ply opening book used by normal local/vs-AI play for every level; benchmark and direct-match harnesses supply their own opening sets instead.
 - `arcade/chess/assets/js/chess-db.js`, `last-game.js`, `result-format.js`, `lens-analysis.js`, `history.js`, `ui-select.js`, `learn.js`, `engine-cache.js`, `lens-engines.js`, `meel-wasm.js` — browser storage, last-game snapshot, outcome labels, shared classification/sacrifice detection, history/accessible controls, Learn Mode, internal engine resolution, review engine registry, and the upgrade WASM worker client.
-- `arcade/chess/assets/meel/` — committed WASM upgrade runtime (`engine.wasm.br` Brotli, `worker.js` module worker); raw `.wasm`, Emscripten `engine.js`, C++ source, and build script are local/untracked build artifacts.
-- `arcade/chess/assets/stockfish/` — bundled Stockfish 19 Lite Single and full Single worker JS assets; the Lite `.wasm.br` asset is tracked, while full `.wasm.br` (`73 MB`) and raw `.wasm` files are gitignored/local optional or resolved on-demand for Full. `.htaccess` maps `.wasm` requests to `.wasm.br` with `Content-Encoding: br` and `application/wasm` when the browser accepts Brotli. License notices are in `Copying.txt` and `AUTHORS`.
+- `arcade/chess/assets/model-chess/meel-upgrade/` — committed WASM upgrade runtime (`engine.wasm.br` Brotli, `worker.js` module worker); raw `.wasm`, Emscripten `engine.js`, C++ source, and build script are local/untracked build artifacts.
+- `arcade/chess/assets/model-chess/stockfish/` — bundled Stockfish 19 Lite Single and full Single worker JS assets; the Lite `.wasm.br` asset is tracked, while full `.wasm.br` (`73 MB`) and raw `.wasm` files are gitignored/local optional or resolved on-demand for Full. `.htaccess` maps `.wasm` requests to `.wasm.br` with `Content-Encoding: br` and `application/wasm` when the browser accepts Brotli. License notices are in `Copying.txt` and `AUTHORS`.
 - `tests/arcade/js/chess-engine.harness.js` — perft, tactical moves, legal
   moves per level, draw rules, Zobrist, TT, pruning, evaluation, SEE, search
   diagnostics, quiescence terminal/check cases, insufficient-material search,

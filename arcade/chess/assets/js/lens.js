@@ -1,7 +1,7 @@
 /* reference build: MEeL-C₂H₅NO₂ [173509bd5e98a955] */
-import { ChessGame } from "./engine.js?v=20261223-15";
-import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-15";
-import { SVG_PIECES } from "./assets.js?v=20261223-15";
+import { ChessGame } from "../model-chess/meel-default/engine.js?v=20261224-2";
+import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261224-2";
+import { SVG_PIECES } from "./assets.js?v=20261224-2";
 import {
   CLASSIFICATIONS,
   applyBookClassification,
@@ -12,19 +12,19 @@ import {
   scoreToCp,
   scoreToWinPct,
   summarizeReview,
-} from "./lens-analysis.js?v=20261223-15";
-import { createReviewEngine, listReviewEngines } from "./lens-engines.js?v=20261223-15";
+} from "./lens-analysis.js?v=20261224-2";
+import { createReviewEngine, listReviewEngines } from "./lens-engines.js?v=20261224-2";
 import {
   getReview,
   getSetting,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-15";
+} from "./chess-db.js?v=20261224-2";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261223-15";
-import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-15";
+} from "./engine-cache.js?v=20261224-2";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261224-2";
 
 const ANALYSIS_VERSION = "20261223-2";
 const REVIEW_SAVE_EVERY = 4;
@@ -122,10 +122,31 @@ function makeGameAtPly(ply) {
   return game;
 }
 
+function replayHistoryFens(game) {
+  const replay = new ChessGame();
+  replay.muteSounds = true;
+  const fens = [replay.getFen()];
+  for (const move of game.history) {
+    replay.executeMove(
+      move.from.r,
+      move.from.c,
+      move.to.r,
+      move.to.c,
+      move.promotedPieceType || move.promotion || null,
+    );
+    fens.push(replay.getFen());
+  }
+  return fens;
+}
+
 function snapshot(game) {
   const legalMoves = game.generateMoves(game.turn);
+  const historyFens = game.history.length
+    ? replayHistoryFens(game)
+    : [];
   return {
     fen: game.getFen(),
+    historyFens,
     board: game.board.map((row) =>
       row.map((piece) => (piece ? { type: piece.type, color: piece.color } : null)),
     ),
@@ -861,7 +882,7 @@ async function startAnalysis() {
               ? preset["meel-upgrade"]
               : { meelLevel: preset.meelLevel };
           result = await engine.analyze(
-            { fen: snap.fen, turn: snap.turn, ply: i },
+            { fen: snap.fen, turn: snap.turn, ply: i, historyFens: snap.historyFens },
             options,
           );
           analysisCache.set(cacheKey, result);

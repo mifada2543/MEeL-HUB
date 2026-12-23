@@ -6,9 +6,16 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
 const ROOT = path.join(__dirname, "..", "..", "..");
-const ENGINE = path.join(ROOT, "arcade", "chess", "assets", "js", "engine.js");
-const ENGINE_DIR = path.join(ROOT, "arcade", "chess", "assets", "js", "engine");
-const IMPORT_LINE = /import \{ sounds \} from "\.\/audio\.js(?:\?[^"]+)?";/;
+const ENGINE_DIR = path.join(
+  ROOT,
+  "arcade",
+  "chess",
+  "assets",
+  "model-chess",
+  "meel-default",
+);
+const ENGINE = path.join(ENGINE_DIR, "engine.js");
+const IMPORT_LINE = /import \{ sounds \} from "\.\.\/\.\.\/js\/audio\.js(?:\?[^"]+)?";/;
 const SOUNDS_STUB =
   "const sounds = { initialized:true, init(){}, playMove(){}, playCapture(){}, playCheck(){}, playCastle(){}, playPromotion(){}, playGameOver(){} };";
 
@@ -17,15 +24,23 @@ let engineModule;
 
 async function loadEngine() {
   const source = fs.readFileSync(ENGINE, "utf8");
-  assert.ok(IMPORT_LINE.test(source), "engine.js tidak lagi mengimpor ./audio.js");
+  assert.ok(IMPORT_LINE.test(source), "engine.js tidak lagi mengimpor audio.js");
+  assert.doesNotMatch(
+    source,
+    /^import .*from "\.\/(?:evaluation|search|ai)\.js/m,
+    "modul AI harus dimuat lazy",
+  );
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "chess-engine-"));
-  fs.mkdirSync(path.join(dir, "engine"));
-  for (const name of fs.readdirSync(ENGINE_DIR))
-    fs.copyFileSync(path.join(ENGINE_DIR, name), path.join(dir, "engine", name));
+  for (const name of fs.readdirSync(ENGINE_DIR)) {
+    if (name !== "engine.js" && name.endsWith(".js"))
+      fs.copyFileSync(path.join(ENGINE_DIR, name), path.join(dir, name));
+  }
   const file = path.join(dir, "engine.mjs");
   fs.writeFileSync(file, source.replace(IMPORT_LINE, SOUNDS_STUB));
   try {
-    return await import(pathToFileURL(file).href);
+    const module = await import(pathToFileURL(file).href);
+    await module.loadAi();
+    return module;
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

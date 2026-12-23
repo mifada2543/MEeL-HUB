@@ -5,6 +5,21 @@ const { pathToFileURL } = require("node:url");
 
 const ROOT = path.join(__dirname, "..", "..", "..");
 const JS = path.join(ROOT, "arcade", "chess", "assets", "js");
+const DEFAULT_ENGINE_DIR = path.join(
+  ROOT,
+  "arcade",
+  "chess",
+  "assets",
+  "model-chess",
+  "meel-default",
+);
+const MODEL_CHESS_DIR = path.join(
+  ROOT,
+  "arcade",
+  "chess",
+  "assets",
+  "model-chess",
+);
 
 let db;
 let cache;
@@ -512,7 +527,7 @@ tests["meel-upgrade-modes"] = async () => {
   const fs = require("node:fs");
   const main = fs.readFileSync(path.join(JS, "main.js"), "utf8");
   const html = fs.readFileSync(path.join(ROOT, "arcade", "chess", "index.php"), "utf8");
-  const constants = fs.readFileSync(path.join(JS, "engine", "constants.js"), "utf8");
+  const constants = fs.readFileSync(path.join(DEFAULT_ENGINE_DIR, "constants.js"), "utf8");
   const boot = fs.readFileSync(path.join(ROOT, "arcade", "chess", "controller", "boot_config.php"), "utf8");
   const lastGame = fs.readFileSync(path.join(JS, "last-game.js"), "utf8");
   const history = fs.readFileSync(path.join(JS, "history.js"), "utf8");
@@ -534,19 +549,21 @@ tests["meel-upgrade-modes"] = async () => {
   assert.match(lastGame, /"extreme-upgrade"/);
   assert.match(history, /"expert-upgrade": "Ahli - Upgrade"/);
   assert.match(pgn, /"extreme-upgrade": "Berbahaya - Upgrade"/);
-  assert.ok(fs.existsSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "engine.wasm.br")));
-  assert.ok(fs.existsSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "worker.js")));
+  assert.ok(fs.existsSync(path.join(MODEL_CHESS_DIR, "meel-upgrade", "engine.wasm.br")));
+  assert.ok(fs.existsSync(path.join(MODEL_CHESS_DIR, "meel-upgrade", "worker.js")));
+  assert.ok(fs.existsSync(path.join(DEFAULT_ENGINE_DIR, "engine.js")));
   assert.doesNotMatch(
-    fs.readFileSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "worker.js"), "utf8"),
+    fs.readFileSync(path.join(MODEL_CHESS_DIR, "meel-upgrade", "worker.js"), "utf8"),
     /engine\.js/,
     "worker harus memuat engine.wasm langsung, bukan loader build engine.js",
   );
   const sw = fs.readFileSync(path.join(ROOT, "sw.js.php"), "utf8");
-  assert.match(sw, /assets\/meel/);
+  assert.match(sw, /assets\/model-chess\/meel-upgrade/);
+  assert.match(sw, /assets\/model-chess\/stockfish/);
   assert.match(sw, /engine\.wasm/);
   const ignore = fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8");
-  assert.match(ignore, /arcade\/chess\/assets\/meel\/engine\.wasm$/m);
-  assert.match(ignore, /arcade\/chess\/assets\/meel\/engine\.js$/m);
+  assert.match(ignore, /arcade\/chess\/assets\/model-chess\/meel-upgrade\/engine\.wasm$/m);
+  assert.match(ignore, /arcade\/chess\/assets\/model-chess\/meel-upgrade\/engine\.js$/m);
   assert.match(ignore, /arcade\/chess\/assets\/wasm-src\/$/m);
 
   const realSelf = globalThis.self;
@@ -554,7 +571,7 @@ tests["meel-upgrade-modes"] = async () => {
   const messages = [];
   globalThis.self = { postMessage: (msg) => messages.push(msg), onmessage: null };
   globalThis.fetch = async (url) => {
-    const raw = fs.readFileSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "engine.wasm.br"));
+    const raw = fs.readFileSync(path.join(MODEL_CHESS_DIR, "meel-upgrade", "engine.wasm.br"));
     const zlib = require("node:zlib");
     const bytes = zlib.brotliDecompressSync(raw);
     return {
@@ -566,7 +583,7 @@ tests["meel-upgrade-modes"] = async () => {
     };
   };
   try {
-    await import(pathToFileURL(path.join(ROOT, "arcade", "chess", "assets", "meel", "worker.js")).href + "?v=20261223-15");
+    await import(pathToFileURL(path.join(MODEL_CHESS_DIR, "meel-upgrade", "worker.js")).href + "?v=20261224-2");
     await globalThis.self.onmessage({ data: { id: 1, type: "init" } });
     await globalThis.self.onmessage({
       data: {
@@ -580,6 +597,37 @@ tests["meel-upgrade-modes"] = async () => {
     assert.equal(messages[0]?.ok, true);
     assert.equal(messages[1]?.ok, true);
     assert.equal(messages[1]?.bestUci, "e5d6", "WASM harus memilih en passant");
+    await globalThis.self.onmessage({
+      data: {
+        id: 3,
+        type: "perft",
+        fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        depth: 3,
+      },
+    });
+    assert.equal(messages[2]?.ok, true);
+    assert.equal(messages[2]?.nodes, 8902, "perft start depth 3 salah");
+    await globalThis.self.onmessage({
+      data: {
+        id: 4,
+        type: "search",
+        fen: "bad fen",
+        depth: 2,
+        timeMs: 100,
+      },
+    });
+    assert.equal(messages[3]?.ok, false, "FEN invalid harus ditolak");
+    await globalThis.self.onmessage({
+      data: {
+        id: 5,
+        type: "search",
+        fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        historyFens: "bad fen",
+        depth: 2,
+        timeMs: 100,
+      },
+    });
+    assert.equal(messages[4]?.ok, false, "history FEN invalid harus ditolak");
   } finally {
     if (realSelf === undefined) delete globalThis.self;
     else globalThis.self = realSelf;
@@ -1305,7 +1353,10 @@ tests["result-labels-and-local-names"] = async () => {
 (async () => {
   const dbModule = await import(pathToFileURL(path.join(JS, "chess-db.js")).href);
   const cacheModule = await import(pathToFileURL(path.join(JS, "engine-cache.js")).href);
-  const engineModule = await import(pathToFileURL(path.join(JS, "engine.js")).href);
+  const engineModule = await import(
+    pathToFileURL(path.join(DEFAULT_ENGINE_DIR, "engine.js")).href
+  );
+  await engineModule.loadAi();
   db = dbModule;
   cache = cacheModule;
   engine = engineModule;

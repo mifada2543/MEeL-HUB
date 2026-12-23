@@ -41,12 +41,12 @@ fallback Full remote).
 
 | Lapisan | Berkas | Tanggung jawab |
 |---|---|---|
-| Facade engine | `arcade/chess/assets/js/engine.js` | Mengekspor `ChessGame`; menyuntikkan `sounds` ke rules dan memasang metode modul ke prototype |
-| Aturan | `arcade/chess/assets/js/engine/rules.js` | Reset papan, langkah legal (castling, en passant, promosi), notasi FEN/UCI, hash Zobrist/papan, aturan check/terminasi, `executeMove` |
-| State | `arcade/chess/assets/js/engine/state.js` | `cloneState`, `restoreState`, `simulateRawMove`, `applyMove`, `undoMove` |
-| Evaluasi | `arcade/chess/assets/js/engine/evaluation.js` | Material/PST, struktur pion, keamanan raja, mobilitas, evaluasi tapered |
-| Pencarian | `arcade/chess/assets/js/engine/search.js` | Move ordering, SEE, PVS/alpha-beta, quiescence, TT, null move, LMR, repetisi, deadline |
-| AI + konstanta | `arcade/chess/assets/js/engine/ai.js`, `arcade/chess/assets/js/engine/constants.js` | Pemilih langkah Mudah, `getBestMove`/dispatch kesulitan, `lastSearchInfo`; nilai bidak, pengaturan kesulitan, tabel Zobrist, PST, helper mate |
+| Facade engine | `arcade/chess/assets/model-chess/meel-default/engine.js` | Mengekspor `ChessGame`; menyuntikkan `sounds` ke rules dan memasang metode modul ke prototype |
+| Aturan | `arcade/chess/assets/model-chess/meel-default/rules.js` | Reset papan, langkah legal (castling, en passant, promosi), notasi FEN/UCI, hash Zobrist/papan, aturan check/terminasi, `executeMove` |
+| State | `arcade/chess/assets/model-chess/meel-default/state.js` | `cloneState`, `restoreState`, `simulateRawMove`, `applyMove`, `undoMove` |
+| Evaluasi | `arcade/chess/assets/model-chess/meel-default/evaluation.js` | Material/PST, struktur pion, keamanan raja, mobilitas, evaluasi tapered |
+| Pencarian | `arcade/chess/assets/model-chess/meel-default/search.js` | Move ordering, SEE, PVS/alpha-beta, quiescence, TT, null move, LMR, repetisi, deadline |
+| AI + konstanta | `arcade/chess/assets/model-chess/meel-default/ai.js`, `arcade/chess/assets/model-chess/meel-default/constants.js` | Pemilih langkah Mudah, `getBestMove`/dispatch kesulitan, `lastSearchInfo`; nilai bidak, pengaturan kesulitan, tabel Zobrist, PST, helper mate |
 | UI game | `arcade/chess/assets/js/main.js` | Setup bot model-first (`MEeL`, `Stockfish Lite`, `Stockfish`), card nama pemain **Lawan Teman** sebelum mulai, label/rentang Elo kesulitan, penjadwalan langkah Stockfish async dengan fallback, render papan, sinkronisasi LAN, muat Stockfish cache-first otomatis / persetujuan+progres Full remote, urungkan di lokal/vs-AI, menyerah di lokal/vs-AI/online, kunci/restore Belajar, pemilih model Belajar (`Stockfish Lite`/`Stockfish`/`MEeL-Chess`), simpan game/ulasan lokal |
 | Buku pembukaan | `arcade/chess/assets/js/opening-book.js` | Buku 24 garis, 8 ply berbasis prefiks posisi untuk semua level AI; nonaktif di benchmark/harness/ulasan |
 | Penyimpanan lokal | `arcade/chess/assets/js/chess-db.js` | IndexedDB `meel-chess` (`games`, `reviews`, `settings`, `engineCache`) dengan fallback memori dan batas 50 game |
@@ -64,9 +64,12 @@ fallback Full remote).
 | Test | `tests/arcade/js/chess-engine.harness.js` | Harness Node manual untuk aturan, pencarian, evaluasi, dan diagnostik level |
 | Test lokal | `tests/arcade/js/chess-local.harness.js` | Harness Node manual untuk penyimpanan, batas/hapus riwayat, alur simpan/hapus cache engine internal, pemuatan cache-first lokal dengan fallback server dan fallback langsung tanpa Cache Storage, kontrak UI cache yang dihapus, aksesibilitas select kustom, registry engine ulasan, `localStorage` permainan terakhir (termasuk nama lokal/sisi stalemate/menyerah), label hasil/kontrak setup nama lokal, alur urungkan, ekspor PGN, alur menyerah lokal/vs-AI, serta pemilihan model/human-only/fallback Belajar |
 
-Engine mengekspos satu class `ChessGame`. `getBestMove(color)` mengembalikan
-objek langkah legal dan mengisi `lastSearchInfo` dengan kedalaman selesai,
-node, skor, dan penghitung pruning.
+Engine mengekspos satu class `ChessGame`. Aturan, state, dan konstanta dimuat
+eager, sedangkan modul AI (`evaluation.js`, `search.js`, `ai.js`) dimuat lazy
+lewat `import()` saat pertama dibutuhkan; pemanggil AI/review harus
+`await game.loadAi()` sebelum `getBestMove(color)` atau `evaluateBoard()`.
+`getBestMove(color)` mengembalikan objek langkah legal dan mengisi
+`lastSearchInfo` dengan kedalaman selesai, node, skor, dan penghitung pruning.
 
 ## Papan & Aturan
 
@@ -194,11 +197,11 @@ halaman [Benchmark Elo AI](benchmark.md).
 Upgrade") adalah level MEeL-Chess terpisah sehingga konfigurasi Expert dan
 Extreme lama tidak berubah. Inti pencariannya adalah engine C++ asli MEeL-Chess
 yang dikompilasi ke WebAssembly dengan Emscripten `-O3`, LTO, dan SIMD
-(`-msimd128`), disajikan dari `arcade/chess/assets/meel/` dan dikompresi
-menjadi `engine.wasm.br` dengan Brotli (~10 KB, dibangun lokal dari source C++;
+(`-msimd128`), disajikan dari `arcade/chess/assets/model-chess/meel-upgrade/` dan dikompresi
+menjadi `engine.wasm.br` dengan Brotli (~315 KB, dibangun lokal dari source C++;
 hasil build tidak di-commit). Browser memuat aset Brotli itu langsung ke
 `WebAssembly.instantiate` dan menjalankan pencarian
-di dalam Web Worker module (`assets/js/meel-wasm.js` + `assets/meel/worker.js`)
+di dalam Web Worker module (`assets/js/meel-wasm.js` + `assets/model-chess/meel-upgrade/worker.js`)
 agar UI papan tetap responsif selama batas 4 detik (Ahli - Upgrade) dan 6 detik
 (Berbahaya - Upgrade). Jika WASM gagal dimuat/dicari, mode fallback ke engine
 JavaScript Expert/Extreme lama. Target ~2500 dan ~3000 Elo masih merupakan
@@ -339,12 +342,12 @@ LAN/online tidak pernah di-snapshot.
 
 ## Berkas & Test
 
-- `arcade/chess/assets/js/engine.js` — facade tipis `ChessGame` (injeksi audio dan komposisi prototype).
-- `arcade/chess/assets/js/engine/` — modul `constants.js`, `rules.js`, `state.js`, `evaluation.js`, `search.js`, dan `ai.js`; loader dan harness menyalin seluruh direktori.
+- `arcade/chess/assets/model-chess/meel-default/engine.js` — facade tipis `ChessGame` (injeksi audio dan komposisi prototype).
+- `arcade/chess/assets/model-chess/meel-default/` — modul `constants.js`, `rules.js`, `state.js`, `evaluation.js`, `search.js`, dan `ai.js`; loader dan harness menyalin seluruh direktori.
 - `arcade/chess/assets/js/opening-book.js` — buku pembukaan 24 garis, 8 ply untuk permainan lokal/vs-AI normal di semua level; harness benchmark dan match langsung memakai set opening masing-masing.
 - `arcade/chess/assets/js/chess-db.js`, `last-game.js`, `result-format.js`, `lens-analysis.js`, `history.js`, `ui-select.js`, `learn.js`, `engine-cache.js`, `lens-engines.js`, `meel-wasm.js` — penyimpanan browser, snapshot permainan terakhir, label hasil, deteksi pengorbanan/klasifikasi bersama, riwayat/kontrol aksesibel, Mode Belajar, resolusi engine internal, registry engine ulasan, dan klien Web Worker WASM upgrade.
-- `arcade/chess/assets/meel/` — runtime WASM upgrade yang di-commit (`engine.wasm.br` Brotli, `worker.js` module worker); `.wasm` mentah, `engine.js` Emscripten, source C++, dan skrip build adalah artefak lokal yang tidak di-track.
-- `arcade/chess/assets/stockfish/` — aset worker JS Stockfish 19 Lite Single dan full Single bawaan; aset `.wasm.br` Lite di-commit, sedangkan `.wasm.br` full (`73 MB`) dan berkas `.wasm` mentah diabaikan Git/lokal opsional atau diambil on-demand untuk Full. `.htaccess` memetakan permintaan `.wasm` ke `.wasm.br` dengan `Content-Encoding: br` dan `application/wasm` bila browser menerima Brotli. Lisensi ada di `Copying.txt` dan `AUTHORS`.
+- `arcade/chess/assets/model-chess/meel-upgrade/` — runtime WASM upgrade yang di-commit (`engine.wasm.br` Brotli, `worker.js` module worker); `.wasm` mentah, `engine.js` Emscripten, source C++, dan skrip build adalah artefak lokal yang tidak di-track.
+- `arcade/chess/assets/model-chess/stockfish/` — aset worker JS Stockfish 19 Lite Single dan full Single bawaan; aset `.wasm.br` Lite di-commit, sedangkan `.wasm.br` full (`73 MB`) dan berkas `.wasm` mentah diabaikan Git/lokal opsional atau diambil on-demand untuk Full. `.htaccess` memetakan permintaan `.wasm` ke `.wasm.br` dengan `Content-Encoding: br` dan `application/wasm` bila browser menerima Brotli. Lisensi ada di `Copying.txt` dan `AUTHORS`.
 - `tests/arcade/js/chess-engine.harness.js` — perft, langkah taktis, langkah
   legal per level, aturan draw, Zobrist, TT, pruning, evaluasi, SEE, diagnostik
   pencarian, kasus terminal/check quiescence, pencarian materi tidak cukup,

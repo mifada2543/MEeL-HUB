@@ -1,23 +1,23 @@
 /* reference build: MEeL-C3H7NO2S [fdd1aafa52e00dd1] */
-import { SVG_PIECES } from "./assets.js?v=20261223-15";
-import { sounds } from "./audio.js?v=20261223-15";
-import { ChessGame } from "./engine.js?v=20261223-15";
-import { getOpeningBookMove } from "./opening-book.js?v=20261223-15";
-import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261223-15";
-import { createReviewEngine } from "./lens-engines.js?v=20261223-15";
-import { initHistory, openHistoryView } from "./history.js?v=20261223-15";
-import { normalizePlayerName } from "./result-format.js?v=20261223-15";
-import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261223-15";
+import { SVG_PIECES } from "./assets.js?v=20261224-2";
+import { sounds } from "./audio.js?v=20261224-2";
+import { ChessGame } from "../model-chess/meel-default/engine.js?v=20261224-2";
+import { getOpeningBookMove } from "./opening-book.js?v=20261224-2";
+import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261224-2";
+import { createReviewEngine } from "./lens-engines.js?v=20261224-2";
+import { initHistory, openHistoryView } from "./history.js?v=20261224-2";
+import { normalizePlayerName } from "./result-format.js?v=20261224-2";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261224-2";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261223-15";
+} from "./engine-cache.js?v=20261224-2";
 import {
   clearLastGame,
   isResumableLastGame,
   loadLastGame,
   saveLastGame,
-} from "./last-game.js?v=20261223-15";
+} from "./last-game.js?v=20261224-2";
 import {
   getReview,
   getSetting,
@@ -26,7 +26,7 @@ import {
   saveGame,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261223-15";
+} from "./chess-db.js?v=20261224-2";
 import {
   clearLearn,
   getLearnReview,
@@ -37,7 +37,7 @@ import {
   resumeLearn,
   startLearn,
   stopLearn,
-} from "./learn.js?v=20261223-15";
+} from "./learn.js?v=20261224-2";
 import {
   saveMoveAPI,
   fetchMovesAPI,
@@ -45,9 +45,9 @@ import {
   createRoomAPI,
   joinRoomAPI,
   sendGameActionAPI,
-} from "./api.js?v=20261223-15";
-import { undoPliesForGame, applyUndo } from "./undo.js?v=20261223-15";
-import { getMeelWasmEngine, disposeMeelUpgradeEngine } from "./meel-wasm.js?v=20261223-15";
+} from "./api.js?v=20261224-2";
+import { undoPliesForGame, applyUndo } from "./undo.js?v=20261224-2";
+import { getMeelWasmEngine, disposeMeelUpgradeEngine } from "./meel-wasm.js?v=20261224-2";
 const game = new ChessGame();
 game.useOpeningBook = true;
 let roomCode = null;
@@ -1861,6 +1861,22 @@ async function findStockfishMove(model, level, searchToken, fen, turn) {
   aiFallbackModel = "meel";
   return null;
 }
+function currentHistoryFens() {
+  const replay = new ChessGame();
+  replay.muteSounds = true;
+  const fens = [replay.getFen()];
+  for (const move of game.history) {
+    replay.executeMove(
+      move.from.r,
+      move.from.c,
+      move.to.r,
+      move.to.c,
+      move.promotedPieceType || move.promotion || null,
+    );
+    fens.push(replay.getFen());
+  }
+  return fens;
+}
 async function findMeelWasmMove(level, searchToken, fen) {
   const upgrade = level === "expert-upgrade" || level === "extreme-upgrade";
   if (!upgrade) return null;
@@ -1870,7 +1886,7 @@ async function findMeelWasmMove(level, searchToken, fen) {
     await engine.init();
     if (searchToken !== aiSearchToken) return null;
     const result = await engine.analyze(
-      { fen, turn: game.turn },
+      { fen, turn: game.turn, historyFens: currentHistoryFens() },
       { depth: 64, timeMs },
     );
     if (searchToken !== aiSearchToken) return null;
@@ -1927,18 +1943,24 @@ async function triggerAiMove(token = aiMoveGeneration) {
         const savedLevel = game.aiDifficulty;
         game.aiDifficulty = upgrade === "expert-upgrade" ? "expert" : "extreme";
         try {
+          await game.loadAi();
+          if (searchToken !== aiSearchToken || token !== aiMoveGeneration) return;
           aiDecision = game.getBestMove(turn);
         } finally {
           game.aiDifficulty = savedLevel;
         }
       }
     } else if (model === "meel") {
+      await game.loadAi();
+      if (searchToken !== aiSearchToken || token !== aiMoveGeneration) return;
       aiDecision = game.getBestMove(turn);
     } else {
       aiDecision = await findStockfishMove(model, game.aiDifficulty, searchToken, fen, turn);
       if (searchToken !== aiSearchToken || token !== aiMoveGeneration) return;
       if (!aiDecision) {
         game.aiModelUsed = "meel";
+        await game.loadAi();
+        if (searchToken !== aiSearchToken || token !== aiMoveGeneration) return;
         aiDecision = game.getBestMove(turn);
       }
     }

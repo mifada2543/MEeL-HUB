@@ -39,7 +39,7 @@ independent software and technologies:
 * Stockfish chess engine and Stockfish.js WASM builds (Stockfish developers; WebAssembly port by Nathan Rugg)
   — https://github.com/nmrugg/stockfish.js
   Stockfish 19 Lite Single and full Single are used by arcade/chess bots and MEeL-Lens under GPL-3.0;
-  see arcade/chess/assets/stockfish/Copying.txt and AUTHORS.
+  see arcade/chess/assets/model-chess/stockfish/Copying.txt and AUTHORS.
 
 These projects are separate works and are governed by their own licenses and
 notices. Their names and trademarks belong to their respective owners. The

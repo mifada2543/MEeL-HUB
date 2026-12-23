@@ -7,7 +7,7 @@ class ChessEngineJsTest extends TestCase
 {
     public function testChessEngineHarness(): void
     {
-        if (!is_file(MEEL_ROOT . '/arcade/chess/assets/js/engine.js')) {
+        if (!is_file(MEEL_ROOT . '/arcade/chess/assets/model-chess/meel-default/engine.js')) {
             $this->markTestSkipped('Modul arcade chess tidak terpasang.');
         }
         exec('node --version 2>&1', $version, $available);

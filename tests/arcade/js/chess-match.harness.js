@@ -6,9 +6,16 @@ const { execSync } = require("node:child_process");
 const { pathToFileURL } = require("node:url");
 
 const ROOT = path.join(__dirname, "..", "..", "..");
-const ENGINE = path.join(ROOT, "arcade", "chess", "assets", "js", "engine.js");
-const ENGINE_DIR = path.join(ROOT, "arcade", "chess", "assets", "js", "engine");
-const IMPORT_LINE = /import \{ sounds \} from "\.\/audio\.js(?:\?[^"]+)?";/;
+const ENGINE_DIR = path.join(
+  ROOT,
+  "arcade",
+  "chess",
+  "assets",
+  "model-chess",
+  "meel-default",
+);
+const ENGINE = path.join(ENGINE_DIR, "engine.js");
+const IMPORT_LINE = /import \{ sounds \} from "(?:\.\.\/\.\.\/js\/|\.\/)audio\.js(?:\?[^"]+)?";/;
 const SOUNDS_STUB =
   "const sounds = { initialized:true, init(){}, playMove(){}, playCapture(){}, playCheck(){}, playCastle(){}, playPromotion(){}, playGameOver(){} };";
 
@@ -39,12 +46,16 @@ async function loadEngine(source, tag) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `chess-match-${tag}-`));
   if (fs.existsSync(ENGINE_DIR)) {
     fs.mkdirSync(path.join(dir, "engine"));
-    for (const name of fs.readdirSync(ENGINE_DIR))
+    for (const name of fs.readdirSync(ENGINE_DIR)) {
+      if (!name.endsWith(".js") || name === "engine.js") continue;
+      fs.copyFileSync(path.join(ENGINE_DIR, name), path.join(dir, name));
       fs.copyFileSync(path.join(ENGINE_DIR, name), path.join(dir, "engine", name));
+    }
   }
   const file = path.join(dir, "engine.mjs");
   fs.writeFileSync(file, source.replace(IMPORT_LINE, SOUNDS_STUB));
   const module = await import(pathToFileURL(file).href);
+  if (typeof module.loadAi === "function") await module.loadAi();
   fs.rmSync(dir, { recursive: true, force: true });
   return module;
 }
@@ -196,10 +207,10 @@ async function runRound(oldModule, newModule, options) {
   const oldSource =
     fs.existsSync(oldRef) && fs.statSync(oldRef).isFile()
       ? fs.readFileSync(oldRef, "utf8")
-      : execSync(`git show ${oldRef}:arcade/chess/assets/js/engine.js`, {
-          cwd: ROOT,
-          encoding: "utf8",
-        });
+      : execSync(
+          `git show ${oldRef}:arcade/chess/assets/model-chess/meel-default/engine.js 2>/dev/null || git show ${oldRef}:arcade/chess/assets/js/engine.js`,
+          { cwd: ROOT, encoding: "utf8", shell: "/bin/bash" },
+        );
   const newSource = fs.readFileSync(ENGINE, "utf8");
   const oldModule = await loadEngine(oldSource, "old");
   const newModule = await loadEngine(newSource, "new");
