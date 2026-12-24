@@ -270,7 +270,7 @@ include __DIR__ . '/../../partials/scripts.php';
                   <button data-level="expert" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Ahli · 2300-2450">Ahli (2300-2450)</button>
                   <button data-level="expert-upgrade" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Ahli - Upgrade · ~2500">Ahli - Upgrade (~2500)</button>
                   <button data-level="extreme" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Berbahaya · 2400-2550">Berbahaya (2400-2550)</button>
-                  <button data-level="extreme-upgrade" class="diff-btn diff-btn--wide" aria-pressed="false" title="Tingkat kesulitan AI: Berbahaya - Upgrade · ~3000">Berbahaya - Upgrade (~3000)</button>
+                  <button data-level="extreme-upgrade" class="diff-btn diff-btn--wide" aria-pressed="false" title="Tingkat kesulitan AI: Berbahaya - Upgrade · ~2476">Berbahaya - Upgrade (~2476)</button>
                 </div>
                 <label class="chess-label bot-setup-label">Main sebagai</label>
                 <div class="diff-grid diff-grid--2" role="group" aria-label="Pilih warna bidak">

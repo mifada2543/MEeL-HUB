@@ -137,7 +137,7 @@ with a small delay so the board repaints before a search starts.
 | Expert | `expert` | Ahli / Expert | iterative depth 6, 1800 ms cap | 2300-2450 |
 | Extreme | `extreme` | Berbahaya / Dangerous | iterative depth 8, 2600 ms cap, check extension (max 4 per line) | 2400-2550 |
 | Expert - Upgrade | `expert-upgrade` | Ahli - Upgrade / Expert - Upgrade | WASM SIMD search in a Web Worker, 4000 ms max | ~2500 target (unverified) |
-| Extreme - Upgrade | `extreme-upgrade` | Berbahaya - Upgrade / Dangerous - Upgrade | WASM SIMD search in a Web Worker, 6000 ms max | ~3000 target (unverified) |
+| Extreme - Upgrade | `extreme-upgrade` | Berbahaya - Upgrade / Dangerous - Upgrade | WASM SIMD search in a Web Worker, 6000 ms max | measured ~2476 (95% CI 2419–2540; summary run `merged`) |
 
 URL boot accepts `?bot=easy|medium|hard|expert|extreme`; Indonesian aliases
 `mudah`, `normal`, `sukar`, `ahli`, `master`, `berbahaya`, and `ekstrem` are
@@ -203,8 +203,11 @@ and runs the search inside a module Web Worker
 (`assets/js/meel-wasm.js` + `assets/model-chess/meel-upgrade/worker.js`), keeping the board UI
 responsive during the 4-second (Expert - Upgrade) and 6-second (Extreme -
 Upgrade) budgets. If WASM loading/search fails, the mode falls back to the
-existing JavaScript Expert/Extreme search. Targets ~2500 and ~3000 Elo are
-development targets until a full benchmark run validates them.
+existing JavaScript Expert/Extreme search. A 144-game summary run (`merged`)
+measured `extreme-upgrade` at ~2476 Elo (95% CI 2419–2540) against anchors
+2200/2400, with 0 failures and 0 over-budget moves; see the
+[AI Elo Benchmark](benchmark.md). The ~3000 target remains unmet, and
+`expert-upgrade` (target ~2500) is still unverified.
 
 ## MEeL-Lens Integration
 
@@ -424,10 +427,13 @@ gitignored `benchmark/chess-elo/` folder and is not part of `node --test` or
 - **Upgrade build artifacts are untracked:** only `engine.wasm.br` and the
   module worker are committed; `engine.wasm`, `engine.js`, `engine.cpp`, and
   `build.sh` are local build/training artifacts.
-- **Upgrade target Elo is unverified:** `expert-upgrade` and `extreme-upgrade` are
-  new WASM-backed modes with development targets around 2500 and 3000 Elo;
-  those numbers require a new benchmark run before being treated as measured,
-  and the original Expert/Extreme levels keep their existing measured ranges.
+- **Upgrade Elo is only partially measured:** a 144-game summary run (`merged`)
+  measured `extreme-upgrade` at ~2476 Elo (95% CI 2419–2540) against Stockfish
+  Lite anchors 2200/2400; raw PGNs/logs for that run were unavailable, so it
+  was not independently replay-audited or broken down by opening/color.
+  `expert-upgrade` (target ~2500) and the ~3000 target for `extreme-upgrade`
+  remain unverified, and the original Expert/Extreme levels keep their existing
+  measured ranges.
 - **PGN export, no PGN import:** saved local/vs-AI history games can be
   exported as PGN files from the history list; PGN import is not implemented,
   and online room moves remain on the server for LAN play.

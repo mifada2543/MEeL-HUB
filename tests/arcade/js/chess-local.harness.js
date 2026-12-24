@@ -535,7 +535,7 @@ tests["meel-upgrade-modes"] = async () => {
   assert.match(main, /"expert-upgrade": "Ahli - Upgrade"/);
   assert.match(main, /"extreme-upgrade": "Berbahaya - Upgrade"/);
   assert.match(main, /"expert-upgrade": "~2500"/);
-  assert.match(main, /"extreme-upgrade": "~3000"/);
+  assert.match(main, /"extreme-upgrade": "~2476"/);
   assert.match(main, /import \{ getMeelWasmEngine, disposeMeelUpgradeEngine \} from "\.\/meel-wasm\.js/);
   assert.match(main, /const timeMs = level === "expert-upgrade" \? 4000 : 6000;/);
   assert.match(main, /upgrade \? 0 : delay/, "mode upgrade tidak boleh tertunda delay UI tambahan");

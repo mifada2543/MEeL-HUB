@@ -5,7 +5,10 @@ Sedang, Sulit, Ahli, Extreme/Berbahaya) melawan Stockfish 19 Lite WASM. Isinya
 mencakup dua run final pada skala nominal, build lawan, dan set 12 pembukaan
 lama yang sama: **run Easy–Expert 576 game** (`full-20261222`, 144 game per
 tingkat) dan **run Extreme 144 game** (`extreme-20261222`, 72 game melawan
-`2200` dan 72 melawan `2400`). Harness benchmark manual berada di folder
+`2200` dan 72 melawan `2400`). Ringkasan agregat terpisah untuk mode WASM
+`extreme-upgrade` dari run `merged` (144 game, 72 per acuan) juga dilaporkan
+di bawah; game/log mentah run tersebut tidak tersedia. Harness benchmark
+manual berada di folder
 `benchmark/chess-elo/` yang di-gitignore dan bukan bagian dari `node --test`
 maupun `composer test:all`.
 
@@ -127,6 +130,34 @@ game final.
   Sedang, 83°C Sulit, 84°C Ahli, 83°C Extreme); benchmark berjalan satu game
   pada satu waktu dengan governor `powersave` bawaan dan tanpa GPU.
 
+## Benchmark Mode Upgrade (`extreme-upgrade`, run `merged`)
+
+Ringkasan terpisah dari 144 game untuk mode WASM `extreme-upgrade` (72 game
+melawan `2200` dan 72 melawan `2400`) tercatat dari run `merged`. Hanya data
+ringkasan agregat yang tersedia; game/log mentah tidak dapat diakses, sehingga
+rincian per pembukaan/warna dan audit ulang langkah demi langkah tidak dapat
+dilakukan. Ringkasan melaporkan **144/144 game selesai, 0 kegagalan**.
+
+| Tingkat | Acuan | Game | M | R | K | Skor | Estimasi Elo | IK 95% |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `extreme-upgrade` | 2200 | 72 | 55 | 7 | 10 | 81,25% | 2455 | 2372–2561 |
+| `extreme-upgrade` | 2400 | 72 | 39 | 12 | 21 | 62,50% | 2489 | 2410–2566 |
+| **Keseluruhan** | — | **144** | **94** | **19** | **31** | **71,88%** | **2476** | **2419–2540** |
+
+Ringkasan performa: rata-rata waktu berpikir **5546 ms**, maksimum **6051 ms**,
+**0 langkah melewati batas waktu**, rata-rata **1.582.526 node**, rata-rata
+kedalaman **10,17**, dan **8.779 langkah total**. Nilai maksimum 51 ms di atas
+batas nominal 6000 ms, tetapi harness tetap menghitungnya sebagai 0 over budget
+karena toleransi. Throughput rata-rata sekitar 285 ribu node/detik, atau sekitar
+13,89 miliar node sepanjang run.
+
+Dibanding run Extreme JS lama (Elo 2469, IK 95% 2416–2527; rata-rata 1978,5 ms,
+252.566 node, kedalaman 7, 3525 langkah melewati batas), `extreme-upgrade`
+memakai waktu/node jauh lebih banyak dan mencapai kedalaman lebih tinggi, tetapi
+estimasi Elo hanya sekitar 7 poin lebih tinggi; interval kepercayaannya banyak
+tumpang tindih. Target pengembangan ~3000 belum tercapai dalam ringkasan ini,
+dan `expert-upgrade` belum di-benchmark.
+
 ## Analisis Kekuatan
 
 - **Urutan dan pemisahan:** Estimasi nominal final adalah Mudah 860 (IK 95%
@@ -221,6 +252,12 @@ game final.
   Keduanya memakai hash engine MEeL, build Stockfish Lite, dan set 12 pembukaan
   lama yang sama, tetapi Extreme tidak melalui penyaringan/kalibrasi sehingga
   perbandingan lintas run membawa ketidakpastian tambahan.
+- **Benchmark upgrade hanya ringkasan:** run terpisah `extreme-upgrade` `merged`
+  hanya melaporkan agregat (144 game, M/R/K, estimasi Elo, waktu, node,
+  kedalaman). Game/log mentah, hash engine/commit, rincian pembukaan/warna, dan
+  validasi replay tidak tersedia, jadi bukti ini lebih lemah daripada dataset
+  720 game Easy–Expert/Extreme di atas; `expert-upgrade` belum memiliki data
+  benchmark.
 - **Label `UCI_Elo` nominal dan tidak linear:** kalibrasi self-play di atas
   menunjukkan bahwa jarak label yang sama bukan jarak Elo yang sama pada build
   ini. Skala utama memakai label nominal agar sebanding dengan lawan yang

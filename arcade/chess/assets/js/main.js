@@ -145,7 +145,7 @@ const DIFFICULTY_ELO_RANGES = {
   expert: "2300-2450",
   extreme: "2400-2550",
   "expert-upgrade": "~2500",
-  "extreme-upgrade": "~3000",
+  "extreme-upgrade": "~2476",
 };
 const BOT_MODELS = {
   meel: {

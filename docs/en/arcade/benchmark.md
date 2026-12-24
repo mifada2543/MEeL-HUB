@@ -5,7 +5,10 @@ This page reports the empirical strength of the five Arcade chess AI levels
 It covers two final runs on the same nominal scale, opponent build, and legacy
 12-opening set: the **576-game Easy–Expert run** (`full-20261222`, 144 games per
 level) and the **144-game Extreme run** (`extreme-20261222`, 72 games vs `2200`
-and 72 vs `2400`). The manual benchmark harness lives in the gitignored
+and 72 vs `2400`). A separate aggregate summary for the WASM
+`extreme-upgrade` mode from run `merged` (144 games, 72 per anchor) is also
+reported below; raw games/logs for that run were unavailable. The manual
+benchmark harness lives in the gitignored
 `benchmark/chess-elo/` folder and is not part of `node --test` or
 `composer test:all`.
 
@@ -126,6 +129,34 @@ replay failures, illegal moves, crashes, or timeouts in the final games.
   Medium, 83°C Hard, 84°C Expert, 83°C Extreme); the benchmark ran one game at a
   time with the existing `powersave` governor and no GPU.
 
+## Upgrade Mode Benchmark (`extreme-upgrade`, run `merged`)
+
+A separate 144-game summary for the WASM `extreme-upgrade` mode (72 games each
+against `2200` and `2400`) was recorded from run `merged`. Only aggregate
+summary data was available; raw games/logs were not accessible, so per-opening
+and color breakdowns and an independent replay audit could not be performed.
+The summary reports **144/144 games completed, 0 failures**.
+
+| Difficulty | Anchor | Games | W | D | L | Score | Est Elo | 95% CI |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `extreme-upgrade` | 2200 | 72 | 55 | 7 | 10 | 81.25% | 2455 | 2372–2561 |
+| `extreme-upgrade` | 2400 | 72 | 39 | 12 | 21 | 62.50% | 2489 | 2410–2566 |
+| **Overall** | — | **144** | **94** | **19** | **31** | **71.88%** | **2476** | **2419–2540** |
+
+Performance summary: average thinking time **5546 ms**, maximum **6051 ms**,
+**0 over-budget moves**, average **1,582,526 nodes**, average depth **10.17**,
+and **8,779 total moves**. The maximum is 51 ms above the nominal 6000 ms cap
+but is still counted as 0 over budget by the harness tolerance. Average
+throughput is roughly 285k nodes/second, or about 13.89 billion nodes across
+the run.
+
+Compared with the original JS Extreme run (2469 Elo, 95% CI 2416–2527; average
+1978.5 ms, 252,566 nodes, depth 7, 3525 over-cap moves), `extreme-upgrade`
+uses substantially more time/nodes and depth but its estimated Elo is only
+about 7 points higher; the confidence intervals overlap heavily. The ~3000
+development target remains unmet in this summary, and `expert-upgrade` has not
+been benchmarked yet.
+
 ## Strength Analysis
 
 - **Ordering and separation:** The final nominal estimates are Easy 860 (95%
@@ -215,6 +246,12 @@ replay failures, illegal moves, crashes, or timeouts in the final games.
   `extreme-20261222` run. Both used the same MEeL engine hash, Stockfish Lite
   build, and legacy 12-opening set, but Extreme skipped screening/calibration,
   so cross-run comparisons carry extra uncertainty.
+- **Upgrade benchmark is summary-only:** the separate `extreme-upgrade` run
+  `merged` reports aggregate totals only (144 games, W/D/L, estimated Elo,
+  timing, node count, depth). Raw games, logs, engine/commit hash, opening and
+  color breakdowns, and replay validation were not available, so this result is
+  weaker evidence than the 720-game Easy–Expert/Extreme dataset above;
+  `expert-upgrade` has no benchmark data yet.
 - **`UCI_Elo` labels are nominal and non-linear:** the self-play calibration
   above shows that equal label gaps are not equal Elo gaps in this build. The
   headline uses nominal labels for comparability with the configured opponent,
