@@ -129,15 +129,26 @@ with a small delay so the board repaints before a search starts.
 
 ## Difficulty Levels
 
-| Level | Internal key | UI label (ID / EN) | Search settings | Elo range (nominal) |
+| Level | Internal key | UI label (ID / EN) | Search settings | Elo range / UI detail |
 |---|---|---|---|---|
 | Easy | `easy` | Mudah / Easy | depth 1, 25% blunder chance from top 4 moves within 90 cp | 750-950 |
 | Medium | `medium` | Sedang / Medium | depth 2, no time cap | 1500-1650 |
 | Hard | `hard` | Sulit / Hard | iterative depth 4, 900 ms cap | 1950-2100 |
 | Expert | `expert` | Ahli / Expert | iterative depth 6, 1800 ms cap | 2300-2450 |
 | Extreme | `extreme` | Berbahaya / Dangerous | iterative depth 8, 2600 ms cap, check extension (max 4 per line) | 2400-2550 |
-| Expert - Upgrade | `expert-upgrade` | Ahli - Upgrade / Expert - Upgrade | WASM SIMD search in a Web Worker, 4000 ms max | ~2500 target (no anchor yet; head-to-head +417 vs `expert`) |
-| Extreme - Upgrade | `extreme-upgrade` | Berbahaya - Upgrade / Dangerous - Upgrade | WASM SIMD search in a Web Worker, 6000 ms max | measured ~2476 (95% CI 2419–2540; run `merged`); head-to-head +374 vs `extreme` |
+| Expert - Upgrade | `expert-upgrade` | Expert Upgrade | WASM SIMD search in a Web Worker, 4000 ms max | UI button: `Expert Upgrade`; ~2500 target (no anchor yet); head-to-head +417 vs `expert`, +280 vs `extreme` |
+| Extreme - Upgrade | `extreme-upgrade` | Extreme Upgrade | WASM SIMD search in a Web Worker, 6000 ms max | UI button: `Extreme Upgrade`; pre-optimization summary ~2476 (95% CI 2419–2540; run `merged`); head-to-head +374 vs `extreme` |
+
+In the UI, the five standard levels appear in order (Easy, Medium, Hard, Expert,
+Dangerous), followed by a separate **Upgrade Mode** group with
+`Expert Upgrade` and `Extreme Upgrade`
+and a note that both are stronger than their standard counterparts. The upgrade
+group is hidden when a Stockfish model is selected. The ~2500 target and
+pre-optimization ~2476 summary stay documented on the benchmark page rather
+than in button labels so they are not mistaken for absolute Elo ratings
+comparable to the head-to-head results. This order is supported by run
+`h2h-20261225-extreme-vs-expert-upgrade`: `expert-upgrade` beat JS `extreme`
+34W/12D/2L (83.33%, +280 Elo, 95% CI +191…+394, 0 failures/traps).
 
 URL boot accepts `?bot=easy|medium|hard|expert|extreme`; Indonesian aliases
 `mudah`, `normal`, `sukar`, `ahli`, `master`, `berbahaya`, and `ekstrem` are
@@ -149,7 +160,7 @@ The bot setup chooses a model first, then color and difficulty:
 
 | Model | Levels | Play behavior |
 |---|---|---|
-| `MEeL` | Easy–Expert, Extreme, Expert - Upgrade, Extreme - Upgrade | Local MEeL-Chess search with the Elo ranges above; upgrade modes use the WASM SIMD core |
+| `MEeL` | Easy, Medium, Hard, Expert, Extreme + Upgrade Mode group (Expert - Upgrade, Extreme - Upgrade) | Local MEeL-Chess search with the Elo ranges above; upgrade modes use the WASM SIMD core |
 | `Stockfish Lite` | Easy–Expert | Stockfish 19 Lite Single WASM with nominal `UCI_Elo` 1320/1600/1900/2400, depth 4/6/8/12, and movetime 250/400/700/1200 ms |
 | `Stockfish` | Easy–Expert | Stockfish 19 full Single WASM (worker JS local; local asset cached automatically and loaded cache-first with local-server fallback, or from the pinned unpkg CDN on-demand only when local is missing) with the same level mapping; full WASM is `99,169,054` decoded bytes (~73 MB Brotli), and the option is disabled if neither local nor remote source is available |
 
@@ -218,10 +229,15 @@ SEE attacker generation, immediate play when only one root move is legal, and a
 colors, 48 games per pair), `expert-upgrade` scored 41W/6D/1L (91.67%, +417 Elo,
 95% CI +307…+597) against `expert`, and `extreme-upgrade` scored 38W/10D/0L
 (89.58%, +374 Elo, 95% CI +280…+504) against `extreme`; all 96 games were
-valid and replay-verified with zero traps/errors. These are relative
-head-to-head gains, not absolute Stockfish-anchored Elo, so the ~3000 anchor
-target remains unmet and `expert-upgrade` still has no direct Stockfish-anchor
-measurement (target ~2500).
+valid and replay-verified with zero traps/errors. The follow-up
+`h2h-20261225-extreme-vs-expert-upgrade` run (48 games, 24 openings × 2 colors,
+10 workers) showed `expert-upgrade` also beat JS `extreme` 34W/12D/2L (83.33%,
++280 Elo, 95% CI +191…+394; 87.5% White, 79.2% Black) with 0 failures/traps, so
+both upgrade modes are placed after the standard levels in the UI's Upgrade
+Mode group. These are relative head-to-head gains, not absolute
+Stockfish-anchored Elo, so the ~3000 anchor target remains unmet and
+`expert-upgrade` still has no direct Stockfish-anchor measurement (target
+~2500).
 
 ## MEeL-Lens Integration
 
@@ -447,11 +463,15 @@ gitignored `benchmark/chess-elo/` folder and is not part of `node --test` or
   run were unavailable, so it was not independently replay-audited or broken
   down by opening/color. The optimized runtime later beat `expert` by +417 Elo
   and `extreme` by +374 Elo in the replay-validated 96-game head-to-head run
-  `h2h-20261224-final` (91.67% and 89.58% scores, 0 failures), but that run is
-  relative only and is not Stockfish-anchored. `expert-upgrade` (target ~2500)
-  and the ~3000 anchor target for `extreme-upgrade` remain unverified against
-  anchors, and the original Expert/Extreme levels keep their existing measured
-  ranges.
+  `h2h-20261224-final` (91.67% and 89.58% scores, 0 failures), and in the
+  follow-up 48-game run `h2h-20261225-extreme-vs-expert-upgrade`,
+  `expert-upgrade` beat JS `extreme` by +280 Elo (34W/12D/2L, 83.33%, 95% CI
+  +191…+394, 0 failures). All of those head-to-head runs are relative only and
+  are not Stockfish-anchored. UI buttons show only `Expert Upgrade` /
+  `Extreme Upgrade`, without technology or time-budget suffixes, so they are not mistaken
+  for absolute Elo comparisons; the ~2500 target and ~3000 anchor target remain
+  unverified against anchors, and the original Expert/Extreme levels keep their
+  existing measured ranges.
 - **PGN export, no PGN import:** saved local/vs-AI history games can be
   exported as PGN files from the history list; PGN import is not implemented,
   and online room moves remain on the server for LAN play.

@@ -268,9 +268,15 @@ include __DIR__ . '/../../partials/scripts.php';
                   <button data-level="medium" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Sedang · 1500-1650">Sedang (1500-1650)</button>
                   <button data-level="hard" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Sulit · 1950-2100">Sulit (1950-2100)</button>
                   <button data-level="expert" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Ahli · 2300-2450">Ahli (2300-2450)</button>
-                  <button data-level="expert-upgrade" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Ahli - Upgrade · ~2500">Ahli - Upgrade (~2500)</button>
-                  <button data-level="extreme" class="diff-btn" aria-pressed="false" title="Tingkat kesulitan AI: Berbahaya · 2400-2550">Berbahaya (2400-2550)</button>
-                  <button data-level="extreme-upgrade" class="diff-btn diff-btn--wide" aria-pressed="false" title="Tingkat kesulitan AI: Berbahaya - Upgrade · ~2476">Berbahaya - Upgrade (~2476)</button>
+                  <button data-level="extreme" class="diff-btn diff-btn--wide" aria-pressed="false" title="Tingkat kesulitan AI: Berbahaya · 2400-2550">Berbahaya (2400-2550)</button>
+                </div>
+                <div class="diff-level-group" data-level-group="upgrade">
+                  <div id="upgrade-mode-label" class="diff-group-label">Mode Upgrade</div>
+                  <div class="diff-grid diff-grid--2" role="group" aria-labelledby="upgrade-mode-label" aria-describedby="upgrade-mode-note">
+                    <button data-level="expert-upgrade" class="diff-btn diff-btn--wide" aria-pressed="false" title="Tingkat kesulitan AI: Expert Upgrade">Expert Upgrade</button>
+                    <button data-level="extreme-upgrade" class="diff-btn diff-btn--wide" aria-pressed="false" title="Tingkat kesulitan AI: Extreme Upgrade">Extreme Upgrade</button>
+                  </div>
+                  <p id="upgrade-mode-note" class="diff-group-note">Lebih kuat dari level standar padanannya.</p>
                 </div>
                 <label class="chess-label bot-setup-label">Main sebagai</label>
                 <div class="diff-grid diff-grid--2" role="group" aria-label="Pilih warna bidak">

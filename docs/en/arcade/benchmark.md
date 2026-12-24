@@ -10,7 +10,9 @@ and 72 vs `2400`). A separate aggregate summary for the WASM
 reported below; raw games/logs for that run were unavailable. A later 96-game
 head-to-head run (`h2h-20261224-final`) compares both upgrade modes directly
 against their production JS baselines on shared openings, with replay
-validation. The manual benchmark harness lives in the gitignored
+validation. A follow-up 48-game run (`h2h-20261225-extreme-vs-expert-upgrade`)
+compares `extreme` JS against `expert-upgrade` to check cross-mode placement.
+The manual benchmark harness lives in the gitignored
 `benchmark/chess-elo/` folder and is not part of `node --test` or
 `composer test:all`.
 
@@ -192,6 +194,36 @@ allowance. These are relative head-to-head estimates on shared openings, not
 absolute Stockfish-anchored ratings, and their budgets/conditions differ from
 the anchor runs above.
 
+## Cross-Mode Benchmark (`extreme` vs `expert-upgrade`, run `h2h-20261225-extreme-vs-expert-upgrade`)
+
+The follow-up 48-game run compared production JavaScript `extreme` (2600 ms /
+depth 8) against `expert-upgrade` (4000 ms / depth 64) using the same production
+worker and search code, all 24 `openings-v2.json` openings once with each
+color, 10 parallel workers, no opening book/UI delay, and 160-ply draw
+adjudication. All 48 games were valid with 0 invalid records, 0 traps/errors,
+and 0 replay-validation failures.
+
+```bash
+node benchmark/chess-elo/head-to-head.mjs --run h2h-20261225-extreme-vs-expert-upgrade --games 48 --max-plies 160 --workers 10 --pairs extreme-vs-expert-upgrade
+```
+
+| Pair (production JS vs upgrade) | Games | W | D | L | Upgrade score | Elo diff | 95% CI | White / Black |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `extreme` vs `expert-upgrade` | 48 | 34 | 12 | 2 | 83.33% | +280 | +191…+394 | 87.5% / 79.2% |
+
+There were 36 checkmates, 9 draws (3 of them 160-ply adjudications), and 0
+stalemates; average game length was 104.83 plies. Representative performance:
+`extreme` averaged 2118.83 ms (maximum 2625.49 ms), 6.63 average depth, and
+120,981 nodes; `expert-upgrade` averaged 2908.23 ms (maximum 4005.13 ms), 12.7
+average depth, and 1,373,884 nodes; the harness counted 0 moves over its
+cap+100 ms tolerance allowance for either side. The `expert-upgrade` advantage
+is significant on this sample and held with both colors (87.5% White, 79.2%
+Black), so `expert-upgrade` is stronger than JS `extreme` despite its Expert-tier
+name. This is a relative head-to-head estimate, not absolute Stockfish-anchored
+Elo. `expert-upgrade` and `extreme-upgrade` have not been played directly
+against each other; their order inside the upgrade group follows tier/budget,
+not a measured ranking between the two.
+
 ## Strength Analysis
 
 - **Ordering and separation:** The final nominal estimates are Easy 860 (95%
@@ -201,6 +233,14 @@ the anchor runs above.
   overall scores are not monotonic (Easy 6.6%, Medium 62.5%, Hard 45.8%, Expert
   57.6%, Extreme 71.2%) because each level faced a different anchor pair;
   compare the nominal estimates instead.
+- **Cross-tier upgrade placement:** In the 96-game run, `expert-upgrade` beat
+  `expert` (+417 Elo) and `extreme-upgrade` beat `extreme` (+374 Elo). The
+  follow-up 48-game run showed `expert-upgrade` also beat JS `extreme` (+280
+  Elo, 95% CI +191…+394, 83.33%), consistently with both colors. The UI
+  therefore places both upgrade modes after the five standard levels in a
+  separate **Upgrade Mode** group; these numbers are relative head-to-head
+  results, not absolute Elo, and `expert-upgrade` vs `extreme-upgrade` has not
+  been measured directly.
 - **Per-anchor results:** Easy scored 1.0% vs 1320 (0W/1D/47L), 4.2% vs `w1`
   (0/4/44), and 14.6% vs `w2` (0/14/34), with no wins. Medium scored 87.5% vs
   1320 (59/8/5) and 37.5% vs 1600 (18/18/36). Hard scored 52.1% vs 1900
@@ -287,9 +327,11 @@ the anchor runs above.
   engine/commit hash, opening and color breakdowns, and replay validation were
   not available for that anchor run, so it is weaker evidence than the
   720-game Easy–Expert/Extreme dataset above; `expert-upgrade` has no anchored
-  Stockfish rating yet. The newer `h2h-20261224-final` run adds fully validated
-  relative head-to-head games for both upgrade modes, but it is not anchored to
-  Stockfish and cannot replace the absolute Elo estimates.
+  Stockfish rating yet. The newer `h2h-20261224-final` run (96 games) and
+  `h2h-20261225-extreme-vs-expert-upgrade` run (48 games) add fully validated
+  relative head-to-head games for both upgrade modes and a cross-mode
+  comparison, but neither is anchored to Stockfish and they cannot replace the
+  absolute Elo estimates.
 - **`UCI_Elo` labels are nominal and non-linear:** the self-play calibration
   above shows that equal label gaps are not equal Elo gaps in this build. The
   headline uses nominal labels for comparability with the configured opponent,
@@ -423,6 +465,9 @@ color.
   `benchmark/chess-elo/lib/engine.mjs`, `benchmark/chess-elo/lib/stats.mjs`,
   `benchmark/chess-elo/lib/sf-proxy.mjs`,
   `benchmark/chess-elo/lib/sf-worker.mjs`.
+- Head-to-head: `benchmark/chess-elo/head-to-head.mjs` (pairs `expert`, `extreme`,
+  and `extreme-vs-expert-upgrade`; 48 games per pair by default; supports
+  `--resume` and `--pairs`).
 - Data: `benchmark/chess-elo/openings.json` (legacy set used by both runs;
   SHA-256 `39000c094679b5f16765e403e8521b46cd8d46a5f9b3e4f3694224fa79698e30`),
   plus the separate `openings-v2.json` and `openings-match.json` sets;

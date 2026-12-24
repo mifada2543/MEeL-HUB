@@ -135,17 +135,15 @@ const DIFFICULTY_LABELS = {
   hard: "Sulit",
   expert: "Ahli",
   extreme: "Berbahaya",
-  "expert-upgrade": "Ahli - Upgrade",
-  "extreme-upgrade": "Berbahaya - Upgrade",
+  "expert-upgrade": "Expert Upgrade",
+  "extreme-upgrade": "Extreme Upgrade",
 };
-const DIFFICULTY_ELO_RANGES = {
+const DIFFICULTY_DETAILS = {
   easy: "750-950",
   medium: "1500-1650",
   hard: "1950-2100",
   expert: "2300-2450",
   extreme: "2400-2550",
-  "expert-upgrade": "~2500",
-  "extreme-upgrade": "~2476",
 };
 const BOT_MODELS = {
   meel: {
@@ -187,13 +185,13 @@ function activeBotModel() {
 }
 function difficultyLabel(level, model = "meel") {
   const label = DIFFICULTY_LABELS[level] || level;
-  const range = model === "meel" ? DIFFICULTY_ELO_RANGES[level] : null;
-  return range ? `${label} (${range})` : label;
+  const detail = model === "meel" ? DIFFICULTY_DETAILS[level] : null;
+  return detail ? `${label} (${detail})` : label;
 }
 function difficultyMetaLabel(level, model = "meel") {
   const label = DIFFICULTY_LABELS[level] || level;
-  const range = model === "meel" ? DIFFICULTY_ELO_RANGES[level] : null;
-  return range ? `${label} · ${range}` : label;
+  const detail = model === "meel" ? DIFFICULTY_DETAILS[level] : null;
+  return detail ? `${label} · ${detail}` : label;
 }
 
 function sideLabel(color) {
@@ -2434,6 +2432,12 @@ function syncDifficultyUI() {
     btn.title = locked
       ? `Tingkat kesulitan terkunci sampai permainan selesai (${difficultyMetaLabel(level, activeModel)})`
       : `Tingkat kesulitan AI: ${difficultyMetaLabel(level, activeModel)}`;
+  });
+  document.querySelectorAll("[data-level-group]").forEach((group) => {
+    group.classList.toggle(
+      "hidden",
+      !group.querySelector("[data-level]:not(.hidden)"),
+    );
   });
   const fullUnavailable = isStockfishFullUnavailable();
   document.querySelectorAll("[data-bot-model]").forEach((btn) => {

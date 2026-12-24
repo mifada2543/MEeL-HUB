@@ -422,6 +422,30 @@
 .diff-btn--wide {
   grid-column: 1 / -1;
 }
+.diff-level-group {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--chess-border);
+}
+.diff-level-group.hidden {
+  display: none;
+}
+.diff-group-label {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--chess-text-muted);
+}
+.diff-level-group .diff-grid {
+  margin-top: 6px;
+}
+.diff-group-note {
+  margin-top: 6px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--chess-text-muted);
+}
 .diff-btn {
   display: inline-flex;
   align-items: center;

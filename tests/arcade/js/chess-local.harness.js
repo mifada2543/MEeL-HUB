@@ -532,16 +532,36 @@ tests["meel-upgrade-modes"] = async () => {
   const lastGame = fs.readFileSync(path.join(JS, "last-game.js"), "utf8");
   const history = fs.readFileSync(path.join(JS, "history.js"), "utf8");
   const pgn = fs.readFileSync(path.join(JS, "pgn.js"), "utf8");
-  assert.match(main, /"expert-upgrade": "Ahli - Upgrade"/);
-  assert.match(main, /"extreme-upgrade": "Berbahaya - Upgrade"/);
-  assert.match(main, /"expert-upgrade": "~2500"/);
-  assert.match(main, /"extreme-upgrade": "~2476"/);
+  const i18n = fs.readFileSync(path.join(ROOT, "arcade", "assets", "js", "arcade-i18n.js"), "utf8");
+  assert.match(main, /"expert-upgrade": "Expert Upgrade"/);
+  assert.match(main, /"extreme-upgrade": "Extreme Upgrade"/);
+  assert.doesNotMatch(main, /"expert-upgrade": "WASM 4 detik"/);
+  assert.doesNotMatch(main, /"extreme-upgrade": "WASM 6 detik"/);
   assert.match(main, /import \{ getMeelWasmEngine, disposeMeelUpgradeEngine \} from "\.\/meel-wasm\.js/);
   assert.match(main, /const timeMs = level === "expert-upgrade" \? 4000 : 6000;/);
   assert.match(main, /upgrade \? 0 : delay/, "mode upgrade tidak boleh tertunda delay UI tambahan");
   assert.match(main, /async function findMeelWasmMove/);
-  assert.match(html, /data-level="expert-upgrade"/);
-  assert.match(html, /data-level="extreme-upgrade"/);
+  const levels = Array.from(html.matchAll(/data-level="([^"]+)"/g), (match) => match[1]);
+  assert.deepEqual(levels, [
+    "easy",
+    "medium",
+    "hard",
+    "expert",
+    "extreme",
+    "expert-upgrade",
+    "extreme-upgrade",
+  ]);
+  const upgradeGroup = html.indexOf('data-level-group="upgrade"');
+  assert.ok(upgradeGroup > html.indexOf('data-level="extreme"'));
+  assert.ok(html.indexOf('data-level="expert-upgrade"') > upgradeGroup);
+  assert.match(html, /id="upgrade-mode-label"[^>]*>Mode Upgrade</);
+  assert.match(html, /Lebih kuat dari level standar padanannya\./);
+  assert.match(main, /\[data-level-group\]/);
+  assert.match(i18n, /"Mode Upgrade": "Upgrade Mode"/);
+  assert.match(i18n, /"Lebih kuat dari level standar padanannya\.": "Stronger than its standard counterpart\."/);
+  assert.match(html, /data-level="expert-upgrade"[^>]*>Expert Upgrade/);
+  assert.match(html, /data-level="extreme-upgrade"[^>]*>Extreme Upgrade/);
+  assert.doesNotMatch(html, /WASM [46] detik/);
   assert.match(constants, /"expert-upgrade"/);
   assert.match(constants, /"extreme-upgrade"/);
   assert.match(boot, /'expert-upgrade'/);

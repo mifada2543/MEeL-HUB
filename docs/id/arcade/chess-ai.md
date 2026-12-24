@@ -129,15 +129,26 @@ agar papan sempat dirender sebelum pencarian dimulai.
 
 ## Tingkat Kesulitan
 
-| Tingkat | Kunci internal | Label UI (ID / EN) | Pengaturan pencarian | Rentang Elo (nominal) |
+| Tingkat | Kunci internal | Label UI (ID / EN) | Pengaturan pencarian | Rentang Elo / detail UI |
 |---|---|---|---|---|
 | Mudah | `easy` | Mudah / Easy | depth 1, peluang blunder 25% dari 4 langkah teratas dalam 90 cp | 750-950 |
 | Sedang | `medium` | Sedang / Medium | depth 2, tanpa batas waktu | 1500-1650 |
 | Sulit | `hard` | Sulit / Hard | iterative depth 4, batas 900 ms | 1950-2100 |
 | Ahli | `expert` | Ahli / Expert | iterative depth 6, batas 1800 ms | 2300-2450 |
 | Extreme | `extreme` | Berbahaya / Dangerous | iterative depth 8, batas 2600 ms, check extension (maks 4 per jalur) | 2400-2550 |
-| Ahli - Upgrade | `expert-upgrade` | Ahli - Upgrade / Expert - Upgrade | pencarian WASM SIMD di Web Worker, maks 4000 ms | target ~2500 (belum beracuan; head-to-head +417 vs `expert`) |
-| Berbahaya - Upgrade | `extreme-upgrade` | Berbahaya - Upgrade / Dangerous - Upgrade | pencarian WASM SIMD di Web Worker, maks 6000 ms | terukur ~2476 (IK 95% 2419–2540; run `merged`); head-to-head +374 vs `extreme` |
+| Ahli - Upgrade | `expert-upgrade` | Expert Upgrade | pencarian WASM SIMD di Web Worker, maks 4000 ms | label tombol: `Expert Upgrade`; target ~2500 belum beracuan; head-to-head +417 vs `expert`, +280 vs `extreme` |
+| Berbahaya - Upgrade | `extreme-upgrade` | Extreme Upgrade | pencarian WASM SIMD di Web Worker, maks 6000 ms | label tombol: `Extreme Upgrade`; ringkasan pra-optimasi ~2476 (IK 95% 2419–2540; run `merged`); head-to-head +374 vs `extreme` |
+
+Di UI, lima tingkat standar tampil berurutan (Mudah, Sedang, Sulit, Ahli,
+Berbahaya), lalu dua mode upgrade ditempatkan di grup terpisah **Mode Upgrade**
+sebagai `Expert Upgrade` dan `Extreme Upgrade` dengan catatan bahwa keduanya lebih kuat dari level standar
+padanannya. Grup upgrade disembunyikan saat model Stockfish dipilih. Angka
+target ~2500 dan ringkasan pra-optimasi ~2476 tetap didokumentasikan di halaman
+benchmark, bukan di label tombol, agar tidak disalahartikan sebagai
+perbandingan Elo absolut yang setara dengan hasil head-to-head. Urutan ini
+didukung run `h2h-20261225-extreme-vs-expert-upgrade`: `expert-upgrade`
+mengalahkan `extreme` JS 34M/12R/2K (83,33%, +280 Elo, IK 95% +191…+394, 0
+kegagalan/trap).
 
 Boot URL menerima `?bot=easy|medium|hard|expert|extreme`; alias Indonesia
 `mudah`, `normal`, `sukar`, `ahli`, `master`, `berbahaya`, dan `ekstrem` juga
@@ -149,7 +160,7 @@ Setup bot memilih model terlebih dahulu, lalu warna dan tingkat kesulitan:
 
 | Model | Tingkat | Perilaku permainan |
 |---|---|---|
-| `MEeL` | Mudah–Ahli, Extreme, Ahli - Upgrade, Berbahaya - Upgrade | Pencarian MEeL-Chess lokal dengan rentang Elo di atas; mode upgrade memakai inti WASM SIMD |
+| `MEeL` | Mudah, Sedang, Sulit, Ahli, Berbahaya + grup Mode Upgrade (Ahli - Upgrade, Berbahaya - Upgrade) | Pencarian MEeL-Chess lokal dengan rentang Elo di atas; mode upgrade memakai inti WASM SIMD |
 | `Stockfish Lite` | Mudah–Ahli | Stockfish 19 Lite Single WASM dengan `UCI_Elo` nominal 1320/1600/1900/2400, depth 4/6/8/12, dan movetime 250/400/700/1200 ms |
 | `Stockfish` | Mudah–Ahli | Stockfish 19 full Single WASM (worker JS lokal; aset lokal di-cache otomatis di Cache Storage lalu diambil cache-first dengan fallback server lokal, atau dari CDN unpkg yang dipatok secara on-demand hanya bila lokal tidak ada) dengan pemetaan tingkat sama; WASM penuh `99,169,054` byte terdekode (~73 MB Brotli), dan opsi dinonaktifkan bila sumber lokal maupun remote tidak tersedia |
 
@@ -219,10 +230,15 @@ produksi, 24 pembukaan bersama dengan kedua warna, 48 game per pasangan),
 `expert-upgrade` mencetak 41M/6R/1K (91,67%, +417 Elo, IK 95% +307…+597)
 melawan `expert`, dan `extreme-upgrade` mencetak 38M/10R/0K (89,58%, +374 Elo,
 IK 95% +280…+504) melawan `extreme`; semua 96 game valid dan tervalidasi replay
-tanpa trap/error. Ini keunggulan relatif head-to-head, bukan Elo absolut
-beracuan Stockfish, sehingga target acuan ~3000 belum tercapai dan
-`expert-upgrade` belum memiliki pengukuran langsung beracuan Stockfish (target
-~2500).
+tanpa trap/error. Run lanjutan `h2h-20261225-extreme-vs-expert-upgrade` (48
+game, 24 pembukaan × 2 warna, 10 worker) menunjukkan `expert-upgrade` juga
+mengalahkan `extreme` JS 34M/12R/2K (83,33%, +280 Elo, IK 95% +191…+394; Putih
+87,5%, Hitam 79,2%) dengan 0 kegagalan/trap, sehingga kedua mode upgrade
+ditempatkan setelah tingkat standar di grup Mode Upgrade pada UI. Semua ini
+keunggulan relatif head-to-head, bukan Elo absolut beracuan Stockfish. Tombol
+hanya menampilkan nama level; batas 4/6 detik tetap menjadi detail teknis
+dokumentasi. Target acuan ~3000 belum tercapai dan `expert-upgrade` belum
+memiliki pengukuran langsung beracuan Stockfish (target ~2500).
 
 ## Integrasi MEeL-Lens
 
@@ -456,10 +472,15 @@ dan bukan bagian dari `node --test` atau `composer test:all`.
   per pembukaan/warna. Runtime pasca-optimasi kemudian mengalahkan `expert`
   sebesar +417 Elo dan `extreme` sebesar +374 Elo pada run head-to-head 96 game
   `h2h-20261224-final` yang tervalidasi replay (skor 91,67% dan 89,58%, 0
-  kegagalan), tetapi run itu relatif saja dan tidak beracuan Stockfish.
-  `expert-upgrade` (target ~2500) dan target acuan ~3000 untuk
-  `extreme-upgrade` masih belum terverifikasi terhadap acuan, dan level
-  Expert/Extreme lama tetap memakai rentang terukur yang sudah ada.
+  kegagalan), dan pada run lanjutan 48 game
+  `h2h-20261225-extreme-vs-expert-upgrade`, `expert-upgrade` mengalahkan
+  `extreme` JS sebesar +280 Elo (34M/12R/2K, 83,33%, IK 95% +191…+394, 0
+  kegagalan). Semua run head-to-head itu relatif saja dan tidak beracuan
+  Stockfish. Label tombol UI hanya menampilkan `Expert Upgrade` / `Extreme
+  Upgrade` (tanpa teknologi atau durasi) agar tidak disalahartikan sebagai
+  perbandingan Elo absolut; target ~2500 dan acuan ~3000 tetap belum
+  terverifikasi terhadap acuan, sementara Expert/Extreme lama tetap memakai
+  rentang terukur yang sudah ada.
 - **Ekspor PGN, tanpa impor PGN:** game lokal/vs-AI yang tersimpan di riwayat
   bisa diekspor sebagai berkas PGN dari daftar riwayat; impor PGN belum
   diimplementasikan, dan langkah room online tetap di server untuk permainan LAN.
