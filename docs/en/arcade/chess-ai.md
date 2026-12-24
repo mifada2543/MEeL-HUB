@@ -206,8 +206,13 @@ Upgrade) budgets. If WASM loading/search fails, the mode falls back to the
 existing JavaScript Expert/Extreme search. A 144-game summary run (`merged`)
 measured `extreme-upgrade` at ~2476 Elo (95% CI 2419–2540) against anchors
 2200/2400, with 0 failures and 0 over-budget moves; see the
-[AI Elo Benchmark](benchmark.md). The ~3000 target remains unmet, and
-`expert-upgrade` (target ~2500) is still unverified.
+[AI Elo Benchmark](benchmark.md). The engine was later optimized (integer
+SIMD NNUE dot products, fused incremental NNUE updates, bitboard pawn and
+handcrafted evaluation, target-square SEE attacker generation, immediate play
+when only one root move is legal, and a 50%-budget soft stop when the best move
+and score stabilize while keeping 4000/6000 ms as hard caps). That benchmark
+predates these optimizations, so strength was not re-measured. The ~3000 target
+remains unmet, and `expert-upgrade` (target ~2500) is still unverified.
 
 ## MEeL-Lens Integration
 

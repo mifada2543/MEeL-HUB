@@ -207,8 +207,14 @@ agar UI papan tetap responsif selama batas 4 detik (Ahli - Upgrade) dan 6 detik
 JavaScript Expert/Extreme lama. Ringkasan run 144 game (`merged`) mengukur
 `extreme-upgrade` sekitar ~2476 Elo (IK 95% 2419–2540) melawan acuan
 2200/2400, dengan 0 kegagalan dan 0 langkah melewati batas waktu; lihat
-[Benchmark Elo AI](benchmark.md). Target ~3000 belum tercapai, dan
-`expert-upgrade` (target ~2500) masih belum terverifikasi.
+[Benchmark Elo AI](benchmark.md). Engine kemudian dioptimalkan (dot product
+NNUE integer SIMD, update NNUE inkremental yang digabung, evaluasi bidak/catur
+buatan berbasis bitboard, pencarian penyerang SEE dari petak tujuan, langsung
+memilih langkah saat hanya ada satu langkah root legal, dan soft stop pada 50%
+anggaran saat langkah terbaik serta skor stabil dengan batas keras tetap
+4000/6000 ms). Benchmark tersebut mendahului optimasi ini, jadi kekuatan belum
+diukur ulang. Target ~3000 belum tercapai, dan `expert-upgrade` (target ~2500)
+masih belum terverifikasi.
 
 ## Integrasi MEeL-Lens
 

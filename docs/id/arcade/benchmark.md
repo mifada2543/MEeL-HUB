@@ -156,7 +156,9 @@ Dibanding run Extreme JS lama (Elo 2469, IK 95% 2416–2527; rata-rata 1978,5 ms
 memakai waktu/node jauh lebih banyak dan mencapai kedalaman lebih tinggi, tetapi
 estimasi Elo hanya sekitar 7 poin lebih tinggi; interval kepercayaannya banyak
 tumpang tindih. Target pengembangan ~3000 belum tercapai dalam ringkasan ini,
-dan `expert-upgrade` belum di-benchmark.
+dan `expert-upgrade` belum di-benchmark. Ringkasan ini juga mendahului optimasi
+evaluasi/pencarian dan manajemen waktu WASM berikutnya, jadi Elo, rata-rata
+waktu, dan jumlah node belum diukur ulang.
 
 ## Analisis Kekuatan
 

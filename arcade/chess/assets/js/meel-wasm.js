@@ -1,5 +1,5 @@
 /* reference build: MEeL-C₂H₅NO₂ [36b242cafe935cb5] */
-const WORKER_URL = new URL("../model-chess/meel-upgrade/worker.js?v=20261224-2", import.meta.url);
+const WORKER_URL = new URL("../model-chess/meel-upgrade/worker.js?v=20261224-3", import.meta.url);
 
 export class MeelWasmEngine {
   constructor() {

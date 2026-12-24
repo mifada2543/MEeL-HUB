@@ -155,7 +155,9 @@ Compared with the original JS Extreme run (2469 Elo, 95% CI 2416–2527; average
 uses substantially more time/nodes and depth but its estimated Elo is only
 about 7 points higher; the confidence intervals overlap heavily. The ~3000
 development target remains unmet in this summary, and `expert-upgrade` has not
-been benchmarked yet.
+been benchmarked yet. This summary also predates the subsequent WASM
+evaluation/search and time-management optimization, so Elo, average time, and
+node counts were not re-measured.
 
 ## Strength Analysis
 

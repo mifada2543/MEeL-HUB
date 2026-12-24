@@ -584,7 +584,7 @@ tests["meel-upgrade-modes"] = async () => {
     };
   };
   try {
-    await import(pathToFileURL(path.join(MODEL_CHESS_DIR, "meel-upgrade", "worker.js")).href + "?v=20261224-2");
+    await import(pathToFileURL(path.join(MODEL_CHESS_DIR, "meel-upgrade", "worker.js")).href + "?v=20261224-3");
     await globalThis.self.onmessage({ data: { id: 1, type: "init" } });
     await globalThis.self.onmessage({
       data: {
@@ -629,6 +629,19 @@ tests["meel-upgrade-modes"] = async () => {
       },
     });
     assert.equal(messages[4]?.ok, false, "history FEN invalid harus ditolak");
+    await globalThis.self.onmessage({
+      data: {
+        id: 6,
+        type: "search",
+        fen: "7k/8/8/8/8/8/6q1/7K w - - 0 1",
+        depth: 64,
+        timeMs: 4000,
+      },
+    });
+    assert.equal(messages[5]?.ok, true);
+    assert.equal(messages[5]?.bestUci, "h1g2", "langkah tunggal legal harus langsung dipilih");
+    assert.equal(messages[5]?.depth, 1);
+    assert.ok(messages[5]?.elapsedMs < 1000, "langkah tunggal legal tidak boleh menghabiskan budget");
   } finally {
     if (realSelf === undefined) delete globalThis.self;
     else globalThis.self = realSelf;
