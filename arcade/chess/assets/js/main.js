@@ -1,23 +1,23 @@
 /* reference build: MEeL-C3H7NO2S [fdd1aafa52e00dd1] */
-import { SVG_PIECES } from "./assets.js?v=20261224-3";
-import { sounds } from "./audio.js?v=20261224-3";
-import { ChessGame } from "../model-chess/meel-default/engine.js?v=20261224-3";
-import { getOpeningBookMove } from "./opening-book.js?v=20261224-3";
-import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261224-3";
-import { createReviewEngine } from "./lens-engines.js?v=20261224-3";
-import { initHistory, openHistoryView } from "./history.js?v=20261224-3";
-import { normalizePlayerName } from "./result-format.js?v=20261224-3";
-import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261224-3";
+import { SVG_PIECES } from "./assets.js?v=20261224-4";
+import { sounds } from "./audio.js?v=20261224-4";
+import { ChessGame } from "../model-chess/meel-default/engine.js?v=20261224-4";
+import { getOpeningBookMove } from "./opening-book.js?v=20261224-4";
+import { classificationBadgeMarkup, initLens, openLens, resetLens } from "./lens.js?v=20261224-4";
+import { createReviewEngine } from "./lens-engines.js?v=20261224-4";
+import { initHistory, openHistoryView } from "./history.js?v=20261224-4";
+import { normalizePlayerName } from "./result-format.js?v=20261224-4";
+import { enhanceSelect, syncSelect } from "./ui-select.js?v=20261224-4";
 import {
   formatBytes,
   getEngineCacheStatus,
-} from "./engine-cache.js?v=20261224-3";
+} from "./engine-cache.js?v=20261224-4";
 import {
   clearLastGame,
   isResumableLastGame,
   loadLastGame,
   saveLastGame,
-} from "./last-game.js?v=20261224-3";
+} from "./last-game.js?v=20261224-4";
 import {
   getReview,
   getSetting,
@@ -26,7 +26,7 @@ import {
   saveGame,
   saveReview,
   setSetting,
-} from "./chess-db.js?v=20261224-3";
+} from "./chess-db.js?v=20261224-4";
 import {
   clearLearn,
   getLearnReview,
@@ -37,7 +37,7 @@ import {
   resumeLearn,
   startLearn,
   stopLearn,
-} from "./learn.js?v=20261224-3";
+} from "./learn.js?v=20261224-4";
 import {
   saveMoveAPI,
   fetchMovesAPI,
@@ -45,9 +45,9 @@ import {
   createRoomAPI,
   joinRoomAPI,
   sendGameActionAPI,
-} from "./api.js?v=20261224-3";
-import { undoPliesForGame, applyUndo } from "./undo.js?v=20261224-3";
-import { getMeelWasmEngine, disposeMeelUpgradeEngine } from "./meel-wasm.js?v=20261224-3";
+} from "./api.js?v=20261224-4";
+import { undoPliesForGame, applyUndo } from "./undo.js?v=20261224-4";
+import { getMeelWasmEngine, disposeMeelUpgradeEngine } from "./meel-wasm.js?v=20261224-4";
 const game = new ChessGame();
 game.useOpeningBook = true;
 let roomCode = null;

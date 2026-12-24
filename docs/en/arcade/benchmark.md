@@ -7,8 +7,10 @@ It covers two final runs on the same nominal scale, opponent build, and legacy
 level) and the **144-game Extreme run** (`extreme-20261222`, 72 games vs `2200`
 and 72 vs `2400`). A separate aggregate summary for the WASM
 `extreme-upgrade` mode from run `merged` (144 games, 72 per anchor) is also
-reported below; raw games/logs for that run were unavailable. The manual
-benchmark harness lives in the gitignored
+reported below; raw games/logs for that run were unavailable. A later 96-game
+head-to-head run (`h2h-20261224-final`) compares both upgrade modes directly
+against their production JS baselines on shared openings, with replay
+validation. The manual benchmark harness lives in the gitignored
 `benchmark/chess-elo/` folder and is not part of `node --test` or
 `composer test:all`.
 
@@ -129,7 +131,7 @@ replay failures, illegal moves, crashes, or timeouts in the final games.
   Medium, 83°C Hard, 84°C Expert, 83°C Extreme); the benchmark ran one game at a
   time with the existing `powersave` governor and no GPU.
 
-## Upgrade Mode Benchmark (`extreme-upgrade`, run `merged`)
+## Anchored Upgrade Summary (`extreme-upgrade`, run `merged`)
 
 A separate 144-game summary for the WASM `extreme-upgrade` mode (72 games each
 against `2200` and `2400`) was recorded from run `merged`. Only aggregate
@@ -155,9 +157,40 @@ Compared with the original JS Extreme run (2469 Elo, 95% CI 2416–2527; average
 uses substantially more time/nodes and depth but its estimated Elo is only
 about 7 points higher; the confidence intervals overlap heavily. The ~3000
 development target remains unmet in this summary, and `expert-upgrade` has not
-been benchmarked yet. This summary also predates the subsequent WASM
-evaluation/search and time-management optimization, so Elo, average time, and
-node counts were not re-measured.
+been benchmarked against anchors yet. This summary also predates the subsequent
+WASM optimization and stack fix, so anchored Elo, average time, and node counts
+were not re-measured.
+
+## Head-to-Head Upgrade Benchmark (run `h2h-20261224-final`)
+
+The post-optimization WASM runtime was compared head-to-head against the
+production JavaScript `expert` and `extreme` levels using the same harness
+(`benchmark/chess-elo/head-to-head.mjs`, local/gitignored) and the exact
+production worker/search code. Each pair played all 24 `openings-v2.json`
+openings once with each color (48 games per pair, 96 total), with 10 parallel
+worker processes, no opening book, no UI delay, and a 160-ply draw cap.
+Upgrade modes used the production 4000 ms / depth 64 (`expert-upgrade`) and
+6000 ms / depth 64 (`extreme-upgrade`) budgets; JS baselines used Expert's
+1800 ms / depth 6 and Extreme's 2600 ms / depth 8. Every game was
+replay-validated. Raw logs and summaries remain local/gitignored.
+
+| Pair (production JS vs upgrade) | Games | W | D | L | Upgrade score | Elo diff | 95% CI | White / Black |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `expert` vs `expert-upgrade` | 48 | 41 | 6 | 1 | 91.67% | +417 | +307…+597 | 91.7% / 91.7% |
+| `extreme` vs `extreme-upgrade` | 48 | 38 | 10 | 0 | 89.58% | +374 | +280…+504 | 89.6% / 89.6% |
+
+All 96 games completed with **0 invalid records, 0 failures/traps, and 0 replay
+errors**. Both upgrade levels scored positively with both colors, supporting
+the conclusion that the optimized modes are stronger than their corresponding
+JS baselines under these conditions. Representative performance (upgrade vs
+JS): average thinking time 2902 vs 957 ms (Expert) and 4356 vs 2314 ms
+(Extreme); average depth 12.09 vs 5.65 and 12.48 vs 6.41; average nodes
+1,145,075 vs 41,124 and 1,853,680 vs 121,532. Max observed times were 4060 ms
+(Expert upgrade), 6007 ms (Extreme upgrade), 1841 ms (Expert JS), and 2614 ms
+(Extreme JS); the harness counted 0 moves over its cap+100 ms tolerance
+allowance. These are relative head-to-head estimates on shared openings, not
+absolute Stockfish-anchored ratings, and their budgets/conditions differ from
+the anchor runs above.
 
 ## Strength Analysis
 
@@ -248,12 +281,15 @@ node counts were not re-measured.
   `extreme-20261222` run. Both used the same MEeL engine hash, Stockfish Lite
   build, and legacy 12-opening set, but Extreme skipped screening/calibration,
   so cross-run comparisons carry extra uncertainty.
-- **Upgrade benchmark is summary-only:** the separate `extreme-upgrade` run
-  `merged` reports aggregate totals only (144 games, W/D/L, estimated Elo,
-  timing, node count, depth). Raw games, logs, engine/commit hash, opening and
-  color breakdowns, and replay validation were not available, so this result is
-  weaker evidence than the 720-game Easy–Expert/Extreme dataset above;
-  `expert-upgrade` has no benchmark data yet.
+- **Anchored upgrade benchmark is summary-only:** the separate
+  `extreme-upgrade` run `merged` reports aggregate totals only (144 games,
+  W/D/L, estimated Elo, timing, node count, depth). Raw games, logs,
+  engine/commit hash, opening and color breakdowns, and replay validation were
+  not available for that anchor run, so it is weaker evidence than the
+  720-game Easy–Expert/Extreme dataset above; `expert-upgrade` has no anchored
+  Stockfish rating yet. The newer `h2h-20261224-final` run adds fully validated
+  relative head-to-head games for both upgrade modes, but it is not anchored to
+  Stockfish and cannot replace the absolute Elo estimates.
 - **`UCI_Elo` labels are nominal and non-linear:** the self-play calibration
   above shows that equal label gaps are not equal Elo gaps in this build. The
   headline uses nominal labels for comparability with the configured opponent,

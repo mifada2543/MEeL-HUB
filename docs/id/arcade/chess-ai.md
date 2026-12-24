@@ -136,8 +136,8 @@ agar papan sempat dirender sebelum pencarian dimulai.
 | Sulit | `hard` | Sulit / Hard | iterative depth 4, batas 900 ms | 1950-2100 |
 | Ahli | `expert` | Ahli / Expert | iterative depth 6, batas 1800 ms | 2300-2450 |
 | Extreme | `extreme` | Berbahaya / Dangerous | iterative depth 8, batas 2600 ms, check extension (maks 4 per jalur) | 2400-2550 |
-| Ahli - Upgrade | `expert-upgrade` | Ahli - Upgrade / Expert - Upgrade | pencarian WASM SIMD di Web Worker, maks 4000 ms | target ~2500 (belum terverifikasi) |
-| Berbahaya - Upgrade | `extreme-upgrade` | Berbahaya - Upgrade / Dangerous - Upgrade | pencarian WASM SIMD di Web Worker, maks 6000 ms | terukur ~2476 (IK 95% 2419–2540; ringkasan run `merged`) |
+| Ahli - Upgrade | `expert-upgrade` | Ahli - Upgrade / Expert - Upgrade | pencarian WASM SIMD di Web Worker, maks 4000 ms | target ~2500 (belum beracuan; head-to-head +417 vs `expert`) |
+| Berbahaya - Upgrade | `extreme-upgrade` | Berbahaya - Upgrade / Dangerous - Upgrade | pencarian WASM SIMD di Web Worker, maks 6000 ms | terukur ~2476 (IK 95% 2419–2540; run `merged`); head-to-head +374 vs `extreme` |
 
 Boot URL menerima `?bot=easy|medium|hard|expert|extreme`; alias Indonesia
 `mudah`, `normal`, `sukar`, `ahli`, `master`, `berbahaya`, dan `ekstrem` juga
@@ -198,23 +198,31 @@ Upgrade") adalah level MEeL-Chess terpisah sehingga konfigurasi Expert dan
 Extreme lama tidak berubah. Inti pencariannya adalah engine C++ asli MEeL-Chess
 yang dikompilasi ke WebAssembly dengan Emscripten `-O3`, LTO, dan SIMD
 (`-msimd128`), disajikan dari `arcade/chess/assets/model-chess/meel-upgrade/` dan dikompresi
-menjadi `engine.wasm.br` dengan Brotli (~315 KB, dibangun lokal dari source C++;
-hasil build tidak di-commit). Browser memuat aset Brotli itu langsung ke
-`WebAssembly.instantiate` dan menjalankan pencarian
+menjadi `engine.wasm.br` dengan Brotli (323.481 byte / ~316 KiB, dibangun lokal
+dari source C++; hasil build tidak di-commit). Browser memuat aset Brotli itu
+langsung ke `WebAssembly.instantiate` dan menjalankan pencarian
 di dalam Web Worker module (`assets/js/meel-wasm.js` + `assets/model-chess/meel-upgrade/worker.js`)
 agar UI papan tetap responsif selama batas 4 detik (Ahli - Upgrade) dan 6 detik
 (Berbahaya - Upgrade). Jika WASM gagal dimuat/dicari, mode fallback ke engine
-JavaScript Expert/Extreme lama. Ringkasan run 144 game (`merged`) mengukur
+JavaScript Expert/Extreme lama. Runtime dibangun ulang dengan stack WASM 1 MiB
+(stack bawaan Emscripten 64 KiB dapat overflow dan memicu trap pada pencarian
+dalam). Ringkasan run 144 game (`merged`) sebelum optimasi mengukur
 `extreme-upgrade` sekitar ~2476 Elo (IK 95% 2419–2540) melawan acuan
 2200/2400, dengan 0 kegagalan dan 0 langkah melewati batas waktu; lihat
 [Benchmark Elo AI](benchmark.md). Engine kemudian dioptimalkan (dot product
 NNUE integer SIMD, update NNUE inkremental yang digabung, evaluasi bidak/catur
 buatan berbasis bitboard, pencarian penyerang SEE dari petak tujuan, langsung
 memilih langkah saat hanya ada satu langkah root legal, dan soft stop pada 50%
-anggaran saat langkah terbaik serta skor stabil dengan batas keras tetap
-4000/6000 ms). Benchmark tersebut mendahului optimasi ini, jadi kekuatan belum
-diukur ulang. Target ~3000 belum tercapai, dan `expert-upgrade` (target ~2500)
-masih belum terverifikasi.
+anggaran saat langkah terbaik serta skor stabil dengan batas tetap 4000/6000
+ms). Pada run head-to-head pasca-optimasi `h2h-20261224-final` (budget
+produksi, 24 pembukaan bersama dengan kedua warna, 48 game per pasangan),
+`expert-upgrade` mencetak 41M/6R/1K (91,67%, +417 Elo, IK 95% +307…+597)
+melawan `expert`, dan `extreme-upgrade` mencetak 38M/10R/0K (89,58%, +374 Elo,
+IK 95% +280…+504) melawan `extreme`; semua 96 game valid dan tervalidasi replay
+tanpa trap/error. Ini keunggulan relatif head-to-head, bukan Elo absolut
+beracuan Stockfish, sehingga target acuan ~3000 belum tercapai dan
+`expert-upgrade` belum memiliki pengukuran langsung beracuan Stockfish (target
+~2500).
 
 ## Integrasi MEeL-Lens
 
@@ -442,12 +450,16 @@ dan bukan bagian dari `node --test` atau `composer test:all`.
   module worker yang di-commit; `engine.wasm`, `engine.js`, `engine.cpp`, dan
   `build.sh` adalah artefak build/training lokal.
 - **Elo mode upgrade baru terukur sebagian:** ringkasan run 144 game (`merged`)
-  mengukur `extreme-upgrade` sekitar ~2476 Elo (IK 95% 2419–2540) melawan acuan
-  Stockfish Lite 2200/2400; PGN/log mentah run tersebut tidak tersedia, jadi
-  belum diaudit ulang per langkah atau dirinci per pembukaan/warna.
-  `expert-upgrade` (target ~2500) dan target ~3000 untuk `extreme-upgrade`
-  masih belum terverifikasi, dan level Expert/Extreme lama tetap memakai
-  rentang terukur yang sudah ada.
+  sebelum optimasi mengukur `extreme-upgrade` sekitar ~2476 Elo (IK 95%
+  2419–2540) melawan acuan Stockfish Lite 2200/2400; PGN/log mentah run
+  tersebut tidak tersedia, jadi belum diaudit ulang per langkah atau dirinci
+  per pembukaan/warna. Runtime pasca-optimasi kemudian mengalahkan `expert`
+  sebesar +417 Elo dan `extreme` sebesar +374 Elo pada run head-to-head 96 game
+  `h2h-20261224-final` yang tervalidasi replay (skor 91,67% dan 89,58%, 0
+  kegagalan), tetapi run itu relatif saja dan tidak beracuan Stockfish.
+  `expert-upgrade` (target ~2500) dan target acuan ~3000 untuk
+  `extreme-upgrade` masih belum terverifikasi terhadap acuan, dan level
+  Expert/Extreme lama tetap memakai rentang terukur yang sudah ada.
 - **Ekspor PGN, tanpa impor PGN:** game lokal/vs-AI yang tersimpan di riwayat
   bisa diekspor sebagai berkas PGN dari daftar riwayat; impor PGN belum
   diimplementasikan, dan langkah room online tetap di server untuk permainan LAN.

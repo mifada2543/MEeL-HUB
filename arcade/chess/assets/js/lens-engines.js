@@ -2,8 +2,8 @@
 import {
   ensureEngineCached,
   getEngineDescriptor,
-} from "./engine-cache.js?v=20261224-3";
-import { MeelWasmEngine } from "./meel-wasm.js?v=20261224-3";
+} from "./engine-cache.js?v=20261224-4";
+import { MeelWasmEngine } from "./meel-wasm.js?v=20261224-4";
 
 const STOCKFISH_WORKER = getEngineDescriptor("stockfish").workerUrl;
 

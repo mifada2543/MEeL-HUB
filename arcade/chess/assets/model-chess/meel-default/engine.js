@@ -1,7 +1,7 @@
 /* reference build: MEeL-C4H9NO2 [c3482e52023068bd] */
-import { sounds } from "../../js/audio.js?v=20261224-3";
-import { createRulesMethods } from "./rules.js?v=20261224-3";
-import { stateMethods } from "./state.js?v=20261224-3";
+import { sounds } from "../../js/audio.js?v=20261224-4";
+import { createRulesMethods } from "./rules.js?v=20261224-4";
+import { stateMethods } from "./state.js?v=20261224-4";
 
 export class ChessGame {
   constructor() {
@@ -30,9 +30,9 @@ let aiPromise = null;
 export function loadAi() {
   if (!aiPromise) {
     aiPromise = Promise.all([
-      import("./evaluation.js?v=20261224-3"),
-      import("./search.js?v=20261224-3"),
-      import("./ai.js?v=20261224-3"),
+      import("./evaluation.js?v=20261224-4"),
+      import("./search.js?v=20261224-4"),
+      import("./ai.js?v=20261224-4"),
     ])
       .then(([evaluation, search, ai]) => {
         Object.assign(

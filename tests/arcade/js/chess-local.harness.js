@@ -584,7 +584,7 @@ tests["meel-upgrade-modes"] = async () => {
     };
   };
   try {
-    await import(pathToFileURL(path.join(MODEL_CHESS_DIR, "meel-upgrade", "worker.js")).href + "?v=20261224-3");
+    await import(pathToFileURL(path.join(MODEL_CHESS_DIR, "meel-upgrade", "worker.js")).href + "?v=20261224-4");
     await globalThis.self.onmessage({ data: { id: 1, type: "init" } });
     await globalThis.self.onmessage({
       data: {

@@ -7,8 +7,10 @@ lama yang sama: **run Easy–Expert 576 game** (`full-20261222`, 144 game per
 tingkat) dan **run Extreme 144 game** (`extreme-20261222`, 72 game melawan
 `2200` dan 72 melawan `2400`). Ringkasan agregat terpisah untuk mode WASM
 `extreme-upgrade` dari run `merged` (144 game, 72 per acuan) juga dilaporkan
-di bawah; game/log mentah run tersebut tidak tersedia. Harness benchmark
-manual berada di folder
+di bawah; game/log mentah run tersebut tidak tersedia. Run head-to-head 96 game
+yang lebih baru (`h2h-20261224-final`) membandingkan kedua mode upgrade langsung
+melawan baseline JS produksinya pada pembukaan bersama, dengan validasi replay.
+Harness benchmark manual berada di folder
 `benchmark/chess-elo/` yang di-gitignore dan bukan bagian dari `node --test`
 maupun `composer test:all`.
 
@@ -130,7 +132,7 @@ game final.
   Sedang, 83°C Sulit, 84°C Ahli, 83°C Extreme); benchmark berjalan satu game
   pada satu waktu dengan governor `powersave` bawaan dan tanpa GPU.
 
-## Benchmark Mode Upgrade (`extreme-upgrade`, run `merged`)
+## Ringkasan Upgrade Beracuan (`extreme-upgrade`, run `merged`)
 
 Ringkasan terpisah dari 144 game untuk mode WASM `extreme-upgrade` (72 game
 melawan `2200` dan 72 melawan `2400`) tercatat dari run `merged`. Hanya data
@@ -156,9 +158,40 @@ Dibanding run Extreme JS lama (Elo 2469, IK 95% 2416–2527; rata-rata 1978,5 ms
 memakai waktu/node jauh lebih banyak dan mencapai kedalaman lebih tinggi, tetapi
 estimasi Elo hanya sekitar 7 poin lebih tinggi; interval kepercayaannya banyak
 tumpang tindih. Target pengembangan ~3000 belum tercapai dalam ringkasan ini,
-dan `expert-upgrade` belum di-benchmark. Ringkasan ini juga mendahului optimasi
-evaluasi/pencarian dan manajemen waktu WASM berikutnya, jadi Elo, rata-rata
-waktu, dan jumlah node belum diukur ulang.
+dan `expert-upgrade` belum di-benchmark terhadap acuan. Ringkasan ini juga
+mendahului optimasi WASM dan perbaikan stack berikutnya, jadi Elo beracuan,
+rata-rata waktu, dan jumlah node belum diukur ulang.
+
+## Benchmark Head-to-Head Mode Upgrade (run `h2h-20261224-final`)
+
+Runtime WASM pasca-optimasi dibandingkan head-to-head melawan level `expert` dan
+`extreme` JavaScript produksi memakai harness yang sama
+(`benchmark/chess-elo/head-to-head.mjs`, lokal/diabaikan Git) dan kode
+worker/pencarian produksi yang persis. Tiap pasangan memainkan seluruh 24
+pembukaan `openings-v2.json` satu kali dengan tiap warna (48 game per pasangan,
+total 96), dengan 10 proses worker paralel, tanpa buku pembukaan, tanpa jeda UI,
+dan adjudikasi remis pada 160 ply. Mode upgrade memakai budget produksi
+4000 ms / depth 64 (`expert-upgrade`) dan 6000 ms / depth 64
+(`extreme-upgrade`); baseline JS memakai 1800 ms / depth 6 untuk Expert dan
+2600 ms / depth 8 untuk Extreme. Setiap game divalidasi ulang. Log dan ringkasan
+mentah tetap lokal/diabaikan Git.
+
+| Pasangan (JS produksi vs upgrade) | Game | M | R | K | Skor upgrade | Selisih Elo | IK 95% | Putih / Hitam |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `expert` vs `expert-upgrade` | 48 | 41 | 6 | 1 | 91,67% | +417 | +307…+597 | 91,7% / 91,7% |
+| `extreme` vs `extreme-upgrade` | 48 | 38 | 10 | 0 | 89,58% | +374 | +280…+504 | 89,6% / 89,6% |
+
+Semua 96 game selesai dengan **0 record invalid, 0 kegagalan/trap, dan 0 error
+replay**. Kedua level upgrade mencetak skor positif dengan kedua warna,
+mendukung kesimpulan bahwa mode pasca-optimasi lebih kuat daripada baseline JS
+pasangannya pada kondisi ini. Performa perwakilan (upgrade vs JS): rata-rata
+waktu berpikir 2902 vs 957 ms (Expert) dan 4356 vs 2314 ms (Extreme); rata-rata
+kedalaman 12,09 vs 5,65 dan 12,48 vs 6,41; rata-rata node 1.145.075 vs 41.124
+dan 1.853.680 vs 121.532. Waktu maksimum teramati 4060 ms (Expert upgrade),
+6007 ms (Extreme upgrade), 1841 ms (Expert JS), dan 2614 ms (Extreme JS);
+harness mencatat 0 langkah melewati toleransi batas+100 ms. Ini estimasi relatif
+head-to-head pada pembukaan bersama, bukan rating absolut beracuan Stockfish,
+dan budget/kondisinya berbeda dari run acuan di atas.
 
 ## Analisis Kekuatan
 
@@ -254,12 +287,15 @@ waktu, dan jumlah node belum diukur ulang.
   Keduanya memakai hash engine MEeL, build Stockfish Lite, dan set 12 pembukaan
   lama yang sama, tetapi Extreme tidak melalui penyaringan/kalibrasi sehingga
   perbandingan lintas run membawa ketidakpastian tambahan.
-- **Benchmark upgrade hanya ringkasan:** run terpisah `extreme-upgrade` `merged`
-  hanya melaporkan agregat (144 game, M/R/K, estimasi Elo, waktu, node,
+- **Benchmark upgrade beracuan hanya ringkasan:** run terpisah `extreme-upgrade`
+  `merged` hanya melaporkan agregat (144 game, M/R/K, estimasi Elo, waktu, node,
   kedalaman). Game/log mentah, hash engine/commit, rincian pembukaan/warna, dan
-  validasi replay tidak tersedia, jadi bukti ini lebih lemah daripada dataset
-  720 game Easy–Expert/Extreme di atas; `expert-upgrade` belum memiliki data
-  benchmark.
+  validasi replay tidak tersedia untuk run acuan itu, jadi buktinya lebih lemah
+  daripada dataset 720 game Easy–Expert/Extreme di atas; `expert-upgrade` belum
+  memiliki rating Stockfish beracuan. Run lebih baru `h2h-20261224-final`
+  menambahkan game head-to-head relatif yang tervalidasi penuh untuk kedua mode
+  upgrade, tetapi tidak beracuan Stockfish dan tidak dapat menggantikan estimasi
+  Elo absolut.
 - **Label `UCI_Elo` nominal dan tidak linear:** kalibrasi self-play di atas
   menunjukkan bahwa jarak label yang sama bukan jarak Elo yang sama pada build
   ini. Skala utama memakai label nominal agar sebanding dengan lawan yang
