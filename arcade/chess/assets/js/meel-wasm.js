@@ -71,11 +71,13 @@ export class MeelWasmEngine {
     const depth = Number.isFinite(rawDepth)
       ? Math.max(1, Math.min(64, Math.floor(rawDepth)))
       : 64;
-    const historyFens = Array.isArray(options.historyFens)
-      ? options.historyFens.map((item) => String(item || "").trim()).filter(Boolean).join("\n")
-      : String(options.historyFens || "").trim();
-    const historyKeys = Array.isArray(options.historyKeys)
-      ? options.historyKeys
+    const rawHistoryFens = position?.historyFens ?? options.historyFens;
+    const historyFens = Array.isArray(rawHistoryFens)
+      ? rawHistoryFens.map((item) => String(item || "").trim()).filter(Boolean).join("\n")
+      : String(rawHistoryFens || "").trim();
+    const rawHistoryKeys = position?.historyKeys ?? options.historyKeys;
+    const historyKeys = Array.isArray(rawHistoryKeys)
+      ? rawHistoryKeys
           .map((item) => Number(item))
           .filter((item) => Number.isFinite(item) && item >= 0)
           .map((item) => item >>> 0)

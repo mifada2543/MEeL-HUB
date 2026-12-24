@@ -536,10 +536,6 @@ function notifyLearnMove() {
   if (game.gameMode === "online") return;
   lockLearnSession();
   if (!learnSessionEnabled) return;
-  if (game.gameMode === "ai") {
-    const lastMove = game.history[game.history.length - 1];
-    if (!lastMove || lastMove.color !== aiPlayerColor) return;
-  }
   onLearnMove(game);
 }
 
@@ -1804,11 +1800,14 @@ function cancelPendingAi() {
 function scheduleAiMove(delay = 800) {
   if (aiMoveTimer) clearTimeout(aiMoveTimer);
   const token = ++aiMoveGeneration;
+  const upgrade =
+    game.aiDifficulty === "expert-upgrade" ||
+    game.aiDifficulty === "extreme-upgrade";
   aiThinking = true;
   aiMoveTimer = setTimeout(() => {
     aiMoveTimer = null;
     void triggerAiMove(token);
-  }, delay);
+  }, upgrade ? 0 : delay);
   syncDifficultyUI();
 }
 async function findStockfishMove(model, level, searchToken, fen, turn) {

@@ -470,10 +470,9 @@ export function startLearn(game, options = {}) {
 
 export function onLearnMove(game) {
   if (!active || !game) return;
-  const lastMove = game.history[game.history.length - 1];
-  if (humanColor && lastMove?.color !== humanColor) return;
   history = game.history;
   enqueueLatestReview();
+  enqueue(history.length);
   status = pending.size ? "analyzing" : status;
   notify();
 }

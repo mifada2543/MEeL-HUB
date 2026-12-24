@@ -538,6 +538,7 @@ tests["meel-upgrade-modes"] = async () => {
   assert.match(main, /"extreme-upgrade": "~3000"/);
   assert.match(main, /import \{ getMeelWasmEngine, disposeMeelUpgradeEngine \} from "\.\/meel-wasm\.js/);
   assert.match(main, /const timeMs = level === "expert-upgrade" \? 4000 : 6000;/);
+  assert.match(main, /upgrade \? 0 : delay/, "mode upgrade tidak boleh tertunda delay UI tambahan");
   assert.match(main, /async function findMeelWasmMove/);
   assert.match(html, /data-level="expert-upgrade"/);
   assert.match(html, /data-level="extreme-upgrade"/);
@@ -632,6 +633,58 @@ tests["meel-upgrade-modes"] = async () => {
     if (realSelf === undefined) delete globalThis.self;
     else globalThis.self = realSelf;
     globalThis.fetch = realFetch;
+  }
+};
+
+tests["meel-wasm-history-forwarding"] = async () => {
+  const { MeelWasmEngine } = await import(
+    pathToFileURL(path.join(JS, "meel-wasm.js")).href
+  );
+  const posted = [];
+  const realWorker = globalThis.Worker;
+  class FakeWorker {
+    constructor(url, options) {
+      this.url = url;
+      this.options = options;
+    }
+    postMessage(message) {
+      posted.push(message);
+      const data =
+        message.type === "init"
+          ? { id: message.id, ok: true }
+          : {
+              id: message.id,
+              ok: true,
+              bestUci: "e2e4",
+              depth: 1,
+              score: 0,
+              nodes: 1,
+              elapsedMs: 1,
+            };
+      queueMicrotask(() => this.onmessage?.({ data }));
+    }
+    terminate() {}
+  }
+  globalThis.Worker = FakeWorker;
+  try {
+    const wasm = new MeelWasmEngine();
+    await wasm.init();
+    await wasm.analyze(
+      {
+        fen: "fen-now",
+        turn: "w",
+        historyFens: ["fen-0", "fen-now"],
+        historyKeys: [11, 22],
+      },
+      { depth: 4, timeMs: 250 },
+    );
+    const search = posted.find((message) => message.type === "search");
+    assert.equal(search.historyFens, "fen-0\nfen-now");
+    assert.deepEqual(search.historyKeys, [11, 22]);
+    wasm.dispose();
+  } finally {
+    if (realWorker === undefined) delete globalThis.Worker;
+    else globalThis.Worker = realWorker;
   }
 };
 
@@ -1180,6 +1233,14 @@ tests["learn-ai-human-only"] = async () => {
     learn.onLearnMove(game);
     game.executeMove(1, 4, 3, 4);
     learn.onLearnMove(game);
+    for (let i = 0; i < 120; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      if (learn.getLearnReview("g-ai")?.analysis?.[2]) break;
+    }
+    assert.ok(
+      learn.getLearnReview("g-ai")?.analysis?.[2],
+      "posisi setelah langkah AI harus dianalisis lebih awal",
+    );
     assert.equal(learn.getLearnReview("g-ai")?.reviews?.[1], undefined);
     game.executeMove(7, 6, 5, 5);
     learn.onLearnMove(game);

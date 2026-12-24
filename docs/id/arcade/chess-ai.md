@@ -280,8 +280,8 @@ evaluasi, dan langkah terbaik. Model analisis dapat dipilih sebelum game
 dimulai/terkunci: **Stockfish Lite** (default, depth 8, 180 ms, MultiPV 2),
 **Stockfish** penuh (depth 10, 300 ms, MultiPV 2, dengan cache-first lokal otomatis,
 persetujuan unduhan remote bila lokal tidak ada, dan fallback penuh → Lite → MEeL), **MEeL-Chess**
-langsung, atau **MEeL-upgrade** (WASM+NNUE, 800 ms per analisis, fallback ke MEeL-Chess). Analisis langsung mengantrekan pasangan langkah manusia terbaru (atau
-pasangan langkah terbaru pada game lokal) dan melanjutkan setelah tampilan Lens
+langsung, atau **MEeL-upgrade** (WASM+NNUE, 800 ms per analisis, fallback ke MEeL-Chess). Analisis langsung menganalisis lebih awal posisi setelah setiap langkah sehingga langkah manusia berikutnya hanya perlu satu pencarian pasca-langkah; pasangan langkah manusia terbaru (atau
+pasangan langkah terbaru pada game lokal) tetap diantrekan dan melanjutkan setelah tampilan Lens
 ditutup. Klasifikasi memakai logika bersama `classifyMove`/`detectSacrifice`/
 klasifikasi buku yang sama dengan MEeL-Lens.
 

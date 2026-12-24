@@ -276,8 +276,10 @@ before the game starts/locks: **Stockfish Lite** (default, depth 8, 180 ms,
 MultiPV 2), **Stockfish** full (depth 10, 300 ms, MultiPV 2, with explicit load
 consent/cache and full → Lite → MEeL fallback), **MEeL-Chess** directly, or
 **MEeL-upgrade** (WASM+NNUE, 800 ms per analysis, falling back to MEeL-Chess).
-Live analysis enqueues the latest human move pair (or latest move pair in local
-games) and resumes after closing the Lens view. Classification uses the same
+Live analysis pre-analyzes the position after every move so the next human move
+only needs its after-move search; the latest human move pair (or latest move
+pair in local games) is still enqueued and resumes after closing the Lens view.
+Classification uses the same
 shared `classifyMove`/`detectSacrifice`/book-classification logic as MEeL-Lens.
 
 ### History & engine cache
