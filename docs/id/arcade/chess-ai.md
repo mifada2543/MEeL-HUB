@@ -41,12 +41,12 @@ fallback Full remote).
 
 | Lapisan | Berkas | Tanggung jawab |
 |---|---|---|
-| Facade engine | `arcade/chess/assets/js/engine.js` | Mengekspor `ChessGame`; menyuntikkan `sounds` ke rules dan memasang metode modul ke prototype |
-| Aturan | `arcade/chess/assets/js/engine/rules.js` | Reset papan, langkah legal (castling, en passant, promosi), notasi FEN/UCI, hash Zobrist/papan, aturan check/terminasi, `executeMove` |
-| State | `arcade/chess/assets/js/engine/state.js` | `cloneState`, `restoreState`, `simulateRawMove`, `applyMove`, `undoMove` |
-| Evaluasi | `arcade/chess/assets/js/engine/evaluation.js` | Material/PST, struktur pion, keamanan raja, mobilitas, evaluasi tapered |
-| Pencarian | `arcade/chess/assets/js/engine/search.js` | Move ordering, SEE, PVS/alpha-beta, quiescence, TT, null move, LMR, repetisi, deadline |
-| AI + konstanta | `arcade/chess/assets/js/engine/ai.js`, `arcade/chess/assets/js/engine/constants.js` | Pemilih langkah Mudah, `getBestMove`/dispatch kesulitan, `lastSearchInfo`; nilai bidak, pengaturan kesulitan, tabel Zobrist, PST, helper mate |
+| Facade engine | `arcade/chess/assets/model-chess/meel-default/engine.js` | Mengekspor `ChessGame`; menyuntikkan `sounds` ke rules dan memasang metode modul ke prototype |
+| Aturan | `arcade/chess/assets/model-chess/meel-default/rules.js` | Reset papan, langkah legal (castling, en passant, promosi), notasi FEN/UCI, hash Zobrist/papan, aturan check/terminasi, `executeMove` |
+| State | `arcade/chess/assets/model-chess/meel-default/state.js` | `cloneState`, `restoreState`, `simulateRawMove`, `applyMove`, `undoMove` |
+| Evaluasi | `arcade/chess/assets/model-chess/meel-default/evaluation.js` | Material/PST, struktur pion, keamanan raja, mobilitas, evaluasi tapered |
+| Pencarian | `arcade/chess/assets/model-chess/meel-default/search.js` | Move ordering, SEE, PVS/alpha-beta, quiescence, TT, null move, LMR, repetisi, deadline |
+| AI + konstanta | `arcade/chess/assets/model-chess/meel-default/ai.js`, `arcade/chess/assets/model-chess/meel-default/constants.js` | Pemilih langkah Mudah, `getBestMove`/dispatch kesulitan, `lastSearchInfo`; nilai bidak, pengaturan kesulitan, tabel Zobrist, PST, helper mate |
 | UI game | `arcade/chess/assets/js/main.js` | Setup bot model-first (`MEeL`, `Stockfish Lite`, `Stockfish`), card nama pemain **Lawan Teman** sebelum mulai, label/rentang Elo kesulitan, penjadwalan langkah Stockfish async dengan fallback, render papan, sinkronisasi LAN, muat Stockfish cache-first otomatis / persetujuan+progres Full remote, urungkan di lokal/vs-AI, menyerah di lokal/vs-AI/online, kunci/restore Belajar, pemilih model Belajar (`Stockfish Lite`/`Stockfish`/`MEeL-Chess`), simpan game/ulasan lokal |
 | Buku pembukaan | `arcade/chess/assets/js/opening-book.js` | Buku 24 garis, 8 ply berbasis prefiks posisi untuk semua level AI; nonaktif di benchmark/harness/ulasan |
 | Penyimpanan lokal | `arcade/chess/assets/js/chess-db.js` | IndexedDB `meel-chess` (`games`, `reviews`, `settings`, `engineCache`) dengan fallback memori dan batas 50 game |
@@ -64,9 +64,12 @@ fallback Full remote).
 | Test | `tests/arcade/js/chess-engine.harness.js` | Harness Node manual untuk aturan, pencarian, evaluasi, dan diagnostik level |
 | Test lokal | `tests/arcade/js/chess-local.harness.js` | Harness Node manual untuk penyimpanan, batas/hapus riwayat, alur simpan/hapus cache engine internal, pemuatan cache-first lokal dengan fallback server dan fallback langsung tanpa Cache Storage, kontrak UI cache yang dihapus, aksesibilitas select kustom, registry engine ulasan, `localStorage` permainan terakhir (termasuk nama lokal/sisi stalemate/menyerah), label hasil/kontrak setup nama lokal, alur urungkan, ekspor PGN, alur menyerah lokal/vs-AI, serta pemilihan model/human-only/fallback Belajar |
 
-Engine mengekspos satu class `ChessGame`. `getBestMove(color)` mengembalikan
-objek langkah legal dan mengisi `lastSearchInfo` dengan kedalaman selesai,
-node, skor, dan penghitung pruning.
+Engine mengekspos satu class `ChessGame`. Aturan, state, dan konstanta dimuat
+eager, sedangkan modul AI (`evaluation.js`, `search.js`, `ai.js`) dimuat lazy
+lewat `import()` saat pertama dibutuhkan; pemanggil AI/review harus
+`await game.loadAi()` sebelum `getBestMove(color)` atau `evaluateBoard()`.
+`getBestMove(color)` mengembalikan objek langkah legal dan mengisi
+`lastSearchInfo` dengan kedalaman selesai, node, skor, dan penghitung pruning.
 
 ## Papan & Aturan
 
@@ -126,15 +129,26 @@ agar papan sempat dirender sebelum pencarian dimulai.
 
 ## Tingkat Kesulitan
 
-| Tingkat | Kunci internal | Label UI (ID / EN) | Pengaturan pencarian | Rentang Elo (nominal) |
+| Tingkat | Kunci internal | Label UI (ID / EN) | Pengaturan pencarian | Rentang Elo / detail UI |
 |---|---|---|---|---|
 | Mudah | `easy` | Mudah / Easy | depth 1, peluang blunder 25% dari 4 langkah teratas dalam 90 cp | 750-950 |
 | Sedang | `medium` | Sedang / Medium | depth 2, tanpa batas waktu | 1500-1650 |
 | Sulit | `hard` | Sulit / Hard | iterative depth 4, batas 900 ms | 1950-2100 |
 | Ahli | `expert` | Ahli / Expert | iterative depth 6, batas 1800 ms | 2300-2450 |
 | Extreme | `extreme` | Berbahaya / Dangerous | iterative depth 8, batas 2600 ms, check extension (maks 4 per jalur) | 2400-2550 |
-| Ahli - Upgrade | `expert-upgrade` | Ahli - Upgrade / Expert - Upgrade | pencarian WASM SIMD di Web Worker, maks 4000 ms | target ~2500 (belum terverifikasi) |
-| Berbahaya - Upgrade | `extreme-upgrade` | Berbahaya - Upgrade / Dangerous - Upgrade | pencarian WASM SIMD di Web Worker, maks 6000 ms | target ~3000 (belum terverifikasi) |
+| Ahli - Upgrade | `expert-upgrade` | Expert Upgrade | pencarian WASM SIMD di Web Worker, maks 4000 ms | label tombol: `Expert Upgrade`; target ~2500 belum beracuan; head-to-head +417 vs `expert`, +280 vs `extreme` |
+| Berbahaya - Upgrade | `extreme-upgrade` | Extreme Upgrade | pencarian WASM SIMD di Web Worker, maks 6000 ms | label tombol: `Extreme Upgrade`; ringkasan pra-optimasi ~2476 (IK 95% 2419–2540; run `merged`); head-to-head +374 vs `extreme` |
+
+Di UI, lima tingkat standar tampil berurutan (Mudah, Sedang, Sulit, Ahli,
+Berbahaya), lalu dua mode upgrade ditempatkan di grup terpisah **Mode Upgrade**
+sebagai `Expert Upgrade` dan `Extreme Upgrade` dengan catatan bahwa keduanya lebih kuat dari level standar
+padanannya. Grup upgrade disembunyikan saat model Stockfish dipilih. Angka
+target ~2500 dan ringkasan pra-optimasi ~2476 tetap didokumentasikan di halaman
+benchmark, bukan di label tombol, agar tidak disalahartikan sebagai
+perbandingan Elo absolut yang setara dengan hasil head-to-head. Urutan ini
+didukung run `h2h-20261225-extreme-vs-expert-upgrade`: `expert-upgrade`
+mengalahkan `extreme` JS 34M/12R/2K (83,33%, +280 Elo, IK 95% +191…+394, 0
+kegagalan/trap).
 
 Boot URL menerima `?bot=easy|medium|hard|expert|extreme`; alias Indonesia
 `mudah`, `normal`, `sukar`, `ahli`, `master`, `berbahaya`, dan `ekstrem` juga
@@ -146,7 +160,7 @@ Setup bot memilih model terlebih dahulu, lalu warna dan tingkat kesulitan:
 
 | Model | Tingkat | Perilaku permainan |
 |---|---|---|
-| `MEeL` | Mudah–Ahli, Extreme, Ahli - Upgrade, Berbahaya - Upgrade | Pencarian MEeL-Chess lokal dengan rentang Elo di atas; mode upgrade memakai inti WASM SIMD |
+| `MEeL` | Mudah, Sedang, Sulit, Ahli, Berbahaya + grup Mode Upgrade (Ahli - Upgrade, Berbahaya - Upgrade) | Pencarian MEeL-Chess lokal dengan rentang Elo di atas; mode upgrade memakai inti WASM SIMD |
 | `Stockfish Lite` | Mudah–Ahli | Stockfish 19 Lite Single WASM dengan `UCI_Elo` nominal 1320/1600/1900/2400, depth 4/6/8/12, dan movetime 250/400/700/1200 ms |
 | `Stockfish` | Mudah–Ahli | Stockfish 19 full Single WASM (worker JS lokal; aset lokal di-cache otomatis di Cache Storage lalu diambil cache-first dengan fallback server lokal, atau dari CDN unpkg yang dipatok secara on-demand hanya bila lokal tidak ada) dengan pemetaan tingkat sama; WASM penuh `99,169,054` byte terdekode (~73 MB Brotli), dan opsi dinonaktifkan bila sumber lokal maupun remote tidak tersedia |
 
@@ -194,15 +208,37 @@ halaman [Benchmark Elo AI](benchmark.md).
 Upgrade") adalah level MEeL-Chess terpisah sehingga konfigurasi Expert dan
 Extreme lama tidak berubah. Inti pencariannya adalah engine C++ asli MEeL-Chess
 yang dikompilasi ke WebAssembly dengan Emscripten `-O3`, LTO, dan SIMD
-(`-msimd128`), disajikan dari `arcade/chess/assets/meel/` dan dikompresi
-menjadi `engine.wasm.br` dengan Brotli (~10 KB, dibangun lokal dari source C++;
-hasil build tidak di-commit). Browser memuat aset Brotli itu langsung ke
-`WebAssembly.instantiate` dan menjalankan pencarian
-di dalam Web Worker module (`assets/js/meel-wasm.js` + `assets/meel/worker.js`)
+(`-msimd128`), disajikan dari `arcade/chess/assets/model-chess/meel-upgrade/` dan dikompresi
+menjadi `engine.wasm.br` dengan Brotli (323.481 byte / ~316 KiB, dibangun lokal
+dari source C++; hasil build tidak di-commit). Browser memuat aset Brotli itu
+langsung ke `WebAssembly.instantiate` dan menjalankan pencarian
+di dalam Web Worker module (`assets/js/meel-wasm.js` + `assets/model-chess/meel-upgrade/worker.js`)
 agar UI papan tetap responsif selama batas 4 detik (Ahli - Upgrade) dan 6 detik
 (Berbahaya - Upgrade). Jika WASM gagal dimuat/dicari, mode fallback ke engine
-JavaScript Expert/Extreme lama. Target ~2500 dan ~3000 Elo masih merupakan
-target pengembangan sampai benchmark penuh memverifikasinya.
+JavaScript Expert/Extreme lama. Runtime dibangun ulang dengan stack WASM 1 MiB
+(stack bawaan Emscripten 64 KiB dapat overflow dan memicu trap pada pencarian
+dalam). Ringkasan run 144 game (`merged`) sebelum optimasi mengukur
+`extreme-upgrade` sekitar ~2476 Elo (IK 95% 2419–2540) melawan acuan
+2200/2400, dengan 0 kegagalan dan 0 langkah melewati batas waktu; lihat
+[Benchmark Elo AI](benchmark.md). Engine kemudian dioptimalkan (dot product
+NNUE integer SIMD, update NNUE inkremental yang digabung, evaluasi bidak/catur
+buatan berbasis bitboard, pencarian penyerang SEE dari petak tujuan, langsung
+memilih langkah saat hanya ada satu langkah root legal, dan soft stop pada 50%
+anggaran saat langkah terbaik serta skor stabil dengan batas tetap 4000/6000
+ms). Pada run head-to-head pasca-optimasi `h2h-20261224-final` (budget
+produksi, 24 pembukaan bersama dengan kedua warna, 48 game per pasangan),
+`expert-upgrade` mencetak 41M/6R/1K (91,67%, +417 Elo, IK 95% +307…+597)
+melawan `expert`, dan `extreme-upgrade` mencetak 38M/10R/0K (89,58%, +374 Elo,
+IK 95% +280…+504) melawan `extreme`; semua 96 game valid dan tervalidasi replay
+tanpa trap/error. Run lanjutan `h2h-20261225-extreme-vs-expert-upgrade` (48
+game, 24 pembukaan × 2 warna, 10 worker) menunjukkan `expert-upgrade` juga
+mengalahkan `extreme` JS 34M/12R/2K (83,33%, +280 Elo, IK 95% +191…+394; Putih
+87,5%, Hitam 79,2%) dengan 0 kegagalan/trap, sehingga kedua mode upgrade
+ditempatkan setelah tingkat standar di grup Mode Upgrade pada UI. Semua ini
+keunggulan relatif head-to-head, bukan Elo absolut beracuan Stockfish. Tombol
+hanya menampilkan nama level; batas 4/6 detik tetap menjadi detail teknis
+dokumentasi. Target acuan ~3000 belum tercapai dan `expert-upgrade` belum
+memiliki pengukuran langsung beracuan Stockfish (target ~2500).
 
 ## Integrasi MEeL-Lens
 
@@ -277,8 +313,8 @@ evaluasi, dan langkah terbaik. Model analisis dapat dipilih sebelum game
 dimulai/terkunci: **Stockfish Lite** (default, depth 8, 180 ms, MultiPV 2),
 **Stockfish** penuh (depth 10, 300 ms, MultiPV 2, dengan cache-first lokal otomatis,
 persetujuan unduhan remote bila lokal tidak ada, dan fallback penuh → Lite → MEeL), **MEeL-Chess**
-langsung, atau **MEeL-upgrade** (WASM+NNUE, 800 ms per analisis, fallback ke MEeL-Chess). Analisis langsung mengantrekan pasangan langkah manusia terbaru (atau
-pasangan langkah terbaru pada game lokal) dan melanjutkan setelah tampilan Lens
+langsung, atau **MEeL-upgrade** (WASM+NNUE, 800 ms per analisis, fallback ke MEeL-Chess). Analisis langsung menganalisis lebih awal posisi setelah setiap langkah sehingga langkah manusia berikutnya hanya perlu satu pencarian pasca-langkah; pasangan langkah manusia terbaru (atau
+pasangan langkah terbaru pada game lokal) tetap diantrekan dan melanjutkan setelah tampilan Lens
 ditutup. Klasifikasi memakai logika bersama `classifyMove`/`detectSacrifice`/
 klasifikasi buku yang sama dengan MEeL-Lens.
 
@@ -339,12 +375,12 @@ LAN/online tidak pernah di-snapshot.
 
 ## Berkas & Test
 
-- `arcade/chess/assets/js/engine.js` — facade tipis `ChessGame` (injeksi audio dan komposisi prototype).
-- `arcade/chess/assets/js/engine/` — modul `constants.js`, `rules.js`, `state.js`, `evaluation.js`, `search.js`, dan `ai.js`; loader dan harness menyalin seluruh direktori.
+- `arcade/chess/assets/model-chess/meel-default/engine.js` — facade tipis `ChessGame` (injeksi audio dan komposisi prototype).
+- `arcade/chess/assets/model-chess/meel-default/` — modul `constants.js`, `rules.js`, `state.js`, `evaluation.js`, `search.js`, dan `ai.js`; loader dan harness menyalin seluruh direktori.
 - `arcade/chess/assets/js/opening-book.js` — buku pembukaan 24 garis, 8 ply untuk permainan lokal/vs-AI normal di semua level; harness benchmark dan match langsung memakai set opening masing-masing.
 - `arcade/chess/assets/js/chess-db.js`, `last-game.js`, `result-format.js`, `lens-analysis.js`, `history.js`, `ui-select.js`, `learn.js`, `engine-cache.js`, `lens-engines.js`, `meel-wasm.js` — penyimpanan browser, snapshot permainan terakhir, label hasil, deteksi pengorbanan/klasifikasi bersama, riwayat/kontrol aksesibel, Mode Belajar, resolusi engine internal, registry engine ulasan, dan klien Web Worker WASM upgrade.
-- `arcade/chess/assets/meel/` — runtime WASM upgrade yang di-commit (`engine.wasm.br` Brotli, `worker.js` module worker); `.wasm` mentah, `engine.js` Emscripten, source C++, dan skrip build adalah artefak lokal yang tidak di-track.
-- `arcade/chess/assets/stockfish/` — aset worker JS Stockfish 19 Lite Single dan full Single bawaan; aset `.wasm.br` Lite di-commit, sedangkan `.wasm.br` full (`73 MB`) dan berkas `.wasm` mentah diabaikan Git/lokal opsional atau diambil on-demand untuk Full. `.htaccess` memetakan permintaan `.wasm` ke `.wasm.br` dengan `Content-Encoding: br` dan `application/wasm` bila browser menerima Brotli. Lisensi ada di `Copying.txt` dan `AUTHORS`.
+- `arcade/chess/assets/model-chess/meel-upgrade/` — runtime WASM upgrade yang di-commit (`engine.wasm.br` Brotli, `worker.js` module worker); `.wasm` mentah, `engine.js` Emscripten, source C++, dan skrip build adalah artefak lokal yang tidak di-track.
+- `arcade/chess/assets/model-chess/stockfish/` — aset worker JS Stockfish 19 Lite Single dan full Single bawaan; aset `.wasm.br` Lite di-commit, sedangkan `.wasm.br` full (`73 MB`) dan berkas `.wasm` mentah diabaikan Git/lokal opsional atau diambil on-demand untuk Full. `.htaccess` memetakan permintaan `.wasm` ke `.wasm.br` dengan `Content-Encoding: br` dan `application/wasm` bila browser menerima Brotli. Lisensi ada di `Copying.txt` dan `AUTHORS`.
 - `tests/arcade/js/chess-engine.harness.js` — perft, langkah taktis, langkah
   legal per level, aturan draw, Zobrist, TT, pruning, evaluasi, SEE, diagnostik
   pencarian, kasus terminal/check quiescence, pencarian materi tidak cukup,
@@ -429,11 +465,22 @@ dan bukan bagian dari `node --test` atau `composer test:all`.
 - **Artefak build mode upgrade tidak di-track:** hanya `engine.wasm.br` dan
   module worker yang di-commit; `engine.wasm`, `engine.js`, `engine.cpp`, dan
   `build.sh` adalah artefak build/training lokal.
-- **Target Elo mode upgrade belum terverifikasi:** `expert-upgrade` dan
-  `extreme-upgrade` adalah mode baru berbasis WASM dengan target pengembangan
-  sekitar 2500 dan 3000 Elo; angka tersebut perlu benchmark baru sebelum
-  dianggap terukur, dan level Expert/Extreme lama tetap memakai rentang terukur
-  yang sudah ada.
+- **Elo mode upgrade baru terukur sebagian:** ringkasan run 144 game (`merged`)
+  sebelum optimasi mengukur `extreme-upgrade` sekitar ~2476 Elo (IK 95%
+  2419–2540) melawan acuan Stockfish Lite 2200/2400; PGN/log mentah run
+  tersebut tidak tersedia, jadi belum diaudit ulang per langkah atau dirinci
+  per pembukaan/warna. Runtime pasca-optimasi kemudian mengalahkan `expert`
+  sebesar +417 Elo dan `extreme` sebesar +374 Elo pada run head-to-head 96 game
+  `h2h-20261224-final` yang tervalidasi replay (skor 91,67% dan 89,58%, 0
+  kegagalan), dan pada run lanjutan 48 game
+  `h2h-20261225-extreme-vs-expert-upgrade`, `expert-upgrade` mengalahkan
+  `extreme` JS sebesar +280 Elo (34M/12R/2K, 83,33%, IK 95% +191…+394, 0
+  kegagalan). Semua run head-to-head itu relatif saja dan tidak beracuan
+  Stockfish. Label tombol UI hanya menampilkan `Expert Upgrade` / `Extreme
+  Upgrade` (tanpa teknologi atau durasi) agar tidak disalahartikan sebagai
+  perbandingan Elo absolut; target ~2500 dan acuan ~3000 tetap belum
+  terverifikasi terhadap acuan, sementara Expert/Extreme lama tetap memakai
+  rentang terukur yang sudah ada.
 - **Ekspor PGN, tanpa impor PGN:** game lokal/vs-AI yang tersimpan di riwayat
   bisa diekspor sebagai berkas PGN dari daftar riwayat; impor PGN belum
   diimplementasikan, dan langkah room online tetap di server untuk permainan LAN.

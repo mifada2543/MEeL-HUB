@@ -5,6 +5,21 @@ const { pathToFileURL } = require("node:url");
 
 const ROOT = path.join(__dirname, "..", "..", "..");
 const JS = path.join(ROOT, "arcade", "chess", "assets", "js");
+const DEFAULT_ENGINE_DIR = path.join(
+  ROOT,
+  "arcade",
+  "chess",
+  "assets",
+  "model-chess",
+  "meel-default",
+);
+const MODEL_CHESS_DIR = path.join(
+  ROOT,
+  "arcade",
+  "chess",
+  "assets",
+  "model-chess",
+);
 
 let db;
 let cache;
@@ -512,20 +527,41 @@ tests["meel-upgrade-modes"] = async () => {
   const fs = require("node:fs");
   const main = fs.readFileSync(path.join(JS, "main.js"), "utf8");
   const html = fs.readFileSync(path.join(ROOT, "arcade", "chess", "index.php"), "utf8");
-  const constants = fs.readFileSync(path.join(JS, "engine", "constants.js"), "utf8");
+  const constants = fs.readFileSync(path.join(DEFAULT_ENGINE_DIR, "constants.js"), "utf8");
   const boot = fs.readFileSync(path.join(ROOT, "arcade", "chess", "controller", "boot_config.php"), "utf8");
   const lastGame = fs.readFileSync(path.join(JS, "last-game.js"), "utf8");
   const history = fs.readFileSync(path.join(JS, "history.js"), "utf8");
   const pgn = fs.readFileSync(path.join(JS, "pgn.js"), "utf8");
-  assert.match(main, /"expert-upgrade": "Ahli - Upgrade"/);
-  assert.match(main, /"extreme-upgrade": "Berbahaya - Upgrade"/);
-  assert.match(main, /"expert-upgrade": "~2500"/);
-  assert.match(main, /"extreme-upgrade": "~3000"/);
+  const i18n = fs.readFileSync(path.join(ROOT, "arcade", "assets", "js", "arcade-i18n.js"), "utf8");
+  assert.match(main, /"expert-upgrade": "Expert Upgrade"/);
+  assert.match(main, /"extreme-upgrade": "Extreme Upgrade"/);
+  assert.doesNotMatch(main, /"expert-upgrade": "WASM 4 detik"/);
+  assert.doesNotMatch(main, /"extreme-upgrade": "WASM 6 detik"/);
   assert.match(main, /import \{ getMeelWasmEngine, disposeMeelUpgradeEngine \} from "\.\/meel-wasm\.js/);
   assert.match(main, /const timeMs = level === "expert-upgrade" \? 4000 : 6000;/);
+  assert.match(main, /upgrade \? 0 : delay/, "mode upgrade tidak boleh tertunda delay UI tambahan");
   assert.match(main, /async function findMeelWasmMove/);
-  assert.match(html, /data-level="expert-upgrade"/);
-  assert.match(html, /data-level="extreme-upgrade"/);
+  const levels = Array.from(html.matchAll(/data-level="([^"]+)"/g), (match) => match[1]);
+  assert.deepEqual(levels, [
+    "easy",
+    "medium",
+    "hard",
+    "expert",
+    "extreme",
+    "expert-upgrade",
+    "extreme-upgrade",
+  ]);
+  const upgradeGroup = html.indexOf('data-level-group="upgrade"');
+  assert.ok(upgradeGroup > html.indexOf('data-level="extreme"'));
+  assert.ok(html.indexOf('data-level="expert-upgrade"') > upgradeGroup);
+  assert.match(html, /id="upgrade-mode-label"[^>]*>Mode Upgrade</);
+  assert.match(html, /Lebih kuat dari level standar padanannya\./);
+  assert.match(main, /\[data-level-group\]/);
+  assert.match(i18n, /"Mode Upgrade": "Upgrade Mode"/);
+  assert.match(i18n, /"Lebih kuat dari level standar padanannya\.": "Stronger than its standard counterpart\."/);
+  assert.match(html, /data-level="expert-upgrade"[^>]*>Expert Upgrade/);
+  assert.match(html, /data-level="extreme-upgrade"[^>]*>Extreme Upgrade/);
+  assert.doesNotMatch(html, /WASM [46] detik/);
   assert.match(constants, /"expert-upgrade"/);
   assert.match(constants, /"extreme-upgrade"/);
   assert.match(boot, /'expert-upgrade'/);
@@ -534,19 +570,21 @@ tests["meel-upgrade-modes"] = async () => {
   assert.match(lastGame, /"extreme-upgrade"/);
   assert.match(history, /"expert-upgrade": "Ahli - Upgrade"/);
   assert.match(pgn, /"extreme-upgrade": "Berbahaya - Upgrade"/);
-  assert.ok(fs.existsSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "engine.wasm.br")));
-  assert.ok(fs.existsSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "worker.js")));
+  assert.ok(fs.existsSync(path.join(MODEL_CHESS_DIR, "meel-upgrade", "engine.wasm.br")));
+  assert.ok(fs.existsSync(path.join(MODEL_CHESS_DIR, "meel-upgrade", "worker.js")));
+  assert.ok(fs.existsSync(path.join(DEFAULT_ENGINE_DIR, "engine.js")));
   assert.doesNotMatch(
-    fs.readFileSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "worker.js"), "utf8"),
+    fs.readFileSync(path.join(MODEL_CHESS_DIR, "meel-upgrade", "worker.js"), "utf8"),
     /engine\.js/,
     "worker harus memuat engine.wasm langsung, bukan loader build engine.js",
   );
   const sw = fs.readFileSync(path.join(ROOT, "sw.js.php"), "utf8");
-  assert.match(sw, /assets\/meel/);
+  assert.match(sw, /assets\/model-chess\/meel-upgrade/);
+  assert.match(sw, /assets\/model-chess\/stockfish/);
   assert.match(sw, /engine\.wasm/);
   const ignore = fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8");
-  assert.match(ignore, /arcade\/chess\/assets\/meel\/engine\.wasm$/m);
-  assert.match(ignore, /arcade\/chess\/assets\/meel\/engine\.js$/m);
+  assert.match(ignore, /arcade\/chess\/assets\/model-chess\/meel-upgrade\/engine\.wasm$/m);
+  assert.match(ignore, /arcade\/chess\/assets\/model-chess\/meel-upgrade\/engine\.js$/m);
   assert.match(ignore, /arcade\/chess\/assets\/wasm-src\/$/m);
 
   const realSelf = globalThis.self;
@@ -554,7 +592,7 @@ tests["meel-upgrade-modes"] = async () => {
   const messages = [];
   globalThis.self = { postMessage: (msg) => messages.push(msg), onmessage: null };
   globalThis.fetch = async (url) => {
-    const raw = fs.readFileSync(path.join(ROOT, "arcade", "chess", "assets", "meel", "engine.wasm.br"));
+    const raw = fs.readFileSync(path.join(MODEL_CHESS_DIR, "meel-upgrade", "engine.wasm.br"));
     const zlib = require("node:zlib");
     const bytes = zlib.brotliDecompressSync(raw);
     return {
@@ -566,7 +604,7 @@ tests["meel-upgrade-modes"] = async () => {
     };
   };
   try {
-    await import(pathToFileURL(path.join(ROOT, "arcade", "chess", "assets", "meel", "worker.js")).href + "?v=20261223-15");
+    await import(pathToFileURL(path.join(MODEL_CHESS_DIR, "meel-upgrade", "worker.js")).href + "?v=20261224-4");
     await globalThis.self.onmessage({ data: { id: 1, type: "init" } });
     await globalThis.self.onmessage({
       data: {
@@ -580,10 +618,106 @@ tests["meel-upgrade-modes"] = async () => {
     assert.equal(messages[0]?.ok, true);
     assert.equal(messages[1]?.ok, true);
     assert.equal(messages[1]?.bestUci, "e5d6", "WASM harus memilih en passant");
+    await globalThis.self.onmessage({
+      data: {
+        id: 3,
+        type: "perft",
+        fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        depth: 3,
+      },
+    });
+    assert.equal(messages[2]?.ok, true);
+    assert.equal(messages[2]?.nodes, 8902, "perft start depth 3 salah");
+    await globalThis.self.onmessage({
+      data: {
+        id: 4,
+        type: "search",
+        fen: "bad fen",
+        depth: 2,
+        timeMs: 100,
+      },
+    });
+    assert.equal(messages[3]?.ok, false, "FEN invalid harus ditolak");
+    await globalThis.self.onmessage({
+      data: {
+        id: 5,
+        type: "search",
+        fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        historyFens: "bad fen",
+        depth: 2,
+        timeMs: 100,
+      },
+    });
+    assert.equal(messages[4]?.ok, false, "history FEN invalid harus ditolak");
+    await globalThis.self.onmessage({
+      data: {
+        id: 6,
+        type: "search",
+        fen: "7k/8/8/8/8/8/6q1/7K w - - 0 1",
+        depth: 64,
+        timeMs: 4000,
+      },
+    });
+    assert.equal(messages[5]?.ok, true);
+    assert.equal(messages[5]?.bestUci, "h1g2", "langkah tunggal legal harus langsung dipilih");
+    assert.equal(messages[5]?.depth, 1);
+    assert.ok(messages[5]?.elapsedMs < 1000, "langkah tunggal legal tidak boleh menghabiskan budget");
   } finally {
     if (realSelf === undefined) delete globalThis.self;
     else globalThis.self = realSelf;
     globalThis.fetch = realFetch;
+  }
+};
+
+tests["meel-wasm-history-forwarding"] = async () => {
+  const { MeelWasmEngine } = await import(
+    pathToFileURL(path.join(JS, "meel-wasm.js")).href
+  );
+  const posted = [];
+  const realWorker = globalThis.Worker;
+  class FakeWorker {
+    constructor(url, options) {
+      this.url = url;
+      this.options = options;
+    }
+    postMessage(message) {
+      posted.push(message);
+      const data =
+        message.type === "init"
+          ? { id: message.id, ok: true }
+          : {
+              id: message.id,
+              ok: true,
+              bestUci: "e2e4",
+              depth: 1,
+              score: 0,
+              nodes: 1,
+              elapsedMs: 1,
+            };
+      queueMicrotask(() => this.onmessage?.({ data }));
+    }
+    terminate() {}
+  }
+  globalThis.Worker = FakeWorker;
+  try {
+    const wasm = new MeelWasmEngine();
+    await wasm.init();
+    await wasm.analyze(
+      {
+        fen: "fen-now",
+        turn: "w",
+        historyFens: ["fen-0", "fen-now"],
+        historyKeys: [11, 22],
+      },
+      { depth: 4, timeMs: 250 },
+    );
+    const search = posted.find((message) => message.type === "search");
+    assert.equal(search.historyFens, "fen-0\nfen-now");
+    assert.deepEqual(search.historyKeys, [11, 22]);
+    wasm.dispose();
+  } finally {
+    if (realWorker === undefined) delete globalThis.Worker;
+    else globalThis.Worker = realWorker;
   }
 };
 
@@ -1132,6 +1266,14 @@ tests["learn-ai-human-only"] = async () => {
     learn.onLearnMove(game);
     game.executeMove(1, 4, 3, 4);
     learn.onLearnMove(game);
+    for (let i = 0; i < 120; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      if (learn.getLearnReview("g-ai")?.analysis?.[2]) break;
+    }
+    assert.ok(
+      learn.getLearnReview("g-ai")?.analysis?.[2],
+      "posisi setelah langkah AI harus dianalisis lebih awal",
+    );
     assert.equal(learn.getLearnReview("g-ai")?.reviews?.[1], undefined);
     game.executeMove(7, 6, 5, 5);
     learn.onLearnMove(game);
@@ -1305,7 +1447,10 @@ tests["result-labels-and-local-names"] = async () => {
 (async () => {
   const dbModule = await import(pathToFileURL(path.join(JS, "chess-db.js")).href);
   const cacheModule = await import(pathToFileURL(path.join(JS, "engine-cache.js")).href);
-  const engineModule = await import(pathToFileURL(path.join(JS, "engine.js")).href);
+  const engineModule = await import(
+    pathToFileURL(path.join(DEFAULT_ENGINE_DIR, "engine.js")).href
+  );
+  await engineModule.loadAi();
   db = dbModule;
   cache = cacheModule;
   engine = engineModule;

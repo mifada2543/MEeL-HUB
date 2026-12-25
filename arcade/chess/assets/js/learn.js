@@ -1,6 +1,6 @@
 /* reference build: MEeL-C₂H₅NO₂ [f5890098952a46f9] */
-import { ChessGame } from "./engine.js?v=20261223-15";
-import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261223-15";
+import { ChessGame } from "../model-chess/meel-default/engine.js?v=20261224-4";
+import { OPENING_BOOK_LINES } from "./opening-book.js?v=20261224-4";
 import {
   applyBookClassification,
   buildBookPrefixes,
@@ -9,8 +9,8 @@ import {
   formatEvalForTurn,
   scoreToCp,
   summarizeReview,
-} from "./lens-analysis.js?v=20261223-15";
-import { createReviewEngine } from "./lens-engines.js?v=20261223-15";
+} from "./lens-analysis.js?v=20261224-4";
+import { createReviewEngine } from "./lens-engines.js?v=20261224-4";
 
 const ANALYSIS_VERSION = "20261223-2";
 const STOCKFISH_OPTIONS = { depth: 8, movetime: 180, multiPv: 2 };
@@ -77,8 +77,24 @@ function makeReplay(ply) {
 function makeSnapshot(ply) {
   const replay = makeReplay(ply);
   const legalMoves = replay.generateMoves(replay.turn);
+  const historyFens = [new ChessGame().getFen()];
+  const walk = new ChessGame();
+  walk.muteSounds = true;
+  const count = Math.max(0, Math.min(Number(ply) || 0, history.length));
+  for (let i = 0; i < count; i++) {
+    const move = history[i];
+    walk.executeMove(
+      move.from.r,
+      move.from.c,
+      move.to.r,
+      move.to.c,
+      move.promotedPieceType || move.promotion || null,
+    );
+    historyFens.push(walk.getFen());
+  }
   return {
     fen: replay.getFen(),
+    historyFens,
     board: replay.board.map((row) =>
       row.map((piece) =>
         piece ? { type: piece.type, color: piece.color } : null,
@@ -348,7 +364,7 @@ async function pump() {
       let result;
       try {
         result = await currentEngine.analyze(
-          { fen: snap.fen, turn: snap.turn, ply },
+          { fen: snap.fen, turn: snap.turn, ply, historyFens: snap.historyFens },
           options,
         );
       } catch (error) {
@@ -454,10 +470,9 @@ export function startLearn(game, options = {}) {
 
 export function onLearnMove(game) {
   if (!active || !game) return;
-  const lastMove = game.history[game.history.length - 1];
-  if (humanColor && lastMove?.color !== humanColor) return;
   history = game.history;
   enqueueLatestReview();
+  enqueue(history.length);
   status = pending.size ? "analyzing" : status;
   notify();
 }

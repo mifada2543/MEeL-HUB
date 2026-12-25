@@ -74,16 +74,20 @@ self.addEventListener('fetch', (event) => {
   if (isStreamingMedia(url)) {
     return;
   }
-  if (url.pathname.includes('/arcade/chess/assets/stockfish/')) {
+  if (url.pathname.includes('/arcade/chess/assets/model-chess/stockfish/')) {
     event.respondWith(engineCacheFirst(request));
     return;
   }
-  if (url.pathname.includes('/arcade/chess/assets/meel/')) {
+  if (url.pathname.includes('/arcade/chess/assets/model-chess/meel-upgrade/')) {
     if (url.pathname.endsWith('/engine.wasm')) {
       event.respondWith(engineCacheFirst(request));
     } else {
       event.respondWith(networkFirst(request, PAGE_CACHE));
     }
+    return;
+  }
+  if (url.pathname.includes('/arcade/chess/assets/model-chess/meel-default/')) {
+    event.respondWith(networkFirst(request, PAGE_CACHE));
     return;
   }
   if (url.pathname.includes('/arcade/chess/assets/js/')) {

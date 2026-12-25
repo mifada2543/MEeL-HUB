@@ -162,16 +162,6 @@ export const searchMethods = {
     }
     moves.sort((a, b) => b.orderScore - a.orderScore);
   },
-    sameMove(a, b) {
-    if (!a || !b) return false;
-    return (
-      a.from.r === b.from.r &&
-      a.from.c === b.from.c &&
-      a.to.r === b.to.r &&
-      a.to.c === b.to.c &&
-      (a.promotion || null) === (b.promotion || null)
-    );
-  },
     hasNonPawnMaterial(color) {
     for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
@@ -199,36 +189,6 @@ export const searchMethods = {
     );
     repetition.set(rootHash, rootGameCount);
     return repetition;
-  },
-    generateMoves(color, capturesOnly = false) {
-    const moves = [];
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const piece = this.board[r][c];
-        if (!piece || piece.color !== color) continue;
-        const filter = capturesOnly
-          ? (m) =>
-              this.board[m.r][m.c] !== null ||
-              m.isEnPassant ||
-              (piece.type === "p" && (m.r === 0 || m.r === 7))
-          : null;
-        const legal = this.legalMovesFrom(r, c, color, filter);
-        for (const move of legal) {
-          if (piece.type === "p" && (move.r === 0 || move.r === 7)) {
-            for (const promotion of PROMOTION_PIECES)
-              moves.push({
-                from: { r, c },
-                to: move,
-                piece,
-                promotion,
-              });
-          } else {
-            moves.push({ from: { r, c }, to: move, piece });
-          }
-        }
-      }
-    }
-    return moves;
   },
     makeSearchMove(move) {
     const state = this.applyMove(move.from.r, move.from.c, move.to.r, move.to.c, {

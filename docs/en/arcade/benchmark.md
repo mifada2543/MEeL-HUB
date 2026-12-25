@@ -5,7 +5,14 @@ This page reports the empirical strength of the five Arcade chess AI levels
 It covers two final runs on the same nominal scale, opponent build, and legacy
 12-opening set: the **576-game Easy–Expert run** (`full-20261222`, 144 games per
 level) and the **144-game Extreme run** (`extreme-20261222`, 72 games vs `2200`
-and 72 vs `2400`). The manual benchmark harness lives in the gitignored
+and 72 vs `2400`). A separate aggregate summary for the WASM
+`extreme-upgrade` mode from run `merged` (144 games, 72 per anchor) is also
+reported below; raw games/logs for that run were unavailable. A later 96-game
+head-to-head run (`h2h-20261224-final`) compares both upgrade modes directly
+against their production JS baselines on shared openings, with replay
+validation. A follow-up 48-game run (`h2h-20261225-extreme-vs-expert-upgrade`)
+compares `extreme` JS against `expert-upgrade` to check cross-mode placement.
+The manual benchmark harness lives in the gitignored
 `benchmark/chess-elo/` folder and is not part of `node --test` or
 `composer test:all`.
 
@@ -126,6 +133,97 @@ replay failures, illegal moves, crashes, or timeouts in the final games.
   Medium, 83°C Hard, 84°C Expert, 83°C Extreme); the benchmark ran one game at a
   time with the existing `powersave` governor and no GPU.
 
+## Anchored Upgrade Summary (`extreme-upgrade`, run `merged`)
+
+A separate 144-game summary for the WASM `extreme-upgrade` mode (72 games each
+against `2200` and `2400`) was recorded from run `merged`. Only aggregate
+summary data was available; raw games/logs were not accessible, so per-opening
+and color breakdowns and an independent replay audit could not be performed.
+The summary reports **144/144 games completed, 0 failures**.
+
+| Difficulty | Anchor | Games | W | D | L | Score | Est Elo | 95% CI |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `extreme-upgrade` | 2200 | 72 | 55 | 7 | 10 | 81.25% | 2455 | 2372–2561 |
+| `extreme-upgrade` | 2400 | 72 | 39 | 12 | 21 | 62.50% | 2489 | 2410–2566 |
+| **Overall** | — | **144** | **94** | **19** | **31** | **71.88%** | **2476** | **2419–2540** |
+
+Performance summary: average thinking time **5546 ms**, maximum **6051 ms**,
+**0 over-budget moves**, average **1,582,526 nodes**, average depth **10.17**,
+and **8,779 total moves**. The maximum is 51 ms above the nominal 6000 ms cap
+but is still counted as 0 over budget by the harness tolerance. Average
+throughput is roughly 285k nodes/second, or about 13.89 billion nodes across
+the run.
+
+Compared with the original JS Extreme run (2469 Elo, 95% CI 2416–2527; average
+1978.5 ms, 252,566 nodes, depth 7, 3525 over-cap moves), `extreme-upgrade`
+uses substantially more time/nodes and depth but its estimated Elo is only
+about 7 points higher; the confidence intervals overlap heavily. The ~3000
+development target remains unmet in this summary, and `expert-upgrade` has not
+been benchmarked against anchors yet. This summary also predates the subsequent
+WASM optimization and stack fix, so anchored Elo, average time, and node counts
+were not re-measured.
+
+## Head-to-Head Upgrade Benchmark (run `h2h-20261224-final`)
+
+The post-optimization WASM runtime was compared head-to-head against the
+production JavaScript `expert` and `extreme` levels using the same harness
+(`benchmark/chess-elo/head-to-head.mjs`, local/gitignored) and the exact
+production worker/search code. Each pair played all 24 `openings-v2.json`
+openings once with each color (48 games per pair, 96 total), with 10 parallel
+worker processes, no opening book, no UI delay, and a 160-ply draw cap.
+Upgrade modes used the production 4000 ms / depth 64 (`expert-upgrade`) and
+6000 ms / depth 64 (`extreme-upgrade`) budgets; JS baselines used Expert's
+1800 ms / depth 6 and Extreme's 2600 ms / depth 8. Every game was
+replay-validated. Raw logs and summaries remain local/gitignored.
+
+| Pair (production JS vs upgrade) | Games | W | D | L | Upgrade score | Elo diff | 95% CI | White / Black |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `expert` vs `expert-upgrade` | 48 | 41 | 6 | 1 | 91.67% | +417 | +307…+597 | 91.7% / 91.7% |
+| `extreme` vs `extreme-upgrade` | 48 | 38 | 10 | 0 | 89.58% | +374 | +280…+504 | 89.6% / 89.6% |
+
+All 96 games completed with **0 invalid records, 0 failures/traps, and 0 replay
+errors**. Both upgrade levels scored positively with both colors, supporting
+the conclusion that the optimized modes are stronger than their corresponding
+JS baselines under these conditions. Representative performance (upgrade vs
+JS): average thinking time 2902 vs 957 ms (Expert) and 4356 vs 2314 ms
+(Extreme); average depth 12.09 vs 5.65 and 12.48 vs 6.41; average nodes
+1,145,075 vs 41,124 and 1,853,680 vs 121,532. Max observed times were 4060 ms
+(Expert upgrade), 6007 ms (Extreme upgrade), 1841 ms (Expert JS), and 2614 ms
+(Extreme JS); the harness counted 0 moves over its cap+100 ms tolerance
+allowance. These are relative head-to-head estimates on shared openings, not
+absolute Stockfish-anchored ratings, and their budgets/conditions differ from
+the anchor runs above.
+
+## Cross-Mode Benchmark (`extreme` vs `expert-upgrade`, run `h2h-20261225-extreme-vs-expert-upgrade`)
+
+The follow-up 48-game run compared production JavaScript `extreme` (2600 ms /
+depth 8) against `expert-upgrade` (4000 ms / depth 64) using the same production
+worker and search code, all 24 `openings-v2.json` openings once with each
+color, 10 parallel workers, no opening book/UI delay, and 160-ply draw
+adjudication. All 48 games were valid with 0 invalid records, 0 traps/errors,
+and 0 replay-validation failures.
+
+```bash
+node benchmark/chess-elo/head-to-head.mjs --run h2h-20261225-extreme-vs-expert-upgrade --games 48 --max-plies 160 --workers 10 --pairs extreme-vs-expert-upgrade
+```
+
+| Pair (production JS vs upgrade) | Games | W | D | L | Upgrade score | Elo diff | 95% CI | White / Black |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `extreme` vs `expert-upgrade` | 48 | 34 | 12 | 2 | 83.33% | +280 | +191…+394 | 87.5% / 79.2% |
+
+There were 36 checkmates, 9 draws (3 of them 160-ply adjudications), and 0
+stalemates; average game length was 104.83 plies. Representative performance:
+`extreme` averaged 2118.83 ms (maximum 2625.49 ms), 6.63 average depth, and
+120,981 nodes; `expert-upgrade` averaged 2908.23 ms (maximum 4005.13 ms), 12.7
+average depth, and 1,373,884 nodes; the harness counted 0 moves over its
+cap+100 ms tolerance allowance for either side. The `expert-upgrade` advantage
+is significant on this sample and held with both colors (87.5% White, 79.2%
+Black), so `expert-upgrade` is stronger than JS `extreme` despite its Expert-tier
+name. This is a relative head-to-head estimate, not absolute Stockfish-anchored
+Elo. `expert-upgrade` and `extreme-upgrade` have not been played directly
+against each other; their order inside the upgrade group follows tier/budget,
+not a measured ranking between the two.
+
 ## Strength Analysis
 
 - **Ordering and separation:** The final nominal estimates are Easy 860 (95%
@@ -135,6 +233,14 @@ replay failures, illegal moves, crashes, or timeouts in the final games.
   overall scores are not monotonic (Easy 6.6%, Medium 62.5%, Hard 45.8%, Expert
   57.6%, Extreme 71.2%) because each level faced a different anchor pair;
   compare the nominal estimates instead.
+- **Cross-tier upgrade placement:** In the 96-game run, `expert-upgrade` beat
+  `expert` (+417 Elo) and `extreme-upgrade` beat `extreme` (+374 Elo). The
+  follow-up 48-game run showed `expert-upgrade` also beat JS `extreme` (+280
+  Elo, 95% CI +191…+394, 83.33%), consistently with both colors. The UI
+  therefore places both upgrade modes after the five standard levels in a
+  separate **Upgrade Mode** group; these numbers are relative head-to-head
+  results, not absolute Elo, and `expert-upgrade` vs `extreme-upgrade` has not
+  been measured directly.
 - **Per-anchor results:** Easy scored 1.0% vs 1320 (0W/1D/47L), 4.2% vs `w1`
   (0/4/44), and 14.6% vs `w2` (0/14/34), with no wins. Medium scored 87.5% vs
   1320 (59/8/5) and 37.5% vs 1600 (18/18/36). Hard scored 52.1% vs 1900
@@ -215,6 +321,17 @@ replay failures, illegal moves, crashes, or timeouts in the final games.
   `extreme-20261222` run. Both used the same MEeL engine hash, Stockfish Lite
   build, and legacy 12-opening set, but Extreme skipped screening/calibration,
   so cross-run comparisons carry extra uncertainty.
+- **Anchored upgrade benchmark is summary-only:** the separate
+  `extreme-upgrade` run `merged` reports aggregate totals only (144 games,
+  W/D/L, estimated Elo, timing, node count, depth). Raw games, logs,
+  engine/commit hash, opening and color breakdowns, and replay validation were
+  not available for that anchor run, so it is weaker evidence than the
+  720-game Easy–Expert/Extreme dataset above; `expert-upgrade` has no anchored
+  Stockfish rating yet. The newer `h2h-20261224-final` run (96 games) and
+  `h2h-20261225-extreme-vs-expert-upgrade` run (48 games) add fully validated
+  relative head-to-head games for both upgrade modes and a cross-mode
+  comparison, but neither is anchored to Stockfish and they cannot replace the
+  absolute Elo estimates.
 - **`UCI_Elo` labels are nominal and non-linear:** the self-play calibration
   above shows that equal label gaps are not equal Elo gaps in this build. The
   headline uses nominal labels for comparability with the configured opponent,
@@ -280,10 +397,10 @@ node benchmark/chess-elo/report.mjs extreme-20261222
 
 | Item | Value |
 |---|---|
-| Arcade version | 1.2.0 (`arcade/module.php`) |
-| MEeL Engine source (benchmark run) | `arcade/chess/assets/js/engine.js` pre-modularization single-file — SHA-256 `98d8121104557f5399a5c48da982063a860c9894f2f8af93b5763077650fea0a` |
-| MEeL Engine source (current) | `arcade/chess/assets/js/engine.js` facade — SHA-256 `0d939e93010d9d7c133cae7ee3819dd8c3faae6c8becf43d2181c83ee9bce6ca` + `arcade/chess/assets/js/engine/{constants,rules,state,evaluation,search,ai}.js`; modularization and search-reliability fixes landed after the benchmark runs and were not re-benchmarked |
-| Reference opponent | Stockfish 19 Lite WASM single-thread (`arcade/chess/assets/stockfish/stockfish-19-lite-single.js` — SHA-256 `2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c`; `.wasm` — SHA-256 `ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de`) |
+| Arcade version | 1.2.2 (`arcade/module.php`) |
+| MEeL Engine source (benchmark run) | `arcade/chess/assets/model-chess/meel-default/engine.js` pre-modularization single-file — SHA-256 `98d8121104557f5399a5c48da982063a860c9894f2f8af93b5763077650fea0a` |
+| MEeL Engine source (current) | `arcade/chess/assets/model-chess/meel-default/engine.js` facade — SHA-256 `0d939e93010d9d7c133cae7ee3819dd8c3faae6c8becf43d2181c83ee9bce6ca` + `arcade/chess/assets/model-chess/meel-default/{constants,rules,state,evaluation,search,ai}.js`; modularization and search-reliability fixes landed after the benchmark runs and were not re-benchmarked |
+| Reference opponent | Stockfish 19 Lite WASM single-thread (`arcade/chess/assets/model-chess/stockfish/stockfish-19-lite-single.js` — SHA-256 `2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c`; `.wasm` — SHA-256 `ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de`) |
 | Full Stockfish assets | `stockfish-19-single.js` — 28,260 bytes, SHA-256 `e0e7d840d43fdd3070ff90390573dc75f89ff36798ac94b9daf1e5a83343fd08` (bundled worker); `.wasm` — 99,169,054 bytes, SHA-256 `991bede2f253ebb08ff01fcc48270f4b9c8e66b12d5bd5f8d6f52eb3e3b3a740` (gitignored; automatically cached from the local server on first use and served cache-first with local-server fallback, pinned remote CDN on-demand fallback only when local is missing); `.wasm.br` — 73,358,868 bytes, SHA-256 `904246fbb589d8d1dca7e4ea67986caebee22085fac5ecfb802630b95ed5481d` (local/optional only; gitignored because it exceeds the project upload limit) |
 | Opponent settings | Threads 1, Hash 16 MB, Move Overhead 0, Ponder false, MultiPV 1; `UCI_LimitStrength true` with `UCI_Elo` 1320/1600/1900/2200/2400; `go movetime 100` (weak anchors: `w1` 10 ms, `w2` 100 nodes, `w3` 1 node; `max` full strength 100 ms); `ucinewgame` + `Clear Hash` per game |
 | Run date / commit | 2026-12-22; base commit `f1d458bbe883ed30b07b544a5ae4550361eb8a24` (working tree includes uncommitted docs/UI changes) |
@@ -348,6 +465,9 @@ color.
   `benchmark/chess-elo/lib/engine.mjs`, `benchmark/chess-elo/lib/stats.mjs`,
   `benchmark/chess-elo/lib/sf-proxy.mjs`,
   `benchmark/chess-elo/lib/sf-worker.mjs`.
+- Head-to-head: `benchmark/chess-elo/head-to-head.mjs` (pairs `expert`, `extreme`,
+  and `extreme-vs-expert-upgrade`; 48 games per pair by default; supports
+  `--resume` and `--pairs`).
 - Data: `benchmark/chess-elo/openings.json` (legacy set used by both runs;
   SHA-256 `39000c094679b5f16765e403e8521b46cd8d46a5f9b3e4f3694224fa79698e30`),
   plus the separate `openings-v2.json` and `openings-match.json` sets;

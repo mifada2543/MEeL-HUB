@@ -1,5 +1,5 @@
 /* reference build: MEeL-C₂H₅NO₂ [pgn-v1] */
-import { humanColorForGame, normalizePlayerName } from "./result-format.js?v=20261223-15";
+import { humanColorForGame, normalizePlayerName } from "./result-format.js?v=20261224-4";
 
 const AI_MODELS = {
   meel: "MEeL",

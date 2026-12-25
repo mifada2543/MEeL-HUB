@@ -52,7 +52,7 @@ track. The extension manifest lives in `arcade/module.php`:
 return [
     'name' => 'MEeL Arcade',
     'slug' => 'arcade',
-    'version' => '1.2.0',
+    'version' => '1.2.2',
     'core' => '2.7.0',
     'home_route' => 'arcade/beranda',
     'docs' => 'docs/{locale}/arcade/index.md',
@@ -64,7 +64,7 @@ return [
 
 | Item | Description |
 |---|---|
-| Arcade version | `version` in `arcade/module.php` (currently `1.2.0`), matching the `arcade-vX.Y.Z` release tag |
+| Arcade version | `version` in `arcade/module.php` (currently `1.2.2`), matching the `arcade-vX.Y.Z` release tag |
 | Core compatibility | `core` in `arcade/module.php` (currently `2.7.0`) = minimum core version; per-release notes are also in [CHANGELOG-arcade.md](../../../CHANGELOG-arcade.md) |
 | Release tag | `core-vX.Y.Z` for the HUB, `arcade-vX.Y.Z` for Arcade |
 | Package | An `arcade-v*` tag builds only the Arcade addon package (`MEeL-Arcade-vX.Y.Z.zip`) |

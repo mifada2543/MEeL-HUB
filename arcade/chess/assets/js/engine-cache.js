@@ -3,24 +3,24 @@ import {
   getEngineMeta,
   saveEngineMeta,
   deleteEngineMeta,
-} from "./chess-db.js?v=20261223-15";
+} from "./chess-db.js?v=20261224-4";
 
 export const ENGINE_CACHE_NAME = "meel-chess-engines-v1";
 
 const STOCKFISH_WORKER_URL = new URL(
-  "../stockfish/stockfish-19-lite-single.js",
+  "../model-chess/stockfish/stockfish-19-lite-single.js",
   import.meta.url,
 );
 const STOCKFISH_WASM_URL = new URL(
-  "../stockfish/stockfish-19-lite-single.wasm",
+  "../model-chess/stockfish/stockfish-19-lite-single.wasm",
   import.meta.url,
 );
 const STOCKFISH_FULL_WORKER_URL = new URL(
-  "../stockfish/stockfish-19-single.js",
+  "../model-chess/stockfish/stockfish-19-single.js",
   import.meta.url,
 );
 const STOCKFISH_FULL_WASM_URL = new URL(
-  "../stockfish/stockfish-19-single.wasm",
+  "../model-chess/stockfish/stockfish-19-single.wasm",
   import.meta.url,
 );
 const STOCKFISH_FULL_REMOTE_SOURCES = [

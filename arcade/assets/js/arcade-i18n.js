@@ -241,6 +241,8 @@
             "Berbahaya": "Dangerous",
             "Ahli - Upgrade": "Expert - Upgrade",
             "Berbahaya - Upgrade": "Dangerous - Upgrade",
+            "Mode Upgrade": "Upgrade Mode",
+            "Lebih kuat dari level standar padanannya.": "Stronger than its standard counterpart.",
             "MEeL-upgrade": "MEeL-upgrade",
             "Siap · MEeL-upgrade": "Ready · MEeL-upgrade",
             "Menganalisis · MEeL-upgrade": "Analyzing · MEeL-upgrade",
