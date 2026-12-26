@@ -318,7 +318,7 @@ if (isset($_POST['upload'])) {
                         <a href="../" class="footer-link"><?= meel_te('music.upload.portal') ?></a>
                         <a href="../video/upload" class="footer-link accent"><?= meel_te('music.upload.open_video') ?></a>
                         <a href="../upload" class="footer-link"
-                            onclick="return meelAlertRedirect({ title:<?= json_encode(meel_t('music.upload.advanced_title')) ?>, text:<?= json_encode(meel_t('music.upload.advanced_text')) ?>, icon:'info', redirectUrl:'../upload' })">
+                            onclick="return meelAlertRedirect({ title:<?= htmlspecialchars(json_encode(meel_t('music.upload.advanced_title')), ENT_QUOTES, 'UTF-8') ?>, text:<?= htmlspecialchars(json_encode(meel_t('music.upload.advanced_text')), ENT_QUOTES, 'UTF-8') ?>, icon:'info', redirectUrl:'../upload' })">
                             <?= meel_te('music.upload.advanced_upload') ?>
                         </a>
                     </div>

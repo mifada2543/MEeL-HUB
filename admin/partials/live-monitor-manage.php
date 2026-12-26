@@ -93,7 +93,7 @@ $result_monitor = $conn->query(
                     <span class="text-xs text-gray-400 font-mono" data-activity-ts="<?= $act_ts ?>"><?= date('H:i:s', $act_ts) ?></span>
 
                     <?php if ($row['username'] !== $_SESSION['username'] && $row['role'] !== 'guest'): ?>
-                        <form method="POST" class="inline" onsubmit="return meelConfirmForm(event, { title: <?= json_encode(meel_t('admin.user_page.kick_confirm_title')) ?>, text: <?= json_encode(meel_te('admin.user_page.kick_confirm_text', ['username' => $row['username']])) ?>, confirmButtonText: <?= json_encode(meel_t('admin.user_page.kick_confirm_button')) ?> })">
+                        <form method="POST" class="inline" onsubmit="return meelConfirmForm(event, { title: <?= htmlspecialchars(json_encode(meel_t('admin.user_page.kick_confirm_title')), ENT_QUOTES, 'UTF-8') ?>, text: <?= htmlspecialchars(json_encode(meel_te('admin.user_page.kick_confirm_text', ['username' => $row['username']])), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText: <?= htmlspecialchars(json_encode(meel_t('admin.user_page.kick_confirm_button')), ENT_QUOTES, 'UTF-8') ?> })">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
                             <input type="hidden" name="kick_user" value="<?= htmlspecialchars($row['username'], ENT_QUOTES) ?>">
                             <button type="submit" class="p-1.5 bg-red-600/10 text-red-500 border border-red-500/20 rounded-lg hover:bg-red-600 hover:text-white transition-all cursor-pointer" title="<?= meel_te('admin.user_page.kick_title') ?>">

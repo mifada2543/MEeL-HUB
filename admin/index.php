@@ -543,7 +543,7 @@ GarbageCollector::cleanChessRoomsIfEnabled($conn);
                     <i data-lucide="server" class="w-5 h-5 text-purple-500"></i>
                     <h3 class="text-xs font-bold text-purple-500 uppercase"><?= meel_te('admin.index_page.active_tasks') ?></h3>
                 </div>
-                <form method="POST" onsubmit="return meelConfirmForm(event, { title: <?= json_encode(meel_t('admin.index_page.clean_queues_confirm_title')) ?>, text: <?= json_encode(meel_t('admin.index_page.clean_queues_confirm_text')) ?>, confirmButtonText: <?= json_encode(meel_t('admin.index_page.clean_queues_confirm_button')) ?> });">
+                <form method="POST" onsubmit="return meelConfirmForm(event, { title: <?= htmlspecialchars(json_encode(meel_t('admin.index_page.clean_queues_confirm_title')), ENT_QUOTES, 'UTF-8') ?>, text: <?= htmlspecialchars(json_encode(meel_t('admin.index_page.clean_queues_confirm_text')), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText: <?= htmlspecialchars(json_encode(meel_t('admin.index_page.clean_queues_confirm_button')), ENT_QUOTES, 'UTF-8') ?> });">
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                     <button type="submit" name="clean_stuck_queues" value="1" class="flex items-center gap-2 text-[9px] bg-purple-600/10 text-purple-400 border border-purple-500/20 px-3 py-1.5 rounded-xl hover:bg-purple-600 hover:text-white transition-all font-bold uppercase cursor-pointer" title="<?= meel_te('admin.index_page.clean_queues_title') ?>">
                         <i data-lucide="refresh-cw" class="w-3 h-3"></i>
@@ -582,7 +582,7 @@ GarbageCollector::cleanChessRoomsIfEnabled($conn);
                                         <div class="flex items-center justify-end gap-3">
                                             <span class="text-gray-400 font-mono text-[10px]"><?= $q['created_at'] ?></span>
 
-                                            <form method="POST" class="m-0" onsubmit="return meelConfirmForm(event, { title: <?= json_encode(meel_t('admin.index_page.force_stop_confirm_title')) ?>, text: <?= json_encode(meel_t('admin.index_page.force_stop_confirm_text')) ?>, confirmButtonText: <?= json_encode(meel_t('admin.index_page.force_stop_confirm_button')) ?> });">
+                                            <form method="POST" class="m-0" onsubmit="return meelConfirmForm(event, { title: <?= htmlspecialchars(json_encode(meel_t('admin.index_page.force_stop_confirm_title')), ENT_QUOTES, 'UTF-8') ?>, text: <?= htmlspecialchars(json_encode(meel_t('admin.index_page.force_stop_confirm_text')), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText: <?= htmlspecialchars(json_encode(meel_t('admin.index_page.force_stop_confirm_button')), ENT_QUOTES, 'UTF-8') ?> });">
                                                 <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                                                 <input type="hidden" name="queue_id" value="<?= $q['id'] ?>">
                                                 <input type="hidden" name="task_type" value="<?= $q['task_type'] ?>">

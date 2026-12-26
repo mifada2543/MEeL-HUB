@@ -252,7 +252,7 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
                 <p class="text-[9px] text-gray-400"><?= meel_te('admin.activity_page.maintenance_desc') ?></p>
             </div>
         </div>
-        <form method="POST" class="flex items-center gap-3 flex-wrap" onsubmit="return meelConfirmForm(event, { title:<?= json_encode(meel_t('admin.activity_page.clear_confirm_title')) ?>, text:<?= json_encode(meel_t('admin.activity_page.clear_confirm_text')) ?>, confirmButtonText:<?= json_encode(meel_t('admin.activity_page.clear_confirm_button')) ?> })" id="clear-logs-form">
+        <form method="POST" class="flex items-center gap-3 flex-wrap" onsubmit="return meelConfirmForm(event, { title:<?= htmlspecialchars(json_encode(meel_t('admin.activity_page.clear_confirm_title')), ENT_QUOTES, 'UTF-8') ?>, text:<?= htmlspecialchars(json_encode(meel_t('admin.activity_page.clear_confirm_text')), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText:<?= htmlspecialchars(json_encode(meel_t('admin.activity_page.clear_confirm_button')), ENT_QUOTES, 'UTF-8') ?> })" id="clear-logs-form">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
             <input type="hidden" name="clear_days" id="clear-days-input" value="30">
             <input type="hidden" name="clear_older_than" value="1">
@@ -310,7 +310,7 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
             </div>
         </div>
                 <!-- reference build: c8H0nh2 [ads94koojvsd] -->
-        <form method="POST" onsubmit="return meelConfirmForm(event, { title:<?= json_encode(meel_t('admin.activity_page.clear_all_confirm_title')) ?>, text:<?= json_encode(meel_t('admin.activity_page.clear_all_confirm_text')) ?>, icon:'warning', confirmButtonText:<?= json_encode(meel_t('admin.activity_page.clear_all_confirm_button')) ?>, confirmButtonColor:'#dc2626' })" id="clear-all-logs-form">
+        <form method="POST" onsubmit="return meelConfirmForm(event, { title:<?= htmlspecialchars(json_encode(meel_t('admin.activity_page.clear_all_confirm_title')), ENT_QUOTES, 'UTF-8') ?>, text:<?= htmlspecialchars(json_encode(meel_t('admin.activity_page.clear_all_confirm_text')), ENT_QUOTES, 'UTF-8') ?>, icon:'warning', confirmButtonText:<?= htmlspecialchars(json_encode(meel_t('admin.activity_page.clear_all_confirm_button')), ENT_QUOTES, 'UTF-8') ?>, confirmButtonColor:'#dc2626' })" id="clear-all-logs-form">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
             <input type="hidden" name="clear_all_logs" value="1">
             <button type="submit"

@@ -254,7 +254,7 @@ if (!isset($conn) || !($conn instanceof \mysqli)) {
             </div>
         </div>
         <!-- reference build: c8H0nh2 [ads94koojvsd] -->
-        <form method="POST" class="flex items-center gap-3 flex-wrap" onsubmit="return meelConfirmForm(event, { title:<?= json_encode(meel_t('admin.activity_page.clear_uq_confirm_title')) ?>, text:<?= json_encode(meel_t('admin.activity_page.clear_uq_confirm_text')) ?>, confirmButtonText:<?= json_encode(meel_t('admin.activity_page.clear_confirm_button')) ?> })">
+        <form method="POST" class="flex items-center gap-3 flex-wrap" onsubmit="return meelConfirmForm(event, { title:<?= htmlspecialchars(json_encode(meel_t('admin.activity_page.clear_uq_confirm_title')), ENT_QUOTES, 'UTF-8') ?>, text:<?= htmlspecialchars(json_encode(meel_t('admin.activity_page.clear_uq_confirm_text')), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText:<?= htmlspecialchars(json_encode(meel_t('admin.activity_page.clear_confirm_button')), ENT_QUOTES, 'UTF-8') ?> })">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
             <input type="hidden" name="clear_uq_days" id="uq-clear-days-input" value="30">
             <input type="hidden" name="clear_uq_older_than" value="1">

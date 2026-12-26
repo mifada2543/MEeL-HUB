@@ -139,7 +139,7 @@ $back_url = 'index.php';
                     <span><?= meel_te('admin.catur_page.auto_cleanup') ?> <span id="countdown" class="text-blue-400 font-mono font-bold">10:00</span></span>
                 </div>
                 <form method="POST"
-                    onsubmit="return meelConfirmForm(event, { title:<?= json_encode(meel_t('admin.catur_page.purge_confirm_title')) ?>, text:<?= json_encode(meel_t('admin.catur_page.purge_confirm_text')) ?>, confirmButtonText:<?= json_encode(meel_t('admin.catur_page.purge_confirm_button')) ?> })">
+                    onsubmit="return meelConfirmForm(event, { title:<?= htmlspecialchars(json_encode(meel_t('admin.catur_page.purge_confirm_title')), ENT_QUOTES, 'UTF-8') ?>, text:<?= htmlspecialchars(json_encode(meel_t('admin.catur_page.purge_confirm_text')), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText:<?= htmlspecialchars(json_encode(meel_t('admin.catur_page.purge_confirm_button')), ENT_QUOTES, 'UTF-8') ?> })">
                     <input type="hidden" name="action" value="purge_inactive">
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                     <button type="submit"
@@ -231,7 +231,7 @@ $back_url = 'index.php';
                                         <?php endif; ?>
                                     </td>
                                     <td class="px-5 py-3 text-center">
-                                        <form method="POST" onsubmit="return meelConfirmForm(event, { title:<?= json_encode(meel_t('admin.catur_page.delete_confirm_title')) ?>, text:<?= json_encode(meel_te('admin.catur_page.delete_confirm_text', ['room' => $room['room_code']])) ?>, confirmButtonText:<?= json_encode(meel_t('admin.catur_page.delete_confirm_button')) ?> })">
+                                        <form method="POST" onsubmit="return meelConfirmForm(event, { title:<?= htmlspecialchars(json_encode(meel_t('admin.catur_page.delete_confirm_title')), ENT_QUOTES, 'UTF-8') ?>, text:<?= htmlspecialchars(json_encode(meel_te('admin.catur_page.delete_confirm_text', ['room' => $room['room_code']])), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText:<?= htmlspecialchars(json_encode(meel_t('admin.catur_page.delete_confirm_button')), ENT_QUOTES, 'UTF-8') ?> })">
                                             <input type="hidden" name="action" value="delete_room">
                                             <input type="hidden" name="room_code" value="<?= htmlspecialchars($room['room_code']) ?>">
                                             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
