@@ -202,7 +202,7 @@ $uploaderName = trim((string)($v['uploader_name'] ?? ''));
                     <?= meel_te('admin.verify_video_page.start_process') ?>
                 </button>
             </form>
-            <form method="POST" class="m-0 ml-auto" onsubmit="return meelConfirmForm(event, { title: <?= json_encode(meel_t('admin.verify_video_page.delete_confirm_title')) ?>, text: <?= json_encode(meel_t('admin.verify_video_page.delete_confirm_text')) ?>, confirmButtonText: <?= json_encode(meel_t('admin.verify_video_page.delete_confirm_button')) ?> });">
+            <form method="POST" class="m-0 ml-auto" onsubmit="return meelConfirmForm(event, { title: <?= htmlspecialchars(json_encode(meel_t('admin.verify_video_page.delete_confirm_title')), ENT_QUOTES, 'UTF-8') ?>, text: <?= htmlspecialchars(json_encode(meel_t('admin.verify_video_page.delete_confirm_text')), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText: <?= htmlspecialchars(json_encode(meel_t('admin.verify_video_page.delete_confirm_button')), ENT_QUOTES, 'UTF-8') ?> });">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars((string)($_SESSION['csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="video_id" value="<?= $id ?>">
                 <button type="submit" name="delete_verified_video" value="1"

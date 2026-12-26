@@ -34,7 +34,7 @@ if (empty($files)): ?>
                             <i data-lucide='download' class='w-3.5 h-3.5'></i>
                         </a>
                         <?php if ($showDelete): ?>
-                            <button onclick="event.stopPropagation();meelConfirm({ title:<?= json_encode(meel_t('drive.delete_title')) ?>, text:<?= json_encode(meel_t('drive.delete_text')) ?>, confirmButtonText:<?= json_encode(meel_t('drive.delete_button')) ?> }).then(function(ok){ if(ok) document.getElementById('<?= $deleteFormId ?>').submit(); }); return false;" class='p-1.5 hover:bg-red-500/20 rounded-lg text-red-400' title='<?= meel_te('common.action.delete') ?>'>
+                            <button onclick="event.stopPropagation();meelConfirm({ title:<?= htmlspecialchars(json_encode(meel_t('drive.delete_title')), ENT_QUOTES, 'UTF-8') ?>, text:<?= htmlspecialchars(json_encode(meel_t('drive.delete_text')), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText:<?= htmlspecialchars(json_encode(meel_t('drive.delete_button')), ENT_QUOTES, 'UTF-8') ?> }).then(function(ok){ if(ok) document.getElementById('<?= $deleteFormId ?>').submit(); }); return false;" class='p-1.5 hover:bg-red-500/20 rounded-lg text-red-400' title='<?= meel_te('common.action.delete') ?>'>
                                 <i data-lucide='trash-2' class='w-3.5 h-3.5'></i>
                             </button>
                             <form id='<?= $deleteFormId ?>' action='delete' method='POST' style='display:none;'>
@@ -71,7 +71,7 @@ if (empty($files)): ?>
                         </a>
 
                         <?php if ($showDelete): ?>
-                            <button onclick="meelConfirm({ title:<?= json_encode(meel_t('drive.delete_title')) ?>, text:<?= json_encode(meel_t('drive.delete_text')) ?>, confirmButtonText:<?= json_encode(meel_t('drive.delete_button')) ?> }).then(function(ok){ if(ok) document.getElementById('<?= $deleteFormId ?>').submit(); }); return false;" class='p-2 hover:bg-red-500/20 rounded-lg text-red-400' title='<?= meel_te('common.action.delete') ?>'>
+                            <button onclick="meelConfirm({ title:<?= htmlspecialchars(json_encode(meel_t('drive.delete_title')), ENT_QUOTES, 'UTF-8') ?>, text:<?= htmlspecialchars(json_encode(meel_t('drive.delete_text')), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText:<?= htmlspecialchars(json_encode(meel_t('drive.delete_button')), ENT_QUOTES, 'UTF-8') ?> }).then(function(ok){ if(ok) document.getElementById('<?= $deleteFormId ?>').submit(); }); return false;" class='p-2 hover:bg-red-500/20 rounded-lg text-red-400' title='<?= meel_te('common.action.delete') ?>'>
                                 <i data-lucide='trash-2' class='w-4 h-4'></i>
                             </button>
 

@@ -79,6 +79,21 @@ class GarbageCollectorTest extends TestCase
         $this->assertFileExists($fresh, 'File dengan mtime < jendela stale harus dipertahankan');
     }
 
+    public function testCleanDirectoryKeepsStaleCookiesFileOnlyInTemp(): void
+    {
+        $tempDir = $this->testTempDir . '/temp';
+        $cookies = $tempDir . '/cookies.txt';
+        $this->touchAged($cookies, self::STALE_WINDOW + 300);
+        $outsideTemp = $this->testTempDir . '/cookies.txt';
+        $this->touchAged($outsideTemp, self::STALE_WINDOW + 300);
+
+        $this->cleanDirectory($tempDir);
+        $this->cleanDirectory($this->testTempDir);
+
+        $this->assertFileExists($cookies, 'Cookie jar persisten tidak boleh dihapus GC');
+        $this->assertFileDoesNotExist($outsideTemp, 'Pengecualian hanya berlaku di direktori temp');
+    }
+
     public function testCleanDirectoryRemovesStaleDirectoryRecursively(): void
     {
         $sub = $this->testTempDir . '/stale-sub';

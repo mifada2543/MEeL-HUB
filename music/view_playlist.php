@@ -85,7 +85,7 @@ function renderPlaylistContent(array $playlist, int $playlist_id, int $total_son
                     </a>
                 <?php endif; ?>
                 <form action="playlist-action" method="POST"
-                    onsubmit="return meelConfirmForm(event, { title:<?= json_encode(meel_t('music.playlist.delete_title')) ?>, text:<?= json_encode(meel_t('music.playlist.delete_text')) ?>, confirmButtonText:<?= json_encode(meel_t('music.playlist.delete_button')) ?> })">
+                    onsubmit="return meelConfirmForm(event, { title:<?= htmlspecialchars(json_encode(meel_t('music.playlist.delete_title')), ENT_QUOTES, 'UTF-8') ?>, text:<?= htmlspecialchars(json_encode(meel_t('music.playlist.delete_text')), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText:<?= htmlspecialchars(json_encode(meel_t('music.playlist.delete_button')), ENT_QUOTES, 'UTF-8') ?> })">
                     <input type="hidden" name="action" value="delete_playlist">
                     <input type="hidden" name="playlist_id" value="<?= $playlist_id ?>">
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
@@ -172,7 +172,7 @@ function renderPlaylistContent(array $playlist, int $playlist_id, int $total_son
                     </span>
 
                     <form action="playlist-action" method="POST"
-                        onsubmit="return meelConfirmForm(event, { title:<?= json_encode(meel_t('music.playlist.remove_title')) ?>, text:<?= json_encode(meel_t('music.playlist.remove_text')) ?>, confirmButtonText:<?= json_encode(meel_t('music.playlist.delete_button')) ?> })">
+                        onsubmit="return meelConfirmForm(event, { title:<?= htmlspecialchars(json_encode(meel_t('music.playlist.remove_title')), ENT_QUOTES, 'UTF-8') ?>, text:<?= htmlspecialchars(json_encode(meel_t('music.playlist.remove_text')), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText:<?= htmlspecialchars(json_encode(meel_t('music.playlist.delete_button')), ENT_QUOTES, 'UTF-8') ?> })">
                         <input type="hidden" name="action" value="remove_from_playlist">
                         <input type="hidden" name="pivot_id" value="<?= $s['pivot_id'] ?>">
                         <input type="hidden" name="playlist_id" value="<?= $playlist_id ?>">

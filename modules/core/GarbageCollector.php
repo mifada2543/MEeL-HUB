@@ -549,6 +549,7 @@ class GarbageCollector
 
         foreach ($items as $item) {
             $basename = basename($item);
+            if ($basename === 'cookies.txt' && basename($dir) === 'temp') continue;
             if ($basename === 'ytdlp-cache') continue;
             if (in_array($basename, ['cache', 'ratelimit', 'ytmeta'], true)) continue;
             if (!file_exists($item)) continue;

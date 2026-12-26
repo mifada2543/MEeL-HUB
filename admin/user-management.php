@@ -78,12 +78,12 @@ $msg = $_GET['msg'] ?? null;
                             <tr class="hover:bg-white/[0.02]">
                                 <td class="py-4 px-6 font-bold text-white"><?= htmlspecialchars($u['username']) ?></td>
                                 <td class="py-4 px-6 text-right space-x-2">
-                                    <form method="POST" class="inline" onsubmit="return meelConfirmForm(event, { title: <?= json_encode(meel_t('admin.user_page.approve_confirm_title')) ?>, text: <?= json_encode(meel_te('admin.user_page.approve_confirm_text', ['username' => $u['username']])) ?>, confirmButtonText: <?= json_encode(meel_t('admin.user_page.approve_confirm_button')) ?> })">
+                                    <form method="POST" class="inline" onsubmit="return meelConfirmForm(event, { title: <?= htmlspecialchars(json_encode(meel_t('admin.user_page.approve_confirm_title')), ENT_QUOTES, 'UTF-8') ?>, text: <?= htmlspecialchars(json_encode(meel_te('admin.user_page.approve_confirm_text', ['username' => $u['username']])), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText: <?= htmlspecialchars(json_encode(meel_t('admin.user_page.approve_confirm_button')), ENT_QUOTES, 'UTF-8') ?> })">
                                         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                                         <input type="hidden" name="approve_id" value="<?= (int)$u['id'] ?>">
                                         <button type="submit" class="bg-green-600 text-white px-4 py-1.5 rounded-xl font-bold text-[10px] cursor-pointer"><?= meel_te('admin.user_page.approve') ?></button>
                                     </form>
-                                    <form method="POST" class="inline" onsubmit="return meelConfirmForm(event, { title: <?= json_encode(meel_t('admin.user_page.reject_confirm_title')) ?>, text: <?= json_encode(meel_te('admin.user_page.reject_confirm_text', ['username' => $u['username']])) ?>, confirmButtonText: <?= json_encode(meel_t('admin.user_page.reject_confirm_button')) ?> })">
+                                    <form method="POST" class="inline" onsubmit="return meelConfirmForm(event, { title: <?= htmlspecialchars(json_encode(meel_t('admin.user_page.reject_confirm_title')), ENT_QUOTES, 'UTF-8') ?>, text: <?= htmlspecialchars(json_encode(meel_te('admin.user_page.reject_confirm_text', ['username' => $u['username']])), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText: <?= htmlspecialchars(json_encode(meel_t('admin.user_page.reject_confirm_button')), ENT_QUOTES, 'UTF-8') ?> })">
                                         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                                         <input type="hidden" name="reject_id" value="<?= (int)$u['id'] ?>">
                                         <button type="submit" class="bg-red-600/20 text-red-500 px-4 py-1.5 rounded-xl font-bold text-[10px] border border-red-500/20 cursor-pointer"><?= meel_te('admin.user_page.reject') ?></button>
@@ -141,7 +141,7 @@ $msg = $_GET['msg'] ?? null;
                                     </td>
                                     <td class="py-4 px-6 text-right">
                                         <?php if ($u['role'] !== 'admin'): ?>
-                                            <form method="POST" class="inline" onsubmit="return meelConfirmForm(event, { title: <?= json_encode(meel_t('admin.user_page.delete_confirm_title')) ?>, text: <?= json_encode(meel_te('admin.user_page.delete_confirm_text', ['username' => $u['username']])) ?>, confirmButtonText: <?= json_encode(meel_t('admin.user_page.delete_confirm_button')) ?> })">
+                                            <form method="POST" class="inline" onsubmit="return meelConfirmForm(event, { title: <?= htmlspecialchars(json_encode(meel_t('admin.user_page.delete_confirm_title')), ENT_QUOTES, 'UTF-8') ?>, text: <?= htmlspecialchars(json_encode(meel_te('admin.user_page.delete_confirm_text', ['username' => $u['username']])), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText: <?= htmlspecialchars(json_encode(meel_t('admin.user_page.delete_confirm_button')), ENT_QUOTES, 'UTF-8') ?> })">
                                                 <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                                                 <input type="hidden" name="delete_user_id" value="<?= (int)$u['id'] ?>">
                                                 <button type="submit" class="bg-red-600/10 text-red-500 border border-red-500/20 px-3 py-1.5 rounded-xl hover:bg-red-600 hover:text-white transition-all font-bold text-[10px] uppercase cursor-pointer"><?= meel_te('admin.user_page.delete') ?></button>
@@ -165,7 +165,7 @@ $msg = $_GET['msg'] ?? null;
                     <i data-lucide="monitor" class="w-5 h-5 text-green-500"></i>
                     <h3 class="text-xs font-bold text-green-500 uppercase"><?= meel_te('admin.user_page.monitor') ?></h3>
                 </div>
-                <form method="POST" onsubmit="return meelConfirmForm(event, { title: <?= json_encode(meel_t('admin.user_page.clear_guests_confirm_title')) ?>, text: <?= json_encode(meel_t('admin.user_page.clear_guests_confirm_text')) ?>, confirmButtonText: <?= json_encode(meel_t('admin.user_page.clear_guests_confirm_button')) ?> });">
+                <form method="POST" onsubmit="return meelConfirmForm(event, { title: <?= htmlspecialchars(json_encode(meel_t('admin.user_page.clear_guests_confirm_title')), ENT_QUOTES, 'UTF-8') ?>, text: <?= htmlspecialchars(json_encode(meel_t('admin.user_page.clear_guests_confirm_text')), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText: <?= htmlspecialchars(json_encode(meel_t('admin.user_page.clear_guests_confirm_button')), ENT_QUOTES, 'UTF-8') ?> });">
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                     <button type="submit" name="clear_all_guests" value="1" class="group flex flex-col items-end gap-1 cursor-pointer" title="<?= meel_te('admin.user_page.clear_guests_title') ?>">
                         <div class="flex items-center gap-2 text-[9px] bg-red-600/10 text-red-500 border border-red-500/20 px-3 py-1.5 rounded-xl hover:bg-red-600 hover:text-white transition-all font-bold uppercase">
@@ -256,7 +256,7 @@ $msg = $_GET['msg'] ?? null;
                                         $is_online = (time() - strtotime($row['last_activity'])) < MEEL_GUEST_OFFLINE_SECONDS;
                                         if ($is_online && $row['username'] !== $_SESSION['username'] && $row['role'] !== 'guest'):
                                         ?>
-                                            <form method="POST" class="inline" onsubmit="return meelConfirmForm(event, { title: <?= json_encode(meel_t('admin.user_page.kick_confirm_title')) ?>, text: <?= json_encode(meel_te('admin.user_page.kick_confirm_text', ['username' => $row['username']])) ?>, confirmButtonText: <?= json_encode(meel_t('admin.user_page.kick_confirm_button')) ?> })">
+                                            <form method="POST" class="inline" onsubmit="return meelConfirmForm(event, { title: <?= htmlspecialchars(json_encode(meel_t('admin.user_page.kick_confirm_title')), ENT_QUOTES, 'UTF-8') ?>, text: <?= htmlspecialchars(json_encode(meel_te('admin.user_page.kick_confirm_text', ['username' => $row['username']])), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText: <?= htmlspecialchars(json_encode(meel_t('admin.user_page.kick_confirm_button')), ENT_QUOTES, 'UTF-8') ?> })">
                                                 <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                                                 <input type="hidden" name="kick_user" value="<?= htmlspecialchars($row['username'], ENT_QUOTES) ?>">
                                                 <button type="submit" class="p-1.5 bg-red-600/10 text-red-500 border border-red-500/20 rounded-lg hover:bg-red-600 hover:text-white transition-all cursor-pointer" title="<?= meel_te('admin.user_page.kick_title') ?>">
@@ -317,7 +317,7 @@ $msg = $_GET['msg'] ?? null;
                                         <td class="py-3 text-gray-400"><?= htmlspecialchars($ban['reason'], ENT_QUOTES, 'UTF-8') ?></td>
                                         <td class="py-3 text-gray-400"><?= htmlspecialchars($ban['banned_at'], ENT_QUOTES, 'UTF-8') ?></td>
                                         <td class="py-3 text-right">
-                                            <form method="POST" class="inline" onsubmit="return meelConfirmForm(event, { title: <?= json_encode(meel_t('admin.user_page.unban_confirm_title')) ?>, text: <?= json_encode(meel_te('admin.user_page.unban_confirm_text', ['ip' => $ban['ip_address']])) ?>, confirmButtonText: <?= json_encode(meel_t('admin.user_page.unban_confirm_button')) ?> })">
+                                            <form method="POST" class="inline" onsubmit="return meelConfirmForm(event, { title: <?= htmlspecialchars(json_encode(meel_t('admin.user_page.unban_confirm_title')), ENT_QUOTES, 'UTF-8') ?>, text: <?= htmlspecialchars(json_encode(meel_te('admin.user_page.unban_confirm_text', ['ip' => $ban['ip_address']])), ENT_QUOTES, 'UTF-8') ?>, confirmButtonText: <?= htmlspecialchars(json_encode(meel_t('admin.user_page.unban_confirm_button')), ENT_QUOTES, 'UTF-8') ?> })">
                                                 <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                                                 <input type="hidden" name="unban_ip" value="<?= htmlspecialchars($ban['ip_address'], ENT_QUOTES) ?>">
                                                 <button type="submit" class="text-[9px] border border-green-500/30 text-green-500 px-3 py-1 rounded hover:bg-green-500 hover:text-white transition cursor-pointer"><?= meel_te('admin.user_page.unban') ?></button>

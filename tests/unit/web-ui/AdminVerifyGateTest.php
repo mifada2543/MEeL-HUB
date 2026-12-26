@@ -25,6 +25,28 @@ class AdminVerifyGateTest extends TestCase
         }
     }
 
+    public function testInlineEventAttributesEscapeJsonOutput(): void
+    {
+        foreach ([
+            'admin/catur.php',
+            'admin/partials/activity_log_log.php',
+            'admin/partials/activity_log_uploads.php',
+            'admin/partials/live-monitor-manage.php',
+            'admin/user-management.php',
+            'admin/verify-video.php',
+            'drive/templates/file_grid.php',
+            'music/upload.php',
+            'music/view_playlist.php',
+            'video/upload.php',
+        ] as $file) {
+            $this->assertDoesNotMatchRegularExpression(
+                '/\bon(?:click|submit|change|input|keydown|load|error|focus|blur|mouseover|mouseout|dblclick)\s*=\s*["\'][^\n]*?<?=\s*json_encode\(/',
+                $this->read($file),
+                "Inline event attribute harus meng-escape json_encode(): {$file}"
+            );
+        }
+    }
+
     public function testUploaderRepairRequestsAndAdminStatsEntryPoints(): void
     {
         $edit = $this->read('admin/edit-video.php');
