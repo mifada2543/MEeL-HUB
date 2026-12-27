@@ -10,7 +10,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 > masalah, aturan yang berlaku, dan detail implementasi ada di
 > [docs/](docs/) — bukan di berkas ini.
 
-## [2.7.3] - 2026-12-27
+## Pre-Release [2.7.3] - 2026-12-27
 
 ### Fixed
 
