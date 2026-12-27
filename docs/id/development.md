@@ -1208,7 +1208,7 @@ Indeks `idx_un_user_type_created (user_id, type, created_at)` menopang lookup co
 | `assets/js/video/watch/main.js` | Entry point folder watch/ — memuat sibling secara sinkron (document.write) |
 | `assets/js/video/watch/state.js` | Video player state management |
 | `assets/js/video/watch/player-init.js` | Plyr + HLS.js initialization |
-| `assets/js/video/watch/player-events.js` | Event orchestration (auto-next, glow, resume) |
+| `assets/js/video/watch/player-events.js` | Orkestrasi event (auto-next, glow edge-flow, resume) |
 | `assets/js/video/watch/mini-player.js` | Mini-player floating mode |
 | `assets/js/video/watch/recovery.js` | Player auto-recovery system — menggunakan factory dari `recovery-manager.js`, plus self-heal ber-grace-period untuk error decode/network |
 | `assets/js/video/watch/gestures.js` | Mobile touch gestures |
@@ -1238,6 +1238,47 @@ Indeks `idx_un_user_type_created (user_id, type, created_at)` menopang lookup co
 | `assets/css/video/resume-modal.css` | Modal resume video — z-index fullscreen + cincin fokus tombol navigasi keyboard |
 | `scripts/video_repair_worker.php` | Worker CLI perbaikan video — `php scripts/video_repair_worker.php [job-id]`, tanpa argumen ambil job `pending` teroldest |
 | `database/backfill_english_metadata.php` | CLI backfill token pencarian Bahasa Inggris — dry-run by default, opsi `--ids`/`--all`/`--apply`/`--dry-run`/`--limit=N` |
+
+### Video — Ambient Glow
+
+Ambient glow halaman tonton digambar prosedural sebagai aliran warna dari tepi
+video, bukan blur satu warna dari seluruh frame. Implementasi bersama ada di
+`player-events.js` (`meelGlowCreate`) dengan buffer ring di `state.js`
+(`GLOW_RING_SAMPLES = 192`) dan gaya kanvas di `assets/css/video/glow.css`.
+
+- **Sampling pita tepi:** kanvas sampel 192 px; 192 titik mengelilingi perimeter
+  video mengikuti sudut membulat (`meelGlowPerimeterPoint`), lalu warna diambil
+  dari pita 4% sisi terpendek saja (dekat tepi, berbobot saturasi); piksel lebih
+  ke dalam tidak menyumbang glow. Warna dasar memakai ring halus 5-tap, detail
+  memakai ring mentah.
+- **Ekstensi inline:** `meelGlowInlineBox()` mengatur kotak kanvas mengikuti DOM:
+  ekstensi 16% tinggi ke atas, 8% lebar ke kiri/kanan, sisi kanan dibatasi
+  tepi kiri `#recommendation-wrapper` saat kolom rekomendasi di samping, dan
+  sisi bawah dibatasi hingga 70% tinggi `#main-video-title` sehingga 30% bagian
+  bawah judul tetap bebas glow. Fallback CSS memakai 116% × 130%
+  (`top:-16%; left:-8%`) desktop dan 114% × 126% (`top:-14%; left:-7%`) mobile;
+  hanya area luar video yang digambar sehingga pusat kanvas transparan dan
+  wrapper video tetap di atasnya. `#video-glow-container` memakai
+  `isolation: isolate`; `#watch-details-wrapper` di `z-index: 3` agar detail
+  tidak tertimpa glow, dan `clip-path: inset(0)` menahan blur di kotak kanvas.
+- **Detail dan fade:** kanvas hasil berukuran sisi panjang 192 px; dua lapis
+  warna (dasar halus + detail) dibengkokkan noise deterministik di sekitar
+  perimeter. Detail memudar hingga 60% jarak ekstensi, lalu alpha memudar ke nol
+  di tepi luar. CSS memakai `blur(8px)` desktop / `blur(6px)` mobile dengan
+  opacity `0.68` / `0.62`.
+- **Fullscreen:** mode `contain` menghitung persegi konten video
+  (`object-fit: contain`) di dalam `.plyr__video-wrapper`; glow hanya mengisi
+  sisa letterbox di luar konten dan terpotong wrapper. Alpha memakai lantai
+  `0.26` di tepi layar (tidak memudar ke nol) sehingga seluruh letterbox tetap
+  berwarna sesuai tepi gambar kecuali bila piksel tepi gambar itu sendiri hitam;
+  kanvas memakai overscan 1,04 agar blur tidak menggerus lantai alpha di tepi.
+- **Navbar & lifecycle:** `--navbar-glow-color` dihitung dari rata-rata
+  berbobot saturasi/kecerahan ring atas (tepi atas + sudut atas), diperbarui
+  hanya saat berubah. Sampling berhenti saat tab hidden, pause/ended,
+  mini-player, light theme, atau kanvas tidak terlihat (`offsetParent === null`);
+  toggle pengaturan, localStorage `MEEL_KEYS.GLOW_ENABLED`, dan pintasan `B`
+  tetap sama. Test regresi: `tests/unit/web-ui/GlowLoopTest.php` dan
+  `tests/js/glow-render.harness.js`.
 
 ### Video — Perilaku Resume Modal & Keyboard Guard
 

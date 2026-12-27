@@ -1780,7 +1780,7 @@ assets/
 │   │   ├── base.css     # Base styles
 │   │   ├── cards.css    # Video card styles
 │   │   ├── fullscreen.css # Fullscreen player
-│   │   ├── glow.css     # Ambient glow effect
+│   │   ├── glow.css     # Ambient glow prosedural edge-flow
 │   │   ├── layout.css   # Player layout
 │   │   ├── mini-player.css # Floating mini player
 │   │   ├── navbar.css   # Video navbar
@@ -1842,7 +1842,7 @@ assets/
 │   │   ├── state.js     # Global state variables
 │   │   ├── lifecycle.js # Page lifecycle management
 │   │   ├── player-init.js # Player initialization
-│   │   ├── player-events.js # Player event handlers + aspect ratio
+│   │   ├── player-events.js # Player event handlers + aspect ratio + glow
 │   │   ├── recovery.js  # Error recovery & stuck detector
 │   │   ├── mini-player.js # Floating mini player
 │   │   ├── gestures.js  # Touch gestures
@@ -1985,7 +1985,7 @@ Keduanya memiliki height yang sama — video 4:3 lebih kecil dan centered, seper
 
 | File | Peran |
 |---|---|
-| `assets/js/video/watch/player-events.js` | Fungsi `applyMeelVideoAspect()` |
+| `assets/js/video/watch/player-events.js` | Fungsi `applyMeelVideoAspect()` + `meelGlowInlineBox()` + `meelGlowCreate()` |
 | `assets/css/video/player.css` | `object-fit: contain` untuk video |
 | `assets/css/video/watch/main.css` | Mobile max-height constraint |
 

@@ -1,3 +1,598 @@
+function meelGlowPerimeterPoint(s, x0, y0, w, h, r) {
+  const topLen = Math.max(0, w - 2 * r),
+    rightLen = Math.max(0, h - 2 * r),
+    arcLen = (Math.PI * r) / 2,
+    total = 2 * (topLen + rightLen + arcLen * 2);
+  let d = (((s % 1) + 1) % 1) * total;
+  if (d <= topLen) return [x0 + r + d, y0];
+  d -= topLen;
+  if (d <= arcLen) {
+    const a = ((arcLen ? d / arcLen : 0) * Math.PI) / 2 - Math.PI / 2;
+    return [x0 + w - r + Math.cos(a) * r, y0 + r + Math.sin(a) * r];
+  }
+  d -= arcLen;
+  if (d <= rightLen) return [x0 + w, y0 + r + d];
+  d -= rightLen;
+  if (d <= arcLen) {
+    const a = ((arcLen ? d / arcLen : 0) * Math.PI) / 2;
+    return [x0 + w - r + Math.cos(a) * r, y0 + h - r + Math.sin(a) * r];
+  }
+  d -= arcLen;
+  if (d <= topLen) return [x0 + w - r - d, y0 + h];
+  d -= topLen;
+  if (d <= arcLen) {
+    const a = Math.PI / 2 + ((arcLen ? d / arcLen : 0) * Math.PI) / 2;
+    return [x0 + r + Math.cos(a) * r, y0 + h - r + Math.sin(a) * r];
+  }
+  d -= arcLen;
+  if (d <= rightLen) return [x0, y0 + h - r - d];
+  d -= rightLen;
+  const a = Math.PI + ((arcLen ? Math.min(1, d / arcLen) : 0) * Math.PI) / 2;
+  return [x0 + r + Math.cos(a) * r, y0 + r + Math.sin(a) * r];
+}
+
+function meelGlowPerimeterS(nx, ny, ux, uy, c) {
+  const eps = 1e-6,
+    arc = c.arcLen,
+    top = c.topLen,
+    right = c.rightLen,
+    r = c.r;
+  let d;
+  if (Math.abs(ux) < eps) {
+    if (uy < 0)
+      d = Math.max(0, Math.min(top, nx - (c.x0 + r)));
+    else
+      d =
+        top +
+        arc +
+        right +
+        arc +
+        Math.max(0, Math.min(top, c.x1 - r - nx));
+  } else if (Math.abs(uy) < eps) {
+    if (ux > 0)
+      d =
+        top +
+        arc +
+        Math.max(0, Math.min(right, ny - (c.y0 + r)));
+    else
+      d =
+        top +
+        arc +
+        right +
+        arc +
+        top +
+        arc +
+        Math.max(0, Math.min(right, c.y1 - r - ny));
+  } else if (ux > 0 && uy < 0) {
+    const a = Math.atan2(ny - (c.y0 + r), nx - (c.x1 - r));
+    const q = Math.max(0, Math.min(1, (a + Math.PI / 2) / (Math.PI / 2)));
+    d = top + arc * q;
+  } else if (ux > 0) {
+    const a = Math.atan2(ny - (c.y1 - r), nx - (c.x1 - r));
+    const q = Math.max(0, Math.min(1, a / (Math.PI / 2)));
+    d = top + arc + right + arc * q;
+  } else if (uy > 0) {
+    const a = Math.atan2(ny - (c.y1 - r), nx - (c.x0 + r));
+    const q = Math.max(
+      0,
+      Math.min(1, (a - Math.PI / 2) / (Math.PI / 2)),
+    );
+    d = top + arc + right + arc + top + arc * q;
+  } else {
+    let a = Math.atan2(ny - (c.y0 + r), nx - (c.x0 + r));
+    if (a < 0) a += Math.PI * 2;
+    const q = Math.max(0, Math.min(1, (a - Math.PI) / (Math.PI / 2)));
+    d = top + arc + right + arc + top + arc + right + arc * q;
+  }
+  let s = d / c.P;
+  s -= Math.floor(s);
+  return s;
+}
+
+function meelGlowHash(px, py, seed) {
+  let n =
+    Math.imul(px, 374761393) +
+    Math.imul(py, 668265263) +
+    Math.imul(seed, 1442695041);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+
+function meelGlowNoise(x, y, seed) {
+  const ix = Math.floor(x),
+    iy = Math.floor(y),
+    fx = x - ix,
+    fy = y - iy,
+    ux = fx * fx * (3 - 2 * fx),
+    uy = fy * fy * (3 - 2 * fy),
+    a = meelGlowHash(ix, iy, seed),
+    b = meelGlowHash(ix + 1, iy, seed),
+    c = meelGlowHash(ix, iy + 1, seed),
+    d = meelGlowHash(ix + 1, iy + 1, seed);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+
+function meelGlowRingSample(ring, s, out, count) {
+  const pos = (s - Math.floor(s)) * count;
+  let i0 = Math.floor(pos);
+  if (i0 >= count) i0 = count - 1;
+  const f = pos - i0,
+    i1 = i0 + 1 >= count ? 0 : i0 + 1,
+    a = i0 * 4,
+    b = i1 * 4;
+  out[0] = ring[a] + (ring[b] - ring[a]) * f;
+  out[1] = ring[a + 1] + (ring[b + 1] - ring[a + 1]) * f;
+  out[2] = ring[a + 2] + (ring[b + 2] - ring[a + 2]) * f;
+}
+
+function meelGlowSmoothRing(dst, src, count) {
+  for (let i = 0; i < count; i++) {
+    const a = ((i - 2 + count) % count) * 4,
+      b = ((i - 1 + count) % count) * 4,
+      c = i * 4,
+      d = ((i + 1) % count) * 4,
+      e = ((i + 2) % count) * 4;
+    dst[c] = (src[a] + 4 * src[b] + 6 * src[c] + 4 * src[d] + src[e]) / 16;
+    dst[c + 1] =
+      (src[a + 1] + 4 * src[b + 1] + 6 * src[c + 1] + 4 * src[d + 1] + src[e + 1]) /
+      16;
+    dst[c + 2] =
+      (src[a + 2] + 4 * src[b + 2] + 6 * src[c + 2] + 4 * src[d + 2] + src[e + 2]) /
+      16;
+    dst[c + 3] = 255;
+  }
+}
+
+function meelGlowInlineBox(canvas, wrapper) {
+  const wrap = wrapper.getBoundingClientRect();
+  if (!wrap || !(wrap.width > 0 && wrap.height > 0)) return null;
+  const host = canvas.offsetParent || canvas.parentElement;
+  if (!host) return null;
+  const hostRect = host.getBoundingClientRect();
+  let top = wrap.height * 0.16,
+    left = wrap.width * 0.08,
+    right = wrap.width * 0.08,
+    bottom = wrap.height * 0.14;
+  const rec = document.getElementById("recommendation-wrapper");
+  if (rec) {
+    const r = rec.getBoundingClientRect();
+    if (
+      r.width > 0 &&
+      r.left >= wrap.right - 1 &&
+      r.top < wrap.bottom &&
+      r.bottom > wrap.top
+    )
+      right = Math.max(0, Math.min(right, r.left - wrap.right));
+  }
+  const title = document.getElementById("main-video-title");
+  if (title) {
+    const t = title.getBoundingClientRect();
+    if (t.height > 0 && t.top >= wrap.bottom - 1)
+      bottom = Math.max(
+        0,
+        Math.min(bottom, t.top + t.height * 0.7 - wrap.bottom),
+      );
+  }
+  const leftPx = wrap.left - left - hostRect.left,
+    topPx = wrap.top - top - hostRect.top,
+    width = wrap.width + left + right,
+    height = wrap.height + top + bottom;
+  const key = `${leftPx.toFixed(1)},${topPx.toFixed(1)},${width.toFixed(1)},${height.toFixed(1)}`;
+  if (canvas._meelGlowBoxKey !== key && canvas.style) {
+    canvas._meelGlowBoxKey = key;
+    canvas.style.left = `${leftPx}px`;
+    canvas.style.top = `${topPx}px`;
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+  }
+  return {
+    width: width,
+    height: height,
+    vx: left,
+    vy: top,
+    vw: wrap.width,
+    vh: wrap.height,
+  };
+}
+
+function meelGlowCreate(canvas, options) {
+  const video = options.video,
+    mode = options.mode || "inline",
+    wrapper = options.wrapper || null,
+    count =
+      options.samples ||
+      (options.target ? options.target.length >> 2 : 64),
+    lerpFactor =
+      typeof options.lerp === "number" ? options.lerp : 0.12,
+    seed = options.seed || 1,
+    target = options.target || new Float32Array(count * 4),
+    cur = options.cur || new Float32Array(count * 4),
+    smooth = new Float32Array(count * 4),
+    topMask = new Uint8Array(count),
+    baseColor = [0, 0, 0],
+    detailColor = [0, 0, 0],
+    ctx = canvas.getContext("2d"),
+    sampleCanvas = document.createElement("canvas"),
+    sampleCtx = sampleCanvas.getContext("2d", {
+      willReadFrequently: !0,
+    });
+  let geometry = null,
+    sampleW = 0,
+    sampleH = 0,
+    glowImgData = null,
+    initialized = false;
+  const measure = () => {
+    if (!video) return false;
+    let dispW, dispH, vx, vy, vw, vh, radius = 0;
+    if (mode === "contain") {
+      dispW = canvas.clientWidth;
+      dispH = canvas.clientHeight;
+      if (!dispW || !dispH) return false;
+      const srcW = video.videoWidth,
+        srcH = video.videoHeight;
+      if (!srcW || !srcH) return false;
+      const over = options.overscan || 1,
+        scale = Math.min(dispW / over / srcW, dispH / over / srcH);
+      vw = srcW * scale;
+      vh = srcH * scale;
+      vx = (dispW - vw) / 2;
+      vy = (dispH - vh) / 2;
+    } else {
+      if (!wrapper) return false;
+      const box = meelGlowInlineBox(canvas, wrapper);
+      if (!box) return false;
+      dispW = box.width;
+      dispH = box.height;
+      vx = box.vx;
+      vy = box.vy;
+      vw = box.vw;
+      vh = box.vh;
+      radius = parseFloat(
+        window.getComputedStyle(wrapper).borderTopLeftRadius,
+      ) || 0;
+      radius = Math.min(radius, vw / 2, vh / 2);
+    }
+    let rw, rh;
+    if (dispW >= dispH) {
+      rw = 192;
+      rh = Math.max(8, Math.round((192 * dispH) / dispW));
+    } else {
+      rh = 192;
+      rw = Math.max(8, Math.round((192 * dispW) / dispH));
+    }
+    const sx = rw / dispW,
+      sy = rh / dispH,
+      x0 = vx * sx,
+      y0 = vy * sy,
+      x1 = (vx + vw) * sx,
+      y1 = (vy + vh) * sy,
+      rr = Math.min(
+        radius * ((sx + sy) / 2),
+        Math.max(0, (x1 - x0) / 2),
+        Math.max(0, (y1 - y0) / 2),
+      ),
+      top = Math.max(0, x1 - x0 - 2 * rr),
+      right = Math.max(0, y1 - y0 - 2 * rr),
+      arc = (Math.PI * rr) / 2;
+    geometry = {
+      W: rw,
+      H: rh,
+      x0,
+      y0,
+      x1,
+      y1,
+      r: rr,
+      topLen: top,
+      rightLen: right,
+      arcLen: arc,
+      P: 2 * (top + right + arc * 2),
+    };
+    if (canvas.width !== rw || canvas.height !== rh) {
+      canvas.width = rw;
+      canvas.height = rh;
+      glowImgData = null;
+    }
+    return true;
+  };
+  const sample = (force) => {
+    if (!video || !sampleCtx || video.readyState < 2 || document.hidden)
+      return false;
+    if (!measure()) return false;
+    const vw = video.videoWidth,
+      vh = video.videoHeight;
+    if (!vw || !vh) return false;
+    let sw, sh;
+    if (vw >= vh) {
+      sw = 192;
+      sh = Math.max(8, Math.round((192 * vh) / vw));
+    } else {
+      sh = 192;
+      sw = Math.max(8, Math.round((192 * vw) / vh));
+    }
+    if (sw !== sampleW || sh !== sampleH) {
+      sampleW = sw;
+      sampleH = sh;
+      sampleCanvas.width = sw;
+      sampleCanvas.height = sh;
+    }
+    let data;
+    try {
+      sampleCtx.drawImage(video, 0, 0, sampleW, sampleH);
+      data = sampleCtx.getImageData(0, 0, sampleW, sampleH).data;
+    } catch (err) {
+      return false;
+    }
+    const sourceRadius =
+        geometry && geometry.x1 > geometry.x0
+          ? (geometry.r / (geometry.x1 - geometry.x0)) * sampleW
+          : 0,
+      band = Math.max(2, 0.04 * Math.min(sampleW, sampleH)),
+      srcTop = Math.max(0, sampleW - 2 * sourceRadius),
+      srcRight = Math.max(0, sampleH - 2 * sourceRadius),
+      srcArc = (Math.PI * sourceRadius) / 2,
+      srcArcFrac = srcArc / (2 * (srcTop + srcRight + 2 * srcArc)),
+      topFrac = (srcTop + srcArc) / (2 * (srcTop + srcRight + 2 * srcArc));
+    for (let i = 0; i < count; i++) {
+      const ringPos = i / count,
+        pt = meelGlowPerimeterPoint(
+          ringPos,
+          0,
+          0,
+          sampleW,
+          sampleH,
+          sourceRadius,
+        ),
+        px = pt[0],
+        py = pt[1];
+      topMask[i] = ringPos <= topFrac || ringPos >= 1 - srcArcFrac ? 1 : 0;
+      let inx, iny;
+      const eps = 0.001;
+      if (
+        py <= eps &&
+        px >= sourceRadius - eps &&
+        px <= sampleW - sourceRadius + eps
+      ) {
+        inx = 0;
+        iny = 1;
+      } else if (
+        px >= sampleW - eps &&
+        py >= sourceRadius - eps &&
+        py <= sampleH - sourceRadius + eps
+      ) {
+        inx = -1;
+        iny = 0;
+      } else if (
+        py >= sampleH - eps &&
+        px >= sourceRadius - eps &&
+        px <= sampleW - sourceRadius + eps
+      ) {
+        inx = 0;
+        iny = -1;
+      } else if (
+        px <= eps &&
+        py >= sourceRadius - eps &&
+        py <= sampleH - sourceRadius + eps
+      ) {
+        inx = 1;
+        iny = 0;
+      } else if (sourceRadius > 1e-4) {
+        const ccx = px < sampleW / 2 ? sourceRadius : sampleW - sourceRadius,
+          ccy = py < sampleH / 2 ? sourceRadius : sampleH - sourceRadius,
+          vx = ccx - px,
+          vy = ccy - py,
+          vl = Math.hypot(vx, vy) || 1;
+        inx = vx / vl;
+        iny = vy / vl;
+      } else {
+        const ql = Math.SQRT1_2;
+        inx = (px < sampleW / 2 ? 1 : -1) * ql;
+        iny = (py < sampleH / 2 ? 1 : -1) * ql;
+      }
+      let sr = 0,
+        sg = 0,
+        sb = 0,
+        swt = 0;
+      for (let depth = 0.5; depth <= band; depth += 1) {
+        const fx = Math.max(
+            0,
+            Math.min(sampleW - 1, px + inx * depth - 0.5),
+          ),
+          fy = Math.max(
+            0,
+            Math.min(sampleH - 1, py + iny * depth - 0.5),
+          ),
+          x0 = Math.floor(fx),
+          y0 = Math.floor(fy),
+          x1 = Math.min(sampleW - 1, x0 + 1),
+          y1 = Math.min(sampleH - 1, y0 + 1),
+          tx = fx - x0,
+          ty = fy - y0,
+          w00 = (1 - tx) * (1 - ty),
+          w10 = tx * (1 - ty),
+          w01 = (1 - tx) * ty,
+          w11 = tx * ty,
+          o00 = (y0 * sampleW + x0) * 4,
+          o10 = (y0 * sampleW + x1) * 4,
+          o01 = (y1 * sampleW + x0) * 4,
+          o11 = (y1 * sampleW + x1) * 4,
+          r =
+            data[o00] * w00 +
+            data[o10] * w10 +
+            data[o01] * w01 +
+            data[o11] * w11,
+          g =
+            data[o00 + 1] * w00 +
+            data[o10 + 1] * w10 +
+            data[o01 + 1] * w01 +
+            data[o11 + 1] * w11,
+          b =
+            data[o00 + 2] * w00 +
+            data[o10 + 2] * w10 +
+            data[o01 + 2] * w01 +
+            data[o11 + 2] * w11,
+          mx = r > g ? (r > b ? r : b) : g > b ? g : b,
+          mn = r < g ? (r < b ? r : b) : g < b ? g : b,
+          sat = mx > 0 ? (mx - mn) / mx : 0,
+          edgeFade = 1 - depth / band;
+        let w = edgeFade * edgeFade * (0.3 + 0.7 * sat);
+        if (mx < 8) w *= 0.15;
+        sr += r * w;
+        sg += g * w;
+        sb += b * w;
+        swt += w;
+      }
+      const o = i * 4;
+      if (swt > 0.0001) {
+        target[o] = sr / swt;
+        target[o + 1] = sg / swt;
+        target[o + 2] = sb / swt;
+      } else {
+        const cx = Math.min(
+            sampleW - 1,
+            Math.max(0, Math.floor(px)),
+          ),
+          cy = Math.min(
+            sampleH - 1,
+            Math.max(0, Math.floor(py)),
+          ),
+          po = (cy * sampleW + cx) * 4;
+        target[o] = data[po];
+        target[o + 1] = data[po + 1];
+        target[o + 2] = data[po + 2];
+      }
+      target[o + 3] = 255;
+    }
+    if (force || !initialized) {
+      cur.set(target);
+      initialized = true;
+    } else {
+      for (let i = 0; i < cur.length; i++)
+        cur[i] += (target[i] - cur[i]) * lerpFactor;
+    }
+    meelGlowSmoothRing(smooth, cur, count);
+    return true;
+  };
+  const render = () => {
+    if (!geometry || !ctx) return false;
+    if (!glowImgData)
+      glowImgData = ctx.createImageData(geometry.W, geometry.H);
+    const data = glowImgData.data;
+    data.fill(0);
+    const c = geometry,
+      W = c.W,
+      H = c.H,
+      r = c.r,
+      r2 = r * r,
+      floor = mode === "contain" ? 0.26 : 0,
+      ix0 = c.x0 + r,
+      ix1 = c.x1 - r,
+      iy0 = c.y0 + r,
+      iy1 = c.y1 - r,
+      seed1 = seed,
+      seed2 = seed + 41;
+    for (let y = 0; y < H; y++) {
+      const py = y + 0.5;
+      for (let x = 0; x < W; x++) {
+        const px = x + 0.5,
+          cx = px < ix0 ? ix0 : px > ix1 ? ix1 : px,
+          cy = py < iy0 ? iy0 : py > iy1 ? iy1 : py,
+          dx = px - cx,
+          dy = py - cy,
+          d2 = dx * dx + dy * dy;
+        if (d2 <= r2) continue;
+        const dist = Math.sqrt(d2),
+          d = dist - r;
+        if (d <= 0) continue;
+        const inv = 1 / dist,
+          ux = dx * inv,
+          uy = dy * inv,
+          nx = cx + ux * r,
+          ny = cy + uy * r;
+        let tx = Infinity,
+          ty = Infinity;
+        if (ux > 1e-7) tx = (W - nx) / ux;
+        else if (ux < -1e-7) tx = -nx / ux;
+        if (uy > 1e-7) ty = (H - ny) / uy;
+        else if (uy < -1e-7) ty = -ny / uy;
+        const reach = tx < ty ? tx : ty;
+        if (!(reach > 0)) continue;
+        let t = d / reach;
+        if (t >= 1) {
+          if (!floor) continue;
+          t = 1;
+        }
+        const s = meelGlowPerimeterS(nx, ny, ux, uy, c),
+          n1 = meelGlowNoise((px / W) * 2.6, (py / H) * 2.6, seed1),
+          sBase = s + (n1 - 0.5) * 0.065 * t;
+        meelGlowRingSample(smooth, sBase, baseColor, count);
+        const dn = t < 0.6 ? 1 - t / 0.6 : 0,
+          mix = dn * dn * (3 - 2 * dn);
+        let rC = baseColor[0],
+          gC = baseColor[1],
+          bC = baseColor[2];
+        if (mix > 0.001) {
+          const n2 = meelGlowNoise((px / W) * 8, (py / H) * 8, seed2),
+            sDetail =
+              s + (n1 - 0.5) * 0.12 * t + (n2 - 0.5) * 0.045 * t,
+            gain = 0.86 + 0.28 * n2;
+          meelGlowRingSample(cur, sDetail, detailColor, count);
+          rC += (detailColor[0] * gain - rC) * mix;
+          gC += (detailColor[1] * gain - gC) * mix;
+          bC += (detailColor[2] * gain - bC) * mix;
+        }
+        const baseA = 0.86 * Math.pow(1 - t, 1.3),
+          detailA = 0.95 * mix,
+          rawA = baseA + (1 - baseA) * detailA,
+          alpha = floor ? floor + (1 - floor) * rawA : rawA,
+          o = (y * W + x) * 4;
+        data[o] = rC;
+        data[o + 1] = gC;
+        data[o + 2] = bC;
+        data[o + 3] = alpha * 255;
+      }
+    }
+    ctx.putImageData(glowImgData, 0, 0);
+    return true;
+  };
+  const getNavbarColor = () => {
+    if (!sampleW || !sampleH) return null;
+    let sr = 0,
+      sg = 0,
+      sb = 0,
+      sw = 0;
+    for (let i = 0; i < count; i++) {
+      if (!topMask[i]) continue;
+      const o = i * 4,
+        r = cur[o],
+        g = cur[o + 1],
+        b = cur[o + 2],
+        mx = Math.max(r, g, b),
+        mn = Math.min(r, g, b);
+      if (mx <= 0) continue;
+      const w =
+        (0.25 + 0.75 * ((mx - mn) / mx)) *
+        (0.25 + 0.75 * Math.min(1, mx / 255));
+      sr += r * w;
+      sg += g * w;
+      sb += b * w;
+      sw += w;
+    }
+    if (!sw) return "0,0,0";
+    return `${Math.round(sr / sw)},${Math.round(sg / sw)},${Math.round(sb / sw)}`;
+  };
+  const clear = () => {
+    target.fill(0);
+    cur.fill(0);
+    smooth.fill(0);
+    initialized = false;
+    sampleW = 0;
+    sampleH = 0;
+    if (ctx && canvas.width && canvas.height)
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+  };
+  return { measure, sample, render, getNavbarColor, clear };
+}
+
 function setupMeelPlayerEvents() {
   window.player = player;
   restoreVideoLoop();
@@ -776,50 +1371,39 @@ function setupMeelPlayerEvents() {
           (videoElement.style.zIndex = "2"));
         const o = document.createElement("canvas");
         ((o.id = "video-glow-canvas-fs"),
-          (o.width = GLOW_W),
-          (o.height = GLOW_H),
           (o.style.cssText = [
             "position:absolute",
             "top:50%",
             "left:50%",
-            "transform:translate3d(-50%,-50%,0) scale(1.0)",
+            "transform:translate3d(-50%,-50%,0) scale(1.04)",
             "width:100%",
             "height:100%",
             "pointer-events:none",
             "z-index:1",
-            "filter:blur(60px) brightness(1.8) saturate(1.15)",
+            "filter:blur(8px) saturate(1.3) brightness(1.05)",
             "opacity:0",
             "will-change:transform,opacity",
             "transition:opacity 0.6s ease",
           ].join(";")),
           t.insertBefore(o, t.firstChild));
-        const l = o.getContext("2d"),
-          a = document.createElement("canvas");
-        ((a.width = GLOW_W), (a.height = GLOW_H));
-        const r = a.getContext("2d", { willReadFrequently: !0 }),
-          i = new Float32Array(GLOW_W * GLOW_H * 4),
-          s = new Float32Array(GLOW_W * GLOW_H * 4);
+        const fsGlow = meelGlowCreate(o, {
+          video: videoElement,
+          mode: "contain",
+          overscan: 1.04,
+          samples: GLOW_RING_SAMPLES,
+          lerp: GLOW_LERP_FACTOR,
+          seed: (Number(videoId) || 7) * 97 + 13,
+        });
         let c = null,
-          d = 0,
-          uImg = null;
+          d = 0;
         const p = () => {
-            if (!(videoElement.readyState < 2 || document.hidden))
-              try {
-                r.drawImage(videoElement, 0, 0, GLOW_W, GLOW_H);
-                const e = r.getImageData(0, 0, GLOW_W, GLOW_H).data;
-                i.set(e);
-              } catch (e) {}
+            if (fsGlow.sample(!1)) fsGlow.render();
           },
           u = (timestamp) => {
             if (!c) return;
             if (timestamp - d >= GLOW_SAMPLE_INTERVAL) {
               d = timestamp;
               p();
-              for (let e = 0; e < s.length; e++)
-                s[e] += GLOW_LERP_FACTOR * (i[e] - s[e]);
-              const e = uImg || (uImg = l.createImageData(GLOW_W, GLOW_H));
-              for (let t = 0; t < s.length; t++) e.data[t] = Math.round(s[t]);
-              l.putImageData(e, 0, 0);
             }
             c = requestAnimationFrame(u);
           },
@@ -827,8 +1411,8 @@ function setupMeelPlayerEvents() {
             if (!glowEnabled || c) return;
             if (document.documentElement.getAttribute("data-theme") === "light")
               return;
-            o.style.opacity = "0.6";
-            p();
+            o.style.opacity = "0.68";
+            if (fsGlow.sample(!0)) fsGlow.render();
             d = 0;
             c = requestAnimationFrame(u);
           },
@@ -838,9 +1422,7 @@ function setupMeelPlayerEvents() {
               c = null;
             }
             o.style.opacity = "0";
-            i.fill(0);
-            s.fill(0);
-            l.clearRect(0, 0, GLOW_W, GLOW_H);
+            fsGlow.clear();
           },
           v = () => {
             if (c) {
@@ -952,21 +1534,29 @@ function setupMeelPlayerEvents() {
     }));
   const r = document.getElementById("video-glow-canvas");
   if (r && videoElement) {
-    const e = document.createElement("canvas");
-    ((e.width = GLOW_W), (e.height = GLOW_H));
-    const t = e.getContext("2d", { willReadFrequently: !0 });
-    ((r.width = GLOW_W), (r.height = GLOW_H));
-    const n = r.getContext("2d");
+    const glow = meelGlowCreate(r, {
+      video: videoElement,
+      mode: "inline",
+      wrapper: document.getElementById("main-video-wrapper"),
+      samples: GLOW_RING_SAMPLES,
+      lerp: GLOW_LERP_FACTOR,
+      target: glowTargetData,
+      cur: glowCurData,
+      seed: (Number(videoId) || 7) * 97 + 13,
+    });
     glowNavbar = document.querySelector("nav");
-    let glowLastNavbarUpdate = 0;
-    let glowImgData = null;
-    const o = () => {
-        if (!(videoElement.readyState < 2 || document.hidden))
-          try {
-            t.drawImage(videoElement, 0, 0, GLOW_W, GLOW_H);
-            const e = t.getImageData(0, 0, GLOW_W, GLOW_H).data;
-            glowTargetData.set(e);
-          } catch (e) {}
+    const o = (force) => {
+        if (!glow.sample(force)) return false;
+        glow.render();
+        if (glowNavbar) {
+          const c = glow.getNavbarColor();
+          if (
+            c &&
+            glowNavbar.style.getPropertyValue("--navbar-glow-color") !== c
+          )
+            glowNavbar.style.setProperty("--navbar-glow-color", c);
+        }
+        return true;
       },
       a = (timestamp) => {
         if (!glowRAF) return;
@@ -981,28 +1571,6 @@ function setupMeelPlayerEvents() {
         if (timestamp - glowLastSampleTime >= GLOW_SAMPLE_INTERVAL) {
           glowLastSampleTime = timestamp;
           o();
-          for (let e = 0; e < glowCurData.length; e++)
-            glowCurData[e] +=
-              (glowTargetData[e] - glowCurData[e]) * GLOW_LERP_FACTOR;
-          const e = glowImgData || (glowImgData = n.createImageData(GLOW_W, GLOW_H));
-          for (let t = 0; t < glowCurData.length; t++)
-            e.data[t] = Math.round(glowCurData[t]);
-          n.putImageData(e, 0, 0);
-          if (glowNavbar) {
-            let e = 0,
-              t = 0,
-              n = 0;
-            for (let o = 0; o < GLOW_W; o++) {
-              const l = 4 * o;
-              ((e += glowCurData[l]),
-                (t += glowCurData[l + 1]),
-                (n += glowCurData[l + 2]));
-            }
-            const o = Math.round(e / GLOW_W),
-              l = Math.round(t / GLOW_W),
-              a = Math.round(n / GLOW_W);
-            glowNavbar.style.setProperty("--navbar-glow-color", `${o},${l},${a}`);
-          }
         }
         glowRAF = requestAnimationFrame(a);
       },
@@ -1012,7 +1580,7 @@ function setupMeelPlayerEvents() {
         if (document.documentElement.getAttribute("data-theme") === "light")
           return;
         r.classList.add("glow-active");
-        o();
+        o(!0);
         glowLastSampleTime = 0;
         glowRAF = requestAnimationFrame(a);
       },
@@ -1024,10 +1592,7 @@ function setupMeelPlayerEvents() {
         r.classList.remove("glow-active");
         glowNavbar &&
           glowNavbar.style.setProperty("--navbar-glow-color", "0,0,0");
-        e &&
-          (glowTargetData.fill(0),
-          glowCurData.fill(0),
-          n.clearRect(0, 0, GLOW_W, GLOW_H));
+        e && glow.clear();
       },
       c = () => {
         if (glowRAF) {

@@ -20,6 +20,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 ### Changed
 
 - **Dokumentasi aset & Arcade dirapikan:** `assets/VENDOR_VERSIONS.md` menjadi `assets/README.md` (inventaris versi/atribusi library pihak ketiga dan tautan atribusi JMdict) dan `arcade/UPGRADE.md` menjadi `arcade/README.md` (kompatibilitas, langkah upgrade, disable/enable); `README`, `NOTICE`, dokumentasi development, dan dokumentasi Arcade menyesuaikan rujukan ke lokasi baru.
+- **Ambient glow video generatif:** glow halaman tonton kini berupa aliran warna prosedural dari pita tepi video yang melampaui frame di keempat sisi, mempertahankan warna lokal dan sudut membulat, detail di dekat tepi lalu memudar melembut; fullscreen mengisi seluruh area letterbox tanpa menyisakan tepi hitam (kecuali gambar itu sendiri hitam), sedangkan inline melebar dengan batas kanan di tepi kolom rekomendasi dan 30% bagian bawah judul tetap bebas glow. Warna glow navbar mengikuti ring atas video. Toggle pengaturan, pintasan `B`, light theme, mini-player, serta perilaku pause/ended tetap sama.
 
 ## [2.7.0] - 2026-12-22
 
