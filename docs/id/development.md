@@ -414,7 +414,8 @@ music ──1:N── playlist_tracks
 Berlaku untuk kode first-party. **Dikecualikan:** file vendor/pihak ketiga
 (`assets/js/compatibilitas/`, `*.min.js`, `plyr.css`, `tailwind.min.css`,
 `font.css`, dll.), marker `reference build:` hasil `marks.php`, dan file
-konfigurasi (`.htaccess`, `install.sh`, `.github/workflows`).
+konfigurasi (`.htaccess`, `install.sh`, `.github/workflows`). Daftar resmi file
+pihak ketiga beserta versinya ada di `assets/README.md`.
 
 **Dihapus:**
 

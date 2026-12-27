@@ -73,7 +73,8 @@ return [
 
 Karena rilisnya terpisah, memperbarui core tidak otomatis memperbarui Arcade,
 dan sebaliknya. Periksa `core` di manifest dan entri changelog Arcade sebelum
-memasang paket Arcade baru.
+memasang paket Arcade baru. Checklist upgrade serta disable/enable ada di
+`arcade/README.md`.
 
 ## Instalasi
 

@@ -47,6 +47,9 @@ pemberitahuan masing-masing. Nama dan merek dagangnya adalah milik pemilik
 masing-masing. Kehadiran suatu teknologi pada daftar ini tidak otomatis berarti
 salinan teknologi tersebut selalu didistribusikan pada setiap instalasi MEeL-HUB.
 
+Versi eksak, sumber, dan atribusi library pihak ketiga yang di-vendor di bawah
+assets/ dicatat di assets/README.md.
+
 Jika Anda mendistribusikan paket yang mencakup file pihak ketiga, aset bundel,
 komponen yang dimodifikasi, media hasil generasi, font, ikon, aset game, atau
 karya lain yang bukan dibuat oleh Mifada, Anda bertanggung jawab menyertakan teks

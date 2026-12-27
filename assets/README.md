@@ -1,10 +1,13 @@
-# Versi & Atribusi Library Pihak Ketiga (assets/)
+# Aset MEeL — Versi & Atribusi Library Pihak Ketiga
 
-Inventaris versi eksak artefak **pihak ketiga** yang di-vendor (diunduh manual dan
-di-commit ke repo) di seluruh `assets/` — JavaScript, CSS, font, dan model. File ini
-dibuat dari hasil audit keamanan (2026-07-31), dipindah dari `assets/js/VERSIONS.md`
-pada 2026-10-02 (ruang lingkupnya ternyata seluruh `assets/`, bukan hanya `assets/js/`),
-dan **WAJIB diperbarui setiap kali file library di-update**.
+Folder `assets/` menyimpan CSS, JavaScript, font, gambar, dan model yang disajikan
+langsung oleh MEeL. Dokumen ini mencatat artefak **pihak ketiga** yang di-vendor
+(diunduh manual dan di-commit ke repo) di seluruh `assets/` — JavaScript, CSS, font,
+dan model. Untuk atribusi kamus JMdict, lihat [`assets/dict/README.md`](dict/README.md).
+
+Inventaris ini dibuat dari hasil audit keamanan (2026-07-31), dipindah dari
+`assets/js/VERSIONS.md` pada 2026-10-02 (ruang lingkupnya ternyata seluruh `assets/`,
+bukan hanya `assets/js/`), dan **WAJIB diperbarui setiap kali file library di-update**.
 
 > ⚠️ **Scope:** Hanya artefak pihak ketiga. File **custom** milik proyek
 > (`script.min.js`, `player_*.js`, semua file di `assets/js/{video,music,drive,admin,shared}/`)
@@ -83,8 +86,8 @@ yang tidak ada) dan `@import` rusak di `assets/css/introduction.css` ikut diperb
 ## 📝 Keterangan Verifikasi
 
 - **hls.js 1.6.15** — diekstrak dari string versi di dalam bundle minified (`version 1.6.15`).
-- **plyr 3.8.4** — diekstrak dari string versi di dalam `plyr.min.js`. *(Catatan: file
-  `VENDOR_VERSIONS.md` lama menyebut 3.7.8 — itu perkiraan dan tidak akurat.)*
+- **plyr 3.8.4** — diekstrak dari string versi di dalam `plyr.min.js`. *(Catatan: versi
+  lama dokumen ini menyebut 3.7.8 — itu perkiraan dan tidak akurat.)*
 - **plyr.css `*`** — versi **diasumsikan sama dengan `plyr.min.js`** (satu paket rilis plyr),
   belum diverifikasi langsung dari isi file CSS.
 - **sweetalert2 11.26.25** — dari header lisensi (`sweetalert2 v11.26.25`) + atribut `version`.
@@ -121,8 +124,8 @@ Developer **wajib** melakukan hal berikut secara berkala:
    - https://www.cvedetails.com/ atau https://osv.dev/
    - Halaman releases masing-masing library (link di tabel).
 2. Jika ada **CVE kritis/tinggi** yang belum di-patch → upgrade library, ganti file
-   di `assets/`, lalu **update tabel di file ini**.
-3. Setiap kali file library di-update → **update baris versinya di file ini** di
+   di `assets/`, lalu **update tabel di README ini**.
+3. Setiap kali file library di-update → **update baris versinya di README ini** di
    commit yang sama, agar inventaris selalu sinkron dengan isi repo.
 4. Untuk versi yang ditandai **UNKNOWN** → lakukan verifikasi manual (lihat TODO)
    lalu isi versi eksaknya.
@@ -140,7 +143,7 @@ Developer **wajib** melakukan hal berikut secara berkala:
   `reference build:`). Saat ini memuat: `assets/css/{tailwind.min.css,plyr.css,font.css}`,
   seluruh `assets/js/compatibilitas/*` (per file), **`assets/models/anime4k/` (ditambahkan
   2026-10-02)**, `vendor/`, `docs/`, `temp/`, `storage/`, `logs`, `.env*`, `marks.php`.
-  Jika menambah library pihak-ketiga baru → tambahkan ke `$excludes` **dan** ke tabel di file ini.
+  Jika menambah library pihak-ketiga baru → tambahkan ke `$excludes` **dan** ke tabel di README ini.
 - File pihak-ketiga tidak boleh diedit isinya (kecuali penyesuaian path `@import`/`url()`).
 
 ---

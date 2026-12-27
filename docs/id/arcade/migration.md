@@ -81,6 +81,9 @@ Perilaku runner:
 
 ## Upgrade Mandiri
 
+Checklist lengkap (backup, ganti file, migrasi, verifikasi) ada di
+`arcade/README.md`.
+
 - Memperbarui core **tidak** menyentuh database arcade.
 - Memperbarui paket Arcade: salin file baru, lalu jalankan
   `php arcade/migrate.php`.

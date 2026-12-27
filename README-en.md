@@ -240,8 +240,8 @@ php tools/check_deploy.php
 ```
 MEeL/
 ├── admin/          # Admin panel
-├── arcade/         # Arcade extension (separate — see docs/en/arcade/index.md)
-├── assets/         # CSS, JS, images
+├── arcade/         # Arcade extension (separate — see arcade/README.md & docs/en/arcade/index.md)
+├── assets/         # CSS, JS, images (library versions: assets/README.md)
 ├── auth/           # Authentication & config
 ├── books/          # Digital book reader
 ├── controllers/    # API endpoints

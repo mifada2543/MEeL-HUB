@@ -73,7 +73,8 @@ return [
 
 Because releases are separate, updating core does not automatically update
 Arcade, and vice versa. Check the manifest's `core` field and the Arcade
-changelog entries before installing a new Arcade package.
+changelog entries before installing a new Arcade package. The upgrade checklist
+and disable/enable notes are in `arcade/README.md`.
 
 ## Installation
 
