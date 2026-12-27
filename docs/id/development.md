@@ -1261,6 +1261,14 @@ video, bukan blur satu warna dari seluruh frame. Implementasi bersama ada di
   wrapper video tetap di atasnya. `#video-glow-container` memakai
   `isolation: isolate`; `#watch-details-wrapper` di `z-index: 3` agar detail
   tidak tertimpa glow, dan `clip-path: inset(0)` menahan blur di kotak kanvas.
+- **Optimasi:** geometri inline disimpan sampai `ResizeObserver` atau resize
+  window menandai layout berubah; titik perimeter dan posisi tap pita hanya
+  dihitung saat ukuran berubah. Renderer membuat rencana piksel aktif sekali
+  per geometri; perubahan ukuran/layout membuang rencana dan backing image data
+  lama sebelum membuat yang baru, sehingga piksel lama tidak tertinggal. Frame
+  stabil berikutnya tidak mengulang `sqrt`, noise, `atan2`, atau mengosongkan
+  seluruh `ImageData`. Fullscreen dengan rasio yang sama seperti viewport
+  melewati render glow karena tidak memiliki letterbox terlihat.
 - **Detail dan fade:** kanvas hasil berukuran sisi panjang 192 px; dua lapis
   warna (dasar halus + detail) dibengkokkan noise deterministik di sekitar
   perimeter. Detail memudar hingga 60% jarak ekstensi, lalu alpha memudar ke nol

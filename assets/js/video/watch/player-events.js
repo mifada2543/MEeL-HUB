@@ -112,17 +112,14 @@ function meelGlowNoise(x, y, seed) {
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
 
-function meelGlowRingSample(ring, s, out, count) {
+function meelGlowRingWeights(s, count, out) {
   const pos = (s - Math.floor(s)) * count;
   let i0 = Math.floor(pos);
   if (i0 >= count) i0 = count - 1;
-  const f = pos - i0,
-    i1 = i0 + 1 >= count ? 0 : i0 + 1,
-    a = i0 * 4,
-    b = i1 * 4;
-  out[0] = ring[a] + (ring[b] - ring[a]) * f;
-  out[1] = ring[a + 1] + (ring[b + 1] - ring[a + 1]) * f;
-  out[2] = ring[a + 2] + (ring[b + 2] - ring[a + 2]) * f;
+  const i1 = i0 + 1 >= count ? 0 : i0 + 1;
+  out[0] = i0 * 4;
+  out[1] = i1 * 4;
+  out[2] = pos - i0;
 }
 
 function meelGlowSmoothRing(dst, src, count) {
@@ -209,8 +206,6 @@ function meelGlowCreate(canvas, options) {
     cur = options.cur || new Float32Array(count * 4),
     smooth = new Float32Array(count * 4),
     topMask = new Uint8Array(count),
-    baseColor = [0, 0, 0],
-    detailColor = [0, 0, 0],
     ctx = canvas.getContext("2d"),
     sampleCanvas = document.createElement("canvas"),
     sampleCtx = sampleCanvas.getContext("2d", {
@@ -219,11 +214,38 @@ function meelGlowCreate(canvas, options) {
   let geometry = null,
     sampleW = 0,
     sampleH = 0,
+    samplePlan = null,
+    renderPlan = null,
     glowImgData = null,
-    initialized = false;
-  const measure = () => {
+    initialized = false,
+    layoutDirty = true,
+    resizeObserver = null,
+    resizeListener = null;
+  const markLayoutDirty = () => {
+    layoutDirty = true;
+  };
+  if (mode === "inline") {
+    if (typeof ResizeObserver === "function") {
+      resizeObserver = new ResizeObserver(markLayoutDirty);
+      [
+        wrapper,
+        document.getElementById("main-video-title"),
+        document.getElementById("recommendation-wrapper"),
+      ]
+        .filter(Boolean)
+        .forEach((el) => resizeObserver.observe(el));
+    }
+    if (window.addEventListener) {
+      resizeListener = markLayoutDirty;
+      window.addEventListener("resize", resizeListener, { passive: true });
+    }
+  }
+  const measure = (force) => {
     if (!video) return false;
-    let dispW, dispH, vx, vy, vw, vh, radius = 0;
+    if (mode === "inline" && geometry && !force && !layoutDirty) return true;
+    let dispW, dispH, vx, vy, vw, vh, radius = 0,
+      visibleExcess = true,
+      over = 1;
     if (mode === "contain") {
       dispW = canvas.clientWidth;
       dispH = canvas.clientHeight;
@@ -231,12 +253,15 @@ function meelGlowCreate(canvas, options) {
       const srcW = video.videoWidth,
         srcH = video.videoHeight;
       if (!srcW || !srcH) return false;
-      const over = options.overscan || 1,
-        scale = Math.min(dispW / over / srcW, dispH / over / srcH);
+      over = options.overscan || 1;
+      const scale = Math.min(dispW / over / srcW, dispH / over / srcH);
       vw = srcW * scale;
       vh = srcH * scale;
       vx = (dispW - vw) / 2;
       vy = (dispH - vh) / 2;
+      visibleExcess = !(
+        vw >= dispW / over - 0.5 && vh >= dispH / over - 0.5
+      );
     } else {
       if (!wrapper) return false;
       const box = meelGlowInlineBox(canvas, wrapper);
@@ -251,6 +276,21 @@ function meelGlowCreate(canvas, options) {
         window.getComputedStyle(wrapper).borderTopLeftRadius,
       ) || 0;
       radius = Math.min(radius, vw / 2, vh / 2);
+    }
+    const key = [
+      mode,
+      dispW.toFixed(3),
+      dispH.toFixed(3),
+      vx.toFixed(3),
+      vy.toFixed(3),
+      vw.toFixed(3),
+      vh.toFixed(3),
+      radius.toFixed(3),
+      over,
+    ].join("|");
+    if (geometry && geometry.key === key) {
+      if (mode === "inline") layoutDirty = false;
+      return true;
     }
     let rw, rh;
     if (dispW >= dispH) {
@@ -275,6 +315,7 @@ function meelGlowCreate(canvas, options) {
       right = Math.max(0, y1 - y0 - 2 * rr),
       arc = (Math.PI * rr) / 2;
     geometry = {
+      key,
       W: rw,
       H: rh,
       x0,
@@ -286,18 +327,30 @@ function meelGlowCreate(canvas, options) {
       rightLen: right,
       arcLen: arc,
       P: 2 * (top + right + arc * 2),
+      visibleExcess,
+      clearedExcess: false,
     };
+    if (mode === "inline") layoutDirty = false;
+    renderPlan = null;
+    samplePlan = null;
+    glowImgData = null;
     if (canvas.width !== rw || canvas.height !== rh) {
       canvas.width = rw;
       canvas.height = rh;
-      glowImgData = null;
     }
     return true;
   };
   const sample = (force) => {
     if (!video || !sampleCtx || video.readyState < 2 || document.hidden)
       return false;
-    if (!measure()) return false;
+    if (!measure(force)) return false;
+    if (mode === "contain" && !geometry.visibleExcess) {
+      if (!geometry.clearedExcess) {
+        if (ctx) ctx.clearRect(0, 0, geometry.W, geometry.H);
+        geometry.clearedExcess = true;
+      }
+      return false;
+    }
     const vw = video.videoWidth,
       vh = video.videoHeight;
     if (!vw || !vh) return false;
@@ -314,6 +367,7 @@ function meelGlowCreate(canvas, options) {
       sampleH = sh;
       sampleCanvas.width = sw;
       sampleCanvas.height = sh;
+      samplePlan = null;
     }
     let data;
     try {
@@ -322,119 +376,185 @@ function meelGlowCreate(canvas, options) {
     } catch (err) {
       return false;
     }
-    const sourceRadius =
-        geometry && geometry.x1 > geometry.x0
-          ? (geometry.r / (geometry.x1 - geometry.x0)) * sampleW
-          : 0,
-      band = Math.max(2, 0.04 * Math.min(sampleW, sampleH)),
-      srcTop = Math.max(0, sampleW - 2 * sourceRadius),
-      srcRight = Math.max(0, sampleH - 2 * sourceRadius),
-      srcArc = (Math.PI * sourceRadius) / 2,
-      srcArcFrac = srcArc / (2 * (srcTop + srcRight + 2 * srcArc)),
-      topFrac = (srcTop + srcArc) / (2 * (srcTop + srcRight + 2 * srcArc));
-    for (let i = 0; i < count; i++) {
-      const ringPos = i / count,
-        pt = meelGlowPerimeterPoint(
-          ringPos,
-          0,
-          0,
-          sampleW,
-          sampleH,
-          sourceRadius,
-        ),
-        px = pt[0],
-        py = pt[1];
-      topMask[i] = ringPos <= topFrac || ringPos >= 1 - srcArcFrac ? 1 : 0;
-      let inx, iny;
-      const eps = 0.001;
-      if (
-        py <= eps &&
-        px >= sourceRadius - eps &&
-        px <= sampleW - sourceRadius + eps
-      ) {
-        inx = 0;
-        iny = 1;
-      } else if (
-        px >= sampleW - eps &&
-        py >= sourceRadius - eps &&
-        py <= sampleH - sourceRadius + eps
-      ) {
-        inx = -1;
-        iny = 0;
-      } else if (
-        py >= sampleH - eps &&
-        px >= sourceRadius - eps &&
-        px <= sampleW - sourceRadius + eps
-      ) {
-        inx = 0;
-        iny = -1;
-      } else if (
-        px <= eps &&
-        py >= sourceRadius - eps &&
-        py <= sampleH - sourceRadius + eps
-      ) {
-        inx = 1;
-        iny = 0;
-      } else if (sourceRadius > 1e-4) {
-        const ccx = px < sampleW / 2 ? sourceRadius : sampleW - sourceRadius,
-          ccy = py < sampleH / 2 ? sourceRadius : sampleH - sourceRadius,
-          vx = ccx - px,
-          vy = ccy - py,
-          vl = Math.hypot(vx, vy) || 1;
-        inx = vx / vl;
-        iny = vy / vl;
-      } else {
-        const ql = Math.SQRT1_2;
-        inx = (px < sampleW / 2 ? 1 : -1) * ql;
-        iny = (py < sampleH / 2 ? 1 : -1) * ql;
+    if (
+      !samplePlan ||
+      samplePlan.geometry !== geometry ||
+      samplePlan.w !== sampleW ||
+      samplePlan.h !== sampleH
+    ) {
+      const sourceRadius =
+          geometry && geometry.x1 > geometry.x0
+            ? (geometry.r / (geometry.x1 - geometry.x0)) * sampleW
+            : 0,
+        band = Math.max(2, 0.04 * Math.min(sampleW, sampleH)),
+        taps = Math.max(1, Math.floor(band - 0.5) + 1),
+        srcTop = Math.max(0, sampleW - 2 * sourceRadius),
+        srcRight = Math.max(0, sampleH - 2 * sourceRadius),
+        srcArc = (Math.PI * sourceRadius) / 2,
+        srcArcFrac = srcArc / (2 * (srcTop + srcRight + 2 * srcArc)),
+        topFrac = (srcTop + srcArc) / (2 * (srcTop + srcRight + 2 * srcArc)),
+        totalTaps = count * taps,
+        xArr = new Float32Array(count),
+        yArr = new Float32Array(count),
+        o00 = new Int32Array(totalTaps),
+        o10 = new Int32Array(totalTaps),
+        o01 = new Int32Array(totalTaps),
+        o11 = new Int32Array(totalTaps),
+        w00Arr = new Float32Array(totalTaps),
+        w10Arr = new Float32Array(totalTaps),
+        w01Arr = new Float32Array(totalTaps),
+        w11Arr = new Float32Array(totalTaps),
+        edgeArr = new Float32Array(totalTaps);
+      for (let i = 0; i < count; i++) {
+        const ringPos = i / count,
+          pt = meelGlowPerimeterPoint(
+            ringPos,
+            0,
+            0,
+            sampleW,
+            sampleH,
+            sourceRadius,
+          ),
+          px = pt[0],
+          py = pt[1];
+        xArr[i] = px;
+        yArr[i] = py;
+        topMask[i] = ringPos <= topFrac || ringPos >= 1 - srcArcFrac ? 1 : 0;
+        let inx, iny;
+        const eps = 0.001;
+        if (
+          py <= eps &&
+          px >= sourceRadius - eps &&
+          px <= sampleW - sourceRadius + eps
+        ) {
+          inx = 0;
+          iny = 1;
+        } else if (
+          px >= sampleW - eps &&
+          py >= sourceRadius - eps &&
+          py <= sampleH - sourceRadius + eps
+        ) {
+          inx = -1;
+          iny = 0;
+        } else if (
+          py >= sampleH - eps &&
+          px >= sourceRadius - eps &&
+          px <= sampleW - sourceRadius + eps
+        ) {
+          inx = 0;
+          iny = -1;
+        } else if (
+          px <= eps &&
+          py >= sourceRadius - eps &&
+          py <= sampleH - sourceRadius + eps
+        ) {
+          inx = 1;
+          iny = 0;
+        } else if (sourceRadius > 1e-4) {
+          const ccx = px < sampleW / 2 ? sourceRadius : sampleW - sourceRadius,
+            ccy = py < sampleH / 2 ? sourceRadius : sampleH - sourceRadius,
+            vx = ccx - px,
+            vy = ccy - py,
+            vl = Math.hypot(vx, vy) || 1;
+          inx = vx / vl;
+          iny = vy / vl;
+        } else {
+          const ql = Math.SQRT1_2;
+          inx = (px < sampleW / 2 ? 1 : -1) * ql;
+          iny = (py < sampleH / 2 ? 1 : -1) * ql;
+        }
+        for (let k = 0; k < taps; k++) {
+          const depth = 0.5 + k,
+            fx = Math.max(
+              0,
+              Math.min(sampleW - 1, px + inx * depth - 0.5),
+            ),
+            fy = Math.max(
+              0,
+              Math.min(sampleH - 1, py + iny * depth - 0.5),
+            ),
+            x0 = Math.floor(fx),
+            y0 = Math.floor(fy),
+            x1 = Math.min(sampleW - 1, x0 + 1),
+            y1 = Math.min(sampleH - 1, y0 + 1),
+            tx = fx - x0,
+            ty = fy - y0,
+            t = i * taps + k,
+            edgeFade = 1 - depth / band;
+          o00[t] = (y0 * sampleW + x0) * 4;
+          o10[t] = (y0 * sampleW + x1) * 4;
+          o01[t] = (y1 * sampleW + x0) * 4;
+          o11[t] = (y1 * sampleW + x1) * 4;
+          w00Arr[t] = (1 - tx) * (1 - ty);
+          w10Arr[t] = tx * (1 - ty);
+          w01Arr[t] = (1 - tx) * ty;
+          w11Arr[t] = tx * ty;
+          edgeArr[t] = edgeFade * edgeFade;
+        }
       }
+      samplePlan = {
+        geometry,
+        w: sampleW,
+        h: sampleH,
+        taps,
+        xArr,
+        yArr,
+        o00,
+        o10,
+        o01,
+        o11,
+        w00Arr,
+        w10Arr,
+        w01Arr,
+        w11Arr,
+        edgeArr,
+      };
+    }
+    const plan = samplePlan,
+      taps = plan.taps,
+      o00 = plan.o00,
+      o10 = plan.o10,
+      o01 = plan.o01,
+      o11 = plan.o11,
+      w00Arr = plan.w00Arr,
+      w10Arr = plan.w10Arr,
+      w01Arr = plan.w01Arr,
+      w11Arr = plan.w11Arr,
+      edgeArr = plan.edgeArr;
+    for (let i = 0; i < count; i++) {
+      const px = plan.xArr[i],
+        py = plan.yArr[i],
+        base = i * taps;
       let sr = 0,
         sg = 0,
         sb = 0,
         swt = 0;
-      for (let depth = 0.5; depth <= band; depth += 1) {
-        const fx = Math.max(
-            0,
-            Math.min(sampleW - 1, px + inx * depth - 0.5),
-          ),
-          fy = Math.max(
-            0,
-            Math.min(sampleH - 1, py + iny * depth - 0.5),
-          ),
-          x0 = Math.floor(fx),
-          y0 = Math.floor(fy),
-          x1 = Math.min(sampleW - 1, x0 + 1),
-          y1 = Math.min(sampleH - 1, y0 + 1),
-          tx = fx - x0,
-          ty = fy - y0,
-          w00 = (1 - tx) * (1 - ty),
-          w10 = tx * (1 - ty),
-          w01 = (1 - tx) * ty,
-          w11 = tx * ty,
-          o00 = (y0 * sampleW + x0) * 4,
-          o10 = (y0 * sampleW + x1) * 4,
-          o01 = (y1 * sampleW + x0) * 4,
-          o11 = (y1 * sampleW + x1) * 4,
-          r =
-            data[o00] * w00 +
-            data[o10] * w10 +
-            data[o01] * w01 +
-            data[o11] * w11,
+      for (let k = 0; k < taps; k++) {
+        const t = base + k,
+          o = o00[t],
+          p = o10[t],
+          q = o01[t],
+          z = o11[t],
+          w00 = w00Arr[t],
+          w10 = w10Arr[t],
+          w01 = w01Arr[t],
+          w11 = w11Arr[t],
+          r = data[o] * w00 + data[p] * w10 + data[q] * w01 + data[z] * w11,
           g =
-            data[o00 + 1] * w00 +
-            data[o10 + 1] * w10 +
-            data[o01 + 1] * w01 +
-            data[o11 + 1] * w11,
+            data[o + 1] * w00 +
+            data[p + 1] * w10 +
+            data[q + 1] * w01 +
+            data[z + 1] * w11,
           b =
-            data[o00 + 2] * w00 +
-            data[o10 + 2] * w10 +
-            data[o01 + 2] * w01 +
-            data[o11 + 2] * w11,
+            data[o + 2] * w00 +
+            data[p + 2] * w10 +
+            data[q + 2] * w01 +
+            data[z + 2] * w11,
           mx = r > g ? (r > b ? r : b) : g > b ? g : b,
           mn = r < g ? (r < b ? r : b) : g < b ? g : b,
           sat = mx > 0 ? (mx - mn) / mx : 0,
-          edgeFade = 1 - depth / band;
-        let w = edgeFade * edgeFade * (0.3 + 0.7 * sat);
+          edgeW = edgeArr[t];
+        let w = edgeW * (0.3 + 0.7 * sat);
         if (mx < 8) w *= 0.15;
         sr += r * w;
         sg += g * w;
@@ -474,82 +594,161 @@ function meelGlowCreate(canvas, options) {
   };
   const render = () => {
     if (!geometry || !ctx) return false;
+    if (!geometry.visibleExcess) {
+      if (!geometry.clearedExcess) {
+        ctx.clearRect(0, 0, geometry.W, geometry.H);
+        geometry.clearedExcess = true;
+      }
+      return false;
+    }
     if (!glowImgData)
       glowImgData = ctx.createImageData(geometry.W, geometry.H);
-    const data = glowImgData.data;
-    data.fill(0);
-    const c = geometry,
-      W = c.W,
-      H = c.H,
-      r = c.r,
-      r2 = r * r,
-      floor = mode === "contain" ? 0.26 : 0,
-      ix0 = c.x0 + r,
-      ix1 = c.x1 - r,
-      iy0 = c.y0 + r,
-      iy1 = c.y1 - r,
-      seed1 = seed,
-      seed2 = seed + 41;
-    for (let y = 0; y < H; y++) {
-      const py = y + 0.5;
-      for (let x = 0; x < W; x++) {
-        const px = x + 0.5,
-          cx = px < ix0 ? ix0 : px > ix1 ? ix1 : px,
-          cy = py < iy0 ? iy0 : py > iy1 ? iy1 : py,
-          dx = px - cx,
-          dy = py - cy,
-          d2 = dx * dx + dy * dy;
-        if (d2 <= r2) continue;
-        const dist = Math.sqrt(d2),
-          d = dist - r;
-        if (d <= 0) continue;
-        const inv = 1 / dist,
-          ux = dx * inv,
-          uy = dy * inv,
-          nx = cx + ux * r,
-          ny = cy + uy * r;
-        let tx = Infinity,
-          ty = Infinity;
-        if (ux > 1e-7) tx = (W - nx) / ux;
-        else if (ux < -1e-7) tx = -nx / ux;
-        if (uy > 1e-7) ty = (H - ny) / uy;
-        else if (uy < -1e-7) ty = -ny / uy;
-        const reach = tx < ty ? tx : ty;
-        if (!(reach > 0)) continue;
-        let t = d / reach;
-        if (t >= 1) {
-          if (!floor) continue;
-          t = 1;
+    if (!renderPlan || renderPlan.geometry !== geometry) {
+      const c = geometry,
+        W = c.W,
+        H = c.H,
+        r = c.r,
+        r2 = r * r,
+        floor = mode === "contain" ? 0.26 : 0,
+        ix0 = c.x0 + r,
+        ix1 = c.x1 - r,
+        iy0 = c.y0 + r,
+        iy1 = c.y1 - r,
+        seed1 = seed,
+        seed2 = seed + 41,
+        max = W * H,
+        off = new Uint32Array(max),
+        baseA = new Uint16Array(max),
+        baseB = new Uint16Array(max),
+        baseF = new Float32Array(max),
+        detailA = new Uint16Array(max),
+        detailB = new Uint16Array(max),
+        detailF = new Float32Array(max),
+        gainArr = new Float32Array(max),
+        mixArr = new Float32Array(max),
+        alphaArr = new Uint8ClampedArray(max),
+        baseW = [0, 0, 0],
+        detailW = [0, 0, 0];
+      let n = 0;
+      for (let y = 0; y < H; y++) {
+        const py = y + 0.5;
+        for (let x = 0; x < W; x++) {
+          const px = x + 0.5,
+            cx = px < ix0 ? ix0 : px > ix1 ? ix1 : px,
+            cy = py < iy0 ? iy0 : py > iy1 ? iy1 : py,
+            dx = px - cx,
+            dy = py - cy,
+            d2 = dx * dx + dy * dy;
+          if (d2 <= r2) continue;
+          const dist = Math.sqrt(d2),
+            d = dist - r;
+          if (d <= 0) continue;
+          const inv = 1 / dist,
+            ux = dx * inv,
+            uy = dy * inv,
+            nx = cx + ux * r,
+            ny = cy + uy * r;
+          let tx = Infinity,
+            ty = Infinity;
+          if (ux > 1e-7) tx = (W - nx) / ux;
+          else if (ux < -1e-7) tx = -nx / ux;
+          if (uy > 1e-7) ty = (H - ny) / uy;
+          else if (uy < -1e-7) ty = -ny / uy;
+          const reach = tx < ty ? tx : ty;
+          if (!(reach > 0)) continue;
+          let t = d / reach;
+          if (t >= 1) {
+            if (!floor) continue;
+            t = 1;
+          }
+          const s = meelGlowPerimeterS(nx, ny, ux, uy, c),
+            n1 = meelGlowNoise((px / W) * 2.6, (py / H) * 2.6, seed1),
+            sBase = s + (n1 - 0.5) * 0.065 * t,
+            dn = t < 0.6 ? 1 - t / 0.6 : 0,
+            mix = dn * dn * (3 - 2 * dn);
+          meelGlowRingWeights(sBase, count, baseW);
+          baseA[n] = baseW[0];
+          baseB[n] = baseW[1];
+          baseF[n] = baseW[2];
+          if (mix > 0.001) {
+            const n2 = meelGlowNoise((px / W) * 8, (py / H) * 8, seed2),
+              sDetail =
+                s + (n1 - 0.5) * 0.12 * t + (n2 - 0.5) * 0.045 * t;
+            meelGlowRingWeights(sDetail, count, detailW);
+            detailA[n] = detailW[0];
+            detailB[n] = detailW[1];
+            detailF[n] = detailW[2];
+            gainArr[n] = 0.86 + 0.28 * n2;
+            mixArr[n] = mix;
+          }
+          const baseAValue = 0.86 * Math.pow(1 - t, 1.3),
+            detailAValue = 0.95 * mix,
+            rawA = baseAValue + (1 - baseAValue) * detailAValue,
+            alpha = floor ? floor + (1 - floor) * rawA : rawA;
+          alphaArr[n] = alpha * 255;
+          off[n] = (y * W + x) * 4;
+          n++;
         }
-        const s = meelGlowPerimeterS(nx, ny, ux, uy, c),
-          n1 = meelGlowNoise((px / W) * 2.6, (py / H) * 2.6, seed1),
-          sBase = s + (n1 - 0.5) * 0.065 * t;
-        meelGlowRingSample(smooth, sBase, baseColor, count);
-        const dn = t < 0.6 ? 1 - t / 0.6 : 0,
-          mix = dn * dn * (3 - 2 * dn);
-        let rC = baseColor[0],
-          gC = baseColor[1],
-          bC = baseColor[2];
-        if (mix > 0.001) {
-          const n2 = meelGlowNoise((px / W) * 8, (py / H) * 8, seed2),
-            sDetail =
-              s + (n1 - 0.5) * 0.12 * t + (n2 - 0.5) * 0.045 * t,
-            gain = 0.86 + 0.28 * n2;
-          meelGlowRingSample(cur, sDetail, detailColor, count);
-          rC += (detailColor[0] * gain - rC) * mix;
-          gC += (detailColor[1] * gain - gC) * mix;
-          bC += (detailColor[2] * gain - bC) * mix;
-        }
-        const baseA = 0.86 * Math.pow(1 - t, 1.3),
-          detailA = 0.95 * mix,
-          rawA = baseA + (1 - baseA) * detailA,
-          alpha = floor ? floor + (1 - floor) * rawA : rawA,
-          o = (y * W + x) * 4;
-        data[o] = rC;
-        data[o + 1] = gC;
-        data[o + 2] = bC;
-        data[o + 3] = alpha * 255;
       }
+      renderPlan = {
+        geometry,
+        count: n,
+        off,
+        baseA,
+        baseB,
+        baseF,
+        detailA,
+        detailB,
+        detailF,
+        gain: gainArr,
+        mix: mixArr,
+        alpha: alphaArr,
+      };
+    }
+    const plan = renderPlan;
+    if (!plan || !plan.count) return false;
+    const data = glowImgData.data,
+      off = plan.off,
+      baseA = plan.baseA,
+      baseB = plan.baseB,
+      baseF = plan.baseF,
+      detailA = plan.detailA,
+      detailB = plan.detailB,
+      detailF = plan.detailF,
+      gainArr = plan.gain,
+      mixArr = plan.mix,
+      alphaArr = plan.alpha;
+    for (let i = 0; i < plan.count; i++) {
+      const a = baseA[i],
+        b = baseB[i],
+        f = baseF[i],
+        rDiff = smooth[b] - smooth[a],
+        gDiff = smooth[b + 1] - smooth[a + 1],
+        bDiff = smooth[b + 2] - smooth[a + 2];
+      let rC = smooth[a] + rDiff * f,
+        gC = smooth[a + 1] + gDiff * f,
+        bC = smooth[a + 2] + bDiff * f;
+      const mix = mixArr[i];
+      if (mix) {
+        const da = detailA[i],
+          db = detailB[i],
+          df = detailF[i],
+          gain = gainArr[i],
+          dr =
+            (cur[da] + (cur[db] - cur[da]) * df) * gain - rC,
+          dg =
+            (cur[da + 1] + (cur[db + 1] - cur[da + 1]) * df) * gain - gC,
+          dbl =
+            (cur[da + 2] + (cur[db + 2] - cur[da + 2]) * df) * gain - bC;
+        rC += dr * mix;
+        gC += dg * mix;
+        bC += dbl * mix;
+      }
+      const o = off[i];
+      data[o] = rC;
+      data[o + 1] = gC;
+      data[o + 2] = bC;
+      data[o + 3] = alphaArr[i];
     }
     ctx.putImageData(glowImgData, 0, 0);
     return true;
@@ -587,10 +786,25 @@ function meelGlowCreate(canvas, options) {
     initialized = false;
     sampleW = 0;
     sampleH = 0;
+    samplePlan = null;
+    renderPlan = null;
+    glowImgData = null;
+    layoutDirty = true;
+    if (geometry) geometry.clearedExcess = false;
     if (ctx && canvas.width && canvas.height)
       ctx.clearRect(0, 0, canvas.width, canvas.height);
   };
-  return { measure, sample, render, getNavbarColor, clear };
+  const destroy = () => {
+    if (resizeObserver) {
+      resizeObserver.disconnect();
+      resizeObserver = null;
+    }
+    if (resizeListener && window.removeEventListener) {
+      window.removeEventListener("resize", resizeListener);
+      resizeListener = null;
+    }
+  };
+  return { measure, sample, render, getNavbarColor, clear, destroy };
 }
 
 function setupMeelPlayerEvents() {
@@ -1601,6 +1815,9 @@ function setupMeelPlayerEvents() {
         }
       };
     ((glowStartFn = i), (glowStopFn = s));
+    if (player?.elements?.container) {
+      player.elements.container._meelGlowDestroy = glow.destroy;
+    }
     const d = (e) =>
         `${e ? "On" : "Off"} <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" style="display:${e ? "inline-block" : "none"};vertical-align:middle;margin-left:4px"><polyline points="20 6 9 17 4 12"/></svg>`,
       p = () => {

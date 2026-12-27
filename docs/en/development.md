@@ -1193,6 +1193,14 @@ in `state.js` (`GLOW_RING_SAMPLES = 192`) and canvas styles in
   above it. `#video-glow-container` uses `isolation: isolate`;
   `#watch-details-wrapper` sits at `z-index: 3` so details are never covered by
   the glow, and `clip-path: inset(0)` keeps the blur inside the canvas box.
+- **Optimization:** inline geometry is cached until `ResizeObserver` or a window
+  resize marks the layout dirty; perimeter points and edge-band tap positions
+  are computed only when the geometry changes. The renderer builds an active
+  pixel plan once per geometry; resize/layout invalidation discards the old plan
+  and backing image data before rebuilding, so stale pixels cannot remain. Stable
+  frames do not repeat `sqrt`, noise, `atan2`, or clear the full `ImageData`.
+  Fullscreen with the same aspect ratio as the viewport skips glow rendering
+  because no letterbox is visible.
 - **Detail and fade:** the output canvas is 192 px on its long side; two color
   layers (smooth base + detail) are bent by deterministic noise around the
   perimeter. Detail fades out by 60% of the extension distance, then alpha

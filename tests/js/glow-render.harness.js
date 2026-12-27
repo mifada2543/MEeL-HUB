@@ -93,6 +93,24 @@ class FakeCanvas {
 }
 
 const elements = {};
+const windowListeners = {};
+const resizeObservers = [];
+class FakeResizeObserver {
+  constructor(callback) {
+    this.callback = callback;
+    this.elements = [];
+    resizeObservers.push(this);
+  }
+  observe(element) {
+    this.elements.push(element);
+  }
+  disconnect() {
+    this.elements = [];
+  }
+  trigger() {
+    this.callback(this.elements.map((target) => ({ target })));
+  }
+}
 const document = {
   hidden: false,
   getElementById(id) {
@@ -104,8 +122,17 @@ const document = {
   },
 };
 const context = {
+  ResizeObserver: FakeResizeObserver,
   document: document,
   window: {
+    addEventListener(type, listener) {
+      (windowListeners[type] || (windowListeners[type] = [])).push(listener);
+    },
+    removeEventListener(type, listener) {
+      const listeners = windowListeners[type] || [];
+      const index = listeners.indexOf(listener);
+      if (index >= 0) listeners.splice(index, 1);
+    },
     getComputedStyle(el) {
       return { borderTopLeftRadius: (el._radius || 0) + "px" };
     },
@@ -192,7 +219,7 @@ function inlineGlow() {
     lerp: 0.12,
     seed: 123,
   });
-  return { canvas: canvas, video: video, glow: glow };
+  return { canvas: canvas, video: video, glow: glow, wrapper: wrapper };
 }
 
 function runPerimeter() {
@@ -309,11 +336,24 @@ function runInline() {
   check(bottom.a > 80 && bottom.b > bottom.r + 20 && bottom.b > bottom.g + 15, "Bottom edge lost blue local color");
   const navbar = (t.glow.getNavbarColor() || "").split(",").map(Number);
   check(navbar.length === 3 && navbar[0] > navbar[1] + 60 && navbar[0] > navbar[2] + 60, "Navbar color not from top ring");
+  const oldWidth = t.canvas.style.width;
+  t.wrapper.width = 760;
+  t.wrapper.right = t.wrapper.left + t.wrapper.width;
+  elements["main-video-title"].top = 535;
+  elements["main-video-title"].bottom = 575;
+  for (const observer of resizeObservers) observer.trigger();
+  check(t.glow.sample(false), "Resize-invalidated sample failed");
+  check(t.glow.render(), "Resize-invalidated render failed");
+  check(t.canvas.style.width !== oldWidth, "Resize invalidation did not update inline geometry");
+  check(t.canvas._frame.height !== 122, "Resize render reused the old backing frame");
   t.video._paint = () => [0, 0, 0];
   check(t.glow.sample(true), "Black-ring sample failed");
   check(t.glow.getNavbarColor() === "0,0,0", "All-black top ring must return black navbar color");
   t.glow.clear();
   check(t.canvas._frame === null && t.glow.getNavbarColor() === null, "clear did not reset canvas and navbar color");
+  t.glow.destroy();
+  check((windowListeners.resize || []).length === 0, "destroy did not remove resize listener");
+  check(resizeObservers.every((observer) => observer.elements.length === 0), "destroy did not disconnect ResizeObserver");
   return {
     ok: true,
     scenario: scenario,
@@ -364,6 +404,19 @@ function runContain() {
     sideCenter = pixel(sideFrame, 96, 60);
   check(sideCenter.a === 0, "Side contain glow leaked into video");
   check(leftEdge.a > 45 && rightEdge.a > 45, "Side letterbox glow reached zero at screen edge");
+  const matchCanvas = new FakeCanvas("render", 864, 540);
+  const matchGlow = context.meelGlowCreate(matchCanvas, {
+    video: makeVideo(),
+    mode: "contain",
+    overscan: 1.04,
+    samples: 192,
+    lerp: 0.12,
+    seed: 123,
+  });
+  check(matchGlow.sample(true) && matchGlow.render(), "Contain transition setup failed");
+  matchCanvas.clientHeight = 486;
+  check(!matchGlow.sample(false), "Aspect-matched contain glow was not skipped");
+  check(matchCanvas._frame === null, "Skipped contain glow left a stale frame");
   return {
     ok: true,
     scenario: scenario,
