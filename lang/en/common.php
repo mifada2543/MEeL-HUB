@@ -27,6 +27,7 @@ return [
         'retry' => 'Try Again',
         'edit_profile' => 'Edit Profile',
         'manage_content' => 'Manage Content',
+        'skip_to_content' => 'Skip to main content',
     ],
     'confirm' => [
         'logout' => 'Are you sure you want to sign out?',

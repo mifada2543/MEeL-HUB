@@ -142,7 +142,7 @@ html.theme-transition *::after {
   outline-offset: 2px;
 }
 #skip-to-content:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--meel-text-heading);
   outline-offset: 2px;
 }
 #main-content {

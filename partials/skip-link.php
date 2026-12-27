@@ -8,7 +8,7 @@ if (!function_exists('meel_skip_link_rendered')) {
 }
 if (meel_skip_link_rendered()):
 ?>
-<a href="#main-content" id="skip-to-content" class="fixed left-3 top-3 z-[999] -translate-y-20 rounded-lg bg-orange-500 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-black transition-transform focus:translate-y-0 focus:outline-none"><?= meel_te('common.action.skip_to_content') ?></a>
+<a href="#main-content" id="skip-to-content" class="fixed left-4 top-4 z-[999] inline-flex items-center gap-2 -translate-y-20 rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-black shadow-lg transition-transform focus:translate-y-0 focus:outline-none"><?= meel_te('common.action.skip_to_content') ?></a>
 <script>
     (function () {
         function pasang() {

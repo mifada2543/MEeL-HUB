@@ -27,6 +27,7 @@ return [
         'retry' => 'Coba Lagi',
         'edit_profile' => 'Edit Profil',
         'manage_content' => 'Kelola Konten',
+        'skip_to_content' => 'Lewati ke konten utama',
     ],
     'confirm' => [
         'logout' => 'Yakin mau keluar?',
