@@ -13,6 +13,7 @@ arcade/
 ├── migrate.php               # Arcade database migration runner
 ├── schema.sql                # Full schema reference for arcade tables
 ├── module.php                # Extension manifest: version, minimum core, paths
+├── README.md                 # Compatibility, upgrade steps, disable/enable
 ├── assets/
 │   ├── css/arcade-theme.css   # Shared theme
 │   ├── js/arcade-i18n.js      # i18n dictionary for static pages

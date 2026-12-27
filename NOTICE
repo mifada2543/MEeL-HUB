@@ -46,6 +46,9 @@ notices. Their names and trademarks belong to their respective owners. The
 presence of a technology in this list does not by itself mean that a copy of that
 technology is redistributed with every MEeL-HUB installation.
 
+Exact versions, sources, and attribution for third-party libraries vendored
+under assets/ are recorded in assets/README.md.
+
 If you distribute a package that includes third-party files, bundled assets,
 modified components, generated media, fonts, icons, game assets, or other works
 not authored by Mifada, you are responsible for including the applicable license

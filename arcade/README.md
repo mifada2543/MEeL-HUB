@@ -1,15 +1,20 @@
-# Upgrade MEeL Arcade
+# MEeL Arcade
 
-Arcade adalah ekstensi terpisah dari MEeL-HUB core. Versi aplikasi Arcade ada di
-`arcade/module.php`; versi skema database ada di tabel `arcade_db_version`.
+Arcade adalah ekstensi terpisah dari MEeL-HUB core. Dokumen ini merangkum
+kompatibilitas, langkah upgrade, dan cara menonaktifkan/mengaktifkan ekstensi.
+Panduan lengkap ada di [docs/id/arcade/index.md](../docs/id/arcade/index.md) dan
+[docs/en/arcade/index.md](../docs/en/arcade/index.md).
+
+Versi aplikasi Arcade ada di `arcade/module.php`; versi skema database ada di
+tabel `arcade_db_version`.
 
 ## Kompatibilitas
 
 - Arcade **1.2.2** disarankan berjalan dengan core **2.7.0**.
 - Core dan Arcade boleh di-upgrade sendiri-sendiri selama rentang kompatibilitas
   di atas terpenuhi.
-- Perubahan core dicatat di `CHANGELOG-core.md`; perubahan Arcade di
-  `CHANGELOG-arcade.md` dengan tag `arcade-vX.Y.Z`.
+- Perubahan core dicatat di [CHANGELOG-core.md](../CHANGELOG-core.md); perubahan
+  Arcade di [CHANGELOG-arcade.md](../CHANGELOG-arcade.md) dengan tag `arcade-vX.Y.Z`.
 
 ## Langkah upgrade Arcade
 

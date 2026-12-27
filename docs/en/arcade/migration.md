@@ -80,6 +80,9 @@ Runner behavior:
 
 ## Standalone Upgrade
 
+The full checklist (backup, replace files, migrate, verify) is in
+`arcade/README.md`.
+
 - Updating core does **not** touch the arcade database.
 - Updating the Arcade package: copy the new files, then run
   `php arcade/migrate.php`.

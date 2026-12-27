@@ -13,6 +13,7 @@ arcade/
 ├── migrate.php               # Runner migrasi database arcade
 ├── schema.sql                # Referensi skema lengkap tabel arcade
 ├── module.php                # Manifest ekstensi: versi, core minimum, path
+├── README.md                 # Kompatibilitas, langkah upgrade, disable/enable
 ├── assets/
 │   ├── css/arcade-theme.css   # Tema bersama
 │   ├── js/arcade-i18n.js      # Kamus i18n halaman statis

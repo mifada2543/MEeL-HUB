@@ -358,7 +358,8 @@ music ──1:N── playlist_tracks
 Applies to first-party code. **Excluded:** third-party/vendor files
 (`assets/js/compatibilitas/`, `*.min.js`, `plyr.css`, `tailwind.min.css`,
 `font.css`, …), the `reference build:` markers produced by `marks.php`, and
-configuration files (`.htaccess`, `install.sh`, `.github/workflows`).
+configuration files (`.htaccess`, `install.sh`, `.github/workflows`). The
+official list of third-party files and their versions is in `assets/README.md`.
 
 **Deleted:**
 

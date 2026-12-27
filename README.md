@@ -241,8 +241,8 @@ php tools/check_deploy.php
 ```
 MEeL/
 ├── admin/          # Panel admin
-├── arcade/         # Ekstensi arcade (terpisah — lihat docs/id/arcade/index.md)
-├── assets/         # CSS, JS, gambar
+├── arcade/         # Ekstensi arcade (terpisah — lihat arcade/README.md & docs/id/arcade/index.md)
+├── assets/         # CSS, JS, gambar (versi library: assets/README.md)
 ├── auth/           # Autentikasi & config
 ├── books/          # Pembaca buku digital
 ├── controllers/    # API endpoints

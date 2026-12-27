@@ -10,6 +10,17 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 > masalah, aturan yang berlaku, dan detail implementasi ada di
 > [docs/](docs/) — bukan di berkas ini.
 
+## [2.7.2] - 2026-12-27
+
+### Fixed
+
+- **Atribut event HTML meng-escape JSON:** nilai `json_encode()` di atribut `onsubmit`/`onclick` kini di-escape dengan `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')` pada halaman admin (catur, log aktivitas, monitor pengguna, verifikasi video, manajemen pengguna), Drive, unggah video/musik, dan playlist musik; dialog konfirmasi tetap berfungsi dan teks berisi kutip tidak lagi merusak atribut.
+- **Cookie yt-dlp tidak ikut dibersihkan GarbageCollector:** `temp/cookies.txt` dipertahankan saat pembersihan file lama; pengecualian hanya berlaku untuk `cookies.txt` di direktori `temp`.
+
+### Changed
+
+- **Dokumentasi aset & Arcade dirapikan:** `assets/VENDOR_VERSIONS.md` menjadi `assets/README.md` (inventaris versi/atribusi library pihak ketiga dan tautan atribusi JMdict) dan `arcade/UPGRADE.md` menjadi `arcade/README.md` (kompatibilitas, langkah upgrade, disable/enable); `README`, `NOTICE`, dokumentasi development, dan dokumentasi Arcade menyesuaikan rujukan ke lokasi baru.
+
 ## [2.7.0] - 2026-12-22
 
 ### Added
