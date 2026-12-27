@@ -1251,12 +1251,11 @@ video, bukan blur satu warna dari seluruh frame. Implementasi bersama ada di
   dari pita 4% sisi terpendek saja (dekat tepi, berbobot saturasi); piksel lebih
   ke dalam tidak menyumbang glow. Warna dasar memakai ring halus 5-tap, detail
   memakai ring mentah.
-- **Ekstensi inline:** `meelGlowInlineBox()` mengatur kotak kanvas mengikuti DOM:
-  ekstensi 16% tinggi ke atas, 8% lebar ke kiri/kanan, sisi kanan dibatasi
-  tepi kiri `#recommendation-wrapper` saat kolom rekomendasi di samping, dan
-  sisi bawah dibatasi hingga 70% tinggi `#main-video-title` sehingga 30% bagian
-  bawah judul tetap bebas glow. Fallback CSS memakai 116% × 130%
-  (`top:-16%; left:-8%`) desktop dan 114% × 126% (`top:-14%; left:-7%`) mobile;
+- **Ekstensi inline:** `meelGlowInlineBox()` mengatur kotak kanvas mengikuti DOM
+  dengan margin simetris: 16% tinggi di atas dan bawah, serta 8% lebar di kiri
+  dan kanan. Glow boleh meluas ke area title dan recommendation; elemen konten
+  tetap berada di atas glow melalui layering. Fallback CSS memakai 116% × 132%
+  (`top:-16%; left:-8%`) desktop dan 114% × 128% (`top:-14%; left:-7%`) mobile;
   hanya area luar video yang digambar sehingga pusat kanvas transparan dan
   wrapper video tetap di atasnya. `#video-glow-container` memakai
   `isolation: isolate`; `#watch-details-wrapper` di `z-index: 3` agar detail

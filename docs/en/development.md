@@ -1182,15 +1182,13 @@ in `state.js` (`GLOW_RING_SAMPLES = 192`) and canvas styles in
   band (4% of the shorter side, weighted toward the edge and saturation);
   deeper pixels contribute no glow. The base color uses a 5-tap smoothed ring
   while detail uses the raw ring.
-- **Inline extension:** `meelGlowInlineBox()` sizes the canvas from the DOM:
-  16% height above, 8% width on both sides, the right edge clamped to the left
-  edge of `#recommendation-wrapper` when the recommendation column is beside
-  the player, and the bottom edge clamped to 70% of the
-  `#main-video-title` height so the lower 30% of the title stays glow-free.
-  CSS fallback is 116% × 130% (`top:-16%; left:-8%`) on desktop and
-  114% × 126% (`top:-14%; left:-7%`) on mobile; only the exterior of the video
-  is drawn, so the canvas center stays transparent and the video wrapper stays
-  above it. `#video-glow-container` uses `isolation: isolate`;
+- **Inline extension:** `meelGlowInlineBox()` sizes the canvas from the DOM with
+  symmetric margins: 16% of the video height above and below, and 8% of the
+  video width on the left and right. Glow may extend into the title and
+  recommendation areas; content remains above the glow through layering. CSS
+  fallback is 116% × 132% (`top:-16%; left:-8%`) on desktop and 114% × 128%
+  (`top:-14%; left:-7%`) on mobile; only the exterior of the video is drawn,
+  so the canvas center stays transparent and the video wrapper stays above it. `#video-glow-container` uses `isolation: isolate`;
   `#watch-details-wrapper` sits at `z-index: 3` so details are never covered by
   the glow, and `clip-path: inset(0)` keeps the blur inside the canvas box.
 - **Optimization:** inline geometry is cached until `ResizeObserver` or a window

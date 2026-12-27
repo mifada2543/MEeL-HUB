@@ -10,6 +10,20 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 > masalah, aturan yang berlaku, dan detail implementasi ada di
 > [docs/](docs/) — bukan di berkas ini.
 
+## [2.7.3] - 2026-12-27
+
+### Fixed
+
+- **Transcode audio:** hasil output yang valid tidak lagi dilaporkan gagal hanya karena FFmpeg mengembalikan exit code non-zero setelah file `.m4a`/audio selesai dibuat; output tetap diperiksa berdasarkan ukuran dan durasi.
+- **Refund MEeLCoin transcode:** biaya dikembalikan saat transcode benar-benar gagal, termasuk queue yang berhenti saat shutdown, tanpa refund ganda.
+- **Halaman transcode:** error JavaScript pada tombol proses diperbaiki dan ikon header kembali dirender; label tombol Bagikan musik juga tersedia pada katalog bahasa ID/EN.
+
+### Changed
+
+- **Dedicated video subtitle editor:** Admins and video uploaders can create, import, edit, preview, and delete synchronized VTT/SRT subtitles from a dedicated dashboard.
+- **Ambient glow video generatif:** glow halaman tonton berupa aliran warna prosedural dari pita tepi video yang melampaui frame di keempat sisi, mempertahankan warna lokal dan sudut membulat, dengan detail di dekat tepi lalu memudar melembut; fullscreen mengisi area letterbox, sedangkan inline memakai margin simetris atas-bawah dan kiri-kanan serta boleh meluas ke area title dan recommendation. Warna glow navbar mengikuti ring atas video.
+- **Ambient glow inline disesuaikan:** video tetap berada di atas glow saat area title dan recommendation ikut tertimpa efek.
+
 ## [2.7.2] - 2026-12-27
 
 ### Fixed
@@ -20,7 +34,6 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 ### Changed
 
 - **Dokumentasi aset & Arcade dirapikan:** `assets/VENDOR_VERSIONS.md` menjadi `assets/README.md` (inventaris versi/atribusi library pihak ketiga dan tautan atribusi JMdict) dan `arcade/UPGRADE.md` menjadi `arcade/README.md` (kompatibilitas, langkah upgrade, disable/enable); `README`, `NOTICE`, dokumentasi development, dan dokumentasi Arcade menyesuaikan rujukan ke lokasi baru.
-- **Ambient glow video generatif:** glow halaman tonton kini berupa aliran warna prosedural dari pita tepi video yang melampaui frame di keempat sisi, mempertahankan warna lokal dan sudut membulat, detail di dekat tepi lalu memudar melembut; fullscreen mengisi seluruh area letterbox tanpa menyisakan tepi hitam (kecuali gambar itu sendiri hitam), sedangkan inline melebar dengan batas kanan di tepi kolom rekomendasi dan 30% bagian bawah judul tetap bebas glow. Warna glow navbar mengikuti ring atas video. Toggle pengaturan, pintasan `B`, light theme, mini-player, serta perilaku pause/ended tetap sama.
 
 ## [2.7.0] - 2026-12-22
 
