@@ -102,37 +102,6 @@ if (isset($_POST['request_video_repair'])) {
         if ($thumb_upload['error'] !== '') {
             $error_message = $thumb_upload['error'];
         }
-        if (empty($error_message) && isset($_FILES['subtitle']) && $_FILES['subtitle']['error'] === UPLOAD_ERR_OK) {
-            $sub_ext = strtolower(pathinfo($_FILES['subtitle']['name'], PATHINFO_EXTENSION));
-            $sub_lang = sanitize_subtitle_lang($_POST['subtitle_lang'] ?? 'id');
-            $sub_allowed = ['vtt', 'srt'];
-
-            if (in_array($sub_ext, $sub_allowed, true) && validate_subtitle_file($_FILES['subtitle']['tmp_name'])) {
-                $sub_content = (string)@file_get_contents($_FILES['subtitle']['tmp_name']);
-                if ($sub_content !== '') {
-                    if ($sub_ext === 'srt') {
-                        $sub_content = convert_srt_to_vtt($sub_content);
-                    }
-                    $sub_content = strip_utf8_bom($sub_content);
-                    $hls_folder = basename(dirname($video['filename']));
-                    $sub_dir = meel_media_base_path('video') . '/video/' . $hls_folder . '/';
-                    if (is_dir($sub_dir)) {
-                        $sub_target = $sub_dir . $hls_folder . '.' . $sub_lang . '.vtt';
-                        if (@file_put_contents($sub_target, $sub_content, LOCK_EX) !== false) {
-                            $status = "success";
-                        } else {
-                            $error_message = meel_t('admin.edit_video_page.subtitle_write_failed');
-                        }
-                    } else {
-                        $error_message = meel_t('admin.edit_video_page.hls_missing');
-                    }
-                } else {
-                    $error_message = meel_t('admin.edit_video_page.subtitle_empty');
-                }
-            } else {
-                $error_message = meel_t('admin.edit_video_page.subtitle_invalid');
-            }
-        }
         if ($title === '') {
             $error_message = meel_t('admin.edit_video_page.title_required');
         } elseif ($error_message === '') {
@@ -167,37 +136,7 @@ if (isset($_POST['request_video_repair'])) {
         }
     }
 }
-if (isset($_POST['delete_subtitle_lang']) && $_POST['delete_subtitle_lang'] !== '') {
-    if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
-        $error_message = meel_t('admin.edit_video_page.csrf_invalid');
-    } else {
-        $del_lang = sanitize_subtitle_lang($_POST['delete_subtitle_lang'], 'und');
-        $hls_folder = basename(dirname($video['filename']));
-        $del_path = meel_media_base_path('video') . '/video/' . $hls_folder . '/' . $hls_folder . '.' . $del_lang . '.vtt';
-        if (file_exists($del_path)) {
-            if (@unlink($del_path)) {
-                $status = "success";
-            } else {
-                $error_message = meel_t('admin.edit_video_page.delete_subtitle_failed');
-            }
-        } else {
-            $error_message = meel_t('admin.edit_video_page.subtitle_lang_missing');
-        }
-    }
-}
-$existing_subtitles = [];
-$hls_folder_dir = basename(dirname($video['filename']));
-$sub_scan_dir = meel_media_base_path('video') . '/video/' . $hls_folder_dir . '/';
-if (is_dir($sub_scan_dir)) {
-    foreach (glob($sub_scan_dir . '*.vtt') ?: [] as $sf) {
-        $sbase = basename($sf);
-        if ($sbase === 'thumbnails.vtt') continue;
-        if (preg_match('/\.([a-z]{2,3}(?:-[a-z]{2,8})?)\.vtt$/i', $sbase, $m)) {
-            $existing_subtitles[] = ['lang' => strtolower($m[1]), 'file' => $sbase];
-        }
-    }
-}
-usort($existing_subtitles, fn($a, $b) => strcmp($a['lang'], $b['lang']));
+$subtitle_manager_url = base_url('/' . ($_EDIT_CONTEXT === 'admin' ? 'admin' : 'profile') . '/subtitle?v=' . $id);
 $record = $video;
 $thumb_src = !empty($video['thumbnail'])
     ? video_thumbnail_url($video['thumbnail'], '../video/upload/thumbnail/', false)
@@ -394,59 +333,9 @@ if ($thumb_src === '') {
                     </div>
                     <div class="field-group" style="gap:10px;">
                         <label class="field-label"><?= meel_te('admin.edit_video_page.field_subtitle') ?></label>
-                        <?php if (!empty($existing_subtitles)): ?>
-                            <div style="display:flex;flex-direction:column;gap:6px;">
-                                <?php foreach ($existing_subtitles as $_sub): ?>
-                                    <div class="sub-row">
-                                        <i data-lucide="captions" style="width:13px;height:13px;color:var(--accent);flex-shrink:0;"></i>
-                                        <span class="sub-lang"><?= htmlspecialchars(subtitle_lang_label($_sub['lang'])) ?></span>
-                                        <span class="sub-file"><?= htmlspecialchars($_sub['file']) ?></span>
-                                        <button type="button" title="<?= meel_te('admin.edit_video_page.delete_subtitle_title') ?>" class="sub-delete"
-                                            aria-label="<?= meel_te('admin.edit_video_page.delete_subtitle_aria', ['lang' => subtitle_lang_label($_sub['lang'])]) ?>"
-                                            data-lang="<?= htmlspecialchars($_sub['lang']) ?>"
-                                            data-csrf="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
-                                            <i data-lucide="trash-2" style="width:13px;height:13px;"></i>
-                                        </button>
-                                    </div>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php else: ?>
-                            <div style="font-size:10px;color:var(--admin-muted);"><?= meel_te('admin.edit_video_page.no_subtitles') ?></div>
-                        <?php endif; ?>
-                    </div>
-                    <div style="display:flex;flex-direction:column;gap:8px;">
-                        <label class="field-label"><?= meel_te('admin.edit_video_page.upload_subtitle') ?></label>
-
-                        <div class="drop-zone-subtitle" id="subtitle-zone">
-                            <input type="file" name="subtitle" accept=".vtt,.srt"
-                                id="f-subtitle" onchange="handleSubtitleFile(this)" aria-label="<?= meel_te('admin.edit_video_page.pick_subtitle_aria') ?>">
-                            <div class="drop-zone-icon">
-                                <i data-lucide="captions" style="width:18px;height:18px;color:var(--accent);"></i>
-                            </div>
-                            <div class="drop-zone-text">
-                                <div class="drop-zone-label" id="subtitle-label">Subtitle</div>
-                                <div class="drop-zone-sub" id="subtitle-sub"><?= meel_te('admin.edit_video_page.subtitle_optional') ?></div>
-                            </div>
-                        </div>
-                        <div class="field-group" id="subtitle-lang-wrap" style="display:none;">
-                            <label class="field-label" for="f-subtitle-lang-trigger"><?= meel_te('admin.edit_video_page.subtitle_lang') ?></label>
-                            <div class="lang-dropdown" id="f-subtitle-lang-dropdown" data-name="subtitle_lang">
-                                <button type="button" class="lang-trigger" id="f-subtitle-lang-trigger"
-                                    aria-haspopup="listbox" aria-expanded="false">
-                                    <span class="lang-trigger-label" id="f-subtitle-lang-label"><?= htmlspecialchars(lang_map()['id'] ?? 'Indonesia') ?></span>
-                                    <i data-lucide="chevron-down" class="lang-trigger-chevron"></i>
-                                </button>
-                                <div class="lang-options hidden" role="listbox" aria-label="<?= meel_te('admin.edit_video_page.pick_lang_aria') ?>">
-                                    <?php foreach (lang_map() as $_lang_code => $_lang_label): ?>
-                                        <button type="button" class="lang-option<?= $_lang_code === 'id' ? ' active' : '' ?>"
-                                            data-lang="<?= htmlspecialchars($_lang_code) ?>" role="option"
-                                            aria-selected="<?= $_lang_code === 'id' ? 'true' : 'false' ?>"><?= htmlspecialchars($_lang_label) ?></button>
-                                    <?php endforeach; ?>
-                                </div>
-                            </div>
-                            <input type="hidden" name="subtitle_lang" id="f-subtitle-lang" value="id">
-                        </div>
-                        <div style="font-size:9px;color:var(--admin-muted);"><?= meel_te('admin.edit_video_page.srt_note') ?></div>
+                        <a class="btn-secondary" href="<?= htmlspecialchars($subtitle_manager_url, ENT_QUOTES, 'UTF-8') ?>" style="justify-content:center;">
+                            <i data-lucide="captions" style="width:15px;height:15px;"></i> <?= meel_te('admin.edit_video_page.manage_subtitles') ?>
+                        </a>
                     </div>
                     <div class="form-actions">
                         <button type="submit" name="update" id="btn-save" class="btn-primary">
@@ -468,41 +357,6 @@ if ($thumb_src === '') {
     <script src="../assets/js/admin/edit/video.js?v=<?= filemtime(__DIR__ . '/../assets/js/admin/edit/video.js') ?>"></script>
     <script src="../assets/js/shared/lang-dropdown.js?v=<?= filemtime(__DIR__ . '/../assets/js/shared/lang-dropdown.js') ?>"></script>
     <script>
-        document.querySelectorAll('.sub-delete').forEach(btn => {
-            btn.addEventListener('click', async function() {
-                const lang = this.dataset.lang;
-                const csrf = this.dataset.csrf;
-                if (!lang) return;
-
-                const confirmed = await Swal.fire({
-                    title: <?= json_encode(meel_t('admin.edit_video_page.delete_subtitle_confirm_title')) ?>,
-                    text: <?= json_encode(meel_te('admin.edit_video_page.delete_subtitle_confirm_text', ['lang' => '{lang}'])) ?>.replace('{lang}', subtitle_lang_label ? subtitle_lang_label(lang) : lang),
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#dc2626',
-                    cancelButtonColor: '#6b7280',
-                    confirmButtonText: <?= json_encode(meel_t('admin.edit_video_page.delete_confirm_button')) ?>,
-                    cancelButtonText: <?= json_encode(meel_t('admin.edit_video_page.cancel')) ?>,
-                    background: '#0e1118',
-                    color: '#fff'
-                });
-                if (!confirmed.isConfirmed) return;
-                const formData = new FormData();
-                formData.append('csrf_token', csrf);
-                formData.append('delete_subtitle_lang', lang);
-                try {
-                    const res = await fetch('', { method: 'POST', body: formData });
-                    if (res.ok) {
-                        window.location.reload();
-                    } else {
-                        Swal.fire(<?= json_encode(meel_t('admin.edit_video_page.delete_failed_title')) ?>, <?= json_encode(meel_t('admin.edit_video_page.delete_failed_text')) ?>, 'error');
-                    }
-                } catch (e) {
-                    Swal.fire(<?= json_encode(meel_t('admin.edit_video_page.network_error_title')) ?>, <?= json_encode(meel_t('admin.edit_video_page.network_error_text')) ?>, 'error');
-                }
-            });
-        });
-
         <?php if ($status === "success"): ?>
             Swal.fire({
                 title: <?= json_encode(meel_t('admin.edit_video_page.success_title')) ?>,

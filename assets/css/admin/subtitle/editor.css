@@ -1,0 +1,48 @@
+/* reference build: MEeL-C₆H₉N₃O₃ [4f97d0add4ebc58e] */
+.subtitle-row {
+  display: grid;
+  grid-template-columns: 8.5rem 8.5rem minmax(10rem, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+}
+.subtitle-row input,
+.subtitle-row textarea {
+  width: 100%;
+  min-height: 2.45rem;
+  padding: .58rem .65rem;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 8px;
+  outline: 0;
+  background: rgba(0, 0, 0, .16);
+  color: var(--meel-text, #c9cdd5);
+  font: inherit;
+  font-size: .75rem;
+  transition: border-color .2s, box-shadow .2s;
+}
+.subtitle-row textarea { min-height: 2.45rem; resize: vertical; }
+.subtitle-row input:focus,
+.subtitle-row textarea:focus { border-color: var(--subtitle-accent, #f04444); box-shadow: 0 0 0 3px var(--subtitle-accent-soft, rgba(240, 68, 68, .12)); }
+.subtitle-row button { color: #ff8585 !important; font-size: .72rem !important; }
+.subtitle-row button:hover { border-color: rgba(240, 68, 68, .45) !important; background: rgba(240, 68, 68, .1) !important; }
+.subtitle-cue-list:empty::before { padding: 26px 10px; color: var(--meel-text-secondary, #8b93a1); content: attr(data-empty-message); font-size: .78rem; text-align: center; }
+html[data-theme="light"] .subtitle-row { border-color: rgba(0, 0, 0, .08); }
+html[data-theme="light"] .subtitle-row input,
+html[data-theme="light"] .subtitle-row textarea { background: rgba(0, 0, 0, .025); border-color: rgba(0, 0, 0, .12); }
+html[data-theme="light"] .subtitle-row button { color: #b4232d !important; }
+html[data-theme="light"] .subtitle-row input,
+html[data-theme="light"] .subtitle-row textarea { color: #263142; }
+html[data-theme="light"] .subtitle-row input::placeholder,
+html[data-theme="light"] .subtitle-row textarea::placeholder { color: #697386; }
+html[data-theme="light"] .subtitle-cue-list:empty::before { color: #525b6b; }
+@media (max-width: 620px) {
+  .subtitle-row { grid-template-columns: 1fr 1fr; }
+  .subtitle-row textarea { grid-column: 1 / -1; }
+  .subtitle-row button { grid-column: 1 / -1; justify-self: end; }
+}
+@media (max-width: 390px) {
+  .subtitle-row { grid-template-columns: 1fr; }
+  .subtitle-row textarea,
+  .subtitle-row button { grid-column: auto; }
+}

@@ -52,6 +52,8 @@ final class MeelRouter
         'profile/edit-video' => ['handler' => 'profile/edit-video.php', 'script' => '/profile/edit-video.php'],
         'profile/edit-music' => ['handler' => 'profile/edit-music.php', 'script' => '/profile/edit-music.php'],
         'profile/lrc-editor' => ['handler' => 'profile/lrc-editor.php', 'script' => '/profile/lrc-editor.php'],
+        'profile/subtitle' => ['handler' => 'profile/subtitle/index.php', 'script' => '/profile/subtitle/index.php'],
+        'profile/subtitle/edit' => ['handler' => 'profile/subtitle/edit.php', 'script' => '/profile/subtitle/edit.php'],
         'profile/notification' => ['handler' => 'profile/notification.php', 'script' => '/profile/notification.php'],
 
         'admin' => ['handler' => 'admin/index.php', 'script' => '/admin/index.php'],
@@ -61,6 +63,8 @@ final class MeelRouter
         'admin/edit-video' => ['handler' => 'admin/edit-video.php', 'script' => '/admin/edit-video.php'],
         'admin/edit-music' => ['handler' => 'admin/edit-music.php', 'script' => '/admin/edit-music.php'],
         'admin/lrc-editor' => ['handler' => 'admin/lrc-editor.php', 'script' => '/admin/lrc-editor.php'],
+        'admin/subtitle' => ['handler' => 'admin/subtitle/index.php', 'script' => '/admin/subtitle/index.php'],
+        'admin/subtitle/edit' => ['handler' => 'admin/subtitle/edit.php', 'script' => '/admin/subtitle/edit.php'],
         'admin/stats' => ['handler' => 'admin/stats.php', 'script' => '/admin/stats.php'],
         'admin/activity-log'=> ['handler' => 'admin/activity_log.php', 'script' => '/admin/activity_log.php'],
         'admin/catur' => ['handler' => 'admin/catur.php', 'script' => '/admin/catur.php'],
