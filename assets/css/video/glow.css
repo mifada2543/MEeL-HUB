@@ -10,7 +10,7 @@
   top: -16%;
   left: -8%;
   width: 116%;
-  height: 130%;
+  height: 132%;
   pointer-events: none;
   z-index: 1;
   filter: blur(8px) saturate(1.3) brightness(1.05);
@@ -29,7 +29,7 @@
     top: -14%;
     left: -7%;
     width: 114%;
-    height: 126%;
+    height: 128%;
     filter: blur(6px) saturate(1.28) brightness(1.05);
   }
   #video-glow-canvas.glow-active {

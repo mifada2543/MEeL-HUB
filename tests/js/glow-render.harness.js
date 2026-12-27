@@ -303,21 +303,18 @@ function runInline() {
   check(t.glow.sample(true), "Inline sample failed");
   check(t.glow.render(), "Inline render failed");
   const frame = t.canvas._frame;
-  check(frame && frame.width === 192 && frame.height === 122, "Unexpected backing size");
+  check(frame && frame.width === 192 && frame.height === 123, "Unexpected backing size");
   const st = t.canvas.style;
   check(st.left === "-64px" && st.top === "-72px", "Inline left/top bounds mismatch: " + JSON.stringify(st));
-  check(st.width === "900px" && st.height === "570px", "Inline width/height bounds mismatch: " + JSON.stringify(st));
-  const wrapRight = 32 + 900 - 64,
-    titleLimit = 515 + 40 * 0.7;
-  check(Math.abs(wrapRight - elements["recommendation-wrapper"].left) < 0.01, "Right edge not clamped to recommendation boundary");
-  check(Math.abs(45 - 72 + 570 - titleLimit) < 0.01, "Bottom edge not clamped to 70% title line");
-  check((45 - 72 + 570) <= elements["main-video-title"].bottom - 40 * 0.3 + 0.01, "Bottom glow entered lower 30% of title");
+  check(st.width === "928px" && st.height === "594px", "Inline width/height bounds mismatch: " + JSON.stringify(st));
+  check(st.width === `${800 + 64 + 64}px`, "Inline horizontal glow is not symmetric");
+  check(st.height === `${450 + 72 + 72}px`, "Inline vertical glow is not symmetric");
   const W = frame.width,
     H = frame.height,
-    vxPx = (64 / 900) * W,
-    vyPx = (72 / 570) * H,
-    rightEdgePx = ((64 + 800) / 900) * W,
-    bottomEdgePx = ((72 + 450) / 570) * H;
+    vxPx = (64 / 928) * W,
+    vyPx = (72 / 594) * H,
+    rightEdgePx = ((64 + 800) / 928) * W,
+    bottomEdgePx = ((72 + 450) / 594) * H;
   const topNear = pixel(frame, 96, Math.floor(vyPx) - 2),
     topFar = pixel(frame, 96, 1),
     topEdge = pixel(frame, 96, 0),
@@ -345,7 +342,7 @@ function runInline() {
   check(t.glow.sample(false), "Resize-invalidated sample failed");
   check(t.glow.render(), "Resize-invalidated render failed");
   check(t.canvas.style.width !== oldWidth, "Resize invalidation did not update inline geometry");
-  check(t.canvas._frame.height !== 122, "Resize render reused the old backing frame");
+  check(t.canvas._frame.height !== 123, "Resize render reused the old backing frame");
   t.video._paint = () => [0, 0, 0];
   check(t.glow.sample(true), "Black-ring sample failed");
   check(t.glow.getNavbarColor() === "0,0,0", "All-black top ring must return black navbar color");

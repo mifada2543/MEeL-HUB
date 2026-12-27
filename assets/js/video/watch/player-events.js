@@ -146,30 +146,10 @@ function meelGlowInlineBox(canvas, wrapper) {
   const host = canvas.offsetParent || canvas.parentElement;
   if (!host) return null;
   const hostRect = host.getBoundingClientRect();
-  let top = wrap.height * 0.16,
+  const top = wrap.height * 0.16,
     left = wrap.width * 0.08,
-    right = wrap.width * 0.08,
-    bottom = wrap.height * 0.14;
-  const rec = document.getElementById("recommendation-wrapper");
-  if (rec) {
-    const r = rec.getBoundingClientRect();
-    if (
-      r.width > 0 &&
-      r.left >= wrap.right - 1 &&
-      r.top < wrap.bottom &&
-      r.bottom > wrap.top
-    )
-      right = Math.max(0, Math.min(right, r.left - wrap.right));
-  }
-  const title = document.getElementById("main-video-title");
-  if (title) {
-    const t = title.getBoundingClientRect();
-    if (t.height > 0 && t.top >= wrap.bottom - 1)
-      bottom = Math.max(
-        0,
-        Math.min(bottom, t.top + t.height * 0.7 - wrap.bottom),
-      );
-  }
+    right = left,
+    bottom = top;
   const leftPx = wrap.left - left - hostRect.left,
     topPx = wrap.top - top - hostRect.top,
     width = wrap.width + left + right,
@@ -227,13 +207,7 @@ function meelGlowCreate(canvas, options) {
   if (mode === "inline") {
     if (typeof ResizeObserver === "function") {
       resizeObserver = new ResizeObserver(markLayoutDirty);
-      [
-        wrapper,
-        document.getElementById("main-video-title"),
-        document.getElementById("recommendation-wrapper"),
-      ]
-        .filter(Boolean)
-        .forEach((el) => resizeObserver.observe(el));
+      [wrapper].filter(Boolean).forEach((el) => resizeObserver.observe(el));
     }
     if (window.addEventListener) {
       resizeListener = markLayoutDirty;

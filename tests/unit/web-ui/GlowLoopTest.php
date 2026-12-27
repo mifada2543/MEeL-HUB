@@ -84,7 +84,7 @@ class GlowLoopTest extends TestCase
     {
         $result = $this->runHarness('inline');
         $this->assertTrue($result['ok']);
-        $this->assertSame([192, 122], $result['backing']);
+        $this->assertSame([192, 123], $result['backing']);
         $this->assertGreaterThan($result['alpha']['topFar'] * 2, $result['alpha']['topNear']);
     }
     public function testFullscreenGlowFillsOnlyLetterboxExcess(): void
@@ -98,7 +98,7 @@ class GlowLoopTest extends TestCase
     public function testGlowCssExtendsBeyondFrameAndStaysBelowDetails(): void
     {
         $css = $this->read('/assets/css/video/glow.css');
-        $this->assertMatchesRegularExpression('/#video-glow-canvas\s*\{[^}]*top:\s*-16%;[^}]*left:\s*-8%;[^}]*width:\s*116%;[^}]*height:\s*130%;/s', $css);
+        $this->assertMatchesRegularExpression('/#video-glow-canvas\s*\{[^}]*top:\s*-16%;[^}]*left:\s*-8%;[^}]*width:\s*116%;[^}]*height:\s*132%;/s', $css);
         $this->assertStringContainsString('isolation: isolate;', $css);
         $this->assertMatchesRegularExpression('/#watch-details-wrapper\s*\{[^}]*position:\s*relative;[^}]*z-index:\s*3;/s', $css);
         $this->assertStringContainsString('clip-path: inset(0);', $css);
