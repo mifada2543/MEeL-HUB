@@ -572,7 +572,7 @@ Redirect ke admin/mfa-reset?msg=reset_ok&user={username}
 **Auth:** User (login required)
 **Rate Limit:** 5 requests per jam per user (CPU-intensive: menjalankan ffprobe + ffmpeg)
 
-Membaca metadata dari file yang diunggah (`audio` untuk musik, `video` untuk video) lewat ffprobe, ditambah paket XMP yang tertanam. Tag dari level format maupun stream digabung, nama tag dinormalisasi tanpa membedakan huruf besar/kecil, dan komentar sampah (`iTunNORM`, `iTunSMPB`, `ID3v1 Comment`) diabaikan. Baris baru dan baris kosong pada deskripsi dipertahankan, sedangkan judul/artis dirapikan menjadi satu baris. Sumber yang dikenali mencakup ID3 (`COMM`, `TIT3`, `USLT`, `TXXX`), Vorbis comment (`DESCRIPTION`, `COMMENT`), QuickTime ItemList (`desc`, `ldes`), Matroska `DESCRIPTION`, dan XMP `dc:description`/`dc:title`/`dc:creator`. Batas ukuran: musik 50 MB (user) / 200 MB (admin), video hingga `MEEL_MAX_DOWNLOAD_BYTES` (2 GB).
+Halaman upload musik/video memakai endpoint ini untuk mengisi metadata otomatis. Endpoint membaca metadata dari file yang diunggah (`audio` untuk musik, `video` untuk video) lewat ffprobe, ditambah paket XMP yang tertanam. Cover yang dihasilkan selalu JPEG (`cover_mime: image/jpeg`). Tag dari level format maupun stream digabung, nama tag dinormalisasi tanpa membedakan huruf besar/kecil, dan komentar sampah (`iTunNORM`, `iTunSMPB`, `ID3v1 Comment`) diabaikan. Baris baru dan baris kosong pada deskripsi dipertahankan, sedangkan judul/artis dirapikan menjadi satu baris. Sumber yang dikenali mencakup ID3 (`COMM`, `TIT3`, `USLT`, `TXXX`), Vorbis comment (`DESCRIPTION`, `COMMENT`), QuickTime ItemList (`desc`, `ldes`), Matroska `DESCRIPTION`, dan XMP `dc:description`/`dc:title`/`dc:creator`. Batas ukuran: musik 50 MB (user) / 200 MB (admin), video hingga `MEEL_MAX_DOWNLOAD_BYTES` (2 GB).
 ```json
 // Response
 {
@@ -582,10 +582,12 @@ Membaca metadata dari file yang diunggah (`audio` untuk musik, `video` untuk vid
   "album": "Album",
   "description": "Deskripsi...",
   "cover": "<JPEG base64 atau string kosong>",
+  "cover_mime": "image/jpeg",
   "duration": 360,
   "is_video": false
 }
 ```
+Error dikembalikan sebagai JSON `{ "status": "error", "message": "..." }` dengan status HTTP 400 (file/format/upload error), 401, 403, 413 (batas ukuran atau `post_max_size`), 429 (rate limit), atau 500 (ffprobe/file sementara). File dan folder sementara selalu dibersihkan setelah request selesai.
 
 ### PDF Proxy
 

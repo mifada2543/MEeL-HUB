@@ -573,7 +573,7 @@ Redirect to admin/mfa-reset?msg=reset_ok&user={username}
 **Auth:** User (login required)
 **Rate Limit:** 5 requests per hour per user (CPU-intensive: runs ffprobe + ffmpeg)
 
-Reads metadata from an uploaded file (`audio` for music, `video` for video) via ffprobe, plus embedded XMP packets. Format-level and stream-level tags are merged, tag names are matched case-insensitively, and noisy comments (`iTunNORM`, `iTunSMPB`, `ID3v1 Comment`) are skipped. Line breaks and blank lines in the description are preserved, while title/artist are collapsed to a single line. Recognized sources include ID3 (`COMM`, `TIT3`, `USLT`, `TXXX`), Vorbis comments (`DESCRIPTION`, `COMMENT`), QuickTime ItemList (`desc`, `ldes`), Matroska `DESCRIPTION`, and XMP `dc:description`/`dc:title`/`dc:creator`. Size limits: music 50 MB (user) / 200 MB (admin), video up to `MEEL_MAX_DOWNLOAD_BYTES` (2 GB).
+The music/video upload pages use this endpoint to fill metadata automatically. The endpoint reads metadata from an uploaded file (`audio` for music, `video` for video) via ffprobe, plus embedded XMP packets. Generated covers are always JPEG (`cover_mime: image/jpeg`). Format-level and stream-level tags are merged, tag names are matched case-insensitively, and noisy comments (`iTunNORM`, `iTunSMPB`, `ID3v1 Comment`) are skipped. Line breaks and blank lines in the description are preserved, while title/artist are collapsed to a single line. Recognized sources include ID3 (`COMM`, `TIT3`, `USLT`, `TXXX`), Vorbis comments (`DESCRIPTION`, `COMMENT`), QuickTime ItemList (`desc`, `ldes`), Matroska `DESCRIPTION`, and XMP `dc:description`/`dc:title`/`dc:creator`. Size limits: music 50 MB (user) / 200 MB (admin), video up to `MEEL_MAX_DOWNLOAD_BYTES` (2 GB).
 ```json
 // Response
 {
@@ -583,10 +583,12 @@ Reads metadata from an uploaded file (`audio` for music, `video` for video) via 
   "album": "Album",
   "description": "Description...",
   "cover": "<base64 JPEG or empty string>",
+  "cover_mime": "image/jpeg",
   "duration": 360,
   "is_video": false
 }
 ```
+Errors are returned as JSON `{ "status": "error", "message": "..." }` with HTTP status 400 (file/format/upload error), 401, 403, 413 (size limit or `post_max_size`), 429 (rate limit), or 500 (ffprobe/temp file failure). Temporary files and folders are always cleaned up after the request finishes.
 
 ### PDF Proxy
 

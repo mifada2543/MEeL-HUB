@@ -17,6 +17,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 - **Transcode audio:** hasil output yang valid tidak lagi dilaporkan gagal hanya karena FFmpeg mengembalikan exit code non-zero setelah file `.m4a`/audio selesai dibuat; output tetap diperiksa berdasarkan ukuran dan durasi.
 - **Refund MEeLCoin transcode:** biaya dikembalikan saat transcode benar-benar gagal, termasuk queue yang berhenti saat shutdown, tanpa refund ganda.
 - **Halaman transcode:** error JavaScript pada tombol proses diperbaiki dan ikon header kembali dirender; label tombol Bagikan musik juga tersedia pada katalog bahasa ID/EN.
+- **Isi metadata otomatis musik dan video:** isian yang sudah diketik pengguna serta cover/thumbnail manual tidak ditimpa, error koneksi tidak lagi tertutup pesan umum, dan endpoint ekstraksi ffmpeg mengembalikan pesan error yang jelas serta membersihkan file sementara.
 
 ### Changed
 
