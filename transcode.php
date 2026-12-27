@@ -60,7 +60,7 @@ if (isset($_POST['start_transcode'])) {
 
             if (empty($alert_message)) {
                 try {
-                    $result = $transcoder->transcodeVideo($video_id, $format);
+                    $result = $transcoder->transcodeVideo($video_id, $format, $coin_cost);
                 } finally {
                     $transcoder->finalizeStaleTranscodeQueue();
                 }
@@ -70,7 +70,7 @@ if (isset($_POST['start_transcode'])) {
                     $output_filename = $result['output_filename'];
                 } else {
                     $alert_message = $result['msg'];
-                    if ($coin_spent) {
+                    if ($coin_spent && $transcoder->getLastQueueId() <= 0) {
                         MeelCoin::refund($conn, (int)$_SESSION['user_id'], $coin_cost, 'transcode_refund');
                     }
                 }
@@ -217,7 +217,7 @@ $chosen = $format_meta[$format] ?? $format_meta['mp3'];
                         <div class="font-syne text-[22px] font-extrabold text-[#f0f2f7] leading-tight"><?= meel_te('transcode.title') ?><span class="text-red-500">.</span></div>
                         <div class="text-[10px] font-bold uppercase tracking-[.2em] text-muted mt-1"><?= meel_te('transcode.subtitle') ?></div>
                     </div>
-                    <i data-lucide="wand-2" class="w-7 h-7 text-red-500 opacity-40 flex-shrink-0 mt-1"></i>
+                    <i data-lucide="wand-sparkles" class="w-7 h-7 text-red-500 opacity-40 flex-shrink-0 mt-1"></i>
                 </div>
 
                 <div class="p-7 pt-6">
@@ -333,7 +333,9 @@ $chosen = $format_meta[$format] ?? $format_meta['mp3'];
 
     <?php include __DIR__ . '/partials/footer.php'; ?>
     <script>
-        lucide.createIcons();
+        if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+            lucide.createIcons();
+        }
 
         <?php if ($alert_message !== ""): ?>
             meelAlertRedirect({
@@ -351,7 +353,7 @@ $chosen = $format_meta[$format] ?? $format_meta['mp3'];
             if (progress) progress.classList.remove('hidden');
 
             if (btn) {
-                btn.innerHTML = '<div class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> ' + <?= json_encode(meel_t('transcode.processing'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?> +';
+                btn.innerHTML = '<div class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div> ' + <?= json_encode(meel_t('transcode.processing'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
                 btn.classList.add('opacity-60', 'pointer-events-none');
             }
         }

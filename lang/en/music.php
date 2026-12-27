@@ -67,6 +67,7 @@ return [
         'send' => 'Send',
     ],
     'share' => [
+        'button' => 'Share',
         'link_aria' => 'Song link',
         'copy' => 'Copy',
         'start_at' => 'Start at',

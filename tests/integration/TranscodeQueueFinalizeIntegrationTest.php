@@ -35,16 +35,22 @@ class TranscodeQueueFinalizeIntegrationTest extends TestCase
         parent::tearDown();
     }
 
-    private function insertQueue(string $status): int
+    private function insertQueue(string $status, int $coinCost = 0): int
     {
         $stmt = $this->conn->prepare(
-            "INSERT INTO transcode_queue (user_id, status, created_at) VALUES (?, ?, NOW())"
+            "INSERT INTO transcode_queue (user_id, status, coin_cost, created_at) VALUES (?, ?, ?, NOW())"
         );
-        $stmt->bind_param('is', $this->uid, $status);
+        $stmt->bind_param('isi', $this->uid, $status, $coinCost);
         $stmt->execute();
         $id = (int) $this->conn->insert_id;
         $stmt->close();
         return $id;
+    }
+
+    private function balance(): int
+    {
+        $row = $this->conn->query("SELECT meelcoin FROM users WHERE id = {$this->uid}")->fetch_assoc();
+        return (int) $row['meelcoin'];
     }
 
     private function status(int $id): string
@@ -74,12 +80,13 @@ class TranscodeQueueFinalizeIntegrationTest extends TestCase
 
     public function testProcessingQueueIsMarkedFailedAndMarkerRemoved(): void
     {
-        $id = $this->insertQueue('processing');
+        $id = $this->insertQueue('processing', 7);
         $service = $this->serviceWithActiveQueue($id);
 
         $service->finalizeStaleQueue();
 
         $this->assertSame('failed', $this->status($id));
+        $this->assertSame(7, $this->balance(), 'Biaya transcode harus dikembalikan saat queue gagal.');
         $this->assertFileDoesNotExist($this->markerFile);
     }
 
