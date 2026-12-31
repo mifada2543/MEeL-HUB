@@ -617,7 +617,8 @@ class Uploader
             $folder_name,
             $work_m3u8,
             $codec['has_audio'],
-            $codec['needs_audio_transcode']
+            $codec['needs_audio_transcode'],
+            $codec['needs_video_reencode']
         );
         $result = $transcode['result'];
         $needs_repair = false;
@@ -734,6 +735,7 @@ class Uploader
             'error' => '',
             'has_audio' => $audio_result['has_audio'],
             'needs_audio_transcode' => $audio_result['needs_audio_transcode'],
+            'needs_video_reencode' => meel_video_needs_reencode($temp_video, $this->ffprobe_bin, $this->getEnvPrefix()),
         ];
     }
     private function buildVideoCleanName(string $video_name_orig): string
@@ -876,7 +878,8 @@ class Uploader
                 $args,
                 '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22',
                 '-pix_fmt', 'yuv420p', '-g', '48', '-keyint_min', '48',
-                '-sc_threshold', '0', '-flags', '+cgop'
+                '-sc_threshold', '0', '-flags', '+cgop',
+                '-hls_flags', 'independent_segments'
             );
         } else {
             array_push($args, '-c:v', 'copy');
@@ -890,7 +893,7 @@ class Uploader
             $args,
             '-sn',
             '-start_number', '0',
-            '-hls_time', '20',
+            '-hls_time', '10',
             '-hls_list_size', '0',
             '-hls_segment_filename', $work_folder . $folder_name . '_%03d.ts',
             '-f', 'hls',

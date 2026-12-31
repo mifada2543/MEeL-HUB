@@ -1240,6 +1240,9 @@ class DownloadService extends TranscoderBase
         string $work_m3u8,
         bool $force_video_reencode = false
     ): array {
+        if (!$force_video_reencode) {
+            $force_video_reencode = meel_video_needs_reencode($staging_mp4, $this->ffprobe_bin, self::ENV_PREFIX);
+        }
         $hls_cmd = [
             $this->ffmpeg_bin,
             '-threads',
@@ -1254,6 +1257,7 @@ class DownloadService extends TranscoderBase
                 '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22',
                 '-pix_fmt', 'yuv420p', '-g', '48', '-keyint_min', '48',
                 '-sc_threshold', '0', '-flags', '+cgop',
+                '-hls_flags', 'independent_segments',
                 '-c:a', 'aac', '-b:a', '128k'
             );
         } else {

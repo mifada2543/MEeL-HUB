@@ -141,6 +141,37 @@ if (!function_exists('meel_validate_video_codec')) {
         return '';
     }
 }
+if (!function_exists('meel_video_needs_reencode')) {
+    function meel_video_needs_reencode(
+        string $file_path,
+        string $ffprobe_bin = '',
+        string $env_prefix = ''
+    ): bool {
+        if ($ffprobe_bin === '') {
+            $ffprobe_bin = function_exists('meel_ffprobe_bin')
+                ? meel_ffprobe_bin()
+                : (defined('MEEL_FFPROBE_PATH') && MEEL_FFPROBE_PATH !== '' ? MEEL_FFPROBE_PATH : 'ffprobe');
+        }
+        if (!is_file($file_path)) {
+            return false;
+        }
+        $cmd = $env_prefix . escapeshellarg($ffprobe_bin)
+            . ' -v error -select_streams v:0'
+            . ' -show_entries stream=codec_name,pix_fmt'
+            . ' -of csv=p=0 '
+            . escapeshellarg($file_path);
+        $output = [];
+        $ret = -1;
+        @exec($cmd, $output, $ret);
+        if ($ret !== 0 || empty($output)) {
+            return false;
+        }
+        $parts = array_map('strtolower', array_map('trim', explode(',', (string)$output[0])));
+        $codec = $parts[0] ?? '';
+        $pix_fmt = $parts[1] ?? '';
+        return $codec !== 'h264' || $pix_fmt !== 'yuv420p';
+    }
+}
 if (!function_exists('meel_validate_audio_codec')) {
     function meel_validate_audio_codec(
         string $file_path,
