@@ -81,6 +81,15 @@ printf '<?php\n' > "$PROJECT_ROOT/auth/settings.php"
 plan_build
 [ "${PLAN_RISK_SETTINGS:-false}" = "true" ] || { echo "existing settings not flagged" >&2; exit 1; }
 
+mkdir -p "$TMP/vhost"
+printf '<VirtualHost *:80>\n</VirtualHost>\n' > "$TMP/vhost/meel.conf"
+APACHE_VHOST_DIR="$TMP/vhost"
+VHOST_OVERRIDE="meel.example.test"
+plan_build
+[ "${PLAN_RISK_VHOST:-false}" = "true" ] || { echo "existing meel.conf not flagged" >&2; exit 1; }
+VHOST_OVERRIDE=""
+PLAN_RISK_VHOST=false
+
 install_log_init >/dev/null
 plan_write
 [ -f "$PROJECT_ROOT/logs/installation/installation-plan.txt" ] || {

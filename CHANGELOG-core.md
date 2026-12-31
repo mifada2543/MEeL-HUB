@@ -10,6 +10,26 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 > masalah, aturan yang berlaku, dan detail implementasi ada di
 > [docs/](docs/) — bukan di berkas ini.
 
+## Pre-Release [2.7.4] - 2026-12-31
+
+### Added
+
+- **Backup database terverifikasi:** `scripts/backup.sh` kini mendukung `--to`, `--keep`, `--list`, `--verify-only`, dan `--no-verify`; default tujuan mengikuti `$MEEL_HDD_BASE/backup`, menolak berjalan saat drive media belum terpasang (cek mount + `.meel_mount`), memakai file `0600`, serta me-restore dump ke database sementara unik yang selalu dibuang setelah verifikasi.
+- **Backup otomatis sebelum perubahan berisiko:** database yang sudah berisi tabel dicadangkan ke `logs/installation/pre-migrate-*.sql` sebelum migrasi; `auth/settings.php` lama dan VirtualHost lama dicadangkan ke `.bak` sebelum ditimpa.
+
+### Fixed
+
+- **Mode Quick dan Advanced:** Quick tetap memakai default untuk pertanyaan rutin tetapi masih menanyakan akun admin; Advanced menanyakan kredensial database sebelum plan bila flag `--db-*` tidak diberikan; `--yes` tetap non-interaktif.
+- **Checkpoint resume:** `state_init()` mereset checkpoint lama dan `state_resume_step()` memvalidasi nilai tahap tersimpan sebelum melanjutkan.
+- **Installer:** migrasi yang gagal kini dilaporkan dengan exit code sebenarnya, versi Arcade dilaporkan dari query versi (bukan jumlah tabel), permission file konfigurasi baru dibatasi `0600`, filter paket XAMPP mencakup paket PHP/MariaDB, dan pesan PHP < 8.2 lebih jelas.
+- **Apache/XSendfile:** nama VirtualHost di plan dan aktual konsisten (`meel.conf`), `Options -Indexes +FollowSymLinks` dipakai, `apache_check_xsendfile` tidak lagi error karena variabel `project_root` belum terdefinisi, dan VirtualHost mod_php/XAMPP tidak lagi memaksa proxy FPM port 9000.
+- **Skrip deployment:** `verify_security.sh` memakai `MEEL_PHP` dan mengutip argumen `--hdd`; `build-package.sh` gagal-closed bila paket memuat kredensial lokal, cookie, backup, log instalasi, atau dump SQL di luar schema; `backup.sh` memvalidasi opsi yang tidak lengkap dan tidak lagi menganggap warning stderr sebagai kegagalan dump.
+
+### Security
+
+- **Password database tidak lagi muncul di argumen proses:** backup, backup pre-migrasi, verifikasi migrasi, query installer, dan plan memakai `MYSQL_PWD` alih-alih `-p`.
+- **Artefak backup dan konfigurasi dibatasi:** file backup/temp `0600`, backup `.bak` dibuat atomik dengan permission `0600`, dan verifikasi restore memakai nama database unik dengan cleanup trap.
+
 ## [2.7.3] - 2026-12-31
 
 ### Fixed

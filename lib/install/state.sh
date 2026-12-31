@@ -29,6 +29,9 @@ state_get() {
 
 state_init() {
     [ "${DRY_RUN:-false}" = "true" ] && return 0
+    local file
+    file=$(state_file)
+    rm -f "$file"
     state_set "MODE" "${MODE:-quick}"
     state_set "STARTED" "$(date '+%Y-%m-%d %H:%M:%S')"
 }
@@ -62,6 +65,7 @@ state_clear_failure() {
 state_resume_step() {
     local last
     last=$(state_get "LAST_DONE_STEP") || return 1
+    [[ "$last" =~ ^[1-7]$ ]] || return 1
     printf '%s\n' $((last + 1))
 }
 

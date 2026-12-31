@@ -13,12 +13,14 @@ source "$SCRIPT_DIR/lib/install/log.sh"
 source "$SCRIPT_DIR/lib/install/preflight.sh"
 source "$SCRIPT_DIR/lib/install/plan.sh"
 source "$SCRIPT_DIR/lib/install/state.sh"
+source "$SCRIPT_DIR/lib/install/database.sh"
 parse_args() {
     MODE="quick"
     MODE_SET=false
     RESUME=false
     UI_NO_COLOR=0
     ASSUME_YES=false
+    QUICK_DEFAULTS=false
     SKIP_APT=false
     SKIP_YTDLP=false
     DRY_RUN=false
@@ -102,7 +104,7 @@ parse_args() {
         *) log_die "--mode must be quick or advanced (got: $MODE)" ;;
     esac
     export MODE MODE_SET RESUME UI_NO_COLOR
-    export ASSUME_YES SKIP_APT SKIP_YTDLP DRY_RUN VERBOSE STEP RESUME_FROM
+    export ASSUME_YES QUICK_DEFAULTS SKIP_APT SKIP_YTDLP DRY_RUN VERBOSE STEP RESUME_FROM
     export HDD_OVERRIDE XSENDFILE_OVERRIDE ENV_OVERRIDE TRUST_PROXY_OVERRIDE
     export VHOST_OVERRIDE WEB_USER_OVERRIDE DB_HOST_OVERRIDE DB_NAME_OVERRIDE
     export DB_USER_OVERRIDE DB_PASS_OVERRIDE ADMIN_USER_OVERRIDE ADMIN_PASS_OVERRIDE
@@ -311,6 +313,11 @@ main() {
     [ "$VERBOSE" = "true" ] && export VERBOSE=true
     [ "$DRY_RUN" = "true" ] && export DRY_RUN=true
 
+    if [ "$MODE" = "advanced" ] && [ "$RESUME" != "true" ] \
+        && { [ "$STEP" -eq 0 ] || [ "$STEP" -eq 2 ]; } && [ "$RESUME_FROM" -le 2 ]; then
+        database_prompt_credentials || log_die "Kredensial database tidak lengkap"
+    fi
+
     preflight_run
 
     if [ "$RESUME" = "true" ]; then
@@ -333,9 +340,9 @@ main() {
         plan_write
         state_init
         if [ "$MODE" = "quick" ] && [ "${ASSUME_YES:-false}" != "true" ]; then
-            ASSUME_YES=true
-            export ASSUME_YES
-            log_info "Quick mode: plan disetujui, langkah rutin memakai default aman"
+            QUICK_DEFAULTS=true
+            export QUICK_DEFAULTS
+            log_info "Quick mode: plan disetujui, langkah rutin memakai default aman; akun admin tetap ditanyakan"
         fi
     fi
 

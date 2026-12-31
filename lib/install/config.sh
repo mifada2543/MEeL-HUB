@@ -7,13 +7,15 @@ config_create_from_templates() {
         return 0
     fi
     if [ ! -f "auth/settings.php" ]; then
-        cp auth/settings.example.php auth/settings.php
+        (umask 077; cp auth/settings.example.php auth/settings.php) || return 1
+        chmod 600 auth/settings.php 2>/dev/null || true
         log_ok "auth/settings.php created from template"
     else
         log_warn "auth/settings.php already exists — not overwriting"
     fi
     if [ ! -f "auth/config.php" ]; then
-        cp auth/config.example.php auth/config.php
+        (umask 077; cp auth/config.example.php auth/config.php) || return 1
+        chmod 600 auth/config.php 2>/dev/null || true
         log_ok "auth/config.php created from template"
     else
         log_ok "auth/config.php already exists"
@@ -34,7 +36,7 @@ config_patch_settings() {
     local node_path="${NODE_PATH:-}"
     local ytdlp_path="${YTDLP_PATH:-}"
 
-    local cmd=("php" "lib/install/php/ConfigPatcher.php")
+    local cmd=("${PHP_BIN:-php}" "lib/install/php/ConfigPatcher.php")
     local settings_file="auth/settings.php"
     if [ "${DRY_RUN:-false}" = "true" ] && [ ! -f "$settings_file" ]; then
         settings_file="auth/settings.example.php"
@@ -42,7 +44,6 @@ config_patch_settings() {
     cmd+=("--settings=${settings_file}")
     cmd+=("--db-host=${DB_HOST:-localhost}")
     cmd+=("--db-user=${DB_USER:-root}")
-    cmd+=("--db-pass=${DB_PASS:-}")
     cmd+=("--db-name=${DB_NAME:-MEeL}")
     cmd+=("--hdd=${hdd_base}")
     cmd+=("--env=${env_choice}")
@@ -61,7 +62,7 @@ config_patch_settings() {
     log_step "Configuring application (auth/settings.php)"
     log_verbose "Running: ${cmd[*]}"
 
-    if ! "${cmd[@]}"; then
+    if ! MEEL_CONFIG_DB_PASS="${DB_PASS:-}" "${cmd[@]}"; then
         log_fail "ConfigPatcher failed"
         return 1
     fi
@@ -90,7 +91,7 @@ config_verify() {
         log_info "[DRY-RUN] Skipping config load check (no files were written)"
         return 0
     fi
-    if "$PHP_BIN" -r 'require "auth/settings.php"; require "auth/config.php";' 2>/dev/null; then
+    if "${PHP_BIN:-php}" -r 'require "auth/settings.php"; require "auth/config.php";' 2>/dev/null; then
         log_ok "Configuration loads successfully"
         return 0
     else

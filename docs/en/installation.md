@@ -7,6 +7,7 @@ Steps to set up MEeL on your local server.
 ## Table of Contents
 
 - [⚡ Automatic Installer (install.sh)](#-automatic-installer-installsh)
+- [Database Backup and Restore](#database-backup-and-restore)
 - [System Requirements](#system-requirements)
 - [Minimum vs Optional Path](#minimum-vs-optional-path)
 - [Step-by-Step Installation](#step-by-step-installation)
@@ -49,7 +50,7 @@ The installer is self-contained and runs three phases before the database steps:
 | **Quick** (default) | `./install.sh` | New users. Everything detectable is filled in automatically |
 | **Advanced** | `./install.sh --advanced` | Users who want to choose DB, storage, vhost, and modules |
 
-Quick uses safe defaults and only stops for questions that truly need input (admin account, plan approval). Advanced exposes the existing technical flags.
+Quick uses safe defaults for routine questions and only stops for questions that truly need input (plan approval and the admin account). Advanced exposes the existing technical flags; if `--db-host`, `--db-name`, `--db-user`, and `--db-pass` are not supplied, the installer asks for database credentials before building the plan. `--yes` remains non-interactive and requires `--admin-user` and `--admin-pass` to create the admin account.
 
 ### Plan before any change
 
@@ -98,6 +99,28 @@ Steps it runs (idempotent for most of them):
    "server not ready".
 
 > 💡 Step 8 validates the real `MEEL_HDD_BASE` from `auth/settings.php` (no `--hdd` override) — the configuration tested is what the app actually uses.
+
+---
+
+## Database Backup and Restore
+
+`scripts/backup.sh` backs up **the database only** (media lives on a separate drive) using credentials from `auth/settings.php`. Without `--to`, the default destination is `$MEEL_HDD_BASE/backup`; the script refuses to run when the `MEEL_HDD_BASE` drive is absent from the mount table or the `$MEEL_HDD_BASE/.meel_mount` sentinel is missing, so a dump never silently lands on the system disk while the media drive is detached.
+
+```bash
+./scripts/backup.sh --help
+./scripts/backup.sh                                  # backup + restore verification
+./scripts/backup.sh --to /mnt/backup --keep 14
+./scripts/backup.sh --list --to /mnt/backup
+./scripts/backup.sh --verify-only --to /mnt/backup
+./scripts/backup.sh --no-verify --to /mnt/backup
+```
+
+- Backup files are named `MEeL-YYYY-MM-DD_HHMMSS.sql` with `0600` permissions; `--keep DAYS` removes backups older than N days (`0` disables rotation).
+- Dumps use `--single-transaction --quick --routines --triggers --events`; the password is passed through `MYSQL_PWD`, never a `-p` argument. `MEEL_DB_HOST`, `MEEL_DB_USER`, `MEEL_DB_PASS`, and `MEEL_DB_NAME` override values in `auth/settings.php`; `MEEL_PHP`, `MEEL_MYSQL_BIN`, and `MEEL_MYSQLDUMP_BIN` can override the default binaries.
+- Without `--no-verify`, the script creates a unique temporary database `meel_backup_verify_*`, restores the dump into it, requires at least 20 tables, then drops it — including when the restore fails (cleanup trap). Verification needs `CREATE`/`DROP DATABASE` privileges; an application account without them can use `--no-verify` or run verification with admin credentials.
+- Manual restore: create an empty database, then run `mysql -h HOST -u USER -p DB_NAME < MEeL-YYYY-MM-DD_HHMMSS.sql`. The script never restores automatically into the live application database.
+- If the database already contains tables before installation, the installer backs it up to `logs/installation/pre-migrate-*.sql` (`0600`) before migrations; a failed backup aborts migration. A fresh database created by the installer needs no pre-migration backup.
+- Before `auth/settings.php` is overwritten, the installer copies the previous file to `auth/settings.php.bak` (`0600`). An existing VirtualHost is likewise backed up to `meel.conf.bak` in the vhost directory before being overwritten.
 
 ---
 

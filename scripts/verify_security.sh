@@ -11,6 +11,7 @@ RUN_403=1
 RUN_DEPLOY=0
 USE_COLOR=1
 HDD_ARG=""
+PHP_BIN="${MEEL_PHP:-php}"
 
 for arg in "$@"; do
   case "$arg" in
@@ -20,8 +21,8 @@ for arg in "$@"; do
     --hdd=*) HDD_ARG="$arg" ;;
     --no-color) USE_COLOR=0 ;;
     -h|--help)
-      sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'
       cat <<'USAGE'
+Pemakaian: scripts/verify_security.sh [opsi]
 
 Opsi:
   --url=URL    basis URL target (default http://localhost/MEeL)
@@ -38,6 +39,12 @@ USAGE
       ;;
   esac
 done
+URL_BASE="${URL_BASE%/}"
+
+if ! command -v "$PHP_BIN" >/dev/null 2>&1; then
+  echo "PHP CLI tidak ditemukan: $PHP_BIN (set MEEL_PHP)" >&2
+  exit 2
+fi
 
 PASS=0
 FAIL=0
@@ -101,19 +108,19 @@ if [ ! -x vendor/bin/phpunit ] && [ ! -f vendor/bin/phpunit ]; then
   warn "vendor/bin/phpunit tidak ditemukan — jalankan 'composer install' dulu (langkah dilewati)"
 else
   run_step "PHPUnit keamanan (SsrfGuardTest | DriveSecurityTest | ValidatingProxyTest)" -1 \
-    php vendor/bin/phpunit --no-coverage --filter 'SsrfGuardTest|DriveSecurityTest|ValidatingProxyTest'
+    "$PHP_BIN" vendor/bin/phpunit --no-coverage --filter 'SsrfGuardTest|DriveSecurityTest|ValidatingProxyTest'
 fi
 
 if [ ! -f tests/security_test.php ]; then
   warn "tests/security_test.php tidak ditemukan (langkah dilewati)"
 else
-  run_step "Security Test (tests/security_test.php)" 1 php tests/security_test.php
+  run_step "Security Test (tests/security_test.php)" 1 "$PHP_BIN" tests/security_test.php
 fi
 
 if [ ! -f tests/functional_test.php ]; then
   warn "tests/functional_test.php tidak ditemukan (langkah dilewati)"
 else
-  run_step "Functional Test (tests/functional_test.php)" 1 php tests/functional_test.php
+  run_step "Functional Test (tests/functional_test.php)" 1 "$PHP_BIN" tests/functional_test.php
 fi
 
 if [ "$RUN_403" = "1" ]; then
@@ -124,7 +131,10 @@ if [ "$RUN_DEPLOY" = "1" ]; then
   if [ ! -f tools/check_deploy.php ]; then
     warn "tools/check_deploy.php tidak ditemukan (langkah dilewati)"
   else
-    run_step "Deployment Check (tools/check_deploy.php)" -1 php tools/check_deploy.php --no-color $HDD_ARG
+    deploy_args=(--no-color)
+    [ -n "$HDD_ARG" ] && deploy_args+=("$HDD_ARG")
+    run_step "Deployment Check (tools/check_deploy.php)" -1 \
+      "$PHP_BIN" tools/check_deploy.php "${deploy_args[@]}"
   fi
 fi
 

@@ -85,25 +85,31 @@ apache_generate_vhost() {
     local php_fpm_socket="${PHP_FPM_SOCKET:-}"
     local php_fpm_port="${PHP_FPM_PORT:-9000}"
     [ -z "$domain" ] || [ -z "$project_root" ] && return 1
-    local fpm_config=""
-    if [ -n "$php_fpm_socket" ] && [ -S "$php_fpm_socket" ]; then
-        fpm_config="ProxyPassMatch ^/(.*\.php(/.*)?)$ unix:$php_fpm_socket|fcgi://localhost$project_root/"
-    elif [ -n "$php_fpm_port" ]; then
-        fpm_config="ProxyPassMatch ^/(.*\.php(/.*)?)$ fcgi://127.0.0.1:$php_fpm_port$project_root/"
-    else
-        fpm_config="ProxyPassMatch ^/(.*\.php(/.*)?)$ fcgi://127.0.0.1:9000$project_root/"
+    local use_fpm=true
+    if printf '%s\n' "${APACHE_MODULES:-}" | grep -qiE 'php[0-9.]*_module'; then
+        use_fpm=false
+    fi
+    if declare -F runtime_service_manager >/dev/null 2>&1 && [ "$(runtime_service_manager)" = "xampp" ]; then
+        use_fpm=false
+    fi
+    local fpm_config="" php_block=""
+    if [ "$use_fpm" = "true" ]; then
+        if [ -n "$php_fpm_socket" ] && [ -S "$php_fpm_socket" ]; then
+            fpm_config="ProxyPassMatch ^/(.*\.php(/.*)?)$ unix:$php_fpm_socket|fcgi://localhost$project_root/"
+        elif [ -n "$php_fpm_port" ]; then
+            fpm_config="ProxyPassMatch ^/(.*\.php(/.*)?)$ fcgi://127.0.0.1:$php_fpm_port$project_root/"
+        else
+            fpm_config="ProxyPassMatch ^/(.*\.php(/.*)?)$ fcgi://127.0.0.1:9000$project_root/"
+        fi
+        php_block="    ${fpm_config}"$'\n'
     fi
     cat <<VHOSTEOF
 <VirtualHost *:80>
     ServerName ${domain}
     UseCanonicalName On
     DocumentRoot ${project_root}
-
-    # PHP-FPM proxy
-    ${fpm_config}
-
-    <Directory ${project_root}>
-        Options Indexes FollowSymLinks
+${php_block}    <Directory ${project_root}>
+        Options -Indexes +FollowSymLinks
         AllowOverride All
         Require all granted
     </Directory>
@@ -138,7 +144,17 @@ apache_create_vhost() {
     local vhost_config
     vhost_config=$(apache_generate_vhost "$domain")
     if [ "${CAN_ELEVATE:-true}" = "true" ]; then
-        printf '%s\n' "$vhost_config" | $SUDO tee "$vhost_file" >/dev/null
+        if [ -f "$vhost_file" ]; then
+            if ! $SUDO cp -p "$vhost_file" "${vhost_file}.bak"; then
+                log_fail "Gagal mencadangkan VirtualHost lama: ${vhost_file}.bak"
+                return 1
+            fi
+            log_info "VirtualHost lama dicadangkan ke ${vhost_file}.bak"
+        fi
+        if ! printf '%s\n' "$vhost_config" | $SUDO tee "$vhost_file" >/dev/null; then
+            log_fail "Gagal menulis VirtualHost ke $vhost_file"
+            return 1
+        fi
         log_ok "VirtualHost written to $vhost_file"
 
         if [ "${HAS_A2ENSITE:-false}" = "true" ]; then
@@ -160,6 +176,7 @@ apache_check_xsendfile() {
         return 0
     fi
     log_step "Checking mod_xsendfile configuration"
+    local project_root="${PROJECT_ROOT:-$PWD}"
     local mod_out
     mod_out=$(apache_get_modules 2>/dev/null || true)
 

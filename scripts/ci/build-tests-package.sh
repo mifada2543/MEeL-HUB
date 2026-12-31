@@ -131,7 +131,7 @@ unzip -t "$ZIP" >/dev/null || die "arsip rusak: $ZIP"
 ENTRIES="$(unzip -Z1 "$ZIP")"
 [ -n "$ENTRIES" ] || die "arsip tidak memuat entri: $ZIP"
 
-if grep -qE '^(vendor|node_modules|\.git)/|^auth/settings\.php$' <<<"$ENTRIES"; then
+if grep -qE '^(vendor|node_modules|\.git)/|^auth/(settings\.php|local\.config\.php)$|(^|/)cookies\.txt$' <<<"$ENTRIES"; then
   die "paket tests memuat berkas yang seharusnya tidak ada"
 fi
 

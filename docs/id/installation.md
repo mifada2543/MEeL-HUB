@@ -7,6 +7,7 @@ Langkah-langkah setup MEeL di server lokal Anda.
 ## Daftar Isi
 
 - [⚡ Instalasi Otomatis (install.sh)](#-instalasi-otomatis-installsh)
+- [Backup dan Restore Database](#backup-dan-restore-database)
 - [Persyaratan Sistem](#persyaratan-sistem)
 - [Jalur Minimum vs Opsional](#jalur-minimum-vs-opsional)
 - [Instalasi Langkah demi Langkah](#instalasi-langkah-demi-langkah)
@@ -48,7 +49,7 @@ Installer berjalan mandiri dalam tiga fase sebelum langkah database:
 | **Quick** (default) | `./install.sh` | Pengguna baru. Semua yang bisa dideteksi diisi otomatis |
 | **Advanced** | `./install.sh --advanced` | Pengguna yang ingin menentukan DB, storage, vhost, dan modul |
 
-Quick memakai default aman dan hanya berhenti untuk pertanyaan yang benar-benar perlu (akun admin, persetujuan rencana). Advanced membuka opsi teknis yang sudah tersedia sebagai flag.
+Quick memakai default aman untuk pertanyaan rutin dan hanya berhenti untuk pertanyaan yang benar-benar perlu (persetujuan rencana dan akun admin). Advanced membuka opsi teknis yang sudah tersedia sebagai flag; bila `--db-host`, `--db-name`, `--db-user`, dan `--db-pass` belum diberikan, installer menanyakan kredensial database sebelum plan disusun. `--yes` tetap non-interaktif dan membutuhkan `--admin-user` serta `--admin-pass` untuk pembuatan akun admin.
 
 ### Plan sebelum perubahan
 
@@ -95,6 +96,28 @@ Urutan langkah yang dijalankan (idempotent untuk sebagian besar langkah):
    belum siap dipakai".
 
 > 💡 Langkah 8 memvalidasi `MEEL_HDD_BASE` asli di `auth/settings.php` (tanpa override `--hdd`) — konfigurasi yang diuji adalah konfigurasi yang digunakan aplikasi.
+
+---
+
+## Backup dan Restore Database
+
+`scripts/backup.sh` mencadangkan **database saja** (media berada di drive terpisah) memakai kredensial dari `auth/settings.php`. Tanpa `--to`, tujuan default adalah `$MEEL_HDD_BASE/backup`; skrip menolak berjalan bila drive `MEEL_HDD_BASE` tidak ada di tabel mount atau penanda `$MEEL_HDD_BASE/.meel_mount` tidak ditemukan, sehingga dump tidak mendarat diam-diam di disk sistem saat drive media belum terpasang.
+
+```bash
+./scripts/backup.sh --help
+./scripts/backup.sh                                  # backup + restore uji
+./scripts/backup.sh --to /mnt/backup --keep 14
+./scripts/backup.sh --list --to /mnt/backup
+./scripts/backup.sh --verify-only --to /mnt/backup
+./scripts/backup.sh --no-verify --to /mnt/backup
+```
+
+- File backup bernama `MEeL-YYYY-MM-DD_HHMMSS.sql` dengan permission `0600`; `--keep HARI` menghapus backup yang lebih tua dari N hari (`0` menonaktifkan rotasi).
+- Dump memakai `--single-transaction --quick --routines --triggers --events`; password dikirim lewat `MYSQL_PWD`, bukan argumen `-p`. Variabel `MEEL_DB_HOST`, `MEEL_DB_USER`, `MEEL_DB_PASS`, dan `MEEL_DB_NAME` menimpa nilai `auth/settings.php`; `MEEL_PHP`, `MEEL_MYSQL_BIN`, dan `MEEL_MYSQLDUMP_BIN` dapat menimpa biner default.
+- Tanpa `--no-verify`, skrip membuat database sementara unik `meel_backup_verify_*`, me-restore dump ke sana, memastikan minimal 20 tabel, lalu menghapus database tersebut — termasuk saat restore gagal (cleanup trap). Verifikasi membutuhkan hak `CREATE`/`DROP DATABASE`; akun aplikasi yang tidak memilikinya dapat memakai `--no-verify` atau verifikasi dijalankan dengan kredensial admin.
+- Restore manual: buat database kosong lalu jalankan `mysql -h HOST -u USER -p NAMA_DB < MEeL-YYYY-MM-DD_HHMMSS.sql`. Skrip tidak pernah me-restore otomatis ke database aplikasi yang sedang dipakai.
+- Jika database sudah berisi tabel sebelum instalasi, installer mencadangkan database ke `logs/installation/pre-migrate-*.sql` (permission `0600`) sebelum migrasi; kegagalan backup membatalkan migrasi. Database baru yang dibuat installer tidak memerlukan backup pre-migrasi.
+- Sebelum `auth/settings.php` ditimpa, installer menyalin versi lama ke `auth/settings.php.bak` (`0600`). VirtualHost lama juga dicadangkan ke `meel.conf.bak` di direktori vhost sebelum ditimpa.
 
 ---
 

@@ -21,7 +21,7 @@ log_verbose() {
 }
 confirm() {
     local prompt="$1" default="${2:-Y}" reply
-    if [ "${ASSUME_YES:-false}" = "true" ]; then
+    if [ "${ASSUME_YES:-false}" = "true" ] || [ "${QUICK_DEFAULTS:-false}" = "true" ]; then
         [ "$default" = "Y" ]
         return
     fi
@@ -31,7 +31,7 @@ confirm() {
 }
 ask() {
     local prompt="$1" default="$2" reply
-    if [ "${ASSUME_YES:-false}" = "true" ]; then
+    if [ "${ASSUME_YES:-false}" = "true" ] || { [ "${QUICK_DEFAULTS:-false}" = "true" ] && [ -n "$default" ]; }; then
         echo "$default"
         return
     fi
@@ -44,9 +44,10 @@ ask_secret() {
         echo "$default"
         return
     fi
-    read -r -s -p "  $prompt: " reply || true
-    echo ""
-    echo "${reply:-$default}"
+    printf '  %s: ' "$prompt" >&2
+    read -r -s reply || true
+    printf '\n' >&2
+    printf '%s\n' "${reply:-$default}"
 }
 detect_project_root() {
     PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[1]}")" && pwd)"

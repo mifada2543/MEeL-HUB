@@ -28,7 +28,7 @@ deps_required_packages() {
         local filtered="" pkg
         for pkg in $packages; do
             case "$pkg" in
-                apache2|httpd|apache|libapache2-mod-php|php-apache|php83-apache2) ;;
+                apache2|httpd|apache|libapache2-mod-php|mariadb-server|mysql-server|mariadb|mysql|php|php83|php-*|php83-*) ;;
                 *) filtered="$filtered $pkg" ;;
             esac
         done
@@ -351,7 +351,7 @@ deps_install_optional() {
 }
 deps_php_has_ext() {
     local ext="$1" mods
-    mods="$(php -m 2>/dev/null || true)"
+    mods="$("${PHP_BIN:-php}" -m 2>/dev/null || true)"
     grep -qi "^${ext}\$" <<<"$mods"
 }
 deps_verify_php_ext() {
@@ -535,7 +535,8 @@ deps_run() {
     local php_minor
     php_minor=$(echo "$PHP_VERSION" | cut -d. -f2)
     if [ "$php_major" -lt 8 ] || { [ "$php_major" -eq 8 ] && [ "$php_minor" -lt 2 ]; }; then
-        log_fail "PHP CLI is $PHP_VERSION — 8.2+ is required"
+        log_fail "PHP CLI at ${PHP_BIN:-unknown} is $PHP_VERSION — 8.2+ is required"
+        log_info "Jika memakai XAMPP/LAMPP, upgrade PHP bawaan XAMPP; installer tidak diam-diam memilih PHP sistem lain karena Apache mungkin masih memakai modul PHP lama."
         return 1
     fi
     log_ok "PHP version: $PHP_VERSION"

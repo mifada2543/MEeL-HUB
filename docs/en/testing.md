@@ -189,7 +189,7 @@ and `functional_test.php` return `1` when there are only warnings (Score A —
 e.g. HDD storage not mounted); the script maps that to **WARN**, not FAIL,
 matching their own semantics (they return `2` only for real failures). Flags:
 `--url=…` (probe base URL), `--skip-403`, `--deploy`, `--hdd=…`,
-`--no-color`. Requires `bash`, `php` CLI and `curl`.
+`--no-color`. Requires `bash`, `php` CLI (override with `MEEL_PHP`) and `curl`.
 
 > 💡 The same components run separately in CI (see [CI Pipeline](#-ci-pipeline-github-actions));
 > this script is the local / pre-release one-shot equivalent.
@@ -356,13 +356,16 @@ without Apache or a service manager (for example a CI runner), set
 the System Dependencies step, Phase 1/2, Apache configuration, service start,
 and HTTP probe are skipped; PHP and extension validation still run.
 
-Installer tests for v2.6.2: `plan_test.sh` (plan matches real facts, no deletion
-text), `preflight_test.sh` (extension and port detection),
+Installer tests for 2.7.4: `plan_test.sh` (plan matches real facts, including
+vhost), `preflight_test.sh` (extension and port detection),
 `runtime_skip_apache_test.sh` (skip flag bypasses Apache checks),
 `runtime_skip_database_test.sh` (skip flag bypasses local database start),
-`state_resume_test.sh` (checkpoint, resume, failure state), and
-`secret_redaction_test.sh` (passwords never reach logs, 640 permissions).
-Non-interactive risk approval is only available through
+`state_resume_test.sh` (checkpoint, reset, resume validation, failure state),
+`secret_redaction_test.sh` (passwords never reach logs, 640 permissions),
+`backup_script_test.sh` (argument validation, 0600 permissions, `MYSQL_PWD`,
+unique verification DB and cleanup), and `deployment_safety_test.sh`
+(Quick/Advanced, XAMPP package filter, pre-migration backup, vhost backup,
+XSendfile). Non-interactive risk approval is only available through
 `MEEL_NONINTERACTIVE_RISK_OK=true`.
 
 ### Build artifacts: snapshots vs releases

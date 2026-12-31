@@ -14,8 +14,7 @@ plan_db_table_count() {
     [ -n "$mysql_bin" ] && [ -x "$mysql_bin" ] || mysql_bin="$(command -v mysql 2>/dev/null || true)"
     [ -n "$mysql_bin" ] || { printf '0\n'; return 0; }
     local mysql_cmd=("$mysql_bin" -h "$host" -u "$user")
-    [ -n "$pass" ] && mysql_cmd+=(-p"$pass")
-    "${mysql_cmd[@]}" -N -B -e \
+    MYSQL_PWD="$pass" "${mysql_cmd[@]}" -N -B -e \
         "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$db';" 2>/dev/null || printf '0\n'
 }
 
@@ -23,6 +22,7 @@ plan_build() {
     PLAN_LINES=()
     PLAN_RISK_DB=false
     PLAN_RISK_SETTINGS=false
+    PLAN_RISK_VHOST=false
 
     local ext_missing
     ext_missing=$(preflight_ext_missing)
@@ -82,8 +82,8 @@ plan_build() {
     else
         plan_add "+" "Buat auth/settings.php dari template"
     fi
-    if [ -n "${VHOST_OVERRIDE:-}" ] && [ -f "${APACHE_VHOST_DIR:-/nonexistent}/meel-${VHOST_OVERRIDE}.conf" ]; then
-        plan_add "!" "VirtualHost ${VHOST_OVERRIDE} sudah ada — file lama ditimpa hanya setelah persetujuan"
+    if [ -n "${VHOST_OVERRIDE:-}" ] && [ -f "${APACHE_VHOST_DIR:-/nonexistent}/meel.conf" ]; then
+        plan_add "!" "VirtualHost ${VHOST_OVERRIDE} sudah ada — file lama dicadangkan .bak lalu ditimpa hanya setelah persetujuan"
         PLAN_RISK_VHOST=true
     elif [ -n "${VHOST_OVERRIDE:-}" ]; then
         plan_add "+" "Buat VirtualHost ${VHOST_OVERRIDE}"

@@ -353,7 +353,10 @@ runtime_preflight() {
     if runtime_php_version_ok; then
         log_ok "PHP ${PHP_VERSION} at ${PHP_BIN}"
     else
-        log_warn "PHP ${PHP_VERSION:-missing} — required minimum is 8.2"
+        log_warn "PHP ${PHP_VERSION:-missing} at ${PHP_BIN:-unknown} — required minimum is 8.2"
+        if [ "$manager" = "xampp" ]; then
+            log_info "XAMPP/LAMPP PHP terlalu lama: upgrade PHP bawaan XAMPP atau pakai stack Apache/PHP 8.2+ lain."
+        fi
     fi
     local missing
     missing=$(runtime_required_ext_missing)
@@ -416,7 +419,7 @@ runtime_validate_required() {
         log_info "DRY-RUN — dependency validation reported above, no changes made"
         return 0
     fi
-    runtime_php_version_ok || { log_fail "PHP 8.2+ required"; failed=1; }
+    runtime_php_version_ok || { log_fail "PHP ${PHP_VERSION:-missing} at ${PHP_BIN:-unknown} — 8.2+ is required"; failed=1; }
     local missing
     missing=$(runtime_required_ext_missing)
     [ -z "$missing" ] || { log_fail "Missing required PHP extensions:$missing"; failed=1; }

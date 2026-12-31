@@ -55,6 +55,31 @@ state_init >/dev/null
 state_mark_done 7 "Database Migrations"
 [ "$(state_resume_step)" = "8" ] || { echo "second resume step wrong" >&2; exit 1; }
 
+state_mark_done 8 "Deployment Verification"
+if state_resume_step >/dev/null 2>&1; then
+    echo "completed install must not resume" >&2
+    exit 1
+fi
+state_init >/dev/null
+if state_resume_step >/dev/null 2>&1; then
+    echo "fresh install did not reset previous checkpoint" >&2
+    exit 1
+fi
+state_set "LAST_DONE_STEP" "abc"
+if state_resume_step >/dev/null 2>&1; then
+    echo "non-numeric checkpoint accepted" >&2
+    exit 1
+fi
+state_init >/dev/null
+state_set "LAST_DONE_STEP" "0"
+if state_resume_step >/dev/null 2>&1; then
+    echo "out-of-range checkpoint accepted" >&2
+    exit 1
+fi
+state_init >/dev/null
+state_mark_done 7 "Database Migrations"
+[ "$(state_resume_step)" = "8" ] || { echo "third resume step wrong" >&2; exit 1; }
+
 PERMS=$(stat -c '%a' "$INSTALL_LOG_DIR/state.env")
 [ "$PERMS" = "640" ] || { echo "state permissions: $PERMS" >&2; exit 1; }
 

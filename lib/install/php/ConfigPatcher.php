@@ -294,6 +294,18 @@ class ConfigPatcher
             return true;
         }
 
+        if (is_file($this->settingsPath)) {
+            $backupPath = $this->settingsPath . '.bak';
+            $tmpBackup = $backupPath . '.tmp';
+            $previousUmask = umask(0077);
+            $copied = @copy($this->settingsPath, $tmpBackup);
+            umask($previousUmask);
+            if (!$copied || !@chmod($tmpBackup, 0600) || !@rename($tmpBackup, $backupPath)) {
+                @unlink($tmpBackup);
+                throw new \RuntimeException("Failed to back up {$this->settingsPath}");
+            }
+        }
+
         $result = file_put_contents($this->settingsPath, $this->content);
         if ($result === false) {
             throw new \RuntimeException("Failed to write {$this->settingsPath}");
@@ -438,6 +450,10 @@ if (php_sapi_name() === 'cli' && isset($argv[0]) && basename($argv[0]) === 'Conf
                 }
             }
         }
+    }
+    $envPass = getenv('MEEL_CONFIG_DB_PASS');
+    if (!isset($args['db-pass']) && $envPass !== false) {
+        $args['db-pass'] = $envPass;
     }
     $db = [];
     foreach (['host' => 'db-host', 'user' => 'db-user', 'pass' => 'db-pass', 'name' => 'db-name'] as $field => $option) {

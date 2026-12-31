@@ -190,7 +190,7 @@ warning (Score A — mis. storage HDD belum ter-mount); skrip memetakannya ke
 **WARN**, bukan FAIL, sesuai semantik mereka sendiri (mereka mengembalikan `2`
 hanya untuk kegagalan nyata). Flag: `--url=…` (base URL probe),
 `--skip-403`, `--deploy`, `--hdd=…`, `--no-color`. Membutuhkan `bash`,
-CLI `php`, dan `curl`.
+CLI `php` (dapat ditimpa lewat `MEEL_PHP`), dan `curl`.
 
 > 💡 Komponen yang sama berjalan terpisah di CI (lihat [CI Pipeline](#-ci-pipeline-github-actions));
 > skrip ini adalah padanan sekali-jalan untuk lokal / pra-rilis.
@@ -356,12 +356,15 @@ lingkungan tanpa Apache/service manager (mis. runner CI), set
 langkah System Dependencies, Phase 1/2, konfigurasi Apache, start service, dan
 probe HTTP dilewati; validasi PHP + ekstensi tetap berjalan.
 
-Test installer v2.6.2: `plan_test.sh` (isi plan sesuai fakta, tanpa teks
-penghapusan), `preflight_test.sh` (deteksi ekstensi dan port),
+Test installer 2.7.4: `plan_test.sh` (isi plan sesuai fakta, termasuk vhost),
+`preflight_test.sh` (deteksi ekstensi dan port),
 `runtime_skip_apache_test.sh` (flag skip melewati cek Apache),
 `runtime_skip_database_test.sh` (flag skip melewati start database lokal),
-`state_resume_test.sh` (checkpoint, resume, failure state), dan
-`secret_redaction_test.sh` (password tidak masuk log, permission 640).
+`state_resume_test.sh` (checkpoint, reset, validasi resume, failure state),
+`secret_redaction_test.sh` (password tidak masuk log, permission 640),
+`backup_script_test.sh` (validasi argumen, permission 0600, `MYSQL_PWD`,
+verifikasi unik + cleanup), dan `deployment_safety_test.sh` (Quick/Advanced,
+filter paket XAMPP, backup pre-migrasi, backup vhost, XSendfile).
 Persetujuan risiko non-interaktif hanya lewat `MEEL_NONINTERACTIVE_RISK_OK=true`.
 
 ### Build paket: snapshot vs release
