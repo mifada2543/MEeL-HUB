@@ -274,6 +274,25 @@ $expectedPass = "pa\$s'w\"ord";
 $expectedUser = "user's";
 assert_equals('escaped password', $expectedPass, $actualPass);
 assert_equals('escaped username', $expectedUser, $actualUser);
+$dollarPass = "pa\$1x\\2z\$0";
+copy($templatePath, $targetPath);
+$patcher = new ConfigPatcher($targetPath);
+$patcher->patchDatabase([
+    'host' => 'localhost',
+    'user' => 'root',
+    'pass' => $dollarPass,
+    'name' => 'db',
+])->apply();
+$content = file_get_contents($targetPath);
+assert_equals('password with dollar/backslash digits preserved', $dollarPass, extract_var($content, 'password'));
+$patcher = new ConfigPatcher($targetPath);
+$patcher->patchDatabase([
+    'host' => 'localhost',
+    'user' => 'root',
+    'pass' => 'next-pass',
+    'name' => 'db',
+])->apply();
+assert_equals('second patch after special password', 'next-pass', extract_var(file_get_contents($targetPath), 'password'));
 
 echo "\nTest 14: Method chaining\n";
 copy($templatePath, $targetPath);

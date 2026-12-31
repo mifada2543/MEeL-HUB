@@ -59,7 +59,20 @@ class ConfigPatcher
     {
         $this->load();
         if (preg_match($pattern, $this->content)) {
-            $this->content = preg_replace($pattern, $replacement, $this->content, 1);
+            $replaced = preg_replace_callback(
+                $pattern,
+                static fn(array $m): string => preg_replace_callback(
+                    '/\$\{(\d+)\}/',
+                    static fn(array $g): string => $m[(int) $g[1]] ?? '',
+                    $replacement
+                ),
+                $this->content,
+                1
+            );
+            if ($replaced === null) {
+                throw new \RuntimeException("Regex error while patching {$this->settingsPath}");
+            }
+            $this->content = $replaced;
             $this->recordChange($changeKey, $oldValue, $newValue);
             return true;
         }
@@ -89,7 +102,7 @@ class ConfigPatcher
     private function patchVariable(string $name, string $value): self
     {
         $escapedValue = $this->phpStr($value);
-        $pattern = "/^\\$" . preg_quote($name, '/') . "\\s*=\\s*[\"']([^\"']*)[\"']\\s*;/m";
+        $pattern = "/^\\$" . preg_quote($name, '/') . "\\s*=\\s*(?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')\\s*;/m";
         $this->applyPatch($pattern, "\${$name} = {$escapedValue};", "\${$name}", 'placeholder', $escapedValue, "\${$name} = '...'; not found in {$this->settingsPath}");
         return $this;
     }
@@ -117,7 +130,7 @@ class ConfigPatcher
     private function patchVariableUncomment(string $name, string $value): self
     {
         $escapedValue = $this->phpStr($value);
-        $pattern = "/^\/\/\s*\\$" . preg_quote($name, '/') . "\\s*=\\s*[\"']([^\"']*)[\"']\\s*;/m";
+        $pattern = "/^\/\/\s*\\$" . preg_quote($name, '/') . "\\s*=\\s*(?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')\\s*;/m";
         if ($this->applyPatch($pattern, "\${$name} = {$escapedValue};", "\${$name} [uncommented]", 'commented', $escapedValue)) {
             return $this;
         }
@@ -190,7 +203,7 @@ class ConfigPatcher
     private function patchSimpleDefine(string $name, string $value): self
     {
         $escapedValue = $this->phpStr($value);
-        $pattern = "/define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*'[^']*'\s*\)/";
+        $pattern = "/define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*'(?:[^'\\\\]|\\\\.)*'\s*\)/";
         $this->applyPatch($pattern, "define('{$name}', {$escapedValue})", "define('{$name}')", 'placeholder', $escapedValue, "Simple define('{$name}', '...') not found");
         return $this;
     }

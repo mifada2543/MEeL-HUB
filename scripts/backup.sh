@@ -48,14 +48,20 @@ USAGE
 }
 
 cleanup() {
+  local rc=$?
+  trap - EXIT INT TERM HUP
   [ -z "$TMP" ] || rm -f -- "$TMP"
   [ -z "$ERR" ] || rm -f -- "$ERR"
   if [ "$CHECK_CREATED" -eq 1 ] && [ -n "$CHECK_DB" ]; then
     MYSQL_PWD="$DB_PASS" "$MYSQL_BIN" -h "$DB_HOST" -u "$DB_USER" \
       -e "DROP DATABASE IF EXISTS \`$CHECK_DB\`;" >/dev/null 2>&1 || true
   fi
+  exit "$rc"
 }
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 
 while [ $# -gt 0 ]; do
   case "$1" in

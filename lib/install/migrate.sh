@@ -6,8 +6,9 @@ migrate_backup_before_core() {
     local host="${DB_HOST:-localhost}" user="${DB_USER:-root}" pass="${DB_PASS:-}" db="${DB_NAME:-MEeL}"
     local dump="${MEEL_MYSQLDUMP_BIN:-}"
     if [ -z "$dump" ]; then
-        local candidate
-        for candidate in /opt/lampp/bin/mysqldump /usr/bin/mysqldump /usr/local/bin/mysqldump; do
+        local php_dir candidate
+        php_dir="$(dirname -- "${PHP_BIN:-/usr/bin/php}")"
+        for candidate in "$php_dir/mysqldump" /opt/lampp/bin/mysqldump /usr/bin/mysqldump /usr/local/bin/mysqldump; do
             if [ -x "$candidate" ]; then
                 dump="$candidate"
                 break
