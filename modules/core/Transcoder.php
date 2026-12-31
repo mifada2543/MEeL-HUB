@@ -102,13 +102,13 @@ class Transcoder extends TranscoderBase
         );
     }
 
-    public function transcodeVideo(int $video_id, string $format = 'mp3'): array
+    public function transcodeVideo(int $video_id, string $format = 'mp3', int $coinCost = 0): array
     {
         if ($this->transcodeService === null) {
             $this->transcodeService = new TranscodeService($this->conn, $this->user_id);
             $this->transcodeService->setProgressListener($this->getProgressObserver());
         }
-        return $this->transcodeService->transcodeVideo($video_id, $format);
+        return $this->transcodeService->transcodeVideo($video_id, $format, $coinCost);
     }
 
     public static function ownsTranscodeFile(string $outputFilename): bool

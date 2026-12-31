@@ -44,12 +44,11 @@ let lastPlayTime = -1,
 const isTouchDevice = "ontouchstart" in window || navigator.maxTouchPoints > 0;
 let glowRAF = null,
   glowLastSampleTime = 0;
-const GLOW_W = 16,
-  GLOW_H = 9,
+const GLOW_RING_SAMPLES = 192,
   GLOW_SAMPLE_INTERVAL = 120,
-  GLOW_LERP_FACTOR = 0.1;
-let glowTargetData = new Float32Array(GLOW_W * GLOW_H * 4),
-  glowCurData = new Float32Array(GLOW_W * GLOW_H * 4),
+  GLOW_LERP_FACTOR = 0.12;
+let glowTargetData = new Float32Array(GLOW_RING_SAMPLES * 4),
+  glowCurData = new Float32Array(GLOW_RING_SAMPLES * 4),
   glowStartFn = null,
   glowStopFn = null,
   glowEnabled = "false" !== localStorage.getItem(MEEL_KEYS.GLOW_ENABLED),

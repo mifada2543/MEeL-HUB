@@ -96,6 +96,7 @@ logs/tests/
 | `ValidatingProxyProtocolTest.php` | 27 | **Proxy protocol rules** — request-head parsing and its limits, CONNECT target parsing, hop-by-hop header stripping, forwarded-request assembly, tunnel chunk and response relay |
 | `ArchiveGuardTest.php` | 11 | **Archive guard** — `../` traversal, absolute paths, null bytes, symlinks, nesting, compression ratio, ZIP bomb, entry count (see below) |
 | `UploadValidationTest.php` | 9 | **Upload validation** — fake magic bytes, double extensions, null bytes, oversized, executable (see below) |
+| `UploadMetadataClientTest.php` | 4 | Music/video auto-fill flow harness through the ffmpeg endpoint, assertion that no local metadata parser/vendor exists, endpoint hardening contract, and temporary file cleanup |
 | `TranscoderConstantsTest.php` | 2 | Regression guard for shared-constant visibility (`TranscoderBase` → child services) |
 
 #### Integration Tests (`tests/integration/`)

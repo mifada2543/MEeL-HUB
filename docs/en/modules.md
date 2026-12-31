@@ -107,6 +107,10 @@ sw.js.php                   # Service worker generator — served as /sw.js via 
 
 ---
 
+### Dedicated video subtitles
+
+`admin/subtitle/` provides a dashboard and WebVTT cue editor for videos. Admins can manage every video, while uploaders can manage only their own videos. `profile/subtitle/` reuses the editor with owner context. URLs use `v={video_id}` with optional `lang`. `.srt` files are imported in the browser and saved as `.vtt` sidecars in the HLS video folder; the server builds the path from the video folder name and sanitized language.
+
 ### 1. `modules/media/MediaLibrary.php`
 
 **Class:** `MediaLibrary`, `BookRepository`, `BookUploader`
@@ -298,7 +302,7 @@ class Transcoder {
     public function terminateAllProcesses(): void;   // Graceful shutdown hook
     public function processDownload(string $url, string $type): string;
     public function encodeMusic($temp_file, $title, $artist, $album, $duration, $description);
-    public function transcodeVideo(int $video_id, string $format): array;
+    public function transcodeVideo(int $video_id, string $format, int $coinCost = 0): array;
 }
 ```
 
@@ -319,7 +323,8 @@ Features:
 - **FFmpeg library path** — `proc_open()` env sets `LD_LIBRARY_PATH` explicitly to prevent FFmpeg hangs when the parent process env differs from the child
 - **Transcode timeout** — audio transcode has a 600-second max (`TRANSCODE_AUDIO_TIMEOUT`); HLS remux has a 120-second max; stream reads use `stream_set_timeout(30)` to detect pipe stalls
 - **Cache validation** — transcoded files are validated by both `filesize > 10KB` and `duration ≥ 50%` of source duration to reject corrupt/stub files
-- **FFmpeg exit code check** — `proc_close()` exit code is verified; non-zero exits are logged with the last 15 lines of stderr and the queue status is set to `failed`. The queue row is also marked `failed` when `proc_open()` cannot start ffmpeg at all, or when ffmpeg exits cleanly but leaves no output file — previously both cases fell through and were recorded as `completed`
+- **FFmpeg result validation** — the `proc_close()` exit code and output file are checked together. A non-zero exit is accepted when the output passes size/duration validation (so an already-created `.m4a` is not reported as failed); invalid output, failed `proc_open()`, or a process with no output marks the queue `failed`.
+- **Transcode MEeLCoin accounting** — the original cost is recorded on `transcode_queue`; failures refund it exactly once through `coin_refunded`, including shutdown/sweeper recovery. The queue is not marked failed before the refund succeeds, so a retry cannot lose the balance.
 - **Filename sanitization** — whitelist regex (`[^a-zA-Z0-9_\x{3000}-\x{9fff}...]`) preserves CJK characters while preventing path traversal
 - Cached directory size via `dir_size()`
 - Thumbnail sprite + VTT generation
@@ -1799,7 +1804,7 @@ assets/
 │   │   ├── base.css     # Base styles
 │   │   ├── cards.css    # Video card styles
 │   │   ├── fullscreen.css # Fullscreen player
-│   │   ├── glow.css     # Ambient glow effect
+│   │   ├── glow.css     # Procedural edge-flow ambient glow
 │   │   ├── layout.css   # Player layout
 │   │   ├── mini-player.css # Floating mini player
 │   │   ├── navbar.css   # Video navbar
@@ -1861,7 +1866,7 @@ assets/
 │   │   ├── state.js     # Global state variables
 │   │   ├── lifecycle.js # Page lifecycle management
 │   │   ├── player-init.js # Player initialization
-│   │   ├── player-events.js # Player event handlers + aspect ratio
+│   │   ├── player-events.js # Player event handlers + aspect ratio + glow
 │   │   ├── recovery.js  # Error recovery & stuck detector
 │   │   ├── mini-player.js # Floating mini player
 │   │   ├── gestures.js  # Touch gestures
@@ -2003,7 +2008,7 @@ Both have the same height — the 4:3 video is smaller and centered, just like Y
 
 | File | Role |
 |---|---|
-| `assets/js/video/watch/player-events.js` | `applyMeelVideoAspect()` function |
+| `assets/js/video/watch/player-events.js` | `applyMeelVideoAspect()` + `meelGlowInlineBox()` + `meelGlowCreate()` |
 | `assets/css/video/player.css` | `object-fit: contain` for video |
 | `assets/css/video/watch/main.css` | Mobile max-height constraint |
 

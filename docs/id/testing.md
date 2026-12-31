@@ -96,6 +96,7 @@ logs/tests/
 | `ValidatingProxyProtocolTest.php` | 27 | **Aturan protokol proxy** — parsing kepala permintaan beserta batasannya, parsing target CONNECT, pembuangan header hop-by-hop, penyusunan permintaan yang diteruskan, pemindahan data tunnel & relay respons |
 | `ArchiveGuardTest.php` | 11 | **Guard arsip** — traversal `../`, path absolut, null byte, symlink, nesting, compression ratio, ZIP bomb, entry count (lihat bawah) |
 | `UploadValidationTest.php` | 9 | **Validasi upload** — magic bytes palsu, ekstensi ganda, null byte, oversized, eksekutabel (lihat bawah) |
+| `UploadMetadataClientTest.php` | 4 | Harness alur auto-fill musik/video via endpoint ffmpeg, pengecekan tidak ada parser/vendor metadata lokal, kontrak hardening endpoint, dan pembersihan file sementara |
 | `TranscoderConstantsTest.php` | 2 | Regresi visibilitas konstanta bersama (`TranscoderBase` → service anak) |
 
 #### Integration Test (`tests/integration/`)

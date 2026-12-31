@@ -1141,7 +1141,7 @@ The index `idx_un_user_type_created (user_id, type, created_at)` supports the `l
 | `assets/js/video/watch/main.js` | Entry point folder watch/ — loads siblings synchronously (document.write) |
 | `assets/js/video/watch/state.js` | Video player state management |
 | `assets/js/video/watch/player-init.js` | Plyr + HLS.js initialization |
-| `assets/js/video/watch/player-events.js` | Event orchestration (auto-next, glow, resume) |
+| `assets/js/video/watch/player-events.js` | Event orchestration (auto-next, edge-flow glow, resume) |
 | `assets/js/video/watch/mini-player.js` | Mini-player floating mode |
 | `assets/js/video/watch/recovery.js` | Player auto-recovery system — uses shared `recovery-manager.js` factories, plus a grace-period self-heal for decode/network errors |
 | `assets/js/video/watch/gestures.js` | Mobile touch gestures |
@@ -1168,6 +1168,56 @@ The index `idx_un_user_type_created (user_id, type, created_at)` supports the `l
 | `assets/css/profile/*.css` | Profile module CSS (10 files: base, cards, coin, edit, manage, notification, stat, mfa-switch, type-badge, empty-state) |
 | `assets/js/video/watch/upscaler.js` | WebGPU-based AI Upscale (model/mode/scale, glow) — exports `window.MEEL_UPSCALER` + `window.toggleUpscale()` for the `S` shortcut |
 | `assets/css/video/resume-modal.css` | Video resume modal — fullscreen z-index + keyboard focus ring on the choice buttons |
+
+### Video — Ambient Glow
+
+The watch page ambient glow is now drawn procedurally as color flow from the
+video edges instead of a single-color blur of the whole frame. The shared
+implementation lives in `player-events.js` (`meelGlowCreate`) with ring buffers
+in `state.js` (`GLOW_RING_SAMPLES = 192`) and canvas styles in
+`assets/css/video/glow.css`.
+
+- **Edge-band sampling:** the 192 px sample canvas uses 192 points around the
+  rounded video perimeter (`meelGlowPerimeterPoint`) and reads only the outer
+  band (4% of the shorter side, weighted toward the edge and saturation);
+  deeper pixels contribute no glow. The base color uses a 5-tap smoothed ring
+  while detail uses the raw ring.
+- **Inline extension:** `meelGlowInlineBox()` sizes the canvas from the DOM with
+  symmetric margins: 16% of the video height above and below, and 8% of the
+  video width on the left and right. Glow may extend into the title and
+  recommendation areas; content remains above the glow through layering. CSS
+  fallback is 116% × 132% (`top:-16%; left:-8%`) on desktop and 114% × 128%
+  (`top:-14%; left:-7%`) on mobile; only the exterior of the video is drawn,
+  so the canvas center stays transparent and the video wrapper stays above it. `#video-glow-container` uses `isolation: isolate`;
+  `#watch-details-wrapper` sits at `z-index: 3` so details are never covered by
+  the glow, and `clip-path: inset(0)` keeps the blur inside the canvas box.
+- **Optimization:** inline geometry is cached until `ResizeObserver` or a window
+  resize marks the layout dirty; perimeter points and edge-band tap positions
+  are computed only when the geometry changes. The renderer builds an active
+  pixel plan once per geometry; resize/layout invalidation discards the old plan
+  and backing image data before rebuilding, so stale pixels cannot remain. Stable
+  frames do not repeat `sqrt`, noise, `atan2`, or clear the full `ImageData`.
+  Fullscreen with the same aspect ratio as the viewport skips glow rendering
+  because no letterbox is visible.
+- **Detail and fade:** the output canvas is 192 px on its long side; two color
+  layers (smooth base + detail) are bent by deterministic noise around the
+  perimeter. Detail fades out by 60% of the extension distance, then alpha
+  fades to zero at the outer edge. CSS uses `blur(8px)` desktop / `blur(6px)`
+  mobile at opacity `0.68` / `0.62`.
+- **Fullscreen:** `contain` mode computes the video content rect
+  (`object-fit: contain`) inside `.plyr__video-wrapper`; glow fills only the
+  letterbox excess outside the content and stays clipped by the wrapper. Alpha
+  uses a `0.26` floor at the screen edge (never fades to zero), keeping the
+  whole letterbox tinted by the local edge colors unless the source edge pixels
+  themselves are black; the canvas overscans by 1.04 so blur cannot erode the
+  alpha floor at the screen boundary.
+- **Navbar & lifecycle:** `--navbar-glow-color` is a saturation/brightness
+  weighted average of the top ring (top edge + top corners) and updates only
+  when it changes. Sampling stops for hidden tabs, pause/ended, mini-player,
+  light theme, and when the canvas is hidden (`offsetParent === null`); the
+  settings toggle, `MEEL_KEYS.GLOW_ENABLED` localStorage, and the `B` shortcut
+  are unchanged. Regression tests: `tests/unit/web-ui/GlowLoopTest.php` and
+  `tests/js/glow-render.harness.js`.
 
 ### Video — Resume Modal Behavior & Keyboard Guard
 

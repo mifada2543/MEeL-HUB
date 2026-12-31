@@ -10,6 +10,22 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 > masalah, aturan yang berlaku, dan detail implementasi ada di
 > [docs/](docs/) — bukan di berkas ini.
 
+## [2.7.3] - 2026-12-31
+
+### Fixed
+
+- **Transcode audio:** hasil output yang valid tidak lagi dilaporkan gagal hanya karena FFmpeg mengembalikan exit code non-zero setelah file `.m4a`/audio selesai dibuat; output tetap diperiksa berdasarkan ukuran dan durasi.
+- **Refund MEeLCoin transcode:** biaya dikembalikan saat transcode benar-benar gagal, termasuk queue yang berhenti saat shutdown, tanpa refund ganda.
+- **Halaman transcode:** error JavaScript pada tombol proses diperbaiki dan ikon header kembali dirender; label tombol Bagikan musik juga tersedia pada katalog bahasa ID/EN.
+- **Isi metadata otomatis musik dan video:** isian yang sudah diketik pengguna serta cover/thumbnail manual tidak ditimpa, error koneksi tidak lagi tertutup pesan umum, dan endpoint ekstraksi ffmpeg mengembalikan pesan error yang jelas serta membersihkan file sementara.
+
+### Changed
+
+- **Dedicated video subtitle editor:** Admins and video uploaders can create, import, edit, preview, and delete synchronized VTT/SRT subtitles from a dedicated dashboard.
+- **Ambient glow video generatif:** glow halaman tonton berupa aliran warna prosedural dari pita tepi video yang melampaui frame di keempat sisi, mempertahankan warna lokal dan sudut membulat, dengan detail di dekat tepi lalu memudar melembut; fullscreen mengisi area letterbox, sedangkan inline memakai margin simetris atas-bawah dan kiri-kanan serta boleh meluas ke area title dan recommendation. Warna glow navbar mengikuti ring atas video.
+- **Ambient glow inline disesuaikan:** video tetap berada di atas glow saat area title dan recommendation ikut tertimpa efek.
+- **Audio pratinjau kartu video:** status mute/unmute dan volume pratinjau diingat di `sessionStorage`, sehingga pratinjau kartu lain maupun pratinjau ulang kartu yang sama langsung memakai pengaturan suara yang sama tanpa perlu unmute lagi; jika autoplay bersuara diblokir browser, pratinjau sementara muted tanpa menimpa preferensi tersimpan.
+
 ## [2.7.2] - 2026-12-27
 
 ### Fixed

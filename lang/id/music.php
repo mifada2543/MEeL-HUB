@@ -67,6 +67,7 @@ return [
         'send' => 'Kirim',
     ],
     'share' => [
+        'button' => 'Bagikan',
         'link_aria' => 'Tautan lagu',
         'copy' => 'Salin',
         'start_at' => 'Mulai pada',

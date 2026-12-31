@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../core/TranscoderBase.php';
+require_once __DIR__ . '/../core/MeelCoin.php';
 
 class TranscodeService extends TranscoderBase
 {
@@ -28,23 +29,26 @@ class TranscodeService extends TranscoderBase
             return;
         }
         $id = $this->activeQueueId;
-        $this->activeQueueId = null;
+        $markerFile = $this->activeMarkerFile;
 
-        $stmt = $this->conn->prepare(
-            "UPDATE transcode_queue SET status = 'failed' WHERE id = ? AND status = 'processing'"
-        );
-        if ($stmt) {
-            $stmt->bind_param('i', $id);
-            $stmt->execute();
-            $stmt->close();
-        }
-        if ($this->activeMarkerFile !== '') {
-            $this->removeFile($this->activeMarkerFile);
+        if ($this->refundFailedQueue($id)) {
+            $this->activeQueueId = null;
             $this->activeMarkerFile = '';
+            $stmt = $this->conn->prepare(
+                "UPDATE transcode_queue SET status = 'failed' WHERE id = ? AND status = 'processing'"
+            );
+            if ($stmt) {
+                $stmt->bind_param('i', $id);
+                $stmt->execute();
+                $stmt->close();
+            }
+            if ($markerFile !== '') {
+                $this->removeFile($markerFile);
+            }
         }
     }
 
-    public function transcodeVideo(int $video_id, string $format = 'mp3'): array
+    public function transcodeVideo(int $video_id, string $format = 'mp3', int $coinCost = 0): array
     {
         $output_dir = $this->getShmTranscodePath() . '/';
         if (($err = $this->prepareOutputDirectory($output_dir)) !== null) {
@@ -72,7 +76,8 @@ class TranscodeService extends TranscoderBase
             $marker_file,
             $source['duration'],
             $source['video'],
-            $queue_id
+            $queue_id,
+            $coinCost
         );
         if ($slot !== null) {
             return $slot;
@@ -101,7 +106,7 @@ class TranscodeService extends TranscoderBase
                     [$concat_list_path, $marker_file]
                 );
             }
-            if ($exit !== 0) {
+            if ($exit !== 0 && !$this->isOutputUsable($output_path, $source['duration'])) {
                 $this->removeFile($concat_list_path);
                 return $this->failJob(
                     $queue_id,
@@ -114,13 +119,18 @@ class TranscodeService extends TranscoderBase
             $this->removeFile($concat_list_path);
             $this->removeFile($marker_file);
 
-            if (!file_exists($output_path) || filesize($output_path) === 0) {
-                $this->setQueueStatus($queue_id, 'failed');
-                $this->emit('error', ['message' => meel_t_or('upload.transcode.ffmpeg_no_output', 'FFmpeg gagal menghasilkan file output.')]);
-                return ['status' => 'error', 'msg' => meel_t_or('upload.transcode.ffmpeg_no_file', 'FFmpeg gagal menghasilkan file.')];
+            if (!$this->isOutputUsable($output_path, $source['duration'])) {
+                return $this->failJob(
+                    $queue_id,
+                    meel_t_or('upload.transcode.ffmpeg_no_output', 'FFmpeg gagal menghasilkan file output.'),
+                    ['status' => 'error', 'msg' => meel_t_or('upload.transcode.ffmpeg_no_file', 'FFmpeg gagal menghasilkan file.')],
+                    [$output_path, $marker_file]
+                );
             }
 
             $this->setQueueStatus($queue_id, 'completed');
+            $this->activeQueueId = null;
+            $this->activeMarkerFile = '';
             return $this->completeTranscode($output_filename, $source['video']);
         } catch (\Throwable $e) {
             $this->finalizeStaleQueue();
@@ -227,6 +237,14 @@ class TranscodeService extends TranscoderBase
         ];
     }
 
+    private function isOutputUsable(string $output_path, float $file_dur): bool
+    {
+        if (!is_file($output_path) || (int) @filesize($output_path) <= self::CACHE_MIN_BYTES) {
+            return false;
+        }
+        return $this->isCacheUsable($output_path, $file_dur);
+    }
+
     private function isCacheUsable(string $output_path, float $file_dur): bool
     {
         $cache_size = (int) filesize($output_path);
@@ -248,7 +266,8 @@ class TranscodeService extends TranscoderBase
         string $marker_file,
         float $file_dur,
         array $video,
-        int &$queue_id
+        int &$queue_id,
+        int $coinCost
     ): ?array {
         $mtx_fp = fopen(sys_get_temp_dir() . '/meel_transcode_marker.lock', 'c');
         $mtx_locked = $mtx_fp !== false && flock($mtx_fp, LOCK_EX);
@@ -282,7 +301,12 @@ class TranscodeService extends TranscoderBase
 
         require_once __DIR__ . '/../core/System.php';
         $sys = new System($this->conn);
-        if (!$sys->claimQueueSlot('transcode_queue', $this->user_id)) {
+        if (!$sys->claimQueueSlot(
+            'transcode_queue',
+            $this->user_id,
+            ['coin_cost'],
+            [$coinCost]
+        )) {
             $this->removeFile($marker_file);
             return ['status' => 'error', 'msg' => meel_t_or('upload.transcode.server_busy', 'Silahkan Menunggu. Server sedang sibuk memproses antrean lain.')];
         }
@@ -483,6 +507,57 @@ class TranscodeService extends TranscoderBase
         $this->emit('transcode_progress', ['pct' => $pct, 'label' => "$pct% — CONVERTING TO $fmt (estimasi)"]);
     }
 
+    private function refundFailedQueue(int $queue_id): bool
+    {
+        if ($queue_id <= 0) {
+            return false;
+        }
+        if (!$this->conn->begin_transaction()) {
+            return false;
+        }
+        try {
+            $stmt = $this->conn->prepare(
+                'SELECT user_id, coin_cost, coin_refunded FROM transcode_queue WHERE id = ? FOR UPDATE'
+            );
+            $stmt->bind_param('i', $queue_id);
+            $stmt->execute();
+            $row = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+            if (!$row) {
+                $this->conn->rollback();
+                return false;
+            }
+            if ((int)$row['coin_refunded'] !== 0 || (int)$row['coin_cost'] <= 0) {
+                $this->conn->commit();
+                return true;
+            }
+            if (!MeelCoin::refund($this->conn, (int)$row['user_id'], (int)$row['coin_cost'], 'transcode_refund')) {
+                $this->conn->rollback();
+                return false;
+            }
+            $stmt = $this->conn->prepare('UPDATE transcode_queue SET coin_refunded = 1 WHERE id = ? AND coin_refunded = 0');
+            if (!$stmt) {
+                $this->conn->rollback();
+                return false;
+            }
+            $stmt->bind_param('i', $queue_id);
+            $updated = $stmt->execute() && $stmt->affected_rows === 1;
+            $stmt->close();
+            if (!$updated) {
+                $this->conn->rollback();
+                return false;
+            }
+            if (!$this->conn->commit()) {
+                return false;
+            }
+            return true;
+        } catch (Throwable $e) {
+            $this->conn->rollback();
+            error_log('[MEeL] transcode refund failed: ' . $e->getMessage());
+            return false;
+        }
+    }
+
     private function setQueueStatus(int $queue_id, string $status): void
     {
         if ($queue_id <= 0) {
@@ -497,10 +572,15 @@ class TranscodeService extends TranscoderBase
 
     private function failJob(int $queue_id, string $emit_message, array $result, array $files): array
     {
-        $this->setQueueStatus($queue_id, 'failed');
+        $settled = $queue_id <= 0 || $this->refundFailedQueue($queue_id);
+        if ($settled && $queue_id > 0) {
+            $this->setQueueStatus($queue_id, 'failed');
+        }
         $this->emit('error', ['message' => $emit_message]);
-        foreach ($files as $file) {
-            $this->removeFile($file);
+        if ($settled) {
+            foreach ($files as $file) {
+                $this->removeFile($file);
+            }
         }
 
         return $result;

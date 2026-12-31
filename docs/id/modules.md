@@ -107,6 +107,10 @@ sw.js.php                   # Generator service worker — disajikan sebagai /sw
 
 ---
 
+### Subtitle video terpisah
+
+`admin/subtitle/` menyediakan dashboard dan editor cue WebVTT untuk video. Admin dapat mengelola semua video, sedangkan uploader hanya dapat mengelola video miliknya. `profile/subtitle/` memakai editor yang sama dengan konteks pemilik. URL memakai `v={video_id}` dan `lang` opsional. File `.srt` diimpor di browser lalu disimpan sebagai sidecar `.vtt` di folder HLS video; path dibentuk server dari nama folder video dan bahasa yang disanitasi.
+
 ### 1. `modules/media/MediaLibrary.php`
 
 **Class:** `MediaLibrary`, `BookRepository`, `BookUploader`
@@ -292,7 +296,7 @@ class Transcoder {
     public function terminateAllProcesses(): void;   // Hook shutdown yang graceful
     public function processDownload(string $url, string $type): string;
     public function encodeMusic($temp_file, $title, $artist, $album, $duration, $description);
-    public function transcodeVideo(int $video_id, string $format): array;
+    public function transcodeVideo(int $video_id, string $format, int $coinCost = 0): array;
 }
 ```
 
@@ -313,7 +317,8 @@ Fitur (diwarisi bersama dari `TranscoderBase` + `FfmpegUtils`):
 - **Path library FFmpeg** — `proc_open()` env mengatur `LD_LIBRARY_PATH` secara eksplisit untuk mencegah FFmpeg hang ketika env parent process berbeda dari child
 - **Timeout transcode** — audio transcode memiliki batas 600 detik (`TRANSCODE_AUDIO_TIMEOUT`); HLS remux memiliki batas 120 detik; stream read menggunakan `stream_set_timeout(30)` untuk mendeteksi pipe stall
 - **Validasi cache** — file transcode divalidasi berdasarkan `filesize > 10KB` DAN `duration ≥ 50%` dari durasi sumber untuk menolak file corrupt/stub
-- **Cek exit code FFmpeg** — `proc_close()` exit code diverifikasi; exit code non-zero di-log dengan 15 baris terakhir stderr dan status queue diatur ke `failed`. Baris queue juga ditandai `failed` kalau `proc_open()` gagal menjalankan ffmpeg sama sekali, atau ffmpeg keluar bersih tanpa menghasilkan file — sebelumnya kedua kasus jatuh ke bawah dan tercatat `completed`
+- **Cek hasil FFmpeg** — exit code `proc_close()` dan output diperiksa bersama. Exit non-zero tetap diterima bila file output lolos validasi ukuran/durasi (untuk menghindari hasil `.m4a` yang sudah jadi tetapi dilaporkan gagal); output invalid, `proc_open()` gagal, atau proses tanpa output menandai queue `failed`.
+- **Accounting MEeLCoin transcode** — biaya asli dicatat pada `transcode_queue`; kegagalan mengembalikan biaya tepat satu kali melalui `coin_refunded`, termasuk saat shutdown/sweeper. Queue tidak ditandai gagal sebelum refund berhasil agar retry tidak kehilangan saldo.
 - **Sanitasi nama file** — regex whitelist (`[^a-zA-Z0-9_\x{3000}-\x{9fff}...]`) mempertahankan karakter CJK sambil mencegah path traversal
 - Cached directory size via `dir_size()`
 - Thumbnail sprite + VTT
@@ -1780,7 +1785,7 @@ assets/
 │   │   ├── base.css     # Base styles
 │   │   ├── cards.css    # Video card styles
 │   │   ├── fullscreen.css # Fullscreen player
-│   │   ├── glow.css     # Ambient glow effect
+│   │   ├── glow.css     # Ambient glow prosedural edge-flow
 │   │   ├── layout.css   # Player layout
 │   │   ├── mini-player.css # Floating mini player
 │   │   ├── navbar.css   # Video navbar
@@ -1842,7 +1847,7 @@ assets/
 │   │   ├── state.js     # Global state variables
 │   │   ├── lifecycle.js # Page lifecycle management
 │   │   ├── player-init.js # Player initialization
-│   │   ├── player-events.js # Player event handlers + aspect ratio
+│   │   ├── player-events.js # Player event handlers + aspect ratio + glow
 │   │   ├── recovery.js  # Error recovery & stuck detector
 │   │   ├── mini-player.js # Floating mini player
 │   │   ├── gestures.js  # Touch gestures
@@ -1985,7 +1990,7 @@ Keduanya memiliki height yang sama — video 4:3 lebih kecil dan centered, seper
 
 | File | Peran |
 |---|---|
-| `assets/js/video/watch/player-events.js` | Fungsi `applyMeelVideoAspect()` |
+| `assets/js/video/watch/player-events.js` | Fungsi `applyMeelVideoAspect()` + `meelGlowInlineBox()` + `meelGlowCreate()` |
 | `assets/css/video/player.css` | `object-fit: contain` untuk video |
 | `assets/css/video/watch/main.css` | Mobile max-height constraint |
 

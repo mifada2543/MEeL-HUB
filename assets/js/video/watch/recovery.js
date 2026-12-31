@@ -72,6 +72,11 @@ function destroyPlayer() {
     stopWaitingTimeout(),
     player)
   ) {
+    const glowContainer = player.elements?.container;
+    if (glowContainer?._meelGlowDestroy) {
+      glowContainer._meelGlowDestroy();
+      delete glowContainer._meelGlowDestroy;
+    }
     try {
       player.destroy();
     } catch (e) {
