@@ -2,8 +2,13 @@
 require_once __DIR__ . '/../core/TranscoderBase.php';
 require_once __DIR__ . '/../core/MeelCoin.php';
 require_once __DIR__ . '/../core/UploadAttempt.php';
+require_once __DIR__ . '/DownloadMetadataTrait.php';
+require_once __DIR__ . '/DownloadPipelineHelpersTrait.php';
 class DownloadService extends TranscoderBase
 {
+    use DownloadMetadataTrait;
+    use DownloadPipelineHelpersTrait;
+
     protected const FRAGMENT_RETRY_LIMIT = 3;
 
     private int $currentHoldId = 0;
@@ -187,170 +192,6 @@ class DownloadService extends TranscoderBase
         );
     }
 
-    private function parseYtdlpMetadata(string $output): ?array
-    {
-        $start = strpos($output, '{');
-        $end = strrpos($output, '}');
-        if ($start === false || $end === false || $end <= $start) {
-            return null;
-        }
-        $data = json_decode(substr($output, $start, ($end - $start) + 1), true);
-        return is_array($data) && $data !== [] ? $data : null;
-    }
-
-    private function cookiePolicy(): string
-    {
-        $policy = defined('MEEL_YTDLP_COOKIES') ? strtolower(trim((string) MEEL_YTDLP_COOKIES)) : 'auto';
-        return in_array($policy, ['auto', 'always', 'never'], true) ? $policy : 'auto';
-    }
-
-    private function metadataCookieSequence(): array
-    {
-        if (!$this->cookieJarEnabled()) {
-            return [false];
-        }
-        return match ($this->cookiePolicy()) {
-            'never' => [false],
-            'always' => [true, false],
-            default => [false, true],
-        };
-    }
-
-    private function shouldTryNextYtdlpMode(string $output, bool $currentWithCookies, bool $nextWithCookies): bool
-    {
-        if ($nextWithCookies) {
-            return $this->isAuthRequiredYtdlpError($output);
-        }
-        if ($currentWithCookies) {
-            return $this->isCookieProblemYtdlpError($output) || $this->isTransientYtdlpError($output);
-        }
-        return false;
-    }
-
-    private function normalizeYtdlpError(string $output): string
-    {
-        return strtolower(str_replace(["\u{2018}", "\u{2019}", "\u{201C}", "\u{201D}"], ["'", "'", '"', '"'], $output));
-    }
-
-    private function isAuthRequiredYtdlpError(string $output): bool
-    {
-        $lower = $this->normalizeYtdlpError($output);
-        foreach ([
-            'confirm your age',
-            'age-restricted',
-            'age restricted',
-            'private video',
-            'members-only',
-            'members only',
-            'join this channel',
-            'login required',
-            'requires authentication',
-            "sign in to confirm you're not a bot",
-            'the page needs to be reloaded',
-            'this video is only available to',
-            'requires payment',
-        ] as $needle) {
-            if (str_contains($lower, $needle)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private function isCookieProblemYtdlpError(string $output): bool
-    {
-        $lower = $this->normalizeYtdlpError($output);
-        foreach ([
-            'the page needs to be reloaded',
-            'cookies are no longer valid',
-            'cookies have been rotated',
-            'failed to decrypt',
-            "sign in to confirm you're not a bot",
-        ] as $needle) {
-            if (str_contains($lower, $needle)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private function isTransientYtdlpError(string $output): bool
-    {
-        $lower = $this->normalizeYtdlpError($output);
-        foreach ([
-            'the page needs to be reloaded',
-            "sign in to confirm you're not a bot",
-            'http error 429',
-            'http error 500',
-            'http error 502',
-            'http error 503',
-            'http error 504',
-            'timed out',
-            'temporary failure',
-            'connection reset',
-            'connection aborted',
-            'unable to download webpage',
-        ] as $needle) {
-            if (str_contains($lower, $needle)) {
-                return true;
-            }
-        }
-        return false;
-    }
-    private function fallbackVideoFormat(string $format): string
-    {
-        if (!str_contains($format, 'height<=1080')) {
-            return $format;
-        }
-        return str_replace('height<=1080', 'height<=720', $format);
-    }
-
-    private function resolveVideoFormat(string $url): string
-    {
-        $host = strtolower(parse_url($url, PHP_URL_HOST) ?? '');
-        if (strpos($host, 'youtube.com') !== false || strpos($host, 'youtu.be') !== false) {
-            return "bestvideo[height<=1080][vcodec^=avc1]+bestaudio[ext=m4a]/best[height<=1080][vcodec^=avc1]";
-        }
-        if (strpos($host, 'nicovideo.jp') !== false || strpos($host, 'nico.ms') !== false) {
-            return "bestvideo[height<=1080]+bestaudio/best";
-        }
-        if (strpos($host, 'tiktok.com') !== false) {
-            return "bestvideo+bestaudio/best";
-        }
-        return "bestvideo[height<=1080]+bestaudio/best";
-    }
-    private function assertWithinDownloadLimits(array $meta, string $url): void
-    {
-        $maxSeconds = defined('MEEL_MAX_DOWNLOAD_SECONDS') ? (int) MEEL_MAX_DOWNLOAD_SECONDS : 7200;
-        $maxBytes = defined('MEEL_MAX_DOWNLOAD_BYTES') ? (int) MEEL_MAX_DOWNLOAD_BYTES : (2 * 1024 * 1024 * 1024);
-        $duration = (int) ($meta['duration'] ?? 0);
-        if ($duration > $maxSeconds) {
-            throw new DownloadException(
-                meel_t_or('upload.download.duration_limit', 'Durasi {duration} detik melebihi batas {max} detik.', ['duration' => $duration, 'max' => $maxSeconds]),
-                $url,
-                'limits'
-            );
-        }
-        $filesize = (int) ($meta['filesize'] ?? ($meta['filesize_approx'] ?? 0));
-        if ($filesize > $maxBytes) {
-            throw new DownloadException(
-                meel_t_or('upload.download.size_limit', 'Ukuran {size} melebihi batas {max}.', ['size' => self::formatBytes($filesize), 'max' => self::formatBytes($maxBytes)]),
-                $url,
-                'limits'
-            );
-        }
-    }
-    private static function formatBytes(int $bytes): string
-    {
-        $units = ['B', 'KB', 'MB', 'GB'];
-        $i = 0;
-        $value = (float) $bytes;
-        while ($value >= 1024 && $i < count($units) - 1) {
-            $value /= 1024;
-            $i++;
-        }
-        return round($value, $i === 0 ? 0 : 1) . ' ' . $units[$i];
-    }
     public function processDownload(string $url, string $type): string
     {
         $url = trim($url);
@@ -588,21 +429,6 @@ class DownloadService extends TranscoderBase
             @unlink($tmp);
         }
     }
-    private function resolveTrackMetadata(array $meta): array
-    {
-        $title_candidates = array_values(array_filter(
-            [$meta['title'] ?? '', $meta['fulltitle'] ?? '', $meta['alt_title'] ?? '', $meta['track'] ?? ''],
-            fn($t) => $t !== '' && mb_substr(trim($t), -3) !== '...'
-        ));
-        usort($title_candidates, fn($a, $b) => mb_strlen($b) <=> mb_strlen($a));
-        return [
-            'title' => $title_candidates[0] ?? $meta['title'] ?? "Upload_" . time(),
-            'artist' => $meta['artist'] ?? ($meta['uploader'] ?? 'Unknown Artist'),
-            'album' => $meta['album'] ?? 'Single',
-            'duration' => (int)($meta['duration'] ?? 0),
-            'description' => !empty($meta['description']) ? $meta['description'] : 'Upload by MEeL Engine',
-        ];
-    }
     private function buildDownloadContext(
         string $type,
         array $track,
@@ -653,53 +479,6 @@ class DownloadService extends TranscoderBase
             . " --write-thumbnail" . $info_args . " --newline "
             . escapeshellarg($dl_url) . " 2>&1";
         return $ctx;
-    }
-    private function readDownloadInfoJson(array $ctx): ?array
-    {
-        $stem = $ctx['download_stem'] ?? $ctx['temp_id'] ?? null;
-        if ($stem === null || $stem === '') {
-            return null;
-        }
-        $dir = $ctx['staging_dir'] ?? $ctx['shm_temp'] ?? null;
-        if ($dir === null || $dir === '') {
-            return null;
-        }
-        $files = glob(rtrim((string) $dir, '/') . '/' . $stem . '.info.json') ?: [];
-        if (empty($files)) {
-            return null;
-        }
-        $raw = @file_get_contents($files[0], false, null, 0, self::METADATA_CACHE_MAX_BYTES * 4);
-        if (!is_string($raw) || $raw === '') {
-            return null;
-        }
-        $data = json_decode($raw, true);
-        return is_array($data) && $data !== [] ? $data : null;
-    }
-    private function promoteStagedArtifacts(array $ctx, array $track): string
-    {
-        $dir = rtrim((string) $ctx['staging_dir'], '/');
-        $stem = (string) ($ctx['download_stem'] ?? '');
-        $basename = getRomajiName((string) $track['title']);
-        if ($basename === '') {
-            $basename = 'video';
-        }
-        if ($stem === '' || $stem === $basename) {
-            return $basename;
-        }
-        if (file_exists($dir . '/' . $basename . '.mp4')) {
-            $basename .= '-' . substr(md5(uniqid('', true)), -4);
-        }
-        foreach (glob($dir . '/' . $stem . '.*') ?: [] as $file) {
-            $ext = strtolower((string) pathinfo($file, PATHINFO_EXTENSION));
-            if ($ext === 'json') {
-                @unlink($file);
-                continue;
-            }
-            if (!@rename($file, $dir . '/' . $basename . '.' . $ext)) {
-                @unlink($file);
-            }
-        }
-        return $basename;
     }
     private function processDownloadSinglePass(
         int $queue_id,
@@ -873,38 +652,6 @@ class DownloadService extends TranscoderBase
             'disconnected' => $client_disconnected,
         ];
     }
-    private function reportDownloadProgress(string $line): void
-    {
-        if (preg_match('/\[download\]\s+(\d+(?:\.\d+)?)%\s+of\s+([\d.]+\s*\S+)\s+at\s+([\d.]+\s*\S+\/s)(?:\s+ETA\s+([\d:]+))?(?:\s+\(frag\s+(\d+)\/(\d+)\))?/', $line, $m)) {
-            $pct = min(100, (float) $m[1]);
-            $this->emit('download_progress', [
-                'pct' => (int) round($pct),
-                'eta' => isset($m[4]) ? 'ETA ' . $m[4] : '',
-                'speed' => $m[3] ?? '',
-                'size' => $m[2] ?? '',
-                'frag' => (isset($m[5], $m[6]) && $m[6]) ? $m[5] . ' / ' . $m[6] : '',
-            ]);
-            return;
-        }
-        if (preg_match('/\[download\]\s+(\d+(?:\.\d+)?)%/', $line, $m)) {
-            $pct = min(100, (float) $m[1]);
-            $this->emit('download_progress', ['pct' => (int) round($pct)]);
-        }
-    }
-    private function cleanStagedArtifacts(array $ctx): void
-    {
-        if ($ctx['type'] === 'music' && !empty($ctx['temp_id'])) {
-            foreach (glob($ctx['shm_temp'] . "/" . $ctx['temp_id'] . ".*") ?: [] as $f) {
-                $this->removeFile($f);
-            }
-            return;
-        }
-        if ($ctx['type'] === 'video' && !empty($ctx['basename'])) {
-            foreach (glob($ctx['staging_dir'] . $ctx['basename'] . ".*") ?: [] as $f) {
-                $this->removeFile($f);
-            }
-        }
-    }
     private function stagedArtifactsExist(array $ctx): bool
     {
         if ($ctx['type'] === 'music') {
@@ -918,18 +665,6 @@ class DownloadService extends TranscoderBase
         $stem = $ctx['download_stem'] ?? $ctx['basename'];
         $expected = $ctx['staging_dir'] . $stem . ".mp4";
         return file_exists($expected) && filesize($expected) > 0;
-    }
-    private function describeDownloadFailure(string $error_log, bool $frag_retry_abort): string
-    {
-        if ($frag_retry_abort) {
-            return meel_t_or('upload.download.fragment_retry_timeout', 'Timeout: yt-dlp gagal mengunduh fragment berulang kali (retry 1/10, 2/10, dst). Proses dihentikan otomatis. Coba lagi nanti atau gunakan URL lain.');
-        }
-        $lines = array_filter(explode("\n", $error_log), fn($l) => $l !== '');
-        $lines = array_slice($lines, -10);
-        $detail = trim(implode("\n", $lines));
-        return $detail !== ''
-            ? meel_t_or('upload.download.failed_detail', "Download gagal:\n{detail}", ['detail' => $detail])
-            : meel_t_or('upload.download.failed_no_detail', 'Download gagal tanpa detail error.');
     }
     private function finalizeMusic(
         string $temp_id,
@@ -1126,38 +861,6 @@ class DownloadService extends TranscoderBase
         $this->emit('done', ['title' => $title, 'url' => 'index.php']);
         return "DONE:" . $title;
     }
-    private function findDownloadedThumbnail(string $shm_temp, string $basename): ?string
-    {
-        foreach (glob("$shm_temp/{$basename}.*") as $f) {
-            $ext = pathinfo($f, PATHINFO_EXTENSION);
-            if (in_array(strtolower($ext), ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
-                return $f;
-            }
-        }
-        return null;
-    }
-    private function prepareWorkFolder(string $basename): array
-    {
-        $flock_path = sys_get_temp_dir() . '/meel_transcode_folder.lock';
-        $lock_fp = fopen($flock_path, 'c');
-        $locked = $lock_fp !== false && flock($lock_fp, LOCK_EX);
-        $folder_name = meel_allocate_unique_dir(MEEL_HDD_VIDEO_DIR, $basename);
-        $db_filename = "video/{$folder_name}/{$folder_name}.m3u8";
-        $shm_temp = $this->getShmTempPath();
-        $work_folder = "$shm_temp/{$folder_name}/";
-        if (!is_dir($work_folder)) {
-            $this->ensureDir($work_folder);
-        }
-        if ($locked) {
-            flock($lock_fp, LOCK_UN);
-            fclose($lock_fp);
-        }
-        return [
-            'folder_name' => $folder_name,
-            'db_filename' => $db_filename,
-            'work_folder' => $work_folder,
-        ];
-    }
     /**
      * @return array{db_thumb:string,generated:bool}
      */
@@ -1189,47 +892,6 @@ class DownloadService extends TranscoderBase
         }
         return ['db_thumb' => $db_thumb, 'generated' => $thumb_generated];
     }
-    /**
-     * @param string[] $paths
-     * @return string[]
-     */
-    private function safeCleanupPaths(array $paths): array
-    {
-        $safe = [];
-        foreach ($paths as $path) {
-            if (!is_string($path) || trim($path) === '') {
-                continue;
-            }
-            if (is_dir($path)) {
-                continue;
-            }
-            $safe[] = $path;
-        }
-        return $safe;
-    }
-    private function prepareSpriteFolder(): array
-    {
-        $shm_base = (is_writable('/dev/shm') ? '/dev/shm' : sys_get_temp_dir());
-        $ram_folder = $shm_base . '/meel_sprite_' . uniqid() . '/';
-        if (!is_dir($ram_folder)) {
-            $this->ensureDir($ram_folder, 0777);
-        }
-        return [
-            'folder' => $ram_folder,
-            'sprite' => $ram_folder . 'thumb_sprite.webp',
-            'vtt' => $ram_folder . 'thumbnails.vtt',
-        ];
-    }
-    private function hlsJobEnv(): array
-    {
-        $lib_path = '/usr/lib/x86_64-linux-gnu:/usr/local/lib';
-        return [
-            'LD_LIBRARY_PATH' => $lib_path,
-            'PATH' => '/usr/local/bin:/usr/bin:/bin',
-            'LC_ALL' => 'en_US.UTF-8',
-        ];
-    }
-
     /**
      * @return string[]
      */
@@ -1281,69 +943,6 @@ class DownloadService extends TranscoderBase
         return $hls_cmd;
     }
 
-    private function buildParallelJobs(
-        string $folder_name,
-        int $queue_id,
-        string $work_folder,
-        string $staging_mp4,
-        string $work_m3u8,
-        ?array $sprite_data
-    ): array {
-        $hls_env = $this->hlsJobEnv();
-        $hls_cmd = $this->buildHlsCommand($folder_name, $work_folder, $staging_mp4, $work_m3u8);
-        $jobs = [
-            'hls' => [
-                'cmd' => $hls_cmd,
-                'env' => $hls_env,
-                'label' => 'ffmpeg HLS (' . $folder_name . ')',
-                'task_type' => 'transcode_dl',
-                'queue_id' => $queue_id,
-                'pid_file' => true,
-                'required' => true,
-                'progress' => true,
-                'max_pct' => 99,
-            ],
-        ];
-        if ($sprite_data) {
-            $jobs['sprite'] = [
-                'cmd' => $sprite_data['cmd'],
-                'env' => $sprite_data['env'],
-                'label' => 'ffmpeg sprite (' . $folder_name . ')',
-                'task_type' => '',
-                'queue_id' => 0,
-                'pid_file' => false,
-                'required' => false,
-                'progress' => false,
-                'max_pct' => 99,
-            ];
-        }
-        return $jobs;
-    }
-    private function collectSpriteArtifacts(?array $sprite_data, string $sprite_file, string $vtt_file, string $work_folder): void
-    {
-        if ($sprite_data && file_exists($sprite_file) && filesize($sprite_file) > 0) {
-            $this->generateVTT(
-                $vtt_file,
-                $sprite_data['total_frames'],
-                $sprite_data['interval'],
-                $sprite_data['duration'],
-                $sprite_data['w'],
-                $sprite_data['cols']
-            );
-        } else {
-            error_log("[MEeL] WARN: sprite webp tidak terbentuk — skip VTT generation");
-        }
-        if (file_exists($sprite_file)) {
-            if (!$this->moveFile($sprite_file, $work_folder . 'thumb_sprite.webp')) {
-                error_log("[MEeL] WARN: Gagal move thumb_sprite.webp dari RAM ke: $work_folder");
-            }
-        }
-        if (file_exists($vtt_file)) {
-            if (!$this->moveFile($vtt_file, $work_folder . 'thumbnails.vtt')) {
-                error_log("[MEeL] WARN: Gagal move thumbnails.vtt dari RAM ke: $work_folder");
-            }
-        }
-    }
     /**
      * Jalankan beberapa proses ffmpeg sekaligus lalu awasi sampai semuanya
      * selesai.
@@ -1505,17 +1104,6 @@ class DownloadService extends TranscoderBase
         $result['_client_disconnected'] = $clientDisconnected;
         return $result;
     }
-    private function closePipes(array $s): void
-    {
-        if (!isset($s['pipes']) || !is_array($s['pipes'])) {
-            return;
-        }
-        foreach ($s['pipes'] as $p) {
-            if (is_resource($p)) {
-                fclose($p);
-            }
-        }
-    }
     private function emitFfmpegProgress(string $line, float $fileDur, int $maxPct): void
     {
         if ($fileDur <= 0) {
@@ -1654,18 +1242,6 @@ class DownloadService extends TranscoderBase
             error_log("[MEeL] finalizeVideo GAGAL: " . $e->getMessage());
             $this->emit('error', ['message' => $e->getMessage()]);
             return false;
-        }
-    }
-    private function rollbackFinalizeVideo(
-        string $hdd_target_folder,
-        string $db_thumb,
-        bool $thumb_generated
-    ): void {
-        if (is_dir($hdd_target_folder)) {
-            $this->removeDir($hdd_target_folder);
-        }
-        if ($thumb_generated && $db_thumb !== '' && !meel_is_default_thumbnail($db_thumb)) {
-            $this->removeFile(MEEL_HDD_THUMB_DIR . $db_thumb);
         }
     }
 }

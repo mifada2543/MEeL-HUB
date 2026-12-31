@@ -41,7 +41,15 @@ class VideoThumbnailFallbackTest extends TestCase
     }
     private function serviceSource(): string
     {
-        return (string) file_get_contents(MEEL_ROOT . '/modules/transcoder/DownloadService.php');
+        $src = '';
+        foreach ([
+            '/modules/transcoder/DownloadService.php',
+            '/modules/transcoder/DownloadMetadataTrait.php',
+            '/modules/transcoder/DownloadPipelineHelpersTrait.php',
+        ] as $rel) {
+            $src .= (string) file_get_contents(MEEL_ROOT . $rel);
+        }
+        return $src;
     }
     private function service(?string $ffmpeg = null): DownloadService
     {
