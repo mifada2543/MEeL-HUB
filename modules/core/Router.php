@@ -91,6 +91,7 @@ final class MeelRouter
         'api/post-encode' => ['handler' => 'controllers/api/post_encode.php', 'script' => '/controllers/api/post_encode.php'],
         'api/theme' => ['handler' => 'controllers/api/theme.php', 'script' => '/controllers/api/theme.php'],
         'api/ajax-refresh' => ['handler' => 'controllers/api/ajax_refresh.php', 'script' => '/controllers/api/ajax_refresh.php'],
+        'api/health' => ['handler' => 'controllers/api/health.php', 'script' => '/controllers/api/health.php'],
         'api/server-stats' => ['handler' => 'controllers/api/server_stats.php', 'script' => '/controllers/api/server_stats.php'],
         'api/server-stats-sse' => ['handler' => 'controllers/api/server_stats_sse.php', 'script' => '/controllers/api/server_stats_sse.php'],
         'api/notification' => ['handler' => 'controllers/api/notification.php', 'script' => '/controllers/api/notification.php'],

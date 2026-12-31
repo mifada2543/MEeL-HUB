@@ -152,6 +152,8 @@ AddType application/wasm .wasm
     RewriteRule ^ %1/api/post-encode [R=301,L,QSA]
     RewriteCond %{REQUEST_URI} ^(.*)/controllers/api/ajax_refresh\.php$ [NC]
     RewriteRule ^ %1/api/ajax-refresh [R=301,L,QSA]
+    RewriteCond %{REQUEST_URI} ^(.*)/controllers/api/health\.php$ [NC]
+    RewriteRule ^ %1/api/health [R=301,L,QSA]
     RewriteCond %{REQUEST_URI} ^(.*)/controllers/api/server_stats\.php$ [NC]
     RewriteRule ^ %1/api/server-stats [R=301,L,QSA]
     RewriteCond %{REQUEST_URI} ^(.*)/controllers/api/server_stats_sse\.php$ [NC]
