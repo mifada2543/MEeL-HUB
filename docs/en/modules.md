@@ -97,6 +97,8 @@ modules/
 ├── transcoder/             # Services extracted from Transcoder (extend TranscoderBase)
 │   ├── EncodeService.php   # encodeMusic() — download → Opus encode → thumbnail → INSERT music
 │   ├── DownloadService.php # processDownload() — URL download (yt-dlp) + video HLS finalization
+│   ├── DownloadMetadataTrait.php # yt-dlp metadata helpers: parsing, error detection, download limits
+│   ├── DownloadPipelineHelpersTrait.php # staging/rollback/HLS job helpers for DownloadService
 │   ├── TranscodeService.php# transcodeVideo() + ownsTranscodeFile() — audio/video transcode
 │   └── FfmpegUtils.php     # Trait: probeDuration(), generateSpriteAndVTT(), filesystem helpers
 └── autoload.php            # Class-map autoloader
@@ -393,6 +395,13 @@ collaborator — and both land exactly on the mechanism whose job is to
 **prevent** orphaned ffmpeg processes when a request dies mid-transcode. The
 seam is left open: as soon as there is a test harness that can exercise it end
 to end, the class can be extracted without rewriting its logic from scratch.
+
+Pure `DownloadService` helpers are split into two traits in the same directory:
+`DownloadMetadataTrait` (yt-dlp metadata parsing, error classification, download
+limits) and `DownloadPipelineHelpersTrait` (staging, rollback, parallel HLS job
+helpers). The traits are used by the same class so queue accounting state and
+child-process hooks in `TranscoderBase` stay intact; `runParallelFfmpeg()` remains
+a class method.
 
 **Moving the result to the HDD and recording it in the database** happen inside
 one transaction, and the important property is this: if anything fails midway,

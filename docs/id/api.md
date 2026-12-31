@@ -34,6 +34,7 @@ controllers/
 │   ├── post_encode.php       # Post-encode music (after yt-dlp)
 │   ├── theme.php             # Theme preference (GET/POST) — light/dark
 │   ├── ajax_refresh.php      # Refresh fragment AJAX (search, dll.)
+│   ├── health.php            # Health check publik (JSON, DB/storage/ffmpeg)
 │   ├── server_stats.php      # Statistik server (JSON)
 │   ├── server_stats_sse.php  # Statistik server via Server-Sent Events
 │   ├── notification.php      # Notifikasi user (tandai sudah dibaca, jumlah)
@@ -788,7 +789,7 @@ Backfill sekali jalan untuk media lama:
 
 ### Video Preview by ID
 
-`video/stream.php?preview=<id>` dipanggil oleh kartu video (`video/cards.php`) lewat atribut `data-video-preview`. Endpoint ini memerlukan token sesi `$_SESSION['video_previews'][$id]` yang dibuat saat kartu dirender dan kedaluwarsa setelah 43200 detik (12 jam); tanpa token → `403`. Hanya video dengan filename HLS `^video/[^/]+/[^/]+\.m3u8$` yang diterima (selain itu → `404`). Setelah `authorize_stream($id)` dan `meel_register_stream_path()`, responsnya berupa JSON `{ "url": "<path HLS>" }` dengan `Content-Type: application/json` dan `Cache-Control: private, no-store` — bukan file media langsung.
+`video/stream.php?preview=<id>` dipanggil oleh kartu video (`video/cards.php`) lewat atribut `data-video-preview`. Endpoint ini memerlukan token sesi `$_SESSION['video_previews'][$id]` yang dibuat saat kartu dirender dan kedaluwarsa setelah 43200 detik (12 jam); tanpa token → `403`. Hanya video dengan filename HLS `^video/[^/]+/[^/]+\.m3u8$` yang diterima (selain itu → `404`). Setelah `authorize_stream($id)` dan `meel_register_stream_path()`, token pratinjau diperpanjang (sliding refresh) lalu responsnya berupa JSON `{ "url": "<path HLS>" }` dengan `Content-Type: application/json` dan `Cache-Control: private, no-store` — bukan file media langsung.
 
 ### Music Stream by ID
 
@@ -1038,6 +1039,12 @@ API polling catur real-time via LAN. **Semua endpoint wajib login** (JSON `401` 
 Helper client di `arcade/chess/assets/js/api.js` — saat `401` redirect ke login.
 
 ---
+
+## Health Check
+
+**Endpoint:** `GET api/health` (handler: `controllers/api/health.php`)
+
+Endpoint publik tanpa autentikasi untuk pemantauan eksternal. Mengembalikan JSON `{ "status": "ok" | "degraded", "checks": { "database", "storage", "ffmpeg", "ffprobe" }, "timestamp" }` dengan `Cache-Control: no-store`. HTTP `200` bila semua siap, `503` bila ada dependensi yang gagal (termasuk database tidak tersedia). Tidak pernah mengembalikan kredensial atau path server.
 
 ## Rhythm Game Endpoints (MEeL!Mania, `arcade/rhythm/api/`)
 

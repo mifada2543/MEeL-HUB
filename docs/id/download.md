@@ -178,6 +178,8 @@ Timeout parallel-ffmpeg dihitung `max(120, ceil($file_dur * 2))` dengan paramete
 
 Bila validasi menemukan segmen yang tidak memenuhi pemeriksaan *self-contained*, `DownloadService`/`Uploader` **tidak lagi** melakukan encode ulang otomatis dan tidak menghapus media. Video tetap dipublikasikan dengan `encode_status='ok'`; diagnostik ditulis ke `repair_note`, respons upload menjadi `status: success` + `warning`, dan antrean tetap `completed`. Perbaikan dilakukan manual oleh admin lewat `/admin/verify-video` (lihat [Keamanan Perbaikan Video](security.md#keamanan-perbaikan-video)).
 
+Sebelum HLS dibuat, sumber dengan codec selain H.264 atau pixel format selain `yuv420p` (mis. HEVC, 10-bit, 4:4:4) dideteksi lewat `meel_video_needs_reencode()` dan di-encode ulang ke H.264 `yuv420p` dengan GOP tertutup serta `independent_segments`. Segmen HLS upload memakai durasi 10 detik agar selaras dengan `HLS_SEGMENT_DURATION` dan buffer pemutar.
+
 ---
 
 ## 5. 🧪 Prosedur Pengujian

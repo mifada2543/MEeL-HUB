@@ -97,6 +97,8 @@ modules/
 ├── transcoder/             # Service hasil pemecahan Transcoder (extend TranscoderBase)
 │   ├── EncodeService.php   # encodeMusic() — download → encode Opus → thumbnail → INSERT music
 │   ├── DownloadService.php # processDownload() — unduh URL (yt-dlp) + finalisasi video HLS
+│   ├── DownloadMetadataTrait.php # Helper metadata yt-dlp: parsing, deteksi error, batas unduhan
+│   ├── DownloadPipelineHelpersTrait.php # Helper staging/rollback/HLS job untuk DownloadService
 │   ├── TranscodeService.php# transcodeVideo() + ownsTranscodeFile() — transcode audio/video
 │   └── FfmpegUtils.php     # Trait: probeDuration(), generateSpriteAndVTT(), helper filesystem
 └── autoload.php            # Class-map autoloader
@@ -390,6 +392,12 @@ persis di mekanisme yang tugasnya **mencegah** proses ffmpeg yatim ketika
 request mati di tengah transcode. Seam-nya dibiarkan: begitu ada harness uji
 yang bisa mengujinya ujung ke ujung, kelasnya bisa diekstrak tanpa menurunkan
 logikanya dari nol.
+
+Helper murni `DownloadService` dipisah ke dua trait di direktori yang sama:
+`DownloadMetadataTrait` (parsing metadata yt-dlp, klasifikasi error, batas unduhan)
+dan `DownloadPipelineHelpersTrait` (staging, rollback, job HLS paralel). Trait
+dipakai oleh kelas yang sama sehingga state akuntansi antrean dan hook proses
+anak di `TranscoderBase` tetap utuh; `runParallelFfmpeg()` tetap method kelas.
 
 **Pemindahan ke HDD + pencatatan database** dibungkus dalam satu transaksi,
 dan sifat pentingnya: kalau ada apa pun yang gagal di tengah, sistem TIDAK

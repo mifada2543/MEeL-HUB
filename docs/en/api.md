@@ -35,6 +35,7 @@ controllers/
 │   ├── post_encode.php       # Post-encode music (after yt-dlp)
 │   ├── theme.php             # Theme preference (GET/POST) — light/dark
 │   ├── ajax_refresh.php      # AJAX fragment refresh (search, etc.)
+│   ├── health.php            # Public health check (JSON, DB/storage/ffmpeg)
 │   ├── server_stats.php      # Server statistics (JSON)
 │   ├── server_stats_sse.php  # Server statistics via Server-Sent Events
 │   ├── notification.php      # User notifications (mark read, get count)
@@ -789,7 +790,7 @@ One-off backfill for pre-existing media:
 
 ### Video Preview by ID
 
-`video/stream.php?preview=<id>` is called by video cards (`video/cards.php`) through the `data-video-preview` attribute. It requires the session token `$_SESSION['video_previews'][$id]`, created when the card is rendered and expiring after 43200 seconds (12 hours); without it the request returns `403`. Only videos whose filename matches the HLS pattern `^video/[^/]+/[^/]+\.m3u8$` are accepted (otherwise `404`). After `authorize_stream($id)` and `meel_register_stream_path()`, the response is JSON `{ "url": "<HLS path>" }` with `Content-Type: application/json` and `Cache-Control: private, no-store` — not the media file itself.
+`video/stream.php?preview=<id>` is called by video cards (`video/cards.php`) through the `data-video-preview` attribute. It requires the session token `$_SESSION['video_previews'][$id]`, created when the card is rendered and expiring after 43200 seconds (12 hours); without it the request returns `403`. Only videos whose filename matches the HLS pattern `^video/[^/]+/[^/]+\.m3u8$` are accepted (otherwise `404`). After `authorize_stream($id)` and `meel_register_stream_path()`, the preview token is extended (sliding refresh) and the response is JSON `{ "url": "<HLS path>" }` with `Content-Type: application/json` and `Cache-Control: private, no-store` — not the media file itself.
 
 ### Music Stream by ID
 
@@ -1042,6 +1043,12 @@ Real-time LAN chess polling API. **All endpoints require login** (JSON `401` +
 Client helpers live in `arcade/chess/assets/js/api.js` — on `401` it redirects to login.
 
 ---
+
+## Health Check
+
+**Endpoint:** `GET api/health` (handler: `controllers/api/health.php`)
+
+Public, unauthenticated endpoint for external monitoring. Returns JSON `{ "status": "ok" | "degraded", "checks": { "database", "storage", "ffmpeg", "ffprobe" }, "timestamp" }` with `Cache-Control: no-store`. HTTP `200` when all dependencies are ready, `503` when any fails (including unavailable database). Never returns credentials or server paths.
 
 ## Rhythm Game Endpoints (MEeL!Mania, `arcade/rhythm/api/`)
 

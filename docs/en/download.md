@@ -178,6 +178,8 @@ The parallel-ffmpeg timeout is computed as `max(120, ceil($file_dur * 2))` with 
 
 When validation finds segments that fail the *self-contained* check, `DownloadService`/`Uploader` no longer re-encode automatically and no longer delete the media. The video is still published with `encode_status='ok'`; diagnostics go into `repair_note`, the upload response becomes `status: success` + `warning`, and the queue row stays `completed`. Repair is a manual admin action via `/admin/verify-video` (see [Video Repair Security](security.md#video-repair-security)).
 
+Before HLS is created, sources with a codec other than H.264 or a pixel format other than `yuv420p` (e.g. HEVC, 10-bit, 4:4:4) are detected via `meel_video_needs_reencode()` and re-encoded to H.264 `yuv420p` with a closed GOP and `independent_segments`. Upload HLS segments use a 10-second duration to match `HLS_SEGMENT_DURATION` and the player buffer.
+
 ---
 
 ## 5. 🧪 Testing Procedure
