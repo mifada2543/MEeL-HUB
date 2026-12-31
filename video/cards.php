@@ -24,7 +24,7 @@ if (!function_exists('meel_render_video_card')) {
         if ($has_preview) {
             unset($_SESSION['video_previews'][$id]);
             $_SESSION['video_previews'][$id] = time();
-            if (count($_SESSION['video_previews']) > 500) {
+            if (count($_SESSION['video_previews']) > 600) {
                 unset($_SESSION['video_previews'][array_key_first($_SESSION['video_previews'])]);
             }
         }

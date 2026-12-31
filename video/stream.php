@@ -44,6 +44,8 @@ if (isset($_GET['preview'])) {
     }
     authorize_stream($id);
     meel_register_stream_path($file, $id);
+    unset($_SESSION['video_previews'][$id]);
+    $_SESSION['video_previews'][$id] = time();
     session_write_close();
 
     $path = implode('/', array_map('rawurlencode', explode('/', $file)));

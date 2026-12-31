@@ -2,7 +2,6 @@
 (() => {
   const hlsScript = document.currentScript.dataset.hlsSrc;
   const hover = matchMedia("(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)");
-  const positions = new Map();
   const controlsIdleMs = 1800;
   const audioStorageKey = window.MEEL_KEYS && window.MEEL_KEYS.VIDEO_PREVIEW_AUDIO;
   let current;
@@ -51,12 +50,27 @@
     if (!hlsReady) {
       hlsReady = new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = hlsScript;
-        script.onload = () => window.Hls ? resolve(window.Hls) : reject(new Error("HLS tidak tersedia"));
-        script.onerror = () => {
+        let settled = false;
+        const fail = () => {
+          if (settled) return;
+          settled = true;
           script.remove();
           reject(new Error("HLS gagal dimuat"));
         };
+        script.src = hlsScript;
+        script.async = true;
+        script.onload = () => {
+          if (settled) return;
+          clearTimeout(timeout);
+          if (window.Hls) {
+            settled = true;
+            resolve(window.Hls);
+          } else {
+            fail();
+          }
+        };
+        script.onerror = fail;
+        const timeout = setTimeout(fail, 10000);
         document.head.append(script);
       }).catch((error) => {
         hlsReady = null;
@@ -65,16 +79,12 @@
     }
     return hlsReady;
   }
-  function stop({ completed = false } = {}) {
+  function stop() {
     if (!current) return;
     const job = current;
     current = null;
-    const key = job.card.dataset.videoPreview;
-    if (completed) positions.delete(key);
-    else if (job.card.dataset.previewActive && Number.isFinite(job.video.currentTime)) {
-      positions.set(key, job.video.currentTime);
-    }
     clearTimeout(job.timer);
+    clearTimeout(job.retryTimer);
     hideControls(job);
     job.request.abort();
     job.visibility?.disconnect();
@@ -108,7 +118,7 @@
   }
   function begin(card) {
     stop();
-    current = { card, request: new AbortController(), position: positions.get(card.dataset.videoPreview) ?? 0 };
+    current = { card, request: new AbortController() };
     return current;
   }
   function formatTime(seconds) {
@@ -240,9 +250,7 @@
         updateTime();
       });
       video.addEventListener("error", close);
-      video.addEventListener("ended", () => {
-        if (current === job) stop({ completed: true });
-      });
+      video.addEventListener("ended", close);
       video.addEventListener("playing", () => {
         if (current !== job) return;
         job.card.dataset.previewActive = "true";
@@ -268,28 +276,43 @@
       });
       job.visibility.observe(job.card);
       if (nativeHls) {
-        if (job.position > 0) {
-          video.addEventListener("loadedmetadata", () => {
-            if (current === job && job.position < video.duration) video.currentTime = job.position;
-          }, { once: true });
-        }
         video.src = url;
         startPlayback();
       } else {
-        const hls = new Hls({
-          maxBufferLength: 10,
-          maxMaxBufferLength: 10,
-          backBufferLength: 15,
-          startPosition: job.position,
-        });
-        job.hls = hls;
-        hls.on(Hls.Events.ERROR, (_event, data) => { if (data.fatal) close(); });
-        hls.on(Hls.Events.MEDIA_ATTACHED, () => { if (current === job) hls.loadSource(url); });
-        hls.on(Hls.Events.MANIFEST_PARSED, () => { if (current === job) startPlayback(); });
-        hls.attachMedia(video);
+        const attachHls = (startPosition) => {
+          const hls = new Hls({
+            maxBufferLength: 45,
+            maxMaxBufferLength: 90,
+            backBufferLength: 30,
+            startPosition,
+          });
+          job.hls = hls;
+          hls.on(Hls.Events.ERROR, (_event, data) => {
+            if (!data.fatal || current !== job) return;
+            if (!job.hlsRetried) {
+              job.hlsRetried = true;
+              hls.destroy();
+              job.hls = null;
+              attachHls(0);
+              return;
+            }
+            close();
+          });
+          hls.on(Hls.Events.MEDIA_ATTACHED, () => { if (current === job) hls.loadSource(url); });
+          hls.on(Hls.Events.MANIFEST_PARSED, () => { if (current === job) startPlayback(); });
+          hls.attachMedia(video);
+        };
+        attachHls(0);
       }
     } catch {
-      if (current === job) stop();
+      if (current !== job) return;
+      if (!job.retried) {
+        job.retried = true;
+        job.started = false;
+        job.retryTimer = setTimeout(() => { if (current === job) play(job); }, 500);
+        return;
+      }
+      stop();
     }
   }
   document.addEventListener("pointerover", (event) => {
