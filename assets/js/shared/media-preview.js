@@ -4,8 +4,39 @@
   const hover = matchMedia("(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)");
   const positions = new Map();
   const controlsIdleMs = 1800;
+  const audioStorageKey = window.MEEL_KEYS && window.MEEL_KEYS.VIDEO_PREVIEW_AUDIO;
   let current;
   let hlsReady;
+  function readAudioPrefs() {
+    const fallback = { muted: true, volume: 1 };
+    if (!audioStorageKey) return fallback;
+    try {
+      const raw = sessionStorage.getItem(audioStorageKey);
+      if (!raw) return fallback;
+      const saved = JSON.parse(raw);
+      if (!saved || typeof saved !== "object") return fallback;
+      const volume = Number(saved.volume);
+      const safeVolume = Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 1;
+      return { muted: saved.muted !== false || safeVolume === 0, volume: safeVolume };
+    } catch (e) {
+      return fallback;
+    }
+  }
+  function writeAudioPrefs(video) {
+    if (!audioStorageKey || !video) return;
+    const volume = Number.isFinite(video.volume) ? Math.min(1, Math.max(0, video.volume)) : 1;
+    try {
+      sessionStorage.setItem(audioStorageKey, JSON.stringify({
+        muted: !!video.muted || volume === 0,
+        volume: volume,
+      }));
+    } catch (e) {}
+  }
+  function syncAudioControls(job) {
+    if (!job?.video || !job.sound) return;
+    job.sound.setAttribute("aria-pressed", String(!job.video.muted && job.video.volume > 0));
+    if (job.volume) job.volume.value = String(job.video.volume);
+  }
   function miniPlayerActive() {
     const shell = document.getElementById("mini-player-shell");
     const shellVisible = !!shell && shell.style.display !== "none";
@@ -55,8 +86,9 @@
       job.video.remove();
       job.progress.remove();
       job.time.remove();
-      job.sound.setAttribute("aria-pressed", "false");
-      job.volume.value = "1";
+      const savedAudio = readAudioPrefs();
+      job.sound.setAttribute("aria-pressed", String(!savedAudio.muted && savedAudio.volume > 0));
+      job.volume.value = String(savedAudio.volume);
       job.toggle.setAttribute("aria-label", MEEL_I18N.js('js.media_preview.play', 'Putar pratinjau'));
     }
     delete job.card.dataset.previewActive;
@@ -95,9 +127,11 @@
     job.started = true;
     clearTimeout(job.timer);
     job.timer = setTimeout(stop, 15000);
+    const audioPrefs = readAudioPrefs();
     const video = document.createElement("video");
-    video.muted = true;
-    video.defaultMuted = true;
+    video.volume = audioPrefs.volume;
+    video.muted = audioPrefs.muted || audioPrefs.volume === 0;
+    video.defaultMuted = video.muted;
     video.playsInline = true;
     const nativeHls = video.canPlayType("application/vnd.apple.mpegurl") !== "";
     try {
@@ -139,7 +173,37 @@
       job.toggle = frame.querySelector(".meel-video-preview-toggle");
       frame.insertBefore(video, frame.querySelector("a"));
       frame.append(progress, time);
+      syncAudioControls(job);
       const close = () => { if (current === job) stop(); };
+      function startPlayback() {
+        if (current !== job) return;
+        let attempt;
+        try {
+          attempt = video.play();
+        } catch (error) {
+          attempt = Promise.reject(error);
+        }
+        if (!attempt || typeof attempt.then !== "function") return;
+        attempt.catch(() => {
+          if (current !== job) return;
+          if (video.muted) {
+            stop();
+            return;
+          }
+          video.muted = true;
+          syncAudioControls(job);
+          let retry;
+          try {
+            retry = video.play();
+          } catch (error) {
+            stop();
+            return;
+          }
+          if (retry && typeof retry.then === "function") {
+            retry.catch(() => { if (current === job) stop(); });
+          }
+        });
+      }
       let scrubbing = false;
       function renderTime(position) {
         const elapsed = formatTime(position);
@@ -197,8 +261,7 @@
       video.addEventListener("pause", updatePlayState);
       video.addEventListener("volumechange", () => {
         if (current !== job) return;
-        job.sound.setAttribute("aria-pressed", String(!video.muted && video.volume > 0));
-        job.volume.value = String(video.volume);
+        syncAudioControls(job);
       });
       job.visibility = new IntersectionObserver(([entry]) => {
         if (!entry.isIntersecting) close();
@@ -211,7 +274,7 @@
           }, { once: true });
         }
         video.src = url;
-        video.play().catch(close);
+        startPlayback();
       } else {
         const hls = new Hls({
           maxBufferLength: 10,
@@ -222,7 +285,7 @@
         job.hls = hls;
         hls.on(Hls.Events.ERROR, (_event, data) => { if (data.fatal) close(); });
         hls.on(Hls.Events.MEDIA_ATTACHED, () => { if (current === job) hls.loadSource(url); });
-        hls.on(Hls.Events.MANIFEST_PARSED, () => { if (current === job) video.play().catch(close); });
+        hls.on(Hls.Events.MANIFEST_PARSED, () => { if (current === job) startPlayback(); });
         hls.attachMedia(video);
       }
     } catch {
@@ -280,6 +343,8 @@
     if (!Number.isFinite(level)) return;
     job.video.volume = level;
     job.video.muted = level === 0;
+    writeAudioPrefs(job.video);
+    syncAudioControls(job);
   });
   document.addEventListener("click", (event) => {
     if (miniPlayerActive()) return;
@@ -298,6 +363,8 @@
       const audible = !video.muted && video.volume > 0;
       if (!audible && video.volume === 0) video.volume = 1;
       video.muted = audible;
+      writeAudioPrefs(video);
+      syncAudioControls(job);
       return;
     }
     const button = event.target.closest(".meel-video-preview-button");

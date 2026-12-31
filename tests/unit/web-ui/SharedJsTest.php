@@ -17,6 +17,7 @@ class SharedJsTest extends TestCase
         'GLOW_ENABLED' => 'meel_glow_enabled',
         'MINI_PLAYER_POS' => 'meel_mini_player_pos',
         'VIDEO_NOW_PLAYING' => 'meel_video_now_playing',
+        'VIDEO_PREVIEW_AUDIO' => 'meel_video_preview_audio',
         'UPSCALE_ENABLED' => 'meel_upscale_enabled',
         'UPSCALE_MODEL' => 'meel_upscale_model',
         'UPSCALE_MODE' => 'meel_upscale_mode',
