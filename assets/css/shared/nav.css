@@ -3,7 +3,7 @@ html {
 }
 body {
     overflow-x: hidden !important;
-    padding-top: 3.5rem;
+    padding-top: calc(3.5rem + env(safe-area-inset-top, 0px));
 }
 body > nav {
     position: fixed !important;
@@ -14,5 +14,26 @@ body > nav {
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     z-index: 50;
+    padding-top: env(safe-area-inset-top, 0px);
+}
+#nav-drawer,
+#nav-drawer-guest {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+}
+#nav-drawer a,
+#nav-drawer-guest a,
+#nav-drawer button,
+#nav-drawer-guest button {
+    touch-action: manipulation;
+}
+@media (hover: none) {
+    .media-card:hover,
+    .search-card:hover,
+    .video-card:hover,
+    .book-card:hover {
+        transform: none;
+    }
 }
 /* reference build: MEeL-C10H15N [59af81707cfcd2a7] */

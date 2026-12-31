@@ -226,7 +226,10 @@ if ($_nav_is_video) {
     <?php if (!$_nav_is_notif): ?>
     <button id="nav-hamburger"
         onclick="toggleNavDrawer()"
-        class="sm:hidden flex items-center justify-center w-10 h-10 rounded-xl bg-white/[.04] border border-white/[.06] text-gray-400 hover:text-white transition-all"
+        aria-controls="nav-drawer"
+        aria-expanded="false"
+        aria-label="<?= meel_te('nav.open_menu') ?>"
+        class="sm:hidden flex items-center justify-center w-11 h-11 rounded-xl bg-white/[.04] border border-white/[.06] text-gray-400 hover:text-white transition-all"
         title="<?= meel_te('nav.open_menu') ?>">
         <i data-lucide="menu" class="w-6 h-6"></i>
     </button>
@@ -237,6 +240,10 @@ if ($_nav_is_video) {
         onclick="toggleNavDrawer()"></div>
 
     <div id="nav-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label="<?= meel_te('nav.open_menu') ?>"
+        tabindex="-1"
         class="fixed top-0 right-0 h-[100dvh] w-72 sm:w-80 bg-[#0a0d14] border-l border-white/[.06] z-[310] transform translate-x-full transition-transform duration-300 ease-out hidden sm:hidden flex-col">
 
         <div class="flex items-center justify-between px-5 py-4 border-b border-white/[.05]">
@@ -280,12 +287,18 @@ if ($_nav_is_video) {
                     <?php endif; ?>
                 </div>
             </div>
-            <button onclick="toggleNavDrawer()" class="text-gray-600 hover:text-white p-1 transition-all" title="<?= meel_te('nav.close_menu') ?>">
+            <button onclick="toggleNavDrawer()" class="text-gray-600 hover:text-white p-2 w-11 h-11 flex items-center justify-center transition-all" title="<?= meel_te('nav.close_menu') ?>" aria-label="<?= meel_te('nav.close_menu') ?>">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
 
         <nav class="flex-1 overflow-y-auto py-4 space-y-1">
+            <a href="<?= $_nav_root ?>search"
+                title="<?= meel_te('common.action.search') ?>"
+                class="flex items-center gap-4 px-6 py-4 text-base text-gray-400 hover:text-white hover:bg-white/[.04] transition-all no-underline">
+                <i data-lucide="search" class="w-5 h-5 flex-shrink-0"></i>
+                <span><?= meel_te('common.action.search') ?></span>
+            </a>
             <a href="<?= $_nav_root ?>profile/notification"
                 title="<?= meel_te('common.nav.notification') ?>"
                 class="flex items-center gap-4 px-6 py-4 text-base text-gray-400 hover:text-blue-400 hover:bg-white/[.04] transition-all no-underline">
@@ -392,7 +405,10 @@ if ($_nav_is_video) {
 
     <button id="nav-hamburger-guest"
         onclick="toggleNavDrawerGuest()"
-        class="sm:hidden flex items-center justify-center w-10 h-10 rounded-xl bg-white/[.04] border border-white/[.06] text-gray-400 hover:text-white transition-all"
+        aria-controls="nav-drawer-guest"
+        aria-expanded="false"
+        aria-label="<?= meel_te('nav.menu') ?>"
+        class="sm:hidden flex items-center justify-center w-11 h-11 rounded-xl bg-white/[.04] border border-white/[.06] text-gray-400 hover:text-white transition-all"
         title="<?= meel_te('nav.menu') ?>">
         <i data-lucide="menu" class="w-6 h-6"></i>
     </button>
@@ -402,6 +418,10 @@ if ($_nav_is_video) {
         onclick="toggleNavDrawerGuest()"></div>
 
     <div id="nav-drawer-guest"
+        role="dialog"
+        aria-modal="true"
+        aria-label="<?= meel_te('nav.menu') ?>"
+        tabindex="-1"
         class="fixed top-0 right-0 h-[100dvh] w-72 sm:w-80 bg-[#0a0d14] border-l border-white/[.06] z-[310] transform translate-x-full transition-transform duration-300 ease-out hidden sm:hidden flex-col">
 
         <div class="flex items-center justify-between px-5 py-4 border-b border-white/[.05]">
@@ -415,12 +435,18 @@ if ($_nav_is_video) {
                     <div class="text-[9px] text-gray-400 font-medium uppercase tracking-tighter"><?= meel_te('nav.not_logged_in') ?></div>
                 </div>
             </div>
-            <button onclick="toggleNavDrawerGuest()" class="text-gray-600 hover:text-white p-1 transition-all">
+            <button onclick="toggleNavDrawerGuest()" class="text-gray-600 hover:text-white p-2 w-11 h-11 flex items-center justify-center transition-all" title="<?= meel_te('nav.close_menu') ?>" aria-label="<?= meel_te('nav.close_menu') ?>">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
 
         <nav class="flex-1 overflow-y-auto py-4 space-y-1">
+            <a href="<?= $_nav_root ?>search"
+                title="<?= meel_te('common.action.search') ?>"
+                class="flex items-center gap-4 px-6 py-4 text-base text-gray-400 hover:text-white hover:bg-white/[.04] transition-all no-underline">
+                <i data-lucide="search" class="w-5 h-5 flex-shrink-0"></i>
+                <span><?= meel_te('common.action.search') ?></span>
+            </a>
             <a href="<?= $_nav_root ?>auth/login"
                 class="flex items-center gap-4 px-6 py-4 text-base text-blue-400 hover:text-blue-300 hover:bg-blue-500/[.06] transition-all no-underline font-bold">
                 <i data-lucide="log-in" class="w-5 h-5 flex-shrink-0"></i>

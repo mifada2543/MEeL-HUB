@@ -21,91 +21,130 @@
         }
     });
 
+    var drawerState = { current: null, trigger: null };
+
+    function focusableIn(container) {
+        return Array.prototype.filter.call(
+            container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+            function (el) { return el.getClientRects().length > 0; }
+        );
+    }
+
+    function trapDrawerFocus(e) {
+        if (e.key !== 'Tab' || !drawerState.current) return;
+        var items = focusableIn(drawerState.current);
+        if (!items.length) {
+            e.preventDefault();
+            drawerState.current.focus();
+            return;
+        }
+        var first = items[0];
+        var last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+        }
+    }
+
+    function setDrawerTriggerExpanded(trigger, expanded) {
+        if (trigger) trigger.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    }
+
     function closeDrawerOnMainClick(e) {
         e.preventDefault();
         e.stopPropagation();
-        window.toggleNavDrawer();
+        if (drawerState.current) {
+            var isGuest = drawerState.current.id === 'nav-drawer-guest';
+            if (isGuest) window.toggleNavDrawerGuest(); else window.toggleNavDrawer();
+        }
+    }
+
+    function closeDrawer(drawerId, overlayId, triggerId, mainClass) {
+        var drawer = document.getElementById(drawerId);
+        var overlay = document.getElementById(overlayId);
+        var trigger = document.getElementById(triggerId);
+        var mainContent = document.getElementById('app-content-grid') || document.querySelector('main');
+        if (!drawer || !drawer.classList.contains('open')) return;
+        drawer.style.transform = '';
+        if (overlay) overlay.classList.add('hidden');
+        drawer.classList.remove('open');
+        document.body.style.overflow = '';
+        document.documentElement.style.overflow = '';
+        document.body.classList.remove('nav-drawer-open');
+        setDrawerTriggerExpanded(trigger, false);
+        if (mainContent) {
+            mainContent.classList.remove('blur-md');
+            mainContent.removeEventListener('click', closeDrawerOnMainClick);
+        }
+        document.removeEventListener('keydown', trapDrawerFocus);
+        drawerState.current = null;
+        drawerState.trigger = null;
+        setTimeout(function() {
+            if (!drawer.classList.contains('open')) {
+                drawer.classList.add('hidden');
+                drawer.classList.remove('flex');
+            }
+        }, 300);
+        if (trigger) trigger.focus();
+    }
+
+    function openDrawer(drawerId, overlayId, triggerId) {
+        var drawer = document.getElementById(drawerId);
+        var overlay = document.getElementById(overlayId);
+        var trigger = document.getElementById(triggerId);
+        var mainContent = document.getElementById('app-content-grid') || document.querySelector('main');
+        if (!drawer) return;
+        drawer.classList.remove('hidden');
+        drawer.classList.add('flex');
+        setTimeout(function() {
+            drawer.style.transform = 'translateX(0)';
+            drawer.classList.add('open');
+            drawer.focus();
+        }, 10);
+        if (overlay) overlay.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        document.documentElement.style.overflow = 'hidden';
+        document.body.classList.add('nav-drawer-open');
+        setDrawerTriggerExpanded(trigger, true);
+        drawerState.current = drawer;
+        drawerState.trigger = trigger;
+        document.addEventListener('keydown', trapDrawerFocus);
+        if (mainContent) {
+            mainContent.classList.add('blur-md', 'transition-all', 'duration-300');
+            mainContent.addEventListener('click', closeDrawerOnMainClick);
+        }
     }
 
     window.toggleNavDrawer = function() {
         var drawer = document.getElementById('nav-drawer');
-        var overlay = document.getElementById('nav-drawer-overlay');
-        var mainContent = document.getElementById('app-content-grid') || document.querySelector('main');
         if (!drawer) return;
-        var open = drawer.classList.contains('open');
-        if (open) {
-            drawer.style.transform = '';
-            overlay.classList.add('hidden');
-            drawer.classList.remove('open');
-            document.body.style.overflow = '';
-            document.documentElement.style.overflow = '';
-            document.body.classList.remove('nav-drawer-open');
-            if (mainContent) {
-                mainContent.classList.remove('blur-md');
-                mainContent.removeEventListener('click', closeDrawerOnMainClick);
-            }
-            setTimeout(function() {
-                if (!drawer.classList.contains('open')) {
-                    drawer.classList.add('hidden');
-                    drawer.classList.remove('flex');
-                }
-            }, 300);
+        if (drawer.classList.contains('open')) {
+            closeDrawer('nav-drawer', 'nav-drawer-overlay', 'nav-hamburger', 'nav-drawer-open');
         } else {
-            drawer.classList.remove('hidden');
-            drawer.classList.add('flex');
-            setTimeout(function() { drawer.style.transform = 'translateX(0)'; drawer.classList.add('open'); }, 10);
-            overlay.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-            document.documentElement.style.overflow = 'hidden';
-            document.body.classList.add('nav-drawer-open');
-            if (mainContent) {
-                mainContent.classList.add('blur-md', 'transition-all', 'duration-300');
-                mainContent.addEventListener('click', closeDrawerOnMainClick);
-            }
+            openDrawer('nav-drawer', 'nav-drawer-overlay', 'nav-hamburger');
         }
     };
-
-    function closeGuestDrawerOnMainClick(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        window.toggleNavDrawerGuest();
-    }
 
     window.toggleNavDrawerGuest = function() {
         var drawer = document.getElementById('nav-drawer-guest');
-        var overlay = document.getElementById('nav-drawer-guest-overlay');
-        var mainContent = document.getElementById('app-content-grid') || document.querySelector('main');
         if (!drawer) return;
-        var open = drawer.classList.contains('open');
-        if (open) {
-            drawer.style.transform = '';
-            overlay.classList.add('hidden');
-            drawer.classList.remove('open');
-            document.body.style.overflow = '';
-            document.documentElement.style.overflow = '';
-            if (mainContent) {
-                mainContent.classList.remove('blur-md');
-                mainContent.removeEventListener('click', closeGuestDrawerOnMainClick);
-            }
-            setTimeout(function() {
-                if (!drawer.classList.contains('open')) {
-                    drawer.classList.add('hidden');
-                    drawer.classList.remove('flex');
-                }
-            }, 300);
+        if (drawer.classList.contains('open')) {
+            closeDrawer('nav-drawer-guest', 'nav-drawer-guest-overlay', 'nav-hamburger-guest', 'nav-drawer-open');
         } else {
-            drawer.classList.remove('hidden');
-            drawer.classList.add('flex');
-            setTimeout(function() { drawer.style.transform = 'translateX(0)'; drawer.classList.add('open'); }, 10);
-            overlay.classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-            document.documentElement.style.overflow = 'hidden';
-            if (mainContent) {
-                mainContent.classList.add('blur-md', 'transition-all', 'duration-300');
-                mainContent.addEventListener('click', closeGuestDrawerOnMainClick);
-            }
+            openDrawer('nav-drawer-guest', 'nav-drawer-guest-overlay', 'nav-hamburger-guest');
         }
     };
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') return;
+        if (drawerState.current) {
+            var isGuest = drawerState.current.id === 'nav-drawer-guest';
+            if (isGuest) window.toggleNavDrawerGuest(); else window.toggleNavDrawer();
+        }
+    });
 
     if (typeof MEELTheme !== 'undefined') {
         MEELTheme.init({ isLoggedIn: isLoggedIn, csrfToken: csrfToken });

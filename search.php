@@ -141,12 +141,13 @@ if ($partial) {
             <p class="mt-2 text-xs" style="color:var(--meel-text-secondary)"><?= meel_te('search.subtitle') ?></p>
         </div>
 
-        <form action="search" method="get" class="search-form" role="search">
+        <form id="search-page-form" action="<?= htmlspecialchars(base_url('/search'), ENT_QUOTES, 'UTF-8') ?>" method="get" class="search-form" role="search">
             <?php if ($semanticAvailable): ?>
                 <input type="hidden" name="semantic" value="1">
             <?php endif; ?>
             <i data-lucide="search" aria-hidden="true" class="w-4 h-4 flex-shrink-0" style="color:var(--meel-text-secondary)"></i>
             <input type="search"
+                   id="search-page-input"
                    name="q"
                    value="<?= htmlspecialchars($query['q'], ENT_QUOTES, 'UTF-8') ?>"
                    placeholder="<?= meel_te('search.placeholder') ?>"

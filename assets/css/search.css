@@ -250,10 +250,30 @@
 }
 @media (max-width: 640px) {
   .search-form {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    padding: .375rem;
   }
   .search-form button {
-    flex-basis: 100%;
+    flex: 0 0 auto;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: .625rem .9rem;
+  }
+  .search-form input[type="search"] {
+    padding: .625rem .5rem;
+    font-size: 1rem;
+  }
+  #search-results {
+    gap: .625rem;
+  }
+  .search-card {
+    grid-template-columns: 42% minmax(0, 1fr);
+  }
+  .search-card-body {
+    padding: .55rem .6rem;
+  }
+  .search-card-title {
+    font-size: .8125rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

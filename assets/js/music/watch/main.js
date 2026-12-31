@@ -19,6 +19,27 @@
     "player-core.js",
     "karaoke.js",
   ];
+  function wireSearchToggle() {
+    var searchBtn = document.getElementById("music-search-icon-btn");
+    var searchWrap = document.getElementById("music-search-wrap");
+    if (!searchBtn || !searchWrap) return;
+    searchBtn.addEventListener("click", function () {
+      searchWrap.classList.add("is-open");
+      searchBtn.setAttribute("aria-expanded", "true");
+      var input = document.getElementById("m-search-watch");
+      if (input) {
+        input.focus();
+        input.select();
+      }
+      var header = searchWrap.closest("nav");
+      if (header) header.scrollIntoView({ block: "nearest" });
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", wireSearchToggle);
+  } else {
+    wireSearchToggle();
+  }
 
   window.MEEL_WATCH_BUNDLE = {
     base: base,

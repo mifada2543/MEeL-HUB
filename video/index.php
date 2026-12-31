@@ -20,7 +20,7 @@ $totalPages = $meta['total_pages'];
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="<?= meel_te('common.meta.hub_desc') ?>">
     <meta property="og:title" content="<?= meel_te('video.meta.index_title') ?>">
     <meta property="og:description" content="<?= meel_te('video.meta.index_desc') ?>">
@@ -49,25 +49,29 @@ $totalPages = $meta['total_pages'];
                 </span>
             </a>
 
-            <form
+            <form id="video-search-form"
+                    action="<?= htmlspecialchars(base_url('/search'), ENT_QUOTES, 'UTF-8') ?>"
+                    method="get"
+                    role="search"
                     hx-get="search"
                     hx-trigger="submit"
                     hx-target="#video-container"
                     hx-indicator="#search-indicator"
-                    class="flex-1 max-w-sm flex items-center gap-1.5 sm:gap-2">
+                    hx-sync="this:abort"
+                    class="flex-1 max-w-sm min-w-0 flex items-center gap-1.5 sm:gap-2">
                 <?php if (((defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== '')
                     || (defined('MEEL_THUMBNAIL_EMBEDDING_URL') && MEEL_THUMBNAIL_EMBEDDING_URL !== ''))): ?>
                     <input type="hidden" name="semantic" value="1">
                 <?php endif; ?>
-                <div class="relative flex-1 group" title="<?= meel_te('common.action.search') ?>">
+                <div class="relative flex-1 min-w-0 group" title="<?= meel_te('common.action.search') ?>">
                     <i data-lucide="search" class="absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 transition-colors" style="color:var(--meel-text-secondary)"></i>
-                    <input type="text"
+                    <input type="search"
                         id="v-search"
                         name="search"
                         placeholder="<?= meel_te('video.search_placeholder') ?>"
                         title="<?= meel_te('video.search_title') ?>"
                         aria-label="<?= meel_te('video.search_aria') ?>"
-                        class="meel-input w-full rounded-xl py-2 pl-8 sm:pl-9 pr-3 sm:pr-4 text-xs transition-all"
+                        class="meel-input w-full rounded-xl py-2 pl-8 sm:pl-9 pr-3 sm:pr-4 text-base sm:text-xs transition-all"
                         autocomplete="off"
                         enterkeyhint="search">
                 </div>
@@ -75,7 +79,7 @@ $totalPages = $meta['total_pages'];
                 <button type="submit"
                     title="<?= meel_te('common.action.search') ?>"
                     aria-label="<?= meel_te('video.search_aria') ?>"
-                    class="meel-input px-2.5 sm:px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all flex-shrink-0"
+                    class="meel-input w-11 h-11 sm:w-auto px-2.5 sm:px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all flex-shrink-0"
                     style="color:var(--meel-text-secondary)"
                     onmouseover="this.style.color='var(--meel-red)'"
                     onmouseout="this.style.color='var(--meel-text-secondary)'">
@@ -83,7 +87,7 @@ $totalPages = $meta['total_pages'];
                     <i data-lucide="search" class="w-3.5 h-3.5 sm:hidden"></i>
                 </button>
 
-                <div id="search-indicator" class="htmx-indicator ml-1 sm:ml-2">
+                <div id="search-indicator" class="htmx-indicator ml-1 sm:ml-2" aria-hidden="true">
                     <div class="animate-spin h-3 w-3 border-2 border-t-transparent rounded-full" style="border-color:var(--meel-red); border-top-color:transparent"></div>
                 </div>
             </form>

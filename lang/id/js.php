@@ -82,6 +82,7 @@ return [
         'open_new_tab' => 'Buka di Tab Baru',
         'preview_unavailable' => 'Pratinjau tidak tersedia untuk file .',
         'download_to_view' => 'Unduh untuk Melihat',
+        'no_search_results' => 'Tidak ada file yang cocok.',
     ],
     'health' => [
         'on' => 'HIDUP',

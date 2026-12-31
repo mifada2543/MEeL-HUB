@@ -27,7 +27,7 @@ session_write_close();
 <html lang="<?= meel_locale() ?>">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <?php
     $__thumb_raw = music_thumbnail_url($v['thumbnail']);
     $__og_image = str_starts_with($__thumb_raw, '../')
@@ -65,29 +65,49 @@ session_write_close();
                     MEeL<span class="text-orange-500"><?= meel_te('music.brand') ?></span>
                 </span>
             </a>
-            <div class="flex flex-1 max-w-sm items-center gap-2">
-                <div class="relative flex-1 group">
-                    <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-600 group-focus-within:text-orange-500 transition-colors"></i>
-                    <input type="text"
-                        id="m-search-watch"
-                        name="search"
-                        placeholder="<?= meel_te('music.watch.search_placeholder') ?>"
-                        class="w-full bg-white/[.04] border border-white/[.06] rounded-xl py-2 pl-9 pr-4 text-xs focus:outline-none focus:border-orange-500/40 transition-all text-gray-300"
-                        autocomplete="off"
-                        enterkeyhint="search">
-                    <div id="music-search-indicator" class="htmx-indicator absolute right-3.5 top-1/2 -translate-y-1/2">
-                        <div class="animate-spin h-3 w-3 border-2 border-orange-500 border-t-transparent rounded-full"></div>
-                    </div>
-                </div>
-                <button id="m-search-btn"
+            <div id="music-search-wrap" class="flex flex-1 max-w-sm min-w-0 items-center gap-2">
+                <form id="m-search-form"
+                    action="<?= htmlspecialchars(base_url('/search'), ENT_QUOTES, 'UTF-8') ?>"
+                    method="get"
+                    role="search"
                     hx-get="search?exclude=<?= $id ?><?= $semanticParam ?>"
-                    hx-include="#m-search-watch"
+                    hx-trigger="submit"
                     hx-target="#music-recommendation-column"
                     hx-indicator="#music-search-indicator"
-                    class="px-3 py-2 bg-white/[.04] border border-white/[.06] rounded-xl text-[10px] font-bold uppercase text-gray-400 hover:text-orange-500 hover:border-orange-500/30 transition-all flex-shrink-0">
-                    <?= meel_te('common.action.search') ?>
-                </button>
+                    hx-sync="this:abort"
+                    class="flex flex-1 min-w-0 items-center gap-2">
+                    <?php if ($semanticParam !== ''): ?>
+                        <input type="hidden" name="semantic" value="1">
+                    <?php endif; ?>
+                    <div class="relative flex-1 min-w-0 group">
+                        <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-600 group-focus-within:text-orange-500 transition-colors"></i>
+                        <input type="search"
+                            id="m-search-watch"
+                            name="search"
+                            placeholder="<?= meel_te('music.watch.search_placeholder') ?>"
+                            class="w-full bg-white/[.04] border border-white/[.06] rounded-xl py-2 pl-9 pr-4 text-xs focus:outline-none focus:border-orange-500/40 transition-all text-gray-300"
+                            autocomplete="off"
+                            enterkeyhint="search"
+                            aria-label="<?= meel_te('music.search_title') ?>">
+                        <div id="music-search-indicator" class="htmx-indicator absolute right-3.5 top-1/2 -translate-y-1/2">
+                            <div class="animate-spin h-3 w-3 border-2 border-orange-500 border-t-transparent rounded-full"></div>
+                        </div>
+                    </div>
+                    <button id="m-search-btn" type="submit"
+                        title="<?= meel_te('common.action.search') ?>"
+                        class="h-11 px-3 py-2 bg-white/[.04] border border-white/[.06] rounded-xl text-[10px] font-bold uppercase text-gray-400 hover:text-orange-500 hover:border-orange-500/30 transition-all flex-shrink-0">
+                        <?= meel_te('common.action.search') ?>
+                    </button>
+                </form>
             </div>
+            <button id="music-search-icon-btn" type="button"
+                aria-controls="music-search-wrap"
+                aria-expanded="false"
+                class="hidden items-center justify-center w-11 h-11 text-gray-400 hover:text-orange-400 bg-white/[.04] hover:bg-white/[.08] rounded-xl transition-all flex-shrink-0"
+                title="<?= meel_te('common.action.search') ?>"
+                aria-label="<?= meel_te('music.search_title') ?>">
+                <i data-lucide="search" class="w-4 h-4"></i>
+            </button>
             <div class="flex items-center gap-3 text-[10px] font-bold uppercase tracking-wider flex-shrink-0">
                 <?php include __DIR__ . '/../partials/nav.php'; ?>
             </div>
@@ -561,16 +581,6 @@ session_write_close();
             if (typeof lucide !== 'undefined') {
                 lucide.createIcons();
             }
-            const searchInput = document.getElementById('m-search-watch');
-            const searchBtn = document.getElementById('m-search-btn');
-            if (searchInput && searchBtn) {
-                searchInput.addEventListener('keydown', function(e) {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        searchBtn.click();
-                    }
-                });
-            }
         });
         window.toggleEqPresetDropdown = function() {
             const options = document.getElementById('eq-preset-options');
@@ -616,9 +626,9 @@ session_write_close();
     <script src="../assets/js/shared/sentinel-retry.js<?= meel_asset_version('assets/js/shared/sentinel-retry.js') ?>"></script>
     <script>
         document.addEventListener('htmx:beforeRequest', function(e) {
-            var btn = e.target.closest('#m-search-btn');
-            if (!btn) return;
-            var input = document.getElementById('m-search-watch');
+            var form = e.target.closest ? e.target.closest('#m-search-form') : null;
+            if (!form) return;
+            var input = form.querySelector('input[type="search"]');
             var query = (input ? input.value : '').trim();
             var titleEl = document.getElementById('rec-title-text');
             if (!titleEl) return;
@@ -633,7 +643,7 @@ session_write_close();
         });
     </script>
     <script>
-        document.addEventListener('htmx:afterRequest', function () {
+        document.addEventListener('htmx:afterRequest', function (e) {
             var col = document.getElementById('music-recommendation-column');
             if (!col) return;
             var seen = new Set();
@@ -641,6 +651,17 @@ session_write_close();
                 var key = el.getAttribute('data-id');
                 if (seen.has(key)) el.remove(); else seen.add(key);
             });
+            var form = e.target.closest ? e.target.closest('#m-search-form') : null;
+            if (form && e.detail && e.detail.successful) {
+                var wrap = document.getElementById('music-search-wrap');
+                var toggle = document.getElementById('music-search-icon-btn');
+                if (wrap) wrap.classList.remove('is-open');
+                if (toggle) toggle.setAttribute('aria-expanded', 'false');
+                if (window.matchMedia('(max-width: 1023px)').matches) {
+                    var wrapper = col.closest('.rekomendasi-sidebar');
+                    if (wrapper) wrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
         });
     </script>
 </body>

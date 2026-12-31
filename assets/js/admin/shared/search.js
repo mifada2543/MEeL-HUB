@@ -1,20 +1,21 @@
 (function () {
   'use strict';
-  function initSearch() {
-    var searchInput = document.querySelector('input[name="search"]');
-    if (searchInput) {
-      searchInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          var form = document.getElementById('search-form');
-          if (form) form.submit();
-        }
-      });
-    }
+  function onSearchKeydown(e) {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    var target = e.target;
+    if (!target || !target.matches || !target.matches('input[name="search"]')) return;
+    var form = target.closest('form') || document.getElementById('search-form');
+    if (!form) return;
+    e.preventDefault();
+    form.submit();
   }
-  document.addEventListener('DOMContentLoaded', initSearch);
-  if (window.htmx) {
-    document.body.addEventListener('htmx:afterSwap', initSearch);
+  function bindSearchKeydown() {
+    document.addEventListener('keydown', onSearchKeydown);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindSearchKeydown);
+  } else {
+    bindSearchKeydown();
   }
 })();
 

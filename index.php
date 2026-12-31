@@ -55,24 +55,24 @@ $counts = $library->getCounts();
             <p onclick="window.location.href='index.html'" class="text-xs text-gray-400 mt-4 tracking-[.25em] uppercase"><?= meel_te('home.tagline') ?></p>
         </div>
 
-        <form action="search" method="get" class="hub-search-form w-full max-w-xl mb-6">
+        <form action="<?= htmlspecialchars(base_url('/search'), ENT_QUOTES, 'UTF-8') ?>" method="get" role="search" class="hub-search-form w-full max-w-xl mb-6">
             <?php if (((defined('MEEL_EMBEDDING_URL') && MEEL_EMBEDDING_URL !== '')
                 || (defined('MEEL_THUMBNAIL_EMBEDDING_URL') && MEEL_THUMBNAIL_EMBEDDING_URL !== ''))): ?>
                 <input type="hidden" name="semantic" value="1">
             <?php endif; ?>
             <div class="flex items-center gap-2">
-                <div class="relative flex-1">
+                <div class="relative flex-1 min-w-0">
                     <i data-lucide="search" aria-hidden="true" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style="color:var(--meel-text-secondary)"></i>
                     <input type="search"
                            name="q"
                            placeholder="<?= meel_te('home.search_placeholder') ?>"
                            aria-label="<?= meel_te('home.search_aria') ?>"
-                           class="meel-input w-full rounded-xl py-2.5 pl-9 pr-3 text-xs transition-all"
+                           class="meel-input w-full rounded-xl py-2.5 pl-9 pr-3 text-base sm:text-xs transition-all"
                            autocomplete="off"
                            enterkeyhint="search">
                 </div>
                 <button type="submit"
-                        class="meel-input px-4 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all flex-shrink-0"
+                        class="meel-input h-11 px-3 sm:px-4 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all flex-shrink-0"
                         style="color:var(--meel-text-secondary)"
                         title="<?= meel_te('common.action.search') ?>"
                         aria-label="<?= meel_te('common.action.search') ?>">

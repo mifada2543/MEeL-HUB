@@ -16,9 +16,14 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 
 - **Backup database terverifikasi:** `scripts/backup.sh` kini mendukung `--to`, `--keep`, `--list`, `--verify-only`, dan `--no-verify`; default tujuan mengikuti `$MEEL_HDD_BASE/backup`, menolak berjalan saat drive media belum terpasang (cek mount + `.meel_mount`), memakai file `0600`, serta me-restore dump ke database sementara unik yang selalu dibuang setelah verifikasi.
 - **Backup otomatis sebelum perubahan berisiko:** database yang sudah berisi tabel dicadangkan ke `logs/installation/pre-migrate-*.sql` sebelum migrasi; `auth/settings.php` lama dan VirtualHost lama dicadangkan ke `.bak` sebelum ditimpa.
+- **Pencarian mobile yang responsif:** halaman video, musik, buku, dan Drive kini memakai form submit tunggal dengan fallback GET, indikator loading yang terlihat, penutupan overlay setelah hasil muncul, dan scroll otomatis ke area hasil; input berukuran 16px di mobile untuk mencegah zoom otomatis iOS.
+- **Navigasi mobile lebih aksesibel:** drawer memiliki atribut ARIA, focus trap, penutupan dengan Escape, pengembalian fokus, target sentuh 44px, dan tautan Search; safe-area inset diterapkan pada navbar dan drawer.
 
 ### Fixed
 
+- **Pencarian tidak lagi butuh dua trigger:** video watch dan music watch memakai satu form submit sehingga Enter/klik hanya mengirim satu request dengan input yang benar; listener Enter ganda dihapus.
+- **Filter Drive tidak salah input:** pencarian memilih input desktop/mobile yang benar-benar tampil, menyinkronkan nilainya, dan menampilkan empty-state ter-i18n saat tidak ada file cocok.
+- **Listener pencarian admin:** handler Enter memakai event delegation sehingga tidak terpasang berulang setelah HTMX swap.
 - **Mode Quick dan Advanced:** Quick tetap memakai default untuk pertanyaan rutin tetapi masih menanyakan akun admin; Advanced menanyakan kredensial database sebelum plan bila flag `--db-*` tidak diberikan; `--yes` tetap non-interaktif.
 - **Checkpoint resume:** `state_init()` mereset checkpoint lama dan `state_resume_step()` memvalidasi nilai tahap tersimpan sebelum melanjutkan.
 - **Installer:** migrasi yang gagal kini dilaporkan dengan exit code sebenarnya, versi Arcade dilaporkan dari query versi (bukan jumlah tabel), permission file konfigurasi baru dibatasi `0600`, filter paket XAMPP mencakup paket PHP/MariaDB, dan pesan PHP < 8.2 lebih jelas.

@@ -82,6 +82,7 @@ return [
         'open_new_tab' => 'Open in New Tab',
         'preview_unavailable' => 'Preview is not available for the file .',
         'download_to_view' => 'Download to View',
+        'no_search_results' => 'No matching files.',
     ],
     'health' => [
         'on' => 'ON',

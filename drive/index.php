@@ -22,7 +22,7 @@ if ($user->isMember()) {
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="<?= meel_te('common.meta.hub_desc') ?>">
     <meta property="og:title" content="<?= meel_te('drive.meta.title') ?>">
     <meta property="og:description" content="<?= meel_te('drive.meta.desc') ?>">
@@ -128,9 +128,9 @@ if ($user->isMember()) {
                 <div class="flex items-center gap-3">
                     <div class="relative flex-1">
                         <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                        <input type="text" id="search-input-desktop" placeholder="<?= meel_te('drive.search_placeholder') ?>" class="bg-gray-900 border border-gray-800 rounded-full py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-full md:w-64">
+                        <input type="search" id="search-input-desktop" placeholder="<?= meel_te('drive.search_placeholder') ?>" aria-label="<?= meel_te('drive.search_placeholder') ?>" class="bg-gray-900 border border-gray-800 rounded-full py-2 pl-10 pr-4 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-full md:w-64">
                     </div>
-                    <button onclick="filterDriveFiles()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-full text-xs font-bold uppercase tracking-wider transition-all flex-shrink-0">
+                    <button type="button" onclick="filterDriveFiles(document.getElementById('search-input-desktop'))" class="h-11 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-full text-xs font-bold uppercase tracking-wider transition-all flex-shrink-0">
                         <?= meel_te('common.action.search') ?>
                     </button>
                 </div>
@@ -145,9 +145,9 @@ if ($user->isMember()) {
                 <div class="flex items-center gap-2">
                     <div class="relative flex-1">
                         <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
-                        <input type="text" id="search-input-mobile" placeholder="<?= meel_te('drive.search_placeholder') ?>" class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:border-blue-500">
+                        <input type="search" id="search-input-mobile" placeholder="<?= meel_te('drive.search_placeholder') ?>" aria-label="<?= meel_te('drive.search_placeholder') ?>" class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 pl-10 pr-4 text-base sm:text-sm focus:outline-none focus:border-blue-500">
                     </div>
-                    <button onclick="filterDriveFiles()" class="px-3 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex-shrink-0">
+                    <button type="button" onclick="filterDriveFiles(document.getElementById('search-input-mobile'))" class="h-11 px-3 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex-shrink-0">
                         <?= meel_te('common.action.search') ?>
                     </button>
                 </div>

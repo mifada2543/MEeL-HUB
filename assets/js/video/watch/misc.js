@@ -11,18 +11,13 @@ document.addEventListener("keydown", (e) => {
     (e.preventDefault(), e.stopPropagation(), window.toggleGlow?.());
 });
 function updateSearchExcludeId(e) {
-  (["v-search-watch", "v-search-mobile"].forEach((t) => {
-    const n = document.getElementById(t);
-    n &&
-      (n.setAttribute("hx-get", `search?exclude=${e}`),
-      window.htmx && htmx.process(n));
-  }),
-    document
-      .querySelectorAll('button[hx-include="#v-search-watch"]')
-      .forEach((t) => {
-        (t.setAttribute("hx-get", `search?exclude=${e}`),
-          window.htmx && htmx.process(t));
-      }));
+  ["v-search-form", "v-mobile-search-form"].forEach((id) => {
+    const form = document.getElementById(id);
+    if (!form) return;
+    const semantic = form.querySelector('input[name="semantic"]') ? "&semantic=1" : "";
+    form.setAttribute("hx-get", `search?exclude=${e}${semantic}`);
+    if (window.htmx) htmx.process(form);
+  });
 }
 window.toggleDescription = function () {
   const e = document.getElementById("desc-text"),

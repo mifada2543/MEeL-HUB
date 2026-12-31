@@ -94,35 +94,47 @@ session_write_close();
                     MEeL<span class="text-red-500">Video</span>
                 </span>
             </a>
-            <div id="navbar-search-wrap" class="flex-1 max-w-md flex items-center gap-2">
-                <div class="relative flex-1 group">
-                    <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-300 group-focus-within:text-red-500 transition-colors"></i>
-                    <input type="text"
-                        id="v-search-watch"
-                        name="search"
-                        placeholder="<?= meel_te('video.search_other_placeholder') ?>"
-                        class="w-full bg-white/[.04] border border-white/[.06] rounded-xl py-2 pl-9 pr-4 text-xs focus:outline-none focus:border-red-500/40 transition-all text-gray-300"
-                        autocomplete="off"
-                        enterkeyhint="search"
-                        title="<?= meel_te('video.search_title') ?>">
-                    <div id="search-indicator" class="htmx-indicator absolute right-3.5 top-1/2 -translate-y-1/2">
-                        <div class="animate-spin h-3 w-3 border-2 border-red-500 border-t-transparent rounded-full"></div>
-                    </div>
-                </div>
-                <button id="v-search-btn"
+            <div id="navbar-search-wrap" class="flex-1 max-w-md flex items-center gap-2 min-w-0">
+                <form id="v-search-form"
+                    action="<?= htmlspecialchars(base_url('/search'), ENT_QUOTES, 'UTF-8') ?>"
+                    method="get"
+                    role="search"
                     hx-get="search?exclude=<?= $id ?><?= $semanticParam ?>"
-                    title="<?= meel_te('common.action.search') ?>"
-                    hx-include="#v-search-watch"
+                    hx-trigger="submit"
                     hx-target="#recommendation-column"
                     hx-indicator="#search-indicator"
-                    class="px-3 py-2 bg-white/[.04] border border-white/[.06] rounded-xl text-[10px] font-bold uppercase text-gray-400 hover:text-red-400 hover:border-red-500/30 transition-all flex-shrink-0">
-                    <?= meel_te('common.action.search') ?>
-                </button>
+                    hx-sync="this:abort"
+                    class="flex flex-1 min-w-0 items-center gap-2">
+                    <?php if ($semanticParam !== ''): ?>
+                        <input type="hidden" name="semantic" value="1">
+                    <?php endif; ?>
+                    <div class="relative flex-1 min-w-0 group">
+                        <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-300 group-focus-within:text-red-500 transition-colors"></i>
+                        <input type="search"
+                            id="v-search-watch"
+                            name="search"
+                            placeholder="<?= meel_te('video.search_other_placeholder') ?>"
+                            class="w-full bg-white/[.04] border border-white/[.06] rounded-xl py-2 pl-9 pr-4 text-xs focus:outline-none focus:border-red-500/40 transition-all text-gray-300"
+                            autocomplete="off"
+                            enterkeyhint="search"
+                            aria-label="<?= meel_te('video.search_aria') ?>"
+                            title="<?= meel_te('video.search_title') ?>">
+                        <div id="search-indicator" class="htmx-indicator absolute right-3.5 top-1/2 -translate-y-1/2">
+                            <div class="animate-spin h-3 w-3 border-2 border-red-500 border-t-transparent rounded-full"></div>
+                        </div>
+                    </div>
+                    <button id="v-search-btn" type="submit"
+                        title="<?= meel_te('common.action.search') ?>"
+                        class="h-11 px-3 py-2 bg-white/[.04] border border-white/[.06] rounded-xl text-[10px] font-bold uppercase text-gray-400 hover:text-red-400 hover:border-red-500/30 transition-all flex-shrink-0">
+                        <?= meel_te('common.action.search') ?>
+                    </button>
+                </form>
             </div>
             <div class="flex items-center gap-3 text-[10px] font-bold uppercase tracking-wider flex-shrink-0">
-                <button id="navbar-search-icon-btn"
-                    onclick="document.getElementById('mobile-search-overlay').classList.toggle('open')"
-                    class="hidden items-center justify-center w-8 h-8 text-gray-400 hover:text-red-400 bg-white/[.04] hover:bg-white/[.08] rounded-xl transition-all"
+                <button id="navbar-search-icon-btn" type="button"
+                    aria-controls="mobile-search-overlay"
+                    aria-expanded="false"
+                    class="hidden items-center justify-center w-11 h-11 text-gray-400 hover:text-red-400 bg-white/[.04] hover:bg-white/[.08] rounded-xl transition-all"
                     title="<?= meel_te('common.action.search') ?>"
                     aria-label="<?= meel_te('video.search_aria') ?>">
                     <i data-lucide="search" class="w-4 h-4"></i>
@@ -131,23 +143,41 @@ session_write_close();
             </div>
         </div>
     </nav>
-    <div id="mobile-search-overlay">
-        <button onclick="document.getElementById('mobile-search-overlay').classList.remove('open')" class="text-gray-600 flex-shrink-0" title="<?= meel_te('video.close_search') ?>">
+    <div id="mobile-search-overlay" role="search" aria-label="<?= meel_te('video.search_aria') ?>">
+        <button id="mobile-search-close" type="button" class="text-gray-600 flex-shrink-0 w-11 h-11 flex items-center justify-center" title="<?= meel_te('video.close_search') ?>" aria-label="<?= meel_te('video.close_search') ?>">
             <i data-lucide="arrow-left" class="w-5 h-5"></i>
         </button>
-        <div class="relative flex-1">
-            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600"></i>
-            <input type="text"
-                id="v-search-mobile"
-                name="search"
-                placeholder="<?= meel_te('video.search_placeholder') ?>"
-                class="w-full bg-white/[.06] border border-white/[.08] rounded-xl py-2.5 pl-9 pr-4 text-sm focus:outline-none focus:border-red-500/40 text-gray-300"
-                hx-get="search?exclude=<?= $id ?><?= $semanticParam ?>"
-                hx-trigger="keyup[key=='Enter']"
-                hx-target="#recommendation-column"
-                autocomplete="off"
-                enterkeyhint="search">
-        </div>
+        <form id="v-mobile-search-form"
+            action="<?= htmlspecialchars(base_url('/search'), ENT_QUOTES, 'UTF-8') ?>"
+            method="get"
+            role="search"
+            hx-get="search?exclude=<?= $id ?><?= $semanticParam ?>"
+            hx-trigger="submit"
+            hx-target="#recommendation-column"
+            hx-indicator="#mobile-search-indicator"
+            hx-sync="this:abort"
+            class="flex flex-1 min-w-0 items-center gap-2">
+            <?php if ($semanticParam !== ''): ?>
+                <input type="hidden" name="semantic" value="1">
+            <?php endif; ?>
+            <div class="relative flex-1 min-w-0">
+                <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600"></i>
+                <input type="search"
+                    id="v-search-mobile"
+                    name="search"
+                    placeholder="<?= meel_te('video.search_placeholder') ?>"
+                    class="w-full bg-white/[.06] border border-white/[.08] rounded-xl py-2.5 pl-9 pr-10 text-sm focus:outline-none focus:border-red-500/40 text-gray-300"
+                    autocomplete="off"
+                    enterkeyhint="search"
+                    aria-label="<?= meel_te('video.search_aria') ?>">
+                <div id="mobile-search-indicator" class="htmx-indicator absolute right-3 top-1/2 -translate-y-1/2">
+                    <div class="animate-spin h-3 w-3 border-2 border-red-500 border-t-transparent rounded-full"></div>
+                </div>
+            </div>
+            <button type="submit" class="w-11 h-11 flex items-center justify-center px-3 py-2.5 bg-white/[.04] border border-white/[.06] rounded-xl text-gray-400 hover:text-red-400 hover:border-red-500/30 transition-all flex-shrink-0" title="<?= meel_te('common.action.search') ?>" aria-label="<?= meel_te('common.action.search') ?>">
+                <i data-lucide="search" class="w-4 h-4"></i>
+            </button>
+        </form>
     </div>
     <main id="app-content-grid" class="w-full pt-4 sm:pt-4 pb-20 flex flex-col lg:flex-row gap-4">
         <div id="left-column" class="flex-1 space-y-2 sm:space-y-3 px-4 sm:px-5">
@@ -455,9 +485,9 @@ session_write_close();
     <script src="../assets/js/video/watch/search.js?v=<?= filemtime(__DIR__ . '/../assets/js/video/watch/search.js') ?>"></script>
     <script>
         document.addEventListener('htmx:beforeRequest', function(e) {
-            var btn = e.target.closest('#v-search-btn, #v-search-mobile');
-            if (!btn) return;
-            var input = document.getElementById('v-search-watch') || document.getElementById('v-search-mobile');
+            var form = e.target.closest ? e.target.closest('#v-search-form, #v-mobile-search-form') : null;
+            if (!form) return;
+            var input = form.querySelector('input[type="search"]');
             var query = (input ? input.value : '').trim();
             var titleEl = document.getElementById('rec-title-text');
             if (!titleEl) return;
@@ -472,7 +502,7 @@ session_write_close();
         });
     </script>
     <script>
-        document.addEventListener('htmx:afterRequest', function () {
+        document.addEventListener('htmx:afterRequest', function (e) {
             var col = document.getElementById('recommendation-column');
             if (!col) return;
             var seen = new Set();
@@ -480,6 +510,17 @@ session_write_close();
                 var key = el.getAttribute('data-id');
                 if (seen.has(key)) el.remove(); else seen.add(key);
             });
+            var form = e.target.closest ? e.target.closest('#v-mobile-search-form') : null;
+            if (form && e.detail && e.detail.successful) {
+                var overlay = document.getElementById('mobile-search-overlay');
+                if (overlay) overlay.classList.remove('open');
+                var trigger = document.getElementById('navbar-search-icon-btn');
+                if (trigger) trigger.setAttribute('aria-expanded', 'false');
+                if (window.matchMedia('(max-width: 1023px)').matches) {
+                    var wrapper = document.getElementById('recommendation-wrapper');
+                    if (wrapper) wrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
         });
     </script>
 </body>

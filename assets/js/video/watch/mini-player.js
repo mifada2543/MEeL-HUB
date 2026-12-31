@@ -50,13 +50,12 @@ const MINI_ICON_EXPAND =
   MINI_ICON_MUTED =
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
 function setNavbarSearchTarget(e) {
-  (["v-search-watch", "v-search-mobile"].forEach((t) => {
-    const n = document.getElementById(t);
-    n && n.setAttribute("hx-target", e);
-  }),
-    document
-      .querySelectorAll('button[hx-include="#v-search-watch"]')
-      .forEach((t) => t.setAttribute("hx-target", e)));
+  ["v-search-form", "v-mobile-search-form"].forEach((id) => {
+    const form = document.getElementById(id);
+    if (!form) return;
+    form.setAttribute("hx-target", e);
+    if (window.htmx) htmx.process(form);
+  });
 }
 function syncMiniPlayerBodyPadding() {
   if (!isMiniPlayerActive || !miniShell)

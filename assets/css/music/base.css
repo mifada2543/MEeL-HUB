@@ -66,3 +66,34 @@ body {
   line-clamp: 2;
   overflow: hidden;
 }
+#m-search-watch {
+  font-size: 16px;
+}
+#music-search-wrap {
+  flex-wrap: wrap;
+}
+#music-search-wrap.is-open {
+  display: flex;
+}
+.rekomendasi-sidebar {
+  scroll-margin-top: calc(4rem + env(safe-area-inset-top, 0px));
+}
+@media (min-width: 640px) {
+  #music-search-icon-btn {
+    display: none !important;
+  }
+}
+@media (max-width: 639px) {
+  #music-search-wrap {
+    display: none;
+  }
+  #music-search-icon-btn {
+    display: flex !important;
+  }
+  #music-search-wrap.is-open {
+    display: flex;
+  }
+  #music-search-wrap.is-open + #music-search-icon-btn {
+    display: none !important;
+  }
+}

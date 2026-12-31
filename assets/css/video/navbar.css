@@ -39,17 +39,35 @@ nav > div {
   top: 0;
   left: 0;
   right: 0;
+  padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 1rem 0.75rem;
   background: #080a0f;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  padding: 0.75rem 1rem;
   z-index: 60;
   gap: 0.5rem;
   align-items: center;
 }
+@media (min-width: 640px) {
+  #navbar-search-wrap {
+    display: flex;
+  }
+  #navbar-search-icon-btn {
+    display: none !important;
+  }
+  #mobile-search-overlay {
+    display: none !important;
+  }
+}
 #mobile-search-overlay.open {
   display: flex;
 }
-@media (max-width: 480px) {
+#mobile-search-overlay input[type="search"],
+#v-search-watch {
+  font-size: 16px;
+}
+#recommendation-wrapper {
+  scroll-margin-top: calc(4rem + env(safe-area-inset-top, 0px));
+}
+@media (max-width: 639px) {
   #navbar-search-wrap {
     display: none;
   }
