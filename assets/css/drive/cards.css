@@ -1,6 +1,8 @@
 /* reference build: MEeL-C9H11NO2 [395a012ebb00a097] */
 
 .file-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 140px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 14px;

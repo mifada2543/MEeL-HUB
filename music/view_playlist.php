@@ -59,7 +59,7 @@ function renderPlaylistContent(array $playlist, int $playlist_id, int $total_son
                         rounded-2xl shadow-2xl shadow-orange-900/40 flex items-center justify-center overflow-hidden">
                 <?php if ($first_song && !empty($first_song['thumbnail'])): ?>
                     <img src="<?= htmlspecialchars(music_thumbnail_url($first_song['thumbnail'])) ?>"
-                        alt="<?= meel_te('music.playlist.cover_alt') ?>" class="w-full h-full object-cover">
+                        alt="<?= meel_te('music.playlist.cover_alt') ?>" width="256" height="256" loading="lazy" decoding="async" class="w-full h-full object-cover">
                 <?php endif; ?>
             </div>
             <div class="absolute -inset-2 bg-orange-500/15 rounded-3xl blur-xl -z-10"></div>

@@ -1,4 +1,6 @@
 .video-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
   transition:
     transform 0.25s ease,
     border-color 0.25s ease;

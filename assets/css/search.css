@@ -1,4 +1,21 @@
 
+.search-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 112px;
+}
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .video-card,
+  .book-card,
+  .file-card,
+  .search-card {
+    transition: none;
+  }
+  .video-card:hover,
+  .book-card:hover,
+  .file-card:hover {
+    transform: none;
+  }
+}
 .search-logo {
   display: inline-flex;
   align-items: center;

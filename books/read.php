@@ -334,7 +334,8 @@ function _scanSubdirs(string $dir): array {
                                     class="manga-img loaded"
                                     alt="<?= meel_te('books.read.image_alt', ['n' => $page_num]) ?>"
                                     data-page="<?= $page_num ?>"
-                                    decoding="async">
+                                    decoding="async"
+                                    fetchpriority="high">
                             <?php else: ?>
                                 <img data-src="<?= $safe_src ?>"
                                     src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"

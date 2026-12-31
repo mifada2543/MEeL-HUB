@@ -29,6 +29,8 @@
 /* reference build: MEeL-C10H12N2O [c65e33ba09a7c449] */
 
 .book-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
   transition:
     transform 0.25s ease,
     border-color 0.25s ease;
