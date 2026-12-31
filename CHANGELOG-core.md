@@ -10,7 +10,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 > masalah, aturan yang berlaku, dan detail implementasi ada di
 > [docs/](docs/) — bukan di berkas ini.
 
-## Pre-Release [2.7.3] - 2026-12-27
+## [2.7.3] - 2026-12-31
 
 ### Fixed
 
@@ -24,6 +24,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 - **Dedicated video subtitle editor:** Admins and video uploaders can create, import, edit, preview, and delete synchronized VTT/SRT subtitles from a dedicated dashboard.
 - **Ambient glow video generatif:** glow halaman tonton berupa aliran warna prosedural dari pita tepi video yang melampaui frame di keempat sisi, mempertahankan warna lokal dan sudut membulat, dengan detail di dekat tepi lalu memudar melembut; fullscreen mengisi area letterbox, sedangkan inline memakai margin simetris atas-bawah dan kiri-kanan serta boleh meluas ke area title dan recommendation. Warna glow navbar mengikuti ring atas video.
 - **Ambient glow inline disesuaikan:** video tetap berada di atas glow saat area title dan recommendation ikut tertimpa efek.
+- **Audio pratinjau kartu video:** status mute/unmute dan volume pratinjau diingat di `sessionStorage`, sehingga pratinjau kartu lain maupun pratinjau ulang kartu yang sama langsung memakai pengaturan suara yang sama tanpa perlu unmute lagi; jika autoplay bersuara diblokir browser, pratinjau sementara muted tanpa menimpa preferensi tersimpan.
 
 ## [2.7.2] - 2026-12-27
 
