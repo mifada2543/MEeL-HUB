@@ -13,7 +13,7 @@ class BookRepository
         $limitSql = ($limit > 0) ? " LIMIT ? OFFSET ?" : "";
         if (in_array($filter, $allowed, true)) {
             $stmt = $this->conn->prepare(
-                "SELECT * FROM books WHERE type = ? ORDER BY upload_date DESC{$limitSql}"
+                "SELECT id, title, author, type, category, thumbnail, upload_date FROM books WHERE type = ? ORDER BY upload_date DESC{$limitSql}"
             );
             if ($limit > 0) {
                 $stmt->bind_param("sii", $filter, $limit, $offset);
@@ -22,7 +22,7 @@ class BookRepository
             }
         } else {
             $stmt = $this->conn->prepare(
-                "SELECT * FROM books ORDER BY upload_date DESC{$limitSql}"
+                "SELECT id, title, author, type, category, thumbnail, upload_date FROM books ORDER BY upload_date DESC{$limitSql}"
             );
             if ($limit > 0) {
                 $stmt->bind_param("ii", $limit, $offset);
@@ -49,7 +49,7 @@ class BookRepository
         $type_where = in_array($type, $allowed, true) ? " AND type = ?" : "";
         if (empty($q)) {
             $stmt = $this->conn->prepare(
-                "SELECT * FROM books WHERE 1=1{$type_where} ORDER BY upload_date DESC LIMIT ? OFFSET ?"
+                "SELECT id, title, author, type, category, thumbnail, upload_date FROM books WHERE 1=1{$type_where} ORDER BY upload_date DESC LIMIT ? OFFSET ?"
             );
             if ($type_where !== '') {
                 $stmt->bind_param("sii", $type, $limit, $offset);
@@ -61,7 +61,7 @@ class BookRepository
             $like = SearchQuery::like($q);
             $prefix = substr($like, 1);
             $stmt = $this->conn->prepare(
-                "SELECT *, MATCH(title, author) AGAINST (? IN BOOLEAN MODE) AS `rank`,
+                "SELECT id, title, author, type, category, thumbnail, upload_date, MATCH(title, author) AGAINST (? IN BOOLEAN MODE) AS `rank`,
                  ((title = ?) * 8 + (title LIKE ?) * 4 + (title LIKE ?) * 2
                   + (COALESCE(author, '') = ?) * 3 + (COALESCE(author, '') LIKE ?)) AS `relevance`
                  FROM books

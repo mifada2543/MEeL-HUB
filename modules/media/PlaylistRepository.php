@@ -10,7 +10,7 @@ class PlaylistRepository
 
     public function getOwnedPlaylist(int $playlist_id, int $user_id): ?array
     {
-        $stmt = $this->conn->prepare("SELECT * FROM playlists WHERE id = ? AND user_id = ?");
+        $stmt = $this->conn->prepare("SELECT id, name FROM playlists WHERE id = ? AND user_id = ?");
         $stmt->bind_param("ii", $playlist_id, $user_id);
         $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc();

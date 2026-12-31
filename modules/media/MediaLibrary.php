@@ -62,7 +62,7 @@ class MediaLibrary
     }
     public function getVideos(int $limit = 15, int $offset = 0)
     {
-        $stmt = $this->conn->prepare("SELECT * FROM video WHERE " . self::publicVideoCondition() . " ORDER BY upload_date DESC LIMIT ? OFFSET ?");
+        $stmt = $this->conn->prepare("SELECT id, title, thumbnail, filename, views, upload_date FROM video WHERE " . self::publicVideoCondition() . " ORDER BY upload_date DESC LIMIT ? OFFSET ?");
         $stmt->bind_param("ii", $limit, $offset);
         $stmt->execute();
         return $stmt->get_result();
@@ -247,7 +247,7 @@ class MediaLibrary
             'table' => 'video',
             'alias' => 'v',
             'publicOnly' => true,
-            'selectCols' => 'v.*, u.username AS uploader_name',
+            'selectCols' => 'v.id, v.title, v.thumbnail, v.filename, v.views, v.likes, v.upload_date, u.username AS uploader_name',
             'uploaderAlias' => 'uploader_name',
             'matchCols' => ['v.title', 'v.search_metadata'],
             'artistCol' => null,
@@ -284,7 +284,7 @@ class MediaLibrary
     public function getMusicList(string $format = 'all', string $artist = 'all', int $limit = 10, int $offset = 0)
     {
         $data = $this->buildMusicWhere($format, $artist);
-        $stmt = $this->conn->prepare("SELECT * FROM music WHERE {$data['where']} ORDER BY id DESC LIMIT ? OFFSET ?");
+        $stmt = $this->conn->prepare("SELECT id, title, artist, filename, thumbnail, views, upload_date FROM music WHERE {$data['where']} ORDER BY id DESC LIMIT ? OFFSET ?");
         $params = array_merge($data['params'], [$limit, $offset]);
         $types = $data['types'] . "ii";
         $stmt->bind_param($types, ...$params);
@@ -308,7 +308,7 @@ class MediaLibrary
     }
     public function getUserPlaylists(int $user_id)
     {
-        $stmt = $this->conn->prepare("SELECT * FROM playlists WHERE user_id = ? ORDER BY created_at DESC");
+        $stmt = $this->conn->prepare("SELECT id, name, created_at FROM playlists WHERE user_id = ? ORDER BY created_at DESC");
         $stmt->bind_param("i", $user_id);
         $stmt->execute();
         return $stmt->get_result();
@@ -355,7 +355,7 @@ class MediaLibrary
         return $this->searchMedia([
             'table' => 'music',
             'alias' => 'm',
-            'selectCols' => 'm.*, u.username AS uploader',
+            'selectCols' => 'm.id, m.title, m.artist, m.filename, m.thumbnail, m.views, m.likes, m.upload_date, u.username AS uploader',
             'uploaderAlias' => 'uploader',
             'matchCols' => ['m.title', 'm.artist', 'm.search_metadata'],
             'artistCol' => 'artist',
