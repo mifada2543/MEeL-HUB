@@ -209,7 +209,7 @@ Upgrade") adalah level MEeL-Chess terpisah sehingga konfigurasi Expert dan
 Extreme lama tidak berubah. Inti pencariannya adalah engine C++ asli MEeL-Chess
 yang dikompilasi ke WebAssembly dengan Emscripten `-O3`, LTO, dan SIMD
 (`-msimd128`), disajikan dari `arcade/chess/assets/model-chess/meel-upgrade/` dan dikompresi
-menjadi `engine.wasm.br` dengan Brotli (323.481 byte / ~316 KiB, dibangun lokal
+menjadi `engine.wasm.br` dengan Brotli (150.906 byte / ~147 KiB, dibangun lokal
 dari source C++; hasil build tidak di-commit). Browser memuat aset Brotli itu
 langsung ke `WebAssembly.instantiate` dan menjalankan pencarian
 di dalam Web Worker module (`assets/js/meel-wasm.js` + `assets/model-chess/meel-upgrade/worker.js`)
@@ -238,7 +238,13 @@ ditempatkan setelah tingkat standar di grup Mode Upgrade pada UI. Semua ini
 keunggulan relatif head-to-head, bukan Elo absolut beracuan Stockfish. Tombol
 hanya menampilkan nama level; batas 4/6 detik tetap menjadi detail teknis
 dokumentasi. Target acuan ~3000 belum tercapai dan `expert-upgrade` belum
-memiliki pengukuran langsung beracuan Stockfish (target ~2500).
+memiliki pengukuran langsung beracuan Stockfish (target ~2500). Bobot NNUE
+kemudian dilatih ulang sebagai model direct 768→128→1 dengan 90.252 posisi
+berlabel Stockfish (85.862 latih, 4.390 validasi); MAE validasi 221,3 cp,
+korelasi 0,910, dan simulasi Q12 tidak mengalami clipping. Evaluasi direct
+menggantikan evaluasi handcrafted di jalur Upgrade. Match kandidat dengan
+baseline sedang diverifikasi; metrik Elo di atas tetap berasal dari build
+sebelumnya.
 
 ## Integrasi MEeL-Lens
 

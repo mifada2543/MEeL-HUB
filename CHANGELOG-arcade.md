@@ -19,6 +19,9 @@ Kompatibilitas minimum versi core HUB dicatat di setiap entri (mis. "Membutuhkan
 
 ## [1.2.2] - core 2.7.0 (2026-12-24)
 
+### Changed
+- **Model NNUE MEeL-Chess Upgrade:** bobot evaluasi dilatih ulang pada 90.252 posisi Stockfish dan memakai model direct 768→128→1; artefak Brotli turun dari 323.481 menjadi 150.906 byte. Batas berpikir Upgrade tetap 4/6 detik; hasil match kandidat baru belum dipakai sebagai klaim Elo.
+
 ### Added
 - **Riwayat posisi untuk engine upgrade:** MEeL-Lens dan Mode Belajar kini mengirim `historyFens` ke engine `meel-upgrade` agar pencarian WASM mengenali posisi berulang dari riwayat permainan secara akurat.
 

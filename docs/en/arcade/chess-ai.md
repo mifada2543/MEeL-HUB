@@ -208,7 +208,7 @@ Upgrade") are separate MEeL-Chess levels that leave the original Expert and
 Extreme configurations untouched. Their search core is an original C++ engine
 compiled to WebAssembly with Emscripten `-O3`, LTO, and SIMD (`-msimd128`),
 served from `arcade/chess/assets/model-chess/meel-upgrade/` as Brotli
-`engine.wasm.br` (323,481 bytes / ~316 KiB, generated locally from the C++
+`engine.wasm.br` (150,906 bytes / ~147 KiB, generated locally from the C++
 source; build outputs are not tracked in Git).
 The browser loads that Brotli asset directly into `WebAssembly.instantiate`
 and runs the search inside a module Web Worker
@@ -237,7 +237,12 @@ both upgrade modes are placed after the standard levels in the UI's Upgrade
 Mode group. These are relative head-to-head gains, not absolute
 Stockfish-anchored Elo, so the ~3000 anchor target remains unmet and
 `expert-upgrade` still has no direct Stockfish-anchor measurement (target
-~2500).
+~2500). The NNUE weights were subsequently retrained as a direct 768→128→1
+model on 90,252 Stockfish-labeled positions (85,862 train, 4,390 validation);
+validation MAE is 221.3 cp, correlation is 0.910, and Q12 simulation has no
+clipping. Direct evaluation replaces handcrafted evaluation in the Upgrade
+path. Candidate-vs-baseline matches are being verified; the Elo figures above
+are from the previous build.
 
 ## MEeL-Lens Integration
 
