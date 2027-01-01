@@ -240,9 +240,10 @@ Stockfish-anchored Elo, so the ~3000 anchor target remains unmet and
 ~2500). The NNUE weights were subsequently retrained as a direct 768→128→1
 model on 90,252 Stockfish-labeled positions (85,862 train, 4,390 validation);
 validation MAE is 221.3 cp, correlation is 0.910, and Q12 simulation has no
-clipping. Direct evaluation replaces handcrafted evaluation in the Upgrade
-path. Candidate-vs-baseline matches are being verified; the Elo figures above
-are from the previous build.
+clipping. Direct evaluation replaces handcrafted evaluation in the Upgrade path. A
+baseline-WASM-vs-JS match has completed, but it used the old baseline WASM, not
+the direct-128 weights, so it does not validate the new model's strength. The
+Elo figures above remain from the previous build.
 
 ## MEeL-Lens Integration
 

@@ -17,10 +17,12 @@ Kompatibilitas minimum versi core HUB dicatat di setiap entri (mis. "Membutuhkan
 > migrasi v12. Sekarang semua tabel arcade dielola oleh `arcade/schema.sql`
 > + `arcade/migrate.php`, dan v12 core menjadi no-op.
 
-## [1.2.2] - core 2.7.0 (2026-12-24)
+## [1.2.3] - core 2.7.3 (2027-01-02)
 
 ### Changed
-- **Model NNUE MEeL-Chess Upgrade:** bobot evaluasi dilatih ulang pada 90.252 posisi Stockfish dan memakai model direct 768→128→1; artefak Brotli turun dari 323.481 menjadi 150.906 byte. Batas berpikir Upgrade tetap 4/6 detik; hasil match kandidat baru belum dipakai sebagai klaim Elo.
+- **Model NNUE MEeL-Chess Upgrade:** bobot evaluasi dilatih ulang pada 90.252 posisi Stockfish dan memakai model direct 768→128→1; artefak Brotli turun dari 323.481 menjadi 150.906 byte. Batas berpikir Upgrade tetap 4/6 detik. Hasil match baseline WASM melawan engine JS tidak dipakai sebagai klaim kekuatan model baru.
+
+## [1.2.2] - core 2.7.0 (2026-12-24)
 
 ### Added
 - **Riwayat posisi untuk engine upgrade:** MEeL-Lens dan Mode Belajar kini mengirim `historyFens` ke engine `meel-upgrade` agar pencarian WASM mengenali posisi berulang dari riwayat permainan secara akurat.

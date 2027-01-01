@@ -242,9 +242,10 @@ memiliki pengukuran langsung beracuan Stockfish (target ~2500). Bobot NNUE
 kemudian dilatih ulang sebagai model direct 768→128→1 dengan 90.252 posisi
 berlabel Stockfish (85.862 latih, 4.390 validasi); MAE validasi 221,3 cp,
 korelasi 0,910, dan simulasi Q12 tidak mengalami clipping. Evaluasi direct
-menggantikan evaluasi handcrafted di jalur Upgrade. Match kandidat dengan
-baseline sedang diverifikasi; metrik Elo di atas tetap berasal dari build
-sebelumnya.
+menggantikan evaluasi handcrafted di jalur Upgrade. Match baseline WASM
+melawan engine JS telah selesai, tetapi memakai baseline WASM lama, bukan bobot
+direct-128; hasilnya tidak memvalidasi kekuatan model baru. Metrik Elo di atas
+tetap berasal dari build sebelumnya.
 
 ## Integrasi MEeL-Lens
 
