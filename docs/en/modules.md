@@ -855,6 +855,10 @@ Keyboard shortcuts are implemented in JavaScript and guarded by `assets/js/share
 
 **Video Watch (`assets/js/video/watch/`):**
 
+When Auto Next switches videos, the target thumbnail covers the previous video
+frame until the thumbnail has loaded and the new video starts playing. If the
+thumbnail fails to load, the cover is removed once the new playback starts.
+
 | Key | Action | Source |
 |-----|--------|--------|
 | `0–9` | Jump to 0–90% duration | Plyr default |

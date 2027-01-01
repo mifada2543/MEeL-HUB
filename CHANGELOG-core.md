@@ -24,6 +24,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 ### Fixed
 
 - **Pratinjau kartu video:** pratinjau kini diputar dari awal tanpa resume posisi yang bisa memicu frame hitam, buffer dinaikkan mengikuti halaman watch, kegagalan fatal HLS/`hls.js` dicoba ulang sekali lalu ditutup rapi, dan token pratinjau diperpanjang saat stream diputar sehingga tidak perlu refresh.
+- **Thumbnail Auto Next:** thumbnail video tujuan kini menutup frame video sebelumnya sampai thumbnail siap dan playback baru dimulai.
 - **Transcode video dari URL/upload:** video non-H.264 atau pixel format selain `yuv420p` (HEVC, 10-bit, 4:4:4) otomatis di-encode ulang ke H.264 `yuv420p` dengan GOP tertutup dan penanda segmen independen; segmen HLS upload diselaraskan ke 10 detik agar sesuai buffer pemutar.
 - **Pencarian tidak lagi butuh dua trigger:** video watch dan music watch memakai satu form submit sehingga Enter/klik hanya mengirim satu request dengan input yang benar; listener Enter ganda dihapus.
 - **Filter Drive tidak salah input:** pencarian memilih input desktop/mobile yang benar-benar tampil, menyinkronkan nilainya, dan menampilkan empty-state ter-i18n saat tidak ada file cocok.

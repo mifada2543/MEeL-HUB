@@ -98,6 +98,18 @@ class MiniPlayerRecoveryTest extends TestCase
         );
     }
 
+    public function testSeamlessNextKeepsTargetPosterUntilNewPlaybackStarts(): void
+    {
+        $src = $this->read('/assets/js/video/watch/player-events.js');
+        $this->assertStringContainsString('meel-next-poster', $src);
+        $this->assertStringContainsString('playing', $src);
+        $this->assertStringContainsString(
+            'nextVideoTransitionId',
+            $src,
+            'Callback poster harus terikat ke transisi terbaru.'
+        );
+    }
+
     public function testMiniEntryRefreshesCachedShellInfo(): void
     {
         $src = $this->read('/assets/js/video/watch/mini-player.js');

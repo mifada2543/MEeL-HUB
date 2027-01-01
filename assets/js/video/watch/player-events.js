@@ -858,6 +858,44 @@ function setupMeelPlayerEvents() {
   }
 
   const AUTONEXT_COUNTDOWN = 5;
+  function showNextPoster(url, transitionId) {
+    const wrapper = document.getElementById("main-video-wrapper");
+    if (!wrapper) return;
+    let cover = wrapper.querySelector("#meel-next-poster");
+    if (!url) {
+      cover?.remove();
+      return;
+    }
+    if (!cover) {
+      cover = document.createElement("img");
+      cover.id = "meel-next-poster";
+      cover.alt = "";
+      cover.setAttribute("aria-hidden", "true");
+      wrapper.appendChild(cover);
+    }
+    cover.dataset.transitionId = String(transitionId);
+    let imageReady = false;
+    let playbackStarted = false;
+    const removeCover = () => {
+      if (!imageReady || !playbackStarted || transitionId !== nextVideoTransitionId) return;
+      const activeCover = document.getElementById("meel-next-poster");
+      if (activeCover?.dataset.transitionId === String(transitionId)) activeCover.remove();
+    };
+    cover.onload = () => {
+      imageReady = true;
+      removeCover();
+    };
+    cover.onerror = () => {
+      imageReady = true;
+      removeCover();
+    };
+    cover.src = url;
+    videoElement.addEventListener("playing", function onNextPlaying() {
+      videoElement.removeEventListener("playing", onNextPlaying);
+      playbackStarted = true;
+      removeCover();
+    });
+  }
   function showAutoNextOverlay(e) {
     return new Promise((t) => {
       try {
@@ -1020,6 +1058,8 @@ function setupMeelPlayerEvents() {
         c = "true" === i.getAttribute("data-ishls"),
         d = i.getAttribute("data-poster"),
         p = i.getAttribute("data-vtt");
+      player.pause();
+      showNextPoster(d, n);
 
       const subTracks = Array.from(
         i.querySelectorAll('track[kind="captions"]'),

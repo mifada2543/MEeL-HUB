@@ -825,6 +825,10 @@ Shortcut keyboard diimplementasikan dalam JavaScript dan di-guard oleh `assets/j
 
 **Video Watch (`assets/js/video/watch/`):**
 
+Saat Auto Next mengganti video, thumbnail tujuan menutup frame video sebelumnya
+hingga gambar thumbnail selesai dimuat dan playback video baru mulai. Jika
+thumbnail gagal dimuat, penutup dilepas setelah playback baru mulai.
+
 | Key | Aksi | Sumber |
 |-----|------|--------|
 | `0–9` | Loncat ke 0–90% durasi | Plyr default |
