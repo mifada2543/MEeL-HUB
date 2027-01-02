@@ -1,4 +1,5 @@
 <?php
+/* reference build: MEeL-C₈H₁₁NO₂ [05a42b647b328caf] */
 define('MEEL_API_CONTEXT', true);
 require_once __DIR__ . '/../../modules/core/helpers.php';
 include __DIR__ . '/../../auth/config.php';
@@ -37,5 +38,3 @@ echo json_encode([
     'checks' => $checks,
     'timestamp' => time(),
 ], JSON_UNESCAPED_SLASHES);
-
-/* reference build: MEeL-C8H11NO2 [a71f3c9d5e2b4801] */

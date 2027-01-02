@@ -15,10 +15,10 @@ Panduan referensi untuk semua file konfigurasi dan parameter di MEeL-HUB.
 - [Transcoder Configuration](#transcoder-configuration)
 - [Uploader Configuration](#uploader-configuration)
 - [System Configuration](#system-configuration)
-- [Rate Limiting](#rate-limiting)
 - [Cookies & yt-dlp Authentication](#cookies--yt-dlp-authentication)
 - [Daftar Define & Flag Fitur](#daftar-define--flag-fitur)
 - [Environment Variables](#environment-variables)
+- [Rate Limiting](#rate-limiting)
 
 ---
 
@@ -102,25 +102,23 @@ Satu instance `llama-server` melayani **embedding teks dan thumbnail** dari mode
 ./scripts/searchai.sh --stop          # matikan server yang berjalan
 ```
 
-Tanpa `--log`, skrip menjalankan server di **foreground** sehingga outputnya tetap tampil di terminal (tekan Ctrl+C atau pakai `--stop` untuk menghentikan). Dengan `--log`, server jalan di background dan log ditulis ke `logs/<waktu>-searchai.log`. Tanpa opsi, skrip menampilkan `Gunakan --cpu atau --gpu untuk menjalankannya.` Bila mode lain sudah berjalan, skrip meminta konfirmasi, misalnya `GPU sudah berjalan, ingin matikan dan beralih ke CPU? [y/N]` — jawab `y` untuk beralih atau `n` untuk membatalkan. `--stop` harus dipakai tanpa `--cpu`/`--gpu`. Perintah manual di bawah setara dengan skrip tersebut.
+Tanpa mode eksplisit, skrip memakai env `MEEL_AI_MODE`/`AI_MODE`, lalu fallback ke `MEEL_AI_MODE` dan `MEEL_AI_DEVICE` dari `auth/settings.php` (hasil installer). Tanpa `--log`, skrip menjalankan server di **foreground** sehingga outputnya tetap tampil di terminal (tekan Ctrl+C atau pakai `--stop` untuk menghentikan). Dengan `--log`, server jalan di background dan log ditulis ke `logs/<waktu>-searchai.log`. Bila mode lain sudah berjalan, skrip meminta konfirmasi, misalnya `GPU sudah berjalan, ingin matikan dan beralih ke CPU? [y/N]` — jawab `y` untuk beralih atau `n` untuk membatalkan. `--stop` harus dipakai tanpa `--cpu`/`--gpu`. Perintah manual di bawah setara dengan skrip tersebut.
 
-> 🧠 `llama-server` adalah **add-on opsional**, tidak dibundel di ZIP. Pasang dengan `./install.sh --with-ai=cpu` atau `--with-ai=vulkan`; installer membaca `tools/llama/manifest.json` (llama.cpp `b12774`, SHA256 dipin) dan hanya menyimpan file runtime. Untuk memakai binary lain, set `MEEL_LLAMA_BIN=/path/ke/llama-server`. `searchai.sh` juga mengambil mode default dari env `AI_MODE`/`MEEL_AI_MODE` bila `--cpu`/`--gpu` tidak diberikan.
+> 🧠 `llama-server` adalah **add-on opsional**, tidak dibundel di ZIP. Pasang dengan `./install.sh --with-ai=auto|cpu|vulkan`; installer membaca `tools/llama/manifest.json` (llama.cpp `b12774`, SHA256 dipin), memvalidasi perangkat, dan hanya menyimpan file runtime. Mode `auto` memilih Vulkan hanya bila perangkat lolos uji; mode `cpu` tidak mengunduh komponen Vulkan. Untuk memakai binary lain, set `MEEL_LLAMA_BIN=/path/ke/llama-server`. `MEEL_AI_MODE` berisi backend hasil validasi (`cpu`/`vulkan`/`none`) dan `MEEL_AI_DEVICE` berisi perangkat Vulkan terpilih, misalnya `Vulkan0`. `searchai.sh` tidak mematok ICD vendor; Vulkan loader memakai driver yang terpasang dan perangkat tersimpan divalidasi ulang saat start. Set `MEEL_AI_DEVICE=VulkanN` untuk memilih perangkat secara eksplisit, atau `--cpu`/`--gpu` untuk override mode sesaat.
 
 1. Unduh GGUF teks `embeddinggemma-2-Q8_0.gguf` dan MMProj `mmproj-embeddinggemma-2-Q8_0.gguf` dari [ggml-org/embeddinggemma-2-GGUF](https://huggingface.co/ggml-org/embeddinggemma-2-GGUF), lalu jalankan satu instance:
 
    ```bash
-   export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.json
-
    ./tools/llama-vulkan/llama-b12774/llama-server \
      -m assets/models/search/embeddinggemma-2-Q8_0.gguf \
      --mmproj assets/models/search/mmproj-embeddinggemma-2-Q8_0.gguf \
      --embeddings --pooling mean \
      --host 127.0.0.1 --port 8081 --alias embeddinggemma-2 --parallel 1 \
      --ctx-size 4096 --batch-size 4096 --ubatch-size 4096 \
-     -ngl 99 --mmproj-offload
+     -ngl 99 --mmproj-offload --device Vulkan0
    ```
 
-   `-ngl 99` memindahkan layer model teks ke Vulkan dan `--mmproj-offload` melakukan hal yang sama untuk proyektor vision, sehingga beban CPU tetap rendah. Binary Vulkan ada di `tools/llama-vulkan/llama-b12774/`. Bila Vulkan tidak tersedia, pakai binary CPU di `tools/llama/llama-b12774/llama-server` dengan argumen sama tanpa `-ngl`/`--mmproj-offload`.
+   Ganti atau hapus `--device Vulkan0` sesuai daftar `llama-server --list-devices`. Tidak perlu mematok ICD Intel; loader memilih driver yang terpasang. `-ngl 99` memindahkan layer model teks ke Vulkan dan `--mmproj-offload` melakukan hal yang sama untuk proyektor vision, sehingga beban CPU tetap rendah. Binary Vulkan ada di `tools/llama-vulkan/llama-b12774/`. Bila Vulkan tidak tersedia, pakai binary CPU di `tools/llama/llama-b12774/llama-server` dengan argumen sama tanpa `-ngl`/`--mmproj-offload`.
 
    **`--alias` harus sama persis** dengan nilai define `MEEL_EMBEDDING_MODEL` **dan** `MEEL_THUMBNAIL_EMBEDDING_MODEL`. Kedua URL memakai endpoint yang sama: `http://127.0.0.1:8081/v1/embeddings`.
 
@@ -649,70 +647,6 @@ return $active >= 2; // isServerBusy()
 
 ---
 
-## Rate Limiting
-
-### Upload Rate Limiting (System.php)
-
-```php
-// Default: 2 upload per jam (non-admin)
-$max_upload = 2;
-
-// Drive: 10 upload per jam
-if ($type === 'drive_files') {
-    $max_upload = 10;
-}
-
-// Admin: unlimited
-if ($user_role === 'admin') return ['allowed' => true];
-```
-
-### API Rate Limiting (RateLimiter.php)
-
-`modules/auth/RateLimiter.php` — file-based rate limiter untuk endpoint API (fail-closed pada storage error):
-
-| Endpoint | Limit | Window | File |
-|---|:---:|:---:|---|
-| Like/Dislike | 30 | 1 menit | `controllers/api/like.php` |
-| Comment | 10 | 1 menit | `controllers/api/delete_comment.php`, `WatchController.php` |
-| Upload | 3 | 1 jam | — |
-| Transcode | 5 | 1 jam | — |
-| Auto Metadata | 5 | 1 jam | `controllers/api/auto_metadata.php` |
-| Registrasi | 5 | 1 jam | `auth/register.php` |
-| API Generic | 60 | 1 menit | — |
-
-**Konfigurasi:** Edit langsung di `modules/auth/RateLimiter.php`:
-```php
-private static array $limits = [
-    'like'          => ['requests' => 30, 'window' => 60],
-    'comment'       => ['requests' => 10, 'window' => 60],
-    'upload'        => ['requests' => 3,  'window' => 3600],
-    'transcode'     => ['requests' => 5,  'window' => 3600],
-    'auto_metadata' => ['requests' => 5,  'window' => 3600],
-    'register'      => ['requests' => 5,  'window' => 3600],
-    'api'           => ['requests' => 60, 'window' => 60],
-];
-```
-
-> ⚠️ **Registrasi memakai bucket per-IP, dan hanya bertambah saat registrasi BERHASIL.**
-> `register.php` memakai key `reg_ip:{IP}`, jadi:
-> - Kuota **ikut dibagi** dengan siapa pun yang berada di IP yang sama (NAT
->   rumah, kantor, kampus, jaringan seluler). Di balik NAT, 5 akun/jam adalah
->   batas untuk seluruh gedung, bukan untuk satu orang.
-> - Loopback (`127.0.0.1`, `::1`) **selalu bebas**, jadi instalasi lokal dan
->   environment test tidak pernah terkunci.
-> - Percobaan gagal (username bentrok, sandi terlalu lemah) **tidak**
->   menghabiskan kuota; hanya INSERT yang berhasil yang dihitung. Artinya
->   enumerasi username tidak dibatasi oleh bucket ini.
->
-> Naikkan/turunkan angka `register` di `RateLimiter.php` bila environment Anda
-> cenderung shared-IP. Bucket tambahan per-username bisa ditambahkan, tapi
-> **harus tetap berpasangan** dengan bucket per-IP — kalau berdiri sendiri,
-> penyerang cukup melakukan cycling username untuk lolos.
-
-**Storage:** File JSON di `temp/ratelimit/` dengan `flock()` untuk race condition safety. Auto-cleanup via `GarbageCollector::run()`.
-
----
-
 ## Cookies & yt-dlp Authentication
 
 File `cookies.txt` digunakan untuk autentikasi yt-dlp. Sejak T2 file ini
@@ -795,6 +729,68 @@ protected const ENV_PREFIX = "export LD_LIBRARY_PATH='/usr/lib/x86_64-linux-gnu:
     . "export PATH=/usr/local/bin:/usr/bin:/bin; "
     . "export LC_ALL=en_US.UTF-8; ";
 ```
+
+## Rate Limiting
+
+### Upload Rate Limiting (System.php)
+
+```php
+// Default: 2 upload per jam (non-admin)
+$max_upload = 2;
+
+// Drive: 10 upload per jam
+if ($type === 'drive_files') {
+    $max_upload = 10;
+}
+
+// Admin: unlimited
+if ($user_role === 'admin') return ['allowed' => true];
+```
+
+### API Rate Limiting (RateLimiter.php)
+
+`modules/auth/RateLimiter.php` — file-based rate limiter untuk endpoint API (fail-closed pada storage error):
+
+| Endpoint | Limit | Window | File |
+|---|:---:|:---:|---|
+| Like/Dislike | 30 | 1 menit | `controllers/api/like.php` |
+| Comment | 10 | 1 menit | `controllers/api/delete_comment.php`, `WatchController.php` |
+| Upload | 3 | 1 jam | — |
+| Transcode | 5 | 1 jam | — |
+| Auto Metadata | 5 | 1 jam | `controllers/api/auto_metadata.php` |
+| Registrasi | 5 | 1 jam | `auth/register.php` |
+| API Generic | 60 | 1 menit | — |
+
+**Konfigurasi:** Edit langsung di `modules/auth/RateLimiter.php`:
+```php
+private static array $limits = [
+    'like'          => ['requests' => 30, 'window' => 60],
+    'comment'       => ['requests' => 10, 'window' => 60],
+    'upload'        => ['requests' => 3,  'window' => 3600],
+    'transcode'     => ['requests' => 5,  'window' => 3600],
+    'auto_metadata' => ['requests' => 5,  'window' => 3600],
+    'register'      => ['requests' => 5,  'window' => 3600],
+    'api'           => ['requests' => 60, 'window' => 60],
+];
+```
+
+> ⚠️ **Registrasi memakai bucket per-IP, dan hanya bertambah saat registrasi BERHASIL.**
+> `register.php` memakai key `reg_ip:{IP}`, jadi:
+> - Kuota **ikut dibagi** dengan siapa pun yang berada di IP yang sama (NAT
+>   rumah, kantor, kampus, jaringan seluler). Di balik NAT, 5 akun/jam adalah
+>   batas untuk seluruh gedung, bukan untuk satu orang.
+> - Loopback (`127.0.0.1`, `::1`) **selalu bebas**, jadi instalasi lokal dan
+>   environment test tidak pernah terkunci.
+> - Percobaan gagal (username bentrok, sandi terlalu lemah) **tidak**
+>   menghabiskan kuota; hanya INSERT yang berhasil yang dihitung. Artinya
+>   enumerasi username tidak dibatasi oleh bucket ini.
+>
+> Naikkan/turunkan angka `register` di `RateLimiter.php` bila environment Anda
+> cenderung shared-IP. Bucket tambahan per-username bisa ditambahkan, tapi
+> **harus tetap berpasangan** dengan bucket per-IP — kalau berdiri sendiri,
+> penyerang cukup melakukan cycling username untuk lolos.
+
+**Storage:** File JSON di `temp/ratelimit/` dengan `flock()` untuk race condition safety. Auto-cleanup via `GarbageCollector::run()`.
 
 ---
 

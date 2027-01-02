@@ -2,6 +2,8 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034
 
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ai.sh"
+
 REQUIRED_APT_PKGS="php-cli php-mysqli php-pdo-mysql php-fileinfo php-mbstring php-intl php-gd php-zip php-xml php-curl apache2 libapache2-mod-php mariadb-server"
 REQUIRED_DNF_PKGS="php-cli php-mysqlnd php-pdo php-fileinfo php-mbstring php-intl php-gd php-zip php-xml php-curl httpd php-apache mariadb-server"
 REQUIRED_PACMAN_PKGS="php php-gd php-intl php-mbstring php-xml php-zip apache php-apache mariadb"
@@ -162,19 +164,20 @@ deps_install_ytdlp() {
         rm -rf "$tmpdir"
         return 1
     fi
-    if deps_download "$base/SHA2-256SUMS" "$tmpdir/SHA2-256SUMS"; then
-        local expected actual
-        expected="$(awk -v name="$asset" '$2 == name { print $1; exit }' "$tmpdir/SHA2-256SUMS")"
-        actual="$(deps_sha256 "$tmpdir/$asset" || true)"
-        if [ -z "$expected" ] || [ -z "$actual" ] || [ "$expected" != "$actual" ]; then
-            log_warn "Checksum yt-dlp tidak cocok — unduhan dibatalkan"
-            rm -rf "$tmpdir"
-            return 1
-        fi
-        log_ok "Checksum yt-dlp terverifikasi"
-    else
-        log_warn "SHA2-256SUMS tidak tersedia — checksum yt-dlp dilewati"
+    if ! deps_download "$base/SHA2-256SUMS" "$tmpdir/SHA2-256SUMS" 2>/dev/null; then
+        log_warn "SHA2-256SUMS tidak tersedia — unduhan yt-dlp dibatalkan"
+        rm -rf "$tmpdir"
+        return 1
     fi
+    local expected actual
+    expected="$(awk -v name="$asset" '$2 == name { print $1; exit }' "$tmpdir/SHA2-256SUMS")"
+    actual="$(deps_sha256 "$tmpdir/$asset" || true)"
+    if [ -z "$expected" ] || [ -z "$actual" ] || [ "$expected" != "$actual" ]; then
+        log_warn "Checksum yt-dlp tidak cocok — unduhan dibatalkan"
+        rm -rf "$tmpdir"
+        return 1
+    fi
+    log_ok "Checksum yt-dlp terverifikasi"
     mkdir -p "$(dirname "$dest")" || { rm -rf "$tmpdir"; return 1; }
     if ! mv "$tmpdir/$asset" "$dest" || ! chmod 0755 "$dest"; then
         log_warn "Gagal memasang yt-dlp ke $dest"
@@ -222,28 +225,23 @@ deps_ai_manifest_get() {
         else { echo $v; }
     '
 }
-deps_install_ai() {
-    local mode="${1:-${AI_MODE:-none}}"
+deps_ai_set_resolution() {
+    local mode="$1" devices="${2:-}" count
+    AI_RESOLVED_MODE="$mode"
+    AI_DEVICE=""
+    if [ "$mode" = "vulkan" ] && [ -n "$devices" ]; then
+        AI_DEVICE="$(printf '%s\n' "$devices" | head -n 1)"
+        count="$(printf '%s\n' "$devices" | wc -l | tr -d ' ')"
+        if [ "${count:-1}" -gt 1 ]; then
+            log_warn "Beberapa GPU Vulkan terdeteksi; memakai $AI_DEVICE"
+        fi
+    fi
+    export AI_RESOLVED_MODE AI_DEVICE
+}
+deps_ai_install_mode() {
+    local mode="$1"
     local project_root="${PROJECT_ROOT:-$(pwd)}"
     local manifest="${MEEL_AI_MANIFEST:-$project_root/tools/llama/manifest.json}"
-    if [ -z "$mode" ] || [ "$mode" = "none" ]; then
-        log_info "AI add-on tidak dipilih (--with-ai=none)"
-        return 0
-    fi
-    case "$mode" in
-        cpu|vulkan) ;;
-        *)
-            log_warn "Mode AI tidak dikenal: $mode (pakai cpu|vulkan|none)"
-            return 1
-            ;;
-    esac
-    case "$(uname -m 2>/dev/null)" in
-        x86_64|amd64) ;;
-        *)
-            log_warn "AI add-on hanya tersedia untuk linux x86_64 (terdeteksi: $(uname -m 2>/dev/null || echo '?'))"
-            return 1
-            ;;
-    esac
     if [ ! -f "$manifest" ]; then
         log_warn "Manifest AI tidak ditemukan: $manifest"
         return 1
@@ -252,15 +250,20 @@ deps_install_ai() {
         log_warn "php tidak tersedia - manifest AI tidak bisa dibaca"
         return 1
     fi
-    local asset sha size dest_rel dest base
+    local asset sha size dest_rel dest base devices=""
     asset="$(deps_ai_manifest_get "$mode" asset)" || { log_warn "Manifest AI tidak memuat asset mode $mode"; return 1; }
     sha="$(deps_ai_manifest_get "$mode" sha256)" || { log_warn "Manifest AI tidak memuat sha256 mode $mode"; return 1; }
     size="$(deps_ai_manifest_get "$mode" size 2>/dev/null || true)"
     dest_rel="$(deps_ai_manifest_get "$mode" dest)" || { log_warn "Manifest AI tidak memuat dest mode $mode"; return 1; }
     dest="$project_root/$dest_rel"
-    if [ -x "$dest/llama-server" ]; then
-        log_ok "llama-server mode $mode sudah terpasang: $dest"
-        return 0
+    if [ -e "$dest" ]; then
+        if devices="$(ai_validate_dir "$dest" "$mode")"; then
+            deps_ai_set_resolution "$mode" "$devices"
+            log_ok "llama-server mode $mode sudah terpasang: $dest"
+            return 0
+        fi
+        log_warn "Direktori llama-server mode $mode ada tetapi tidak lolos validasi: $dest"
+        return 1
     fi
     base="${AI_DOWNLOAD_BASE:-${MEEL_AI_DOWNLOAD_BASE:-https://github.com/ggml-org/llama.cpp/releases/download/b12774}}"
     base="${base%/}"
@@ -276,7 +279,7 @@ deps_install_ai() {
         log_warn "curl/wget tidak tersedia - llama-server tidak bisa diunduh"
         return 1
     fi
-    local tmpdir
+    local tmpdir install_dir=""
     tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/meel-ai.XXXXXX")" || return 1
     log_step "Mengunduh llama-server mode $mode (~$(awk -v b="${size:-0}" 'BEGIN { printf "%.0f", b / 1048576 }') MB)"
     if ! deps_download "$base/$asset" "$tmpdir/$asset"; then
@@ -304,29 +307,99 @@ deps_install_ai() {
         rm -rf "$tmpdir"
         return 1
     fi
-    mkdir -p "$dest" || { rm -rf "$tmpdir"; return 1; }
+    local install_parent
+    install_parent="$(dirname "$dest")"
+    if ! mkdir -p "$install_parent" \
+        || ! install_dir="$(mktemp -d "$install_parent/.meel-ai.XXXXXX")"; then
+        log_warn "Tidak bisa menyiapkan direktori instalasi AI: $install_parent"
+        rm -rf "$tmpdir"
+        return 1
+    fi
     local f
     while IFS= read -r f; do
         [ -n "$f" ] || continue
         if [ ! -f "$srcdir/$f" ]; then
             log_warn "File wajib tidak ada di arsip llama-server: $f"
-            rm -rf "$tmpdir" "$dest"
+            rm -rf "$tmpdir" "$install_dir"
             return 1
         fi
-        if ! cp -f "$srcdir/$f" "$dest/$f"; then
-            log_warn "Gagal menyalin $f ke $dest"
-            rm -rf "$tmpdir" "$dest"
+        if ! cp -f "$srcdir/$f" "$install_dir/$f"; then
+            log_warn "Gagal menyalin $f ke $install_dir"
+            rm -rf "$tmpdir" "$install_dir"
             return 1
         fi
     done < <(deps_ai_manifest_get "$mode" files)
-    chmod 0755 "$dest/llama-server" 2>/dev/null || true
-    if ! "$dest/llama-server" --version >/dev/null 2>&1; then
-        log_warn "llama-server tidak bisa dijalankan - file dihapus (cek libstdc++/libgomp host)"
-        rm -rf "$dest" "$tmpdir"
+    chmod 0755 "$install_dir/llama-server" 2>/dev/null || true
+    if ! devices="$(ai_validate_dir "$install_dir" "$mode")"; then
+        if [ "$mode" = "vulkan" ]; then
+            log_warn "llama-server Vulkan tidak menemukan GPU yang dapat dipakai"
+        else
+            log_warn "llama-server tidak bisa dijalankan (cek libstdc++/libgomp/OpenSSL host)"
+        fi
+        rm -rf "$tmpdir" "$install_dir"
         return 1
     fi
+    if ! mv "$install_dir" "$dest"; then
+        log_warn "Gagal memasang llama-server ke $dest"
+        rm -rf "$tmpdir" "$install_dir"
+        return 1
+    fi
+    deps_ai_set_resolution "$mode" "$devices"
     log_ok "llama-server mode $mode terpasang: $dest"
     rm -rf "$tmpdir"
+    return 0
+}
+deps_install_ai() {
+    local mode="${1:-${AI_MODE:-none}}"
+    AI_RESOLVED_MODE="none"
+    AI_DEVICE=""
+    export AI_RESOLVED_MODE AI_DEVICE
+    if [ -z "$mode" ] || [ "$mode" = "none" ]; then
+        log_info "AI add-on tidak dipilih (--with-ai=none)"
+        return 0
+    fi
+    case "$mode" in
+        auto|cpu|vulkan) ;;
+        *)
+            log_warn "Mode AI tidak dikenal: $mode (pakai auto|cpu|vulkan|none)"
+            return 1
+            ;;
+    esac
+    if ! ai_platform_supported; then
+        log_warn "AI add-on hanya tersedia untuk linux x86_64 (terdeteksi: $(uname -m 2>/dev/null || echo '?'))"
+        return 1
+    fi
+    if [ "${DRY_RUN:-false}" = "true" ]; then
+        if [ "$mode" = "auto" ]; then
+            if ai_vulkan_candidate; then
+                mode="vulkan"
+            else
+                mode="cpu"
+            fi
+        fi
+        AI_RESOLVED_MODE="$mode"
+        export AI_RESOLVED_MODE
+        log_info "[dry-run] would install llama-server mode $mode"
+        return 0
+    fi
+    if [ "$mode" = "auto" ]; then
+        if ai_vulkan_candidate; then
+            if deps_ai_install_mode vulkan; then
+                return 0
+            fi
+            log_warn "Vulkan tidak lolos validasi perangkat — memakai CPU"
+        else
+            log_info "GPU Vulkan tidak terdeteksi — memakai CPU"
+        fi
+        deps_ai_install_mode cpu || return 1
+        return 0
+    fi
+    if [ "$mode" = "vulkan" ] && ! ai_vulkan_candidate; then
+        log_warn "Vulkan tidak tersedia: loader, ICD, atau render node tidak ditemukan"
+        log_info "Gunakan mode cpu atau pasang driver Vulkan terlebih dahulu"
+        return 1
+    fi
+    deps_ai_install_mode "$mode" || return 1
     return 0
 }
 deps_offer_ai() {
@@ -335,7 +408,10 @@ deps_offer_ai() {
         log_verbose "AI add-on tidak dipilih (--with-ai=none)"
         return 0
     fi
-    deps_install_ai "$mode" || log_warn "AI add-on ($mode) tidak tersedia - pencarian semantik nonaktif"
+    if ! deps_install_ai "$mode"; then
+        log_warn "AI add-on ($mode) gagal dipasang - pencarian semantik nonaktif"
+        return 1
+    fi
 }
 deps_install_optional() {
     local packages=""
@@ -546,7 +622,7 @@ deps_run() {
         deps_verify_apache || return 1
         deps_check_media_binaries || return 1
         deps_offer_ytdlp
-        deps_offer_ai
+        deps_offer_ai || return 1
         deps_check_optional_bins || true
         return 0
     fi
@@ -574,7 +650,7 @@ deps_run() {
     fi
     deps_check_media_binaries || return 1
     deps_offer_ytdlp
-    deps_offer_ai
+    deps_offer_ai || return 1
     deps_check_optional_bins || true
 }
 if [ -n "${BASH_VERSION:-}" ]; then

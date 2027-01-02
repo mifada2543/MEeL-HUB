@@ -16,10 +16,12 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 
 - **Backup database terverifikasi:** `scripts/backup.sh` kini mendukung `--to`, `--keep`, `--list`, `--verify-only`, dan `--no-verify`; default tujuan mengikuti `$MEEL_HDD_BASE/backup`, menolak berjalan saat drive media belum terpasang (cek mount + `.meel_mount`), memakai file `0600`, serta me-restore dump ke database sementara unik yang selalu dibuang setelah verifikasi.
 - **Backup otomatis sebelum perubahan berisiko:** database yang sudah berisi tabel dicadangkan ke `logs/installation/pre-migrate-*.sql` sebelum migrasi; `auth/settings.php` lama dan VirtualHost lama dicadangkan ke `.bak` sebelum ditimpa.
+- **Peringatan settings kustom saat reinstall:** jika `auth/settings.php` berbeda dari `auth/settings.example.php`, installer menampilkan peringatan, meminta persetujuan `yes` sebelum menimpa, dan tetap membuat `auth/settings.php.bak` (`0600`).
 - **Pencarian mobile yang responsif:** halaman video, musik, buku, dan Drive kini memakai form submit tunggal dengan fallback GET, indikator loading yang terlihat, penutupan overlay setelah hasil muncul, dan scroll otomatis ke area hasil; input berukuran 16px di mobile untuk mencegah zoom otomatis iOS.
 - **Navigasi mobile lebih aksesibel:** drawer memiliki atribut ARIA, focus trap, penutupan dengan Escape, pengembalian fokus, target sentuh 44px, dan tautan Search; safe-area inset diterapkan pada navbar dan drawer.
 - **Health check publik:** endpoint `GET api/health` melaporkan status JSON database, storage, ffmpeg, dan ffprobe untuk pemantauan eksternal tanpa membuka kredensial maupun path server (HTTP `200`/`503`).
 - **Optimasi data dan render daftar media:** query kartu video, musik, buku, dan playlist hanya mengambil kolom yang dipakai; kartu di luar layar memakai `content-visibility` dan gambar sampul memakai lazy loading/decoding async, dengan transisi hover dimatikan pada perangkat sentuh dan mode hemat gerak.
+- **Pemilihan backend AI sesuai perangkat:** `install.sh --with-ai=auto|cpu|vulkan|none` memeriksa kandidat Vulkan, memvalidasi paket melalui `llama-server --list-devices`, memilih fallback CPU hanya pada mode `auto`, serta menyimpan mode dan perangkat Vulkan ke `auth/settings.php`; `searchai.sh` memakai pilihan tersebut tanpa mematok ICD Intel.
 
 ### Fixed
 
@@ -42,6 +44,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/), versi mengikut
 ### Security
 
 - **Password database tidak lagi muncul di argumen proses:** backup, backup pre-migrasi, verifikasi migrasi, query installer, dan plan memakai `MYSQL_PWD` alih-alih `-p`.
+- **Unduhan yt-dlp wajib terverifikasi:** installer membatalkan pemasangan bila `SHA2-256SUMS` tidak tersedia atau checksum tidak cocok, alih-alih melanjutkan tanpa verifikasi.
 - **Artefak backup dan konfigurasi dibatasi:** file backup/temp `0600`, backup `.bak` dibuat atomik dengan permission `0600`, dan verifikasi restore memakai nama database unik dengan cleanup trap.
 
 ## [2.7.3] - 2026-12-31

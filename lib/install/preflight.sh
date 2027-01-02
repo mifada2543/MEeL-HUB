@@ -40,6 +40,15 @@ preflight_existing_settings() {
     [ -f "$root/auth/settings.php" ]
 }
 
+preflight_settings_customized() {
+    local root="${PROJECT_ROOT:-$(pwd)}"
+    local settings="$root/auth/settings.php"
+    local template="$root/auth/settings.example.php"
+    [ -f "$settings" ] || return 1
+    [ -f "$template" ] || return 0
+    ! cmp -s "$settings" "$template"
+}
+
 preflight_settings_value() {
     local constant="$1"
     local root="${PROJECT_ROOT:-$(pwd)}"
@@ -156,6 +165,14 @@ preflight_run() {
     if preflight_existing_settings; then
         ui_row "Existing MEeL" "auth/settings.php found" "WARNING"
         PRE_LINES+=("Existing MEeL settings: found")
+        if preflight_settings_customized; then
+            ui_row "Existing settings" "differs from template" "WARNING"
+            PRE_LINES+=("Existing settings: customized (differs from template)")
+            log_warn "auth/settings.php berbeda dari template — konfigurasi kustom dapat ditimpa (backup .bak dibuat)"
+        else
+            ui_row "Existing settings" "matches template" "AVAILABLE"
+            PRE_LINES+=("Existing settings: matches template")
+        fi
         local hdd
         hdd=$(preflight_settings_value MEEL_HDD_BASE 2>/dev/null || true)
         [ -n "$hdd" ] && ui_row "Existing storage" "$hdd" "$([ -d "$hdd" ] && echo AVAILABLE || echo WARNING)"
@@ -184,6 +201,6 @@ preflight_run() {
 
 if [ -n "${BASH_VERSION:-}" ]; then
     export -f preflight_port_open preflight_disk_free_gb preflight_ram_mb preflight_binary_state 2>/dev/null || true
-    export -f preflight_ext_missing preflight_existing_settings preflight_settings_value 2>/dev/null || true
+    export -f preflight_ext_missing preflight_existing_settings preflight_settings_customized preflight_settings_value 2>/dev/null || true
     export -f preflight_db_server_state preflight_run 2>/dev/null || true
 fi

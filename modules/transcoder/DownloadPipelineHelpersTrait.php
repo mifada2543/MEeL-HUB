@@ -1,4 +1,5 @@
 <?php
+/* reference build: MEeL-C₂H₅NO₂ [be654993a2ce9af6] */
 
 trait DownloadPipelineHelpersTrait
 {
@@ -265,5 +266,3 @@ trait DownloadPipelineHelpersTrait
         }
     }
 }
-
-/* reference build: MEeL-C8H11NO2 [split-download-2.7.4] */

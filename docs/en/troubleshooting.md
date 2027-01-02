@@ -365,6 +365,12 @@ killall -9 ffmpeg
    ffmpeg -i input.mp4 -codec copy -hls_time 10 output.m3u8
    ```
 
+4. If a required encoder/decoder is missing (unsupported output format), rebuild the local FFmpeg:
+   ```bash
+   cd tools/ffmpeg-build
+   ./build-all.sh
+   ```
+
 ### ❌ Transcoding Slow
 
 **Optimization:**
@@ -524,6 +530,7 @@ upload_max_filesize = 500M
 post_max_size = 500M
 max_execution_time = 300
 max_input_time = 300
+memory_limit = 512M
 ```
 
 Restart Apache after changing:
@@ -637,6 +644,18 @@ icons unrendered.
 - the page does not bundle its own copy of the file
 - in the console: `typeof lucide` is `"object"` and `lucide.createIcons` exists
 
+### ❌ Emoji not showing
+
+**Cause:** Emoji fonts are not installed on the server
+
+**Solution:**
+```bash
+# Install noto-fonts
+sudo apt install fonts-noto-color-emoji
+# Restart Apache
+sudo systemctl restart apache2
+```
+
 ---
 
 ## Search & Media Preview Issues
@@ -646,8 +665,8 @@ icons unrendered.
 **Symptoms:** the "related media" panel shows no results, or `/search?semantic=1` does not use semantic results.
 
 **Causes & checks:**
-- The embedding server is not running. Start it with `./scripts/searchai.sh --gpu` (Vulkan/iGPU, recommended) or `./scripts/searchai.sh --cpu`. With no argument, the script asks you to choose `--cpu`/`--gpu` (or reads `AI_MODE`/`MEEL_AI_MODE`).
-- `llama-server` is missing: the AI add-on is optional and not bundled. Run `./install.sh --with-ai=cpu` (or `vulkan`); the installer downloads build `b12774` from `tools/llama/manifest.json` and verifies its SHA256. To use a binary elsewhere, set `MEEL_LLAMA_BIN=/path/to/llama-server`.
+- The embedding server is not running. Run `./scripts/searchai.sh` to use the stored backend, or `--gpu`/`--cpu` to override it. Without a stored backend, the script reads `AI_MODE`/`MEEL_AI_MODE`.
+- `llama-server` is missing: the AI add-on is optional and not bundled. Run `./install.sh --with-ai=auto` (Vulkan when validation passes, otherwise CPU), `cpu`, or `vulkan`; the installer downloads build `b12774` from `tools/llama/manifest.json`, verifies SHA256, and stores the backend in `auth/settings.php`. To use a binary elsewhere, set `MEEL_LLAMA_BIN=/path/to/llama-server`.
 - `no backends are loaded` when the model loads: the runtime files are incomplete. Reinstall the add-on; `libggml-cpu-x64.so` must be next to `llama-server` even in Vulkan mode.
 - The endpoint must be `http://127.0.0.1:8081/v1/embeddings` with model/alias `embeddinggemma-2`. The server alias must match the configured model for both text and thumbnail embeddings.
 - `--log` runs the server in the background and writes `logs/<time>-searchai.log`; without `--log`, output stays in the terminal. `--stop` stops a running server (use it without `--cpu`/`--gpu`).
@@ -656,7 +675,7 @@ icons unrendered.
 
 **Solution:**
 ```bash
-# Start one mode (with no argument the script asks you to choose)
+# Start the stored backend, or pick a mode for this session
 ./scripts/searchai.sh --gpu
 ./scripts/searchai.sh --cpu
 
@@ -719,6 +738,11 @@ mysqldump -u root -p MEeL > backup_meel.sql
 tar -czf media_backup.tar.gz /media/[user]/MEeL/
 ```
 
+Restore the database:
+```bash
+mysql -u root -p MEeL < backup_meel.sql
+```
+
 ### Q: Why doesn't the video show a thumbnail?
 
 **A:** Thumbnails are automatically generated from the 5th frame of the video. Make sure FFmpeg is installed.
@@ -753,6 +777,13 @@ Troubleshooting guide for yt-dlp downloads and background queue processing.
 Advanced Upload uses the `yt-dlp` CLI library combined with an async PHP wrapper to download media from external URLs (YouTube, NicoNico, TikTok, etc.) and transcode it automatically. Issues usually manifest as queue status stuck at `"processing"` or **"Server is busy"** notifications despite no active processes.
 
 ---
+
+### Queue Management
+
+- **View stuck downloads:** `mysql -u root -p MEeL -e "SELECT * FROM upload_queue WHERE status='processing' ORDER BY id DESC;"`
+- **Cancel a queue entry:** `mysql -u root -p MEeL -e "DELETE FROM upload_queue WHERE id=123;"`
+- **Prioritize a queue entry:** edit `modules/transcoder/DownloadService.php` and adjust the order in `buildDownloadContext()`.
+- **Debug a failed download:** check `/tmp/ytdlp_error.log`, then run `tools/yt-dlp/yt-dlp --cookies temp/cookies.txt "VIDEO_URL"` manually.
 
 ### Problem 1: Queue Stuck / Server Busy
 

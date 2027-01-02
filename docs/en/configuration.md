@@ -112,25 +112,23 @@ One `llama-server` instance serves **both text and thumbnail embeddings** from t
 ./scripts/searchai.sh --stop          # stop the running server
 ```
 
-Without `--log`, the script runs the server in the foreground so its output stays in the terminal (press Ctrl+C or use `--stop` to stop it). With `--log`, it runs in the background and writes `logs/<time>-searchai.log`. Running it without an option prints `Gunakan --cpu atau --gpu untuk menjalankannya.` If another mode is already running, the script asks for confirmation, for example `GPU sudah berjalan, ingin matikan dan beralih ke CPU? [y/N]`; answer `y` to switch or `n` to cancel. `--stop` must be used without `--cpu`/`--gpu`. The manual command below is equivalent.
+Without an explicit mode, the script reads the `MEEL_AI_MODE`/`AI_MODE` environment variables, then falls back to `MEEL_AI_MODE` and `MEEL_AI_DEVICE` from `auth/settings.php` (written by the installer). Without `--log`, the script runs the server in the foreground so its output stays in the terminal (press Ctrl+C or use `--stop` to stop it). With `--log`, it runs in the background and writes `logs/<time>-searchai.log`. If another mode is already running, the script asks for confirmation, for example `GPU sudah berjalan, ingin matikan dan beralih ke CPU? [y/N]`; answer `y` to switch or `n` to cancel. `--stop` must be used without `--cpu`/`--gpu`. The manual command below is equivalent.
 
-> 🧠 `llama-server` is an **optional add-on**, not bundled in the ZIP. Install it with `./install.sh --with-ai=cpu` or `--with-ai=vulkan`; the installer reads `tools/llama/manifest.json` (llama.cpp `b12774`, SHA256 pinned) and keeps only the runtime files. To use a different binary, set `MEEL_LLAMA_BIN=/path/to/llama-server`. `searchai.sh` also takes its default mode from the `AI_MODE`/`MEEL_AI_MODE` environment variable when neither `--cpu` nor `--gpu` is passed.
+> 🧠 `llama-server` is an **optional add-on**, not bundled in the ZIP. Install it with `./install.sh --with-ai=auto|cpu|vulkan`; the installer reads `tools/llama/manifest.json` (llama.cpp `b12774`, SHA256 pinned), validates the device, and keeps only the runtime files. `auto` selects Vulkan only when a device passes validation; `cpu` does not download Vulkan components. To use a different binary, set `MEEL_LLAMA_BIN=/path/to/llama-server`. `MEEL_AI_MODE` stores the validated backend (`cpu`/`vulkan`/`none`) and `MEEL_AI_DEVICE` stores the selected Vulkan device such as `Vulkan0`. `searchai.sh` does not pin a vendor ICD; the Vulkan loader uses installed drivers and the stored device is revalidated at startup. Set `MEEL_AI_DEVICE=VulkanN` to choose a device explicitly, or use `--cpu`/`--gpu` for one-off mode overrides.
 
 1. Download the text GGUF `embeddinggemma-2-Q8_0.gguf` and the MMProj `mmproj-embeddinggemma-2-Q8_0.gguf` from [ggml-org/embeddinggemma-2-GGUF](https://huggingface.co/ggml-org/embeddinggemma-2-GGUF), then run a single instance:
 
    ```bash
-   export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.json
-
    ./tools/llama-vulkan/llama-b12774/llama-server \
      -m assets/models/search/embeddinggemma-2-Q8_0.gguf \
      --mmproj assets/models/search/mmproj-embeddinggemma-2-Q8_0.gguf \
      --embeddings --pooling mean \
      --host 127.0.0.1 --port 8081 --alias embeddinggemma-2 --parallel 1 \
      --ctx-size 4096 --batch-size 4096 --ubatch-size 4096 \
-     -ngl 99 --mmproj-offload
+     -ngl 99 --mmproj-offload --device Vulkan0
    ```
 
-   `-ngl 99` offloads the text model layers to Vulkan and `--mmproj-offload` does the same for the vision projector, so CPU usage stays low. The Vulkan build lives in `tools/llama-vulkan/llama-b12774/`. If Vulkan is unavailable, use the CPU build at `tools/llama/llama-b12774/llama-server` with the same arguments but without `-ngl`/`--mmproj-offload`.
+   Replace or remove `--device Vulkan0` according to `llama-server --list-devices`. No Intel ICD pin is needed; the loader selects installed drivers. `-ngl 99` offloads the text model layers to Vulkan and `--mmproj-offload` does the same for the vision projector, so CPU usage stays low. The Vulkan build lives in `tools/llama-vulkan/llama-b12774/`. If Vulkan is unavailable, use the CPU build at `tools/llama/llama-b12774/llama-server` with the same arguments but without `-ngl`/`--mmproj-offload`.
 
    **`--alias` must match the `MEEL_EMBEDDING_MODEL` and `MEEL_THUMBNAIL_EMBEDDING_MODEL` defines exactly.** Both URLs use the same endpoint: `http://127.0.0.1:8081/v1/embeddings`.
 

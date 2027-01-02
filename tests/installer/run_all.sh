@@ -8,6 +8,7 @@ for TEST in \
     database_admin_test.sh \
     migration_version_failure_test.sh \
     plan_test.sh \
+    settings_overwrite_test.sh \
     dry_run_test.sh \
     preflight_test.sh \
     runtime_skip_apache_test.sh \
@@ -20,6 +21,9 @@ for TEST in \
     log_placeholders_test.sh \
     ytdlp_install_test.sh \
     ai_install_test.sh \
+    ai_hardware_test.sh \
+    config_ai_test.sh \
+    searchai_config_test.sh \
     backup_script_test.sh \
     deployment_safety_test.sh \
     install_clean_test.sh; do

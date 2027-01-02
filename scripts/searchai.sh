@@ -7,14 +7,27 @@ MMPROJ="assets/models/search/mmproj-embeddinggemma-2-Q8_0.gguf"
 HOST="127.0.0.1"
 PORT="8081"
 ALIAS="embeddinggemma-2"
-ICD="/usr/share/vulkan/icd.d/intel_icd.json"
 PID_FILE="temp/searchai.pid"
+
+setting_get() {
+  local key="$1" file="$ROOT/auth/settings.php" php="${PHP_BIN:-php}"
+  [ -f "$file" ] || return 0
+  command -v "$php" >/dev/null 2>&1 || return 0
+  "$php" -r '
+    require $argv[1];
+    if (defined($argv[2])) { echo constant($argv[2]); }
+  ' "$file" "$key" 2>/dev/null || true
+}
+
+saved_mode="$(setting_get MEEL_AI_MODE)"
+saved_device="$(setting_get MEEL_AI_DEVICE)"
 
 usage() {
   cat <<'EOF'
 Gunakan --cpu atau --gpu untuk menjalankannya.
 
-  ./scripts/searchai.sh --gpu         Vulkan / iGPU (foreground, output di terminal)
+  ./scripts/searchai.sh              Mode tersimpan (profil hasil installer)
+  ./scripts/searchai.sh --gpu         Vulkan / GPU (foreground, output di terminal)
   ./scripts/searchai.sh --cpu         CPU fallback (foreground)
   ./scripts/searchai.sh --gpu --log   Background + log ke logs/<waktu>-searchai.log
   ./scripts/searchai.sh --stop        Matikan server yang sedang berjalan
@@ -22,8 +35,10 @@ Gunakan --cpu atau --gpu untuk menjalankannya.
 Opsi lain:
   -h, --help                          Tampilkan bantuan ini
 
-Tanpa --cpu/--gpu, mode diambil dari env AI_MODE atau MEEL_AI_MODE
-(cpu|vulkan). Override path binary: MEEL_LLAMA_BIN=/path/ke/llama-server.
+Tanpa --cpu/--gpu, mode diambil dari env AI_MODE atau MEEL_AI_MODE,
+lalu dari MEEL_AI_MODE di auth/settings.php (cpu|vulkan). Override path
+binary: MEEL_LLAMA_BIN=/path/ke/llama-server.
+Override device Vulkan: MEEL_AI_DEVICE=Vulkan1 ./scripts/searchai.sh --gpu
 EOF
 }
 
@@ -69,7 +84,7 @@ pid_mode() {
   local cmdline
   cmdline="$(tr '\0' ' ' < "/proc/$1/cmdline" 2>/dev/null || true)"
   if [ -n "${MEEL_LLAMA_BIN:-}" ] && [ "$cmdline" != "${cmdline#*"$MEEL_LLAMA_BIN"}" ]; then
-    case "${MEEL_AI_MODE:-${AI_MODE:-}}" in
+    case "${MEEL_AI_MODE:-${AI_MODE:-${saved_mode:-}}}" in
       gpu|vulkan) echo gpu ;;
       cpu) echo cpu ;;
       *) echo unknown ;;
@@ -154,7 +169,7 @@ if [ "$do_stop" -eq 1 ]; then
 fi
 
 if [ -z "$mode" ]; then
-  case "${MEEL_AI_MODE:-${AI_MODE:-}}" in
+  case "${MEEL_AI_MODE:-${AI_MODE:-${saved_mode:-}}}" in
     gpu|vulkan) mode="--gpu" ;;
     cpu) mode="--cpu" ;;
   esac
@@ -232,17 +247,9 @@ if command -v ss >/dev/null 2>&1; then
 fi
 
 if [ "$mode" = "--gpu" ]; then
-  if [ ! -f "$ICD" ]; then
-    echo "Driver Vulkan tidak ditemukan: $ICD" >&2
-    echo "Gunakan --cpu sebagai fallback." >&2
-    exit 1
-  fi
   BIN="tools/llama-vulkan/llama-b12774/llama-server"
-  EXTRA_ARGS=(-ngl 99 --mmproj-offload)
-  export VK_ICD_FILENAMES="$ICD"
 else
   BIN="tools/llama/llama-b12774/llama-server"
-  EXTRA_ARGS=()
 fi
 
 if [ -n "${MEEL_LLAMA_BIN:-}" ]; then
@@ -255,8 +262,28 @@ fi
 
 if [ ! -x "$BIN" ]; then
   echo "Binary tidak ditemukan: $ROOT/$BIN" >&2
-  echo "Pasang AI add-on dengan ./install.sh --with-ai=${mode#--} atau set MEEL_LLAMA_BIN." >&2
+  echo "Pasang AI add-on dengan ./install.sh --with-ai=auto atau set MEEL_LLAMA_BIN." >&2
   exit 1
+fi
+
+EXTRA_ARGS=()
+if [ "$mode" = "--gpu" ]; then
+  devices="$("$BIN" --list-devices 2>/dev/null || true)"
+  if ! printf '%s\n' "$devices" | grep -qE '^[[:space:]]*Vulkan[0-9]+:'; then
+    echo "GPU Vulkan tidak terdeteksi oleh llama-server." >&2
+    echo "Pasang driver Vulkan atau gunakan --cpu sebagai fallback." >&2
+    exit 1
+  fi
+  device="${MEEL_AI_DEVICE:-$saved_device}"
+  if [ -n "$device" ]; then
+    if ! printf '%s\n' "$devices" | grep -qE "^[[:space:]]*${device}:"; then
+      echo "Perangkat Vulkan tersimpan tidak tersedia: $device" >&2
+      echo "Jalankan ulang installer untuk memilih perangkat atau gunakan --cpu." >&2
+      exit 1
+    fi
+  fi
+  EXTRA_ARGS=(-ngl 99 --mmproj-offload)
+  [ -n "$device" ] && EXTRA_ARGS+=(--device "$device")
 fi
 
 mkdir -p temp logs

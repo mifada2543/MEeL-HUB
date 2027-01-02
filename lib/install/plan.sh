@@ -22,6 +22,7 @@ plan_build() {
     PLAN_LINES=()
     PLAN_RISK_DB=false
     PLAN_RISK_SETTINGS=false
+    PLAN_RISK_SETTINGS_CUSTOM=false
     PLAN_RISK_VHOST=false
 
     local ext_missing
@@ -76,11 +77,22 @@ plan_build() {
     plan_add "+" "Buat folder upload dan data_drive sebagai folder nyata (tanpa symlink)"
     plan_add "~" "Set permission hanya di folder runtime (tidak di luar target)"
 
-    if preflight_existing_settings; then
-        plan_add "~" "Tulis ulang auth/settings.php (backup .bak dibuat lebih dulu)"
-        PLAN_RISK_SETTINGS=true
-    else
-        plan_add "+" "Buat auth/settings.php dari template"
+    local config_will_run=false
+    if { [ "${STEP:-0}" -eq 0 ] || [ "${STEP:-0}" -eq 3 ]; } && [ "${RESUME_FROM:-1}" -le 3 ]; then
+        config_will_run=true
+    fi
+    if [ "$config_will_run" = "true" ]; then
+        if preflight_existing_settings; then
+            PLAN_RISK_SETTINGS=true
+            if preflight_settings_customized; then
+                plan_add "!" "auth/settings.php berbeda dari template — konfigurasi kustom dapat ditimpa (backup .bak dibuat)"
+                PLAN_RISK_SETTINGS_CUSTOM=true
+            else
+                plan_add "~" "Tulis ulang auth/settings.php (backup .bak dibuat lebih dulu)"
+            fi
+        else
+            plan_add "+" "Buat auth/settings.php dari template"
+        fi
     fi
     if [ -n "${VHOST_OVERRIDE:-}" ] && [ -f "${APACHE_VHOST_DIR:-/nonexistent}/meel.conf" ]; then
         plan_add "!" "VirtualHost ${VHOST_OVERRIDE} sudah ada — file lama dicadangkan .bak lalu ditimpa hanya setelah persetujuan"
@@ -89,7 +101,9 @@ plan_build() {
         plan_add "+" "Buat VirtualHost ${VHOST_OVERRIDE}"
     fi
 
-    if [ "${AI_MODE:-none}" != "none" ]; then
+    if [ "${AI_MODE:-none}" = "auto" ]; then
+        plan_add "+" "Deteksi perangkat lalu pasang llama-server (Vulkan bila lolos uji, selain itu CPU)"
+    elif [ "${AI_MODE:-none}" != "none" ]; then
         plan_add "+" "Unduh llama-server (${AI_MODE}) untuk pencarian semantik"
     fi
     if [ -d "${PROJECT_ROOT:-.}/arcade" ]; then
@@ -167,7 +181,16 @@ plan_review_risks() {
     if [ "${PLAN_RISK_DB:-false}" = "true" ]; then
         ui_note "Database sudah berisi data: migrasi idempotent, tanpa penghapusan."
     fi
-    if [ "${PLAN_RISK_SETTINGS:-false}" = "true" ]; then
+    if [ "${PLAN_RISK_SETTINGS_CUSTOM:-false}" = "true" ]; then
+        if [ "${DRY_RUN:-false}" = "true" ]; then
+            ui_note "DRY-RUN: auth/settings.php berbeda dari template; tidak ada file yang diubah."
+        else
+            plan_require_consent "AUTH/SETTINGS.PHP SUDAH DIKONFIGURASI" \
+                "auth/settings.php berbeda dari auth/settings.example.php." \
+                "Menjalankan ulang installer dapat menimpa nilai yang sudah Anda sesuaikan." \
+                "Salinan lama dibuat ke auth/settings.php.bak (0600) sebelum ditimpa." || return 1
+        fi
+    elif [ "${PLAN_RISK_SETTINGS:-false}" = "true" ]; then
         ui_note "auth/settings.php ditulis ulang dengan backup .bak."
     fi
     if [ "${PLAN_RISK_VHOST:-false}" = "true" ]; then

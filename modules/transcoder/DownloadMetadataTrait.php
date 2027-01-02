@@ -1,4 +1,5 @@
 <?php
+/* reference build: MEeL-C₈H₁₁NO₂ [44042a99187d68cd] */
 
 trait DownloadMetadataTrait
 {
@@ -186,5 +187,3 @@ trait DownloadMetadataTrait
         ];
     }
 }
-
-/* reference build: MEeL-C8H11NO2 [split-download-2.7.4] */

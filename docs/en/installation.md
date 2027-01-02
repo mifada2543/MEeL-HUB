@@ -26,9 +26,19 @@ An automatic installer that runs most steps of this guide in a single command (t
 ./install.sh --hdd=/path     # set MEEL_HDD_BASE directly
 ./install.sh --skip-apt      # skip system package installation (already present)
 ./install.sh --skip-ytdlp    # skip yt-dlp download (install manually)
-./install.sh --with-ai=cpu   # optional: download llama-server for semantic search
+./install.sh --with-ai=auto  # optional: Vulkan when validation passes, otherwise CPU
+./install.sh --with-ai=cpu   # force CPU without downloading Vulkan components
+./install.sh --with-ai=vulkan # force Vulkan; fails when no GPU is available
 ./install.sh --xsendfile     # enable MEEL_USE_XSENDFILE (requires Apache mod_xsendfile)
 ```
+
+The AI add-on is available for Linux `x86_64` only. `auto` checks for the Vulkan
+loader, ICDs, and a render node before downloading, then validates the package
+with `llama-server --list-devices`. Software GPUs such as lavapipe do not count.
+If Vulkan validation fails, `auto` installs CPU and records the reason; explicit
+`vulkan` never switches silently. The validated backend and device are stored
+in `auth/settings.php` (`MEEL_AI_MODE`, `MEEL_AI_DEVICE`). Without `--with-ai`,
+the add-on and existing AI settings remain unchanged.
 
 The installer is self-contained and runs three phases before the database steps:
 
@@ -54,7 +64,7 @@ Quick uses safe defaults for routine questions and only stops for questions that
 
 ### Plan before any change
 
-After environment inspection, the installer shows an **Installation Plan**: the real list of changes (packages, database, storage, configuration, verification). Review it again with `[D]`, continue with `[Y]`, or cancel with `[N]`. Nothing changes on the system before the plan is approved. Risky actions (for example overwriting an existing VirtualHost) ask for a separate typed `yes`.
+After environment inspection, the installer shows an **Installation Plan**: the real list of changes (packages, database, storage, configuration, verification). Review it again with `[D]`, continue with `[Y]`, or cancel with `[N]`. Nothing changes on the system before the plan is approved. Risky actions (for example overwriting an existing VirtualHost or an `auth/settings.php` that differs from the template) ask for a separate typed `yes`; non-interactive mode requires `MEEL_NONINTERACTIVE_RISK_OK=true`.
 
 ### Logs, summary, and resume
 
@@ -622,7 +632,7 @@ System binary (`/usr/bin/ffmpeg`) is **not used as a fallback** by default. To e
 
 ### 9. yt-dlp Setup
 
-> 📦 Release packages do not bundle yt-dlp. `install.sh` downloads the latest binary to `tools/yt-dlp/yt-dlp` (or uses system yt-dlp if present). The manual steps below are only needed if automatic download fails.
+> 📦 Release packages do not bundle yt-dlp. `install.sh` downloads the latest binary to `tools/yt-dlp/yt-dlp` (or uses system yt-dlp if present) and aborts installation when `SHA2-256SUMS` is unavailable or the checksum does not match. The manual steps below are only needed if automatic download fails.
 >
 > **Offline mode:** download the binary on another machine, place it at `tools/yt-dlp/yt-dlp` (or set `MEEL_YTDLP_PATH`), then run `./install.sh --skip-ytdlp`.
 
@@ -644,13 +654,14 @@ yt-dlp --version
 > 🧠 Semantic search needs `llama-server` from [llama.cpp](https://github.com/ggml-org/llama.cpp). Its binaries are **not bundled** in the ZIP; the installer downloads them on demand and verifies the checksum from `tools/llama/manifest.json` (pinned to build `b12774`).
 
 ```bash
-./install.sh --with-ai=cpu       # CPU only
-./install.sh --with-ai=vulkan    # Vulkan / iGPU (recommended when available)
-./install.sh --with-ai=none      # default: skip the add-on
+./install.sh --with-ai=auto      # Vulkan when validation passes, otherwise CPU
+./install.sh --with-ai=cpu       # CPU only, without downloading Vulkan
+./install.sh --with-ai=vulkan    # force Vulkan; fails when no GPU is available
+./install.sh --with-ai=none      # disable the add-on
 ./install.sh --with-ai=cpu --ai-base=https://mirror.example/llama  # custom mirror
 ```
 
-The installer stores only the runtime files (`llama-server`, its shared libraries, `LICENSE`) in `tools/llama/llama-b12774/` or `tools/llama-vulkan/llama-b12774/`, and skips the download when `llama-server` is already executable (idempotent). Models are **not** downloaded: place the GGUF and MMProj files yourself as described in [Semantic Media Search](configuration.md#semantic-media-search).
+The installer stores only the runtime files (`llama-server`, its shared libraries, `LICENSE`) in `tools/llama/llama-b12774/` or `tools/llama-vulkan/llama-b12774/`. Packages are validated in a temporary directory before moving; existing installs are rechecked, including Vulkan GPU availability. The validated backend is stored in `auth/settings.php`, and `auto` falls back to CPU only after Vulkan validation fails. Models are **not** downloaded: place the GGUF and MMProj files yourself as described in [Semantic Media Search](configuration.md#semantic-media-search).
 
 ### 10. Migration System
 

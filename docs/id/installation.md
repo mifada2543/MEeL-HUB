@@ -26,9 +26,19 @@ Installer otomatis yang menjalankan sebagian besar langkah panduan ini dalam sat
 ./install.sh --hdd=/path     # set MEEL_HDD_BASE langsung
 ./install.sh --skip-apt      # lewati instalasi paket sistem (sudah ada)
 ./install.sh --skip-ytdlp    # lewati unduhan yt-dlp (pasang manual)
-./install.sh --with-ai=cpu   # opsional: unduh llama-server untuk pencarian semantik
+./install.sh --with-ai=auto  # opsional: Vulkan bila lolos validasi, selain itu CPU
+./install.sh --with-ai=cpu   # paksa CPU tanpa mengunduh komponen Vulkan
+./install.sh --with-ai=vulkan # paksa Vulkan; gagal bila GPU tidak tersedia
 ./install.sh --xsendfile     # aktifkan MEEL_USE_XSENDFILE (wajib mod_xsendfile Apache)
 ```
+
+Add-on AI hanya tersedia untuk Linux `x86_64`. Mode `auto` memeriksa loader Vulkan,
+ICD, dan render node sebelum mengunduh, lalu memvalidasi paket dengan
+`llama-server --list-devices`. GPU software seperti lavapipe tidak dihitung.
+Bila validasi Vulkan gagal, `auto` memasang CPU dan mencatat alasannya; mode
+`vulkan` eksplisit tidak berpindah diam-diam. Backend dan perangkat yang lolos
+disimpan ke `auth/settings.php` (`MEEL_AI_MODE`, `MEEL_AI_DEVICE`). Tanpa
+`--with-ai`, add-on dan pengaturan AI yang sudah ada tidak diubah.
 
 Installer berjalan mandiri dalam tiga fase sebelum langkah database:
 
@@ -53,7 +63,7 @@ Quick memakai default aman untuk pertanyaan rutin dan hanya berhenti untuk perta
 
 ### Plan sebelum perubahan
 
-Setelah pemeriksaan lingkungan, installer menampilkan **Installation Plan**: daftar nyata perubahan yang akan dilakukan (paket, database, storage, konfigurasi, verifikasi). Plan bisa dilihat ulang dengan `[D]`, dilanjutkan `[Y]`, atau dibatalkan `[N]`. Tidak ada perubahan sistem sebelum plan disetujui. Aksi berisiko (mis. menimpa VirtualHost yang sudah ada) meminta konfirmasi terpisah dengan mengetik `yes`.
+Setelah pemeriksaan lingkungan, installer menampilkan **Installation Plan**: daftar nyata perubahan yang akan dilakukan (paket, database, storage, konfigurasi, verifikasi). Plan bisa dilihat ulang dengan `[D]`, dilanjutkan `[Y]`, atau dibatalkan `[N]`. Tidak ada perubahan sistem sebelum plan disetujui. Aksi berisiko (mis. menimpa VirtualHost yang sudah ada atau `auth/settings.php` yang berbeda dari template) meminta konfirmasi terpisah dengan mengetik `yes`; mode non-interaktif memerlukan `MEEL_NONINTERACTIVE_RISK_OK=true`.
 
 ### Log, ringkasan, dan resume
 
@@ -620,7 +630,7 @@ Binary sistem (`/usr/bin/ffmpeg`) **tidak dipakai sebagai fallback** secara defa
 
 ### 9. Setup yt-dlp
 
-> 📦 Paket rilis tidak membundel yt-dlp. `install.sh` mengunduh binary terbaru ke `tools/yt-dlp/yt-dlp` (atau memakai yt-dlp sistem jika sudah ada). Langkah manual di bawah hanya diperlukan jika unduhan otomatis gagal.
+> 📦 Paket rilis tidak membundel yt-dlp. `install.sh` mengunduh binary terbaru ke `tools/yt-dlp/yt-dlp` (atau memakai yt-dlp sistem jika sudah ada) dan membatalkan pemasangan bila `SHA2-256SUMS` tidak tersedia atau checksum tidak cocok. Langkah manual di bawah hanya diperlukan jika unduhan otomatis gagal.
 >
 > **Mode offline:** unduh binary di mesin lain, letakkan di `tools/yt-dlp/yt-dlp` (atau set `MEEL_YTDLP_PATH`), lalu jalankan `./install.sh --skip-ytdlp`.
 
@@ -642,13 +652,14 @@ yt-dlp --version
 > 🧠 Pencarian semantik memerlukan `llama-server` dari [llama.cpp](https://github.com/ggml-org/llama.cpp). Binary-nya **tidak dibundel** di ZIP; installer mengunduhnya saat diminta dan memverifikasi checksum dari `tools/llama/manifest.json` (versi `b12774`).
 
 ```bash
-./install.sh --with-ai=cpu       # CPU saja
-./install.sh --with-ai=vulkan    # Vulkan / iGPU (disarankan bila tersedia)
-./install.sh --with-ai=none      # default: lewati add-on
+./install.sh --with-ai=auto      # Vulkan bila lolos validasi, selain itu CPU
+./install.sh --with-ai=cpu       # CPU saja, tanpa unduhan Vulkan
+./install.sh --with-ai=vulkan    # paksa Vulkan; gagal bila GPU tidak tersedia
+./install.sh --with-ai=none      # nonaktifkan add-on
 ./install.sh --with-ai=cpu --ai-base=https://mirror.example/llama  # mirror khusus
 ```
 
-Installer hanya menyimpan file runtime (`llama-server`, library pendamping, `LICENSE`) di `tools/llama/llama-b12774/` atau `tools/llama-vulkan/llama-b12774/`, dan melewati unduhan bila `llama-server` sudah bisa dieksekusi (idempoten). Model **tidak** diunduh: letakkan sendiri file GGUF dan MMProj seperti di [Pencarian Media Semantik](configuration.md#pencarian-media-semantik).
+Installer hanya menyimpan file runtime (`llama-server`, library pendamping, `LICENSE`) di `tools/llama/llama-b12774/` atau `tools/llama-vulkan/llama-b12774/`. Paket divalidasi di direktori sementara sebelum dipindahkan; instalasi yang sudah ada diperiksa ulang, termasuk keberadaan GPU Vulkan. Backend hasil validasi disimpan ke `auth/settings.php`, dan opsi `auto` hanya jatuh ke CPU setelah validasi Vulkan gagal. Model **tidak** diunduh: letakkan sendiri file GGUF dan MMProj seperti di [Pencarian Media Semantik](configuration.md#pencarian-media-semantik).
 
 ### 10. Migration System
 

@@ -35,6 +35,41 @@ config_patch_settings() {
     local allow_system="${FFMPEG_ALLOW_SYSTEM:-${USE_SYSTEM_FFMPEG:-false}}"
     local node_path="${NODE_PATH:-}"
     local ytdlp_path="${YTDLP_PATH:-}"
+    local ai_mode="${AI_RESOLVED_MODE:-${AI_MODE:-none}}"
+    local ai_device="${AI_DEVICE:-}"
+    if [ "${AI_MODE_SET:-false}" = "true" ] && [ -z "${AI_RESOLVED_MODE:-}" ]; then
+        case "$ai_mode" in
+            auto)
+                if ai_device="$(ai_validate_dir "$PROJECT_ROOT/tools/llama-vulkan/llama-b12774" vulkan 2>/dev/null)"; then
+                    ai_mode="vulkan"
+                    ai_device="$(printf '%s\n' "$ai_device" | head -n 1)"
+                elif ai_validate_dir "$PROJECT_ROOT/tools/llama/llama-b12774" cpu >/dev/null 2>&1; then
+                    ai_mode="cpu"
+                    ai_device=""
+                else
+                    log_fail "AI add-on belum terpasang atau tidak lolos validasi"
+                    return 1
+                fi
+                ;;
+            vulkan)
+                if ! ai_device="$(ai_validate_dir "$PROJECT_ROOT/tools/llama-vulkan/llama-b12774" vulkan 2>/dev/null)"; then
+                    log_fail "llama-server Vulkan belum terpasang atau GPU tidak tersedia"
+                    return 1
+                fi
+                ai_device="$(printf '%s\n' "$ai_device" | head -n 1)"
+                ;;
+            cpu)
+                if ! ai_validate_dir "$PROJECT_ROOT/tools/llama/llama-b12774" cpu >/dev/null 2>&1; then
+                    log_fail "llama-server CPU belum terpasang atau tidak bisa dijalankan"
+                    return 1
+                fi
+                ai_device=""
+                ;;
+            *)
+                ai_device=""
+                ;;
+        esac
+    fi
 
     local cmd=("${PHP_BIN:-php}" "lib/install/php/ConfigPatcher.php")
     local settings_file="auth/settings.php"
@@ -56,6 +91,9 @@ config_patch_settings() {
     cmd+=("--ffmpeg-allow-system=${allow_system}")
     [ -n "$node_path" ] && cmd+=("--node=${node_path}")
     [ -n "$ytdlp_path" ] && cmd+=("--ytdlp=${ytdlp_path}")
+    if [ "${AI_MODE_SET:-false}" = "true" ]; then
+        cmd+=("--ai=${ai_mode}" "--ai-device=${ai_device}")
+    fi
     if [ "${DRY_RUN:-false}" = "true" ]; then
         cmd+=("--dry-run")
     fi

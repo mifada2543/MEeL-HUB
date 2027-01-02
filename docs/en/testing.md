@@ -357,7 +357,12 @@ the System Dependencies step, Phase 1/2, Apache configuration, service start,
 and HTTP probe are skipped; PHP and extension validation still run.
 
 Installer tests for 2.7.4: `plan_test.sh` (plan matches real facts, including
-vhost), `preflight_test.sh` (extension and port detection),
+vhost), `settings_overwrite_test.sh` (warning + consent when settings differ
+from the template), `ytdlp_install_test.sh` (checksum verification fails closed),
+`ai_hardware_test.sh` (Vulkan/CPU selection and fallback),
+`config_ai_test.sh` (AI mode/device persistence and resume validation),
+`searchai_config_test.sh` (stored backend and Vulkan device validation),
+`preflight_test.sh` (extension and port detection),
 `runtime_skip_apache_test.sh` (skip flag bypasses Apache checks),
 `runtime_skip_database_test.sh` (skip flag bypasses local database start),
 `state_resume_test.sh` (checkpoint, reset, resume validation, failure state),

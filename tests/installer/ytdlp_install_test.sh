@@ -56,4 +56,16 @@ if deps_install_ytdlp; then
 fi
 [ ! -e "$DEST" ] || { echo "binary rusak tetap terpasang" >&2; exit 1; }
 
+cat > "$ASSET_DIR/$ASSET" <<'EOF'
+#!/usr/bin/env bash
+echo "2099.01.02"
+EOF
+chmod +x "$ASSET_DIR/$ASSET"
+rm -f "$ASSET_DIR/SHA2-256SUMS"
+if deps_install_ytdlp; then
+    echo "checksum yang tidak tersedia seharusnya ditolak" >&2
+    exit 1
+fi
+[ ! -e "$DEST" ] || { echo "binary tanpa checksum tetap terpasang" >&2; exit 1; }
+
 echo "ytdlp installer: OK"

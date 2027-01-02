@@ -152,23 +152,6 @@ final class DriveUserContext {
 }
 ```
 
-### Feature Gating per Role
-
-| Feature | Admin | Member | User | Guest |
-|---|---|---|---|---|
-| Watch Video | ✅ | ✅ | ✅ | ✅ |
-| Listen Music | ✅ | ✅ | ✅ | ✅ |
-| Like/Dislike | ✅ | ✅ | ✅ | ❌ |
-| Comments | ✅ | ✅ | ✅ | ❌ |
-| Upload Video | ✅ | ✅ (rate-limited) | ✅ (rate-limited) | ❌ |
-| Upload Music | ✅ | ✅ (rate-limited) | ✅ (rate-limited) | ❌ |
-| Books | ✅ | ✅ | ✅ | ❌ |
-| Cloud Drive | ✅ (unlimited) | ✅ (20GB) | ❌ | ❌ |
-| Advanced Upload | ✅ | ✅ (rate-limited) | ✅ (rate-limited) | ❌ |
-| Transcoder | ✅ | ✅ | ✅ | ❌ |
-| Admin Panel | ✅ | ❌ | ❌ | ❌ |
-| Chess Multiplayer | ✅ | ✅ | ✅ | ❌ |
-
 ### Admin Page Guard (`require_admin()`)
 
 All admin pages use `require_admin($conn)` as a centralized authorization gate:
@@ -189,6 +172,23 @@ Non-admin users are redirected to `/err?code=denied` (HTTP 403 "Access Denied").
 The same redirect pattern is used in:
 - `controllers/admin/admin_actions.php` — `MEEL_ADMIN_CONTEXT` guard + `is_admin()` guard
 - `controllers/admin/admin_data.php` — `MEEL_ADMIN_CONTEXT` guard
+
+### Feature Gating per Role
+
+| Feature | Admin | Member | User | Guest |
+|---|---|---|---|---|
+| Watch Video | ✅ | ✅ | ✅ | ✅ |
+| Listen Music | ✅ | ✅ | ✅ | ✅ |
+| Like/Dislike | ✅ | ✅ | ✅ | ❌ |
+| Comments | ✅ | ✅ | ✅ | ❌ |
+| Upload Video | ✅ | ✅ (rate-limited) | ✅ (rate-limited) | ❌ |
+| Upload Music | ✅ | ✅ (rate-limited) | ✅ (rate-limited) | ❌ |
+| Books | ✅ | ✅ | ✅ | ❌ |
+| Cloud Drive | ✅ (unlimited) | ✅ (20GB) | ❌ | ❌ |
+| Advanced Upload | ✅ | ✅ (rate-limited) | ✅ (rate-limited) | ❌ |
+| Transcoder | ✅ | ✅ | ✅ | ❌ |
+| Admin Panel | ✅ | ❌ | ❌ | ❌ |
+| Chess Multiplayer | ✅ | ✅ | ✅ | ❌ |
 
 ### Source of Truth for Roles
 
@@ -275,218 +275,6 @@ $stmt_kick = $conn->prepare("UPDATE users SET
 Every login failure uses the **same** message — there is no longer a different message for "account exists but is inactive" versus "username or password wrong".
 
 A dummy `password_verify` runs against a static hash when the user is not found, so response time cannot separate the two branches.
-
----
-
-## CSRF Protection
-
-### Token Generation
-
-```php
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-```
-
-### Token Validation
-
-```php
-// verify_csrf_token() — defined in modules/auth/helpers/csrf.php
-// Uses hash_equals() for timing-attack safety
-function verify_csrf_token(?string $token = null): bool
-{
-    if ($token === null && $_SERVER['REQUEST_METHOD'] === 'POST') {
-        $token = $_POST['csrf_token'] ?? '';
-    }
-    return isset($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token ?? '');
-}
-```
-
-### HTMX Integration
-
-```php
-$token = $_SESSION['csrf_token'];
-echo "<input type='hidden' name='csrf_token' value='$token'>";
-```
-
-### Admin Actions — POST Forms (not GET links)
-
-Admin state-changing actions (approve/reject/delete user, kick user, unban IP, force-stop queue, MFA reset)
-use **POST forms with CSRF token** — a GET link can be triggered by a `<img>` tag (CSRF),
-a POST form cannot:
-
-```html
-<form method="POST" class="inline" onsubmit="return meelConfirmForm(event, {...})">
-    <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-    <input type="hidden" name="approve_id" value="<?= (int)$u['id'] ?>">
-    <button type="submit">APPROVE</button>
-</form>
-```
-
-Handlers in `controllers/admin/admin_actions.php` now read `$_POST` and the
-chess admin `catur.php?auto_cleanup=1` endpoint requires a `csrf_token` too
-(`window.MEEL_ADMIN_CSRF` bridge).
-
-> ⚠️ **Form action must NOT use `action="."`** — when the page URL is `/admin/beranda`,
-> `action="."` resolves to `/admin/`, which gets 301-redirected to `/admin/beranda` by
-> the `.htaccess` canonical rule. The 301 converts POST to GET, losing all form data.
-> Use no `action` attribute (defaults to current page URL) or `action=""`.
-
-### API Endpoints — POST Enforcement + CSRF
-
-All state-changing API endpoints now enforce **POST method** and **CSRF token verification**:
-
-| Endpoint | CSRF | Method | Notes |
-|---|---|---|---|
-| `api/notification.php` (mark_read, delete, delete_all) | `$_POST['csrf_token']` | POST only | GET returns 405 |
-| `api/chat.php` (send, delete) | `$_POST['csrf_token']` | POST only | Admin-only, GET returns 405 |
-| `api/delete_comment.php` | `$_POST['csrf_token']` | POST only | GET returns 405 |
-| `api/like.php` | `hx-vals` csrf_token | POST (HTMX) | — |
-| `api/comment.php` | `$_POST['csrf_token']` | POST (HTMX) | — |
-
-Read-only endpoints (`unread_count`, `list`, `users`, `get`) remain accessible via GET.
-
-### Chess Multiplayer — Login + CSRF Guards
-
-All `arcade/chess/controller/*.php` endpoints require:
-- **Login** — JSON `401` + `login_required: true` (client `arcade/chess/assets/js/api.js` redirects to login)
-- **CSRF** — every state-changing POST carries `csrf_token` (JSON body for `save_move`, `FormData` for `create_room`/`join_room`)
-- The token is **never stored** in `moves.move_data` (not exposed to opponents)
-
-### The Token Is Never in the URL
-
-The CSRF token never lives in the query string — there it would end up in the browser history, the Apache access log, and the `Referer` header of the next page. Media deletion uses POST with the token in the form body, the handler rejects other methods, and `confirmHapus()` submits a form instead of navigating.
-
----
-
-## IP Banning & Firewall
-
-### IP Detection (Anti-Proxy)
-
-```php
-function trust_proxy_headers(): bool {
-    return defined('MEEL_TRUST_PROXY_HEADERS') && MEEL_TRUST_PROXY_HEADERS === true;
-}
-
-function get_real_ip() {
-    $valid = fn($ip) => is_string($ip) && $ip !== '' && filter_var($ip, FILTER_VALIDATE_IP) !== false;
-
-    if (trust_proxy_headers()) {
-        // Cloudflare Tunnel / CDN
-        if (isset($_SERVER["HTTP_CF_CONNECTING_IP"]) && $valid($_SERVER["HTTP_CF_CONNECTING_IP"])) {
-            return $_SERVER["HTTP_CF_CONNECTING_IP"];
-        }
-        // X-Forwarded-For (first hop)
-        if (isset($_SERVER["HTTP_X_FORWARDED_FOR"])) {
-            $xff = trim(explode(',', $_SERVER["HTTP_X_FORWARDED_FOR"])[0]);
-            if ($valid($xff)) return $xff;
-        }
-    }
-    $remote = $_SERVER["REMOTE_ADDR"] ?? '0.0.0.0';
-    return $valid($remote) ? $remote : '0.0.0.0';
-}
-```
-
-### Trusted Proxy Gate (`MEEL_TRUST_PROXY_HEADERS`)
-
-Proxy headers should only be trusted if the request goes through a proxy/CDN you control. Configuration in `auth/settings.php`:
-
-```php
-// MUST be true when using Cloudflare Tunnel, Nginx reverse proxy, or CDN
-define('MEEL_TRUST_PROXY_HEADERS', true);
-```
-
-> If set to `true` when the server is accessed directly, an attacker can spoof `X-Forwarded-For` to bypass IP bans or flood the activity log.
-
-> **Behind cloudflared:** Tunnel always connects to Apache from localhost (`REMOTE_ADDR = 127.0.0.1`). Without `MEEL_TRUST_PROXY_HEADERS = true`, all IPs are detected as localhost, rate limiting is disabled, and the environment is detected as "development".
-
-### Auth IP Helpers
-
-`auth_get_ip()` and `auth_is_loopback()` in `auth/auth_helpers.php` also use `get_real_ip()` — not `$_SERVER['REMOTE_ADDR']` directly. This ensures consistent IP detection across the system (login, rate limiting, ban check).
-
-### Ban Check (Real-time)
-
-Checked before routing. Non-admin users are logged out, then redirected to `err/?code=ban` with the ban reason (`code=banned` remains supported as a legacy alias).
-
----
-
-## Activity Logging
-
-### Logger Function
-
-```php
-function log_activity(
-    mysqli $conn, 
-    int $user_id, 
-    string $action, 
-    string $media_type = '', 
-    ?int $media_id = null
-): void;
-```
-
-### Integrated Events
-
-| Event | Action | Location |
-|---|---|---|
-| Successful login | `login` | `auth/login` |
-| Logout | `logout` | `auth/logout` |
-| Video upload | `upload_video` | `video/upload` |
-| Music upload | `upload_music` | `music/upload` |
-| Book upload | `upload_book` | `books/upload` |
-| URL download | `upload_url` | `upload_advanced.php` |
-| IP Ban | `ban_ip` | `controllers/admin/admin_actions.php` |
-| IP Unban | `unban_ip` | `controllers/admin/admin_actions.php` |
-| Approve user | `approve_user` | `controllers/admin/admin_actions.php` |
-| Reject user | `reject_user` | `controllers/admin/admin_actions.php` |
-| Delete user | `delete_user` | `controllers/admin/admin_actions.php` |
-| Kick user | `kick_user` | `controllers/admin/admin_actions.php` |
-
-### Admin Activity Log Viewer
-
-The 3-tab audit trail viewer (Activity, Admin Actions, Upload Queue) with its filters, stats, export, and maintenance is documented in [`modules.md` › Admin Activity Log Viewer](modules.md#admin-activity-log-viewer).
-
----
-
-## API Rate Limiting
-
-### Rate Limiter Architecture
-
-`modules/auth/RateLimiter.php` provides **file-based rate limiting** that protects API endpoints from abuse:
-
-```
-Request → RateLimiter::check(key, endpoint)
-  ↓
-Read cache file at temp/ratelimit/{md5_hash}.cache
-  ↓
-flock(LOCK_EX) → Increment counter → ftruncate + fwrite
-  ↓
-Counter > max? → Yes → HTTP 429 Too Many Requests
-  ↓ No
-Allow request
-```
-
-### Endpoint Limits
-
-The per-endpoint limits and their configuration are listed in [`configuration.md` › API Rate Limiting](configuration.md#api-rate-limiting-ratelimiterphp). Response on limit: 429 + HTMX snippet for like/dislike, flash error for comments, and JSON error for auto metadata.
-
-### Fail-Closed Behavior
-
-When the rate limiter storage directory (`temp/ratelimit/`) is not writable or
-`flock()` fails, the rate limiter **denies all requests** (fail-closed) instead
-of silently allowing them through. This prevents a broken filesystem from
-disabling rate limiting entirely. Failures are logged via `error_log()`.
-
-### Cleanup
-
-Expired files (>1 hour) are automatically cleaned by `GarbageCollector::run()` called on every request.
-
-### Buckets That Apply
-
-| Bucket | Limit | Key |
-|---|---|---|
-| `mfa` | 10 / 300 seconds | `mfa:<user_id>` — holds across sessions |
-| `login` | 10 / 300 seconds | per account |
-| `drive_files` | 10 files / hour | `DriveStorage::recordUpload()` records every upload |
 
 ---
 
@@ -623,6 +411,314 @@ Disabling MFA requires `password_verify` **and** a currently valid TOTP code —
 
 ---
 
+## CSRF Protection
+
+### Token Generation
+
+```php
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+```
+
+### Token Validation
+
+```php
+// verify_csrf_token() — defined in modules/auth/helpers/csrf.php
+// Uses hash_equals() for timing-attack safety
+function verify_csrf_token(?string $token = null): bool
+{
+    if ($token === null && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $token = $_POST['csrf_token'] ?? '';
+    }
+    return isset($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token ?? '');
+}
+```
+
+### Implementation in Forms
+
+```php
+// Every POST form must include the token
+<input type="hidden" name="csrf_token"
+       value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
+```
+
+### HTMX Integration
+
+```php
+$token = $_SESSION['csrf_token'];
+echo "<input type='hidden' name='csrf_token' value='$token'>";
+```
+
+### Admin Actions — POST Forms (not GET links)
+
+Admin state-changing actions (approve/reject/delete user, kick user, unban IP, force-stop queue, MFA reset)
+use **POST forms with CSRF token** — a GET link can be triggered by a `<img>` tag (CSRF),
+a POST form cannot:
+
+```html
+<form method="POST" class="inline" onsubmit="return meelConfirmForm(event, {...})">
+    <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+    <input type="hidden" name="approve_id" value="<?= (int)$u['id'] ?>">
+    <button type="submit">APPROVE</button>
+</form>
+```
+
+Handlers in `controllers/admin/admin_actions.php` now read `$_POST` and the
+chess admin `catur.php?auto_cleanup=1` endpoint requires a `csrf_token` too
+(`window.MEEL_ADMIN_CSRF` bridge).
+
+> ⚠️ **Form action must NOT use `action="."`** — when the page URL is `/admin/beranda`,
+> `action="."` resolves to `/admin/`, which gets 301-redirected to `/admin/beranda` by
+> the `.htaccess` canonical rule. The 301 converts POST to GET, losing all form data.
+> Use no `action` attribute (defaults to current page URL) or `action=""`.
+
+### API Endpoints — POST Enforcement + CSRF
+
+All state-changing API endpoints now enforce **POST method** and **CSRF token verification**:
+
+| Endpoint | CSRF | Method | Notes |
+|---|---|---|---|
+| `api/notification.php` (mark_read, delete, delete_all) | `$_POST['csrf_token']` | POST only | GET returns 405 |
+| `api/chat.php` (send, delete) | `$_POST['csrf_token']` | POST only | Admin-only, GET returns 405 |
+| `api/delete_comment.php` | `$_POST['csrf_token']` | POST only | GET returns 405 |
+| `api/like.php` | `hx-vals` csrf_token | POST (HTMX) | — |
+| `api/comment.php` | `$_POST['csrf_token']` | POST (HTMX) | — |
+
+Read-only endpoints (`unread_count`, `list`, `users`, `get`) remain accessible via GET.
+
+### Chess Multiplayer — Login + CSRF Guards
+
+All `arcade/chess/controller/*.php` endpoints require:
+- **Login** — JSON `401` + `login_required: true` (client `arcade/chess/assets/js/api.js` redirects to login)
+- **CSRF** — every state-changing POST carries `csrf_token` (JSON body for `save_move`, `FormData` for `create_room`/`join_room`)
+- The token is **never stored** in `moves.move_data` (not exposed to opponents)
+
+### The Token Is Never in the URL
+
+The CSRF token never lives in the query string — there it would end up in the browser history, the Apache access log, and the `Referer` header of the next page. Media deletion uses POST with the token in the form body, the handler rejects other methods, and `confirmHapus()` submits a form instead of navigating.
+
+---
+
+## IP Banning & Firewall
+
+### IP Detection (Anti-Proxy)
+
+```php
+function trust_proxy_headers(): bool {
+    return defined('MEEL_TRUST_PROXY_HEADERS') && MEEL_TRUST_PROXY_HEADERS === true;
+}
+
+function get_real_ip() {
+    $valid = fn($ip) => is_string($ip) && $ip !== '' && filter_var($ip, FILTER_VALIDATE_IP) !== false;
+
+    if (trust_proxy_headers()) {
+        // Cloudflare Tunnel / CDN
+        if (isset($_SERVER["HTTP_CF_CONNECTING_IP"]) && $valid($_SERVER["HTTP_CF_CONNECTING_IP"])) {
+            return $_SERVER["HTTP_CF_CONNECTING_IP"];
+        }
+        // X-Forwarded-For (first hop)
+        if (isset($_SERVER["HTTP_X_FORWARDED_FOR"])) {
+            $xff = trim(explode(',', $_SERVER["HTTP_X_FORWARDED_FOR"])[0]);
+            if ($valid($xff)) return $xff;
+        }
+    }
+    $remote = $_SERVER["REMOTE_ADDR"] ?? '0.0.0.0';
+    return $valid($remote) ? $remote : '0.0.0.0';
+}
+```
+
+### Trusted Proxy Gate (`MEEL_TRUST_PROXY_HEADERS`)
+
+Proxy headers should only be trusted if the request goes through a proxy/CDN you control. Configuration in `auth/settings.php`:
+
+```php
+// MUST be true when using Cloudflare Tunnel, Nginx reverse proxy, or CDN
+define('MEEL_TRUST_PROXY_HEADERS', true);
+```
+
+> If set to `true` when the server is accessed directly, an attacker can spoof `X-Forwarded-For` to bypass IP bans or flood the activity log.
+
+> **Behind cloudflared:** Tunnel always connects to Apache from localhost (`REMOTE_ADDR = 127.0.0.1`). Without `MEEL_TRUST_PROXY_HEADERS = true`, all IPs are detected as localhost, rate limiting is disabled, and the environment is detected as "development".
+
+### Auth IP Helpers
+
+`auth_get_ip()` and `auth_is_loopback()` in `auth/auth_helpers.php` also use `get_real_ip()` — not `$_SERVER['REMOTE_ADDR']` directly. This ensures consistent IP detection across the system (login, rate limiting, ban check).
+
+### IP Validation
+
+```php
+function validate_and_format_ip($ip) {
+    // Local access detection
+    if (strpos($ip, '127.') === 0 || $ip === '::1' || $ip === 'localhost') {
+        return ['ip' => 'LOCAL', 'display' => 'Local Access', 'is_local' => true];
+    }
+    // IPv4-mapped IPv6
+    if (strpos($ip, '::ffff:') === 0) {
+        // Extract IPv4 part
+    }
+    // IPv6 validation
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) { ... }
+    // IPv4 validation
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) { ... }
+}
+```
+
+### Ban Check (Real-time)
+
+Checked before routing. Non-admin users are logged out, then redirected to `err/?code=ban` with the ban reason (`code=banned` remains supported as a legacy alias).
+
+### Admin Ban Interface
+
+Admins can ban an IP through the form in `admin/index.php`:
+```php
+$stmt = $conn->prepare("INSERT IGNORE INTO ip_ban (ip_address, reason) VALUES (?, ?)");
+$stmt->bind_param("ss", $ip_to_ban, $reason);
+```
+
+---
+
+## Activity Logging
+
+### Logger Function
+
+```php
+function log_activity(
+    mysqli $conn, 
+    int $user_id, 
+    string $action, 
+    string $media_type = '', 
+    ?int $media_id = null
+): void;
+```
+
+### Integrated Events
+
+| Event | Action | Location |
+|---|---|---|
+| Successful login | `login` | `auth/login` |
+| Logout | `logout` | `auth/logout` |
+| Video upload | `upload_video` | `video/upload` |
+| Music upload | `upload_music` | `music/upload` |
+| Book upload | `upload_book` | `books/upload` |
+| URL download | `upload_url` | `upload_advanced.php` |
+| IP Ban | `ban_ip` | `controllers/admin/admin_actions.php` |
+| IP Unban | `unban_ip` | `controllers/admin/admin_actions.php` |
+| Approve user | `approve_user` | `controllers/admin/admin_actions.php` |
+| Reject user | `reject_user` | `controllers/admin/admin_actions.php` |
+| Delete user | `delete_user` | `controllers/admin/admin_actions.php` |
+| Kick user | `kick_user` | `controllers/admin/admin_actions.php` |
+
+### Admin Activity Log Viewer
+
+The 3-tab audit trail viewer (Activity, Admin Actions, Upload Queue) with its filters, stats, export, and maintenance is documented in [`modules.md` › Admin Activity Log Viewer](modules.md#admin-activity-log-viewer).
+
+### Live Activity Monitor
+
+Besides `activity_log`, the admin dashboard also shows real-time user activity from the `users` table:
+
+```php
+$result_monitor = $conn->query(
+    "SELECT username, role, last_activity, last_page,
+            user_agent, access_via, ip_address
+     FROM users ORDER BY last_activity DESC LIMIT 10"
+);
+```
+
+Details displayed:
+- Online/offline status (300-second threshold)
+- Last visited page
+- Connection type (Local/IPv4/IPv6/Cloudflare)
+- Device type (Smartphone/PC/Mac)
+- IP address (with type badge)
+
+---
+
+## API Rate Limiting
+
+### Rate Limiter Architecture
+
+`modules/auth/RateLimiter.php` provides **file-based rate limiting** that protects API endpoints from abuse:
+
+```
+Request → RateLimiter::check(key, endpoint)
+  ↓
+Read cache file at temp/ratelimit/{md5_hash}.cache
+  ↓
+flock(LOCK_EX) → Increment counter → ftruncate + fwrite
+  ↓
+Counter > max? → Yes → HTTP 429 Too Many Requests
+  ↓ No
+Allow request
+```
+
+### Storage
+
+Uses JSON files in `temp/ratelimit/` (no additional DB schema):
+- Each key+endpoint has its own file (`md5(key_endpoint).cache`)
+- Contents: `{"count": N, "window_start": timestamp}`
+- Auto-cleanup via `GarbageCollector::run()` on every request
+
+### Endpoint Limits
+
+The per-endpoint limits and their configuration are listed in [`configuration.md` › API Rate Limiting](configuration.md#api-rate-limiting-ratelimiterphp). Response on limit: 429 + HTMX snippet for like/dislike, flash error for comments, and JSON error for auto metadata.
+
+### Fail-Closed Behavior
+
+When the rate limiter storage directory (`temp/ratelimit/`) is not writable or
+`flock()` fails, the rate limiter **denies all requests** (fail-closed) instead
+of silently allowing them through. This prevents a broken filesystem from
+disabling rate limiting entirely. Failures are logged via `error_log()`.
+
+### Integration
+
+```php
+// controllers/api/like.php — HTMX endpoint
+$rateCheck = RateLimiter::check('user_'.$userId, 'like');
+if (!$rateCheck['allowed']) {
+    http_response_code(429);
+    header('HX-Retarget: #like-dislike-container');
+    // Return HTML with a "⏱️ Wait Xs" badge
+    exit;
+}
+
+// controllers/api/delete_comment.php — redirect-based
+$rateCheck = RateLimiter::check('user_'.$userId, 'comment');
+if (!$rateCheck['allowed']) {
+    $_SESSION['error'] = 'Terlalu banyak request.';
+    header('Location: ' . $_SERVER['HTTP_REFERER']);
+    exit;
+}
+
+// controllers/api/WatchController.php — comment rate limit
+$rateCheck = RateLimiter::check('user_'.$userId, 'comment');
+if (!$rateCheck['allowed']) {
+    $_SESSION['error'] = 'Terlalu banyak komentar.';
+    header("Location: music/watch?v={$id}#comment-section");
+    exit;
+}
+```
+
+### Admin Monitoring
+
+Rate-limit status can be monitored from the admin dashboard:
+- **Active Keys:** number of active rate-limit keys
+- **Endpoints Protected:** 5 endpoints with different limits
+
+### Cleanup
+
+Expired files (>1 hour) are automatically cleaned by `GarbageCollector::run()` called on every request.
+
+### Buckets That Apply
+
+| Bucket | Limit | Key |
+|---|---|---|
+| `mfa` | 10 / 300 seconds | `mfa:<user_id>` — holds across sessions |
+| `login` | 10 / 300 seconds | per account |
+| `drive_files` | 10 files / hour | `DriveStorage::recordUpload()` records every upload |
+
+---
+
 ## File Upload Security
 
 ### Extension Validation
@@ -648,6 +744,13 @@ $max_size = ($this->user_role === 'admin') ? 200 * 1024 * 1024 : 50 * 1024 * 102
 $header = fread($handle, 16);
 if ($detectedType === 'video') { /* WebM/MKV: \x1A\x45\xDF\xA3 */ }
 if ($detectedType === 'audio') { /* MP3: 0xFFFB, FLAC: 0x664C6143 */ }
+```
+
+### Duration Limits
+
+```php
+// Video: admin unlimited, user max 5 minutes
+$max_dur = ($this->user_role === 'admin') ? 3600 : 300;
 ```
 
 ### Centralized Magic Bytes Validation (`meel_magic_extension_ok`)
@@ -773,6 +876,16 @@ A video whose `encode_status` is not `ok` is denied to visitors (`err?code=denie
 > **Media uploads are not served directly by the web server.** Since the portability refactor, `books/upload/`, `music/upload/`, and `video/upload/` are real tracked directories (placeholder `.gitkeep` + hardened `.htaccess`) whose contents are served through PHP endpoints mapped by an internal rewrite in the root `.htaccess`: `video/upload/...` → `video/stream.php`, `music/upload/...` → `music/file.php`, `books/upload/...` → `books/file.php` (see [Installation §5a](installation.md#6-media-storage-meel_hdd_base--php-endpoint--rewrite-no-symlinks)). All of them — plus the final serve step of `music/stream.php` — delegate to one shared function, `meel_serve_media_file()` in `modules/core/helpers/storage.php`, which implements: realpath containment against path traversal (`..`, null byte → `403`), an extension whitelist, automatic MIME mapping, HTTP Range support (`206 Partial Content`), output buffer cleanup before streaming, and an optional referer gate for HLS. When `MEEL_USE_XSENDFILE` is on, the `mod_xsendfile` module is loaded, and the file falls under `XSendFilePath` in Apache's configuration, delivery switches to the `X-Sendfile` header (Apache sends the file straight from disk; `Range`/`206` are computed by Apache and PHP never reads the file body) — automatically falling back to regular PHP streaming when any condition is not met, so the response is never empty. The fourth condition is the `XSendFile on` directive in effect for the request (read from Apache's configuration **and** the `.htaccess` files along the URL path/script directory, most specific wins; a missing directive counts as `off`): if Apache would ignore the header (flag `off`), the app never sends it — preventing an empty response as well as leaking the server's absolute paths to the client. Security note: every gate (login, CSRF, `authorize()`, realpath containment, extension whitelist, HLS referer gate) runs **before** the X-Sendfile branch, so enabling or disabling X-Sendfile does not change the authorization model.
 >
 > **`books/file.php` requires login** (`auth/auth.php`), consistent with the rest of the Books module — `index.php`, `read.php`, `read_pdf.php`, and `controllers/api/pdf.php` are all login-gated. Without this, manga images and PDFs could be downloaded directly without authentication (the raw paths were reachable with `HTTP 200` before the fix). Music audio stays behind `music/stream.php` (session marker + strict referer gate); `music/file.php` and `video/stream.php` intentionally have **no** login gate because the Music/Video index & watch pages are public by design (thumbnails must render for anonymous visitors). `video/stream.php` additionally passes `hls_gate => true` — `.m3u8`/`.ts` segment requests must carry a same-host referer from a video page (`/video`, `/video/watch`), otherwise the request is redirected to `err/?code=denied` (anti-hotlink). `video/stream.php` and `music/stream.php` also call `session_write_close()` before streaming so parallel segment requests don't block each other on the PHP session file lock. Token gate: the watch pages register a path → media-id mapping in the session (`meel_register_stream_path`, **500-entry** FIFO cap) and the stream endpoints verify it via `meel_stream_path_allowed` — verified access **without a DB query per segment**; tokens last 12 hours and refresh automatically during active playback; thumbnails (`thumbnail/`) and display files stay public for cards/OG-images. The mapping applies to the **entire video-folder subtree** (ancestor walk from the path up to a registered key): multibitrate variant playlists (`#EXT-X-STREAM-INF` → subfolders like `v1/`, `720p/`, …) and their segments are verified as long as that video folder is registered — other video folders remain denied, and `video/` can never become a subtree root.
+
+### Root .htaccess
+
+```apache
+# Root rewrite rules
+RewriteEngine On
+# Custom rules here
+```
+
+The private Drive directory is also denied direct HTTP access — see [Private Drive Protection](#private-drive-protection).
 
 ### The Webroot Is Closed
 

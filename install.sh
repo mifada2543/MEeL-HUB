@@ -10,6 +10,7 @@ source "$SCRIPT_DIR/lib/install/detect.sh"
 source "$SCRIPT_DIR/lib/install/runtime.sh"
 source "$SCRIPT_DIR/lib/install/ui.sh"
 source "$SCRIPT_DIR/lib/install/log.sh"
+source "$SCRIPT_DIR/lib/install/ai.sh"
 source "$SCRIPT_DIR/lib/install/preflight.sh"
 source "$SCRIPT_DIR/lib/install/plan.sh"
 source "$SCRIPT_DIR/lib/install/state.sh"
@@ -48,6 +49,9 @@ parse_args() {
     FFMPEG_PATH=""
     FFPROBE_PATH=""
     AI_MODE="none"
+    AI_MODE_SET=false
+    AI_RESOLVED_MODE=""
+    AI_DEVICE=""
     AI_DOWNLOAD_BASE="${AI_DOWNLOAD_BASE:-https://github.com/ggml-org/llama.cpp/releases/download/b12774}"
     while [ $# -gt 0 ]; do
         case "$1" in
@@ -87,7 +91,7 @@ parse_args() {
             --use-system-ffmpeg) USE_SYSTEM_FFMPEG=true ;;
             --ffmpeg=*) FFMPEG_PATH="${1#--ffmpeg=}" ;;
             --ffprobe=*) FFPROBE_PATH="${1#--ffprobe=}" ;;
-            --with-ai=*) AI_MODE="${1#--with-ai=}" ;;
+            --with-ai=*) AI_MODE="${1#--with-ai=}"; AI_MODE_SET=true ;;
             --ai-base=*) AI_DOWNLOAD_BASE="${1#--ai-base=}" ;;
             --help|-h)
                 show_help
@@ -111,7 +115,7 @@ parse_args() {
     export CREATE_APP_USER_OVERRIDE ENABLE_REWRITE_OVERRIDE
     export VERIFY_URL_OVERRIDE VERIFY_HDD_OVERRIDE VERIFY_NO_COLOR_OVERRIDE
     export USE_SYSTEM_FFMPEG FFMPEG_PATH FFPROBE_PATH
-    export AI_MODE AI_DOWNLOAD_BASE
+    export AI_MODE AI_MODE_SET AI_RESOLVED_MODE AI_DEVICE AI_DOWNLOAD_BASE
 }
 show_help() {
     cat <<'HELP'
@@ -157,7 +161,7 @@ Options:
   --use-system-ffmpeg          Use system ffmpeg/ffprobe (explicit opt-in, skips bundled)
   --ffmpeg=PATH                Custom ffmpeg binary path
   --ffprobe=PATH               Custom ffprobe binary path
-  --with-ai=cpu|vulkan|none    Enable AI semantic search: download llama-server (default: none)
+  --with-ai=auto|cpu|vulkan|none  AI semantic search backend (default: none)
   --ai-base=URL                Override AI download base URL (default: GitHub b12774)
   --help, -h                   Show this help
 
@@ -305,10 +309,10 @@ main() {
     [ -n "$VERIFY_NO_COLOR_OVERRIDE" ] && export VERIFY_NO_COLOR="$VERIFY_NO_COLOR_OVERRIDE"
 
     case "$AI_MODE" in
-        cpu|vulkan|none) ;;
-        *) log_die "--with-ai must be cpu, vulkan, or none (got: $AI_MODE)" ;;
+        auto|cpu|vulkan|none) ;;
+        *) log_die "--with-ai must be auto, cpu, vulkan, or none (got: $AI_MODE)" ;;
     esac
-    export AI_MODE
+    export AI_MODE AI_MODE_SET
 
     [ "$VERBOSE" = "true" ] && export VERBOSE=true
     [ "$DRY_RUN" = "true" ] && export DRY_RUN=true

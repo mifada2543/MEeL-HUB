@@ -160,7 +160,7 @@ Every page below is reachable **without logging in** (guest mode). All images ar
 | **Database**    | MySQL 5.7+ / MariaDB 10.2+ with `utf8mb4` encoding                                                                   |
 | **Web server**  | Apache 2.4+ with `mod_rewrite` and `mod_headers`                                                                     |
 | **Media**       | `ffmpeg-lite` 6.1.1 (bundled in `tools/ffmpeg-lite`) · `yt-dlp` for URL downloads                                    |
-| **AI (optional)** | `llama-server` b12774 via `./install.sh --with-ai=cpu\|vulkan` — the binary is downloaded from `tools/llama/manifest.json` and is not included in the ZIP |
+| **AI (optional)** | `llama-server` b12774 via `./install.sh --with-ai=auto\|cpu\|vulkan` — the binary is downloaded from `tools/llama/manifest.json` and is not included in the ZIP |
 | **Resources**   | 2 GB RAM (4 GB+ for transcoding) · 10 GB+ storage                                                                    |
 
 > `install.sh` installs and verifies all of the dependencies above automatically.

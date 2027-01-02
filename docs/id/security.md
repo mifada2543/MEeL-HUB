@@ -1255,7 +1255,7 @@ Output selalu di-escape dengan `htmlspecialchars()`:
 echo htmlspecialchars($user['username'], ENT_QUOTES, 'UTF-8');
 ```
 
-**Stored XSS (hardening):** database menyimpan data mentah (canonical); escaping dilakukan **saat output**, sesuai konteks:
+### Stored XSS (hardening): database menyimpan data mentah (kanonik); escaping terjadi **saat output**, per konteks:
 
 - Plain text HTML → `htmlspecialchars($v, ENT_QUOTES, 'UTF-8')`
 - Attribute/URL → escaping konteks attribute + `urlencode`/whitelist

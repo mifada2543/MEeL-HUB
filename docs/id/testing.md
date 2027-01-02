@@ -357,6 +357,11 @@ langkah System Dependencies, Phase 1/2, konfigurasi Apache, start service, dan
 probe HTTP dilewati; validasi PHP + ekstensi tetap berjalan.
 
 Test installer 2.7.4: `plan_test.sh` (isi plan sesuai fakta, termasuk vhost),
+`settings_overwrite_test.sh` (peringatan + persetujuan bila settings berbeda template),
+`ytdlp_install_test.sh` (verifikasi checksum gagal-closed),
+`ai_hardware_test.sh` (pemilihan dan fallback Vulkan/CPU),
+`config_ai_test.sh` (persistensi mode/device AI dan validasi resume),
+`searchai_config_test.sh` (backend tersimpan dan validasi device Vulkan),
 `preflight_test.sh` (deteksi ekstensi dan port),
 `runtime_skip_apache_test.sh` (flag skip melewati cek Apache),
 `runtime_skip_database_test.sh` (flag skip melewati start database lokal),

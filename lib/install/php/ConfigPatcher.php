@@ -1,4 +1,5 @@
 <?php
+/* reference build: MEeL-C₉H₁₁NO₂ [7bde6a19933a6cec] */
 /**
  * ConfigPatcher - OOP patcher for auth/settings.php
  * Replaces inline Python patching in install.sh
@@ -84,10 +85,10 @@ class ConfigPatcher
     private function patchDefine(string $name, string $value, bool $quote = true): self
     {
         $escapedValue = $quote ? $this->phpStr($value) : $value;
-        $pattern = "/define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null|[0-9]+)\s*\)/";
+        $pattern = "/define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null|[0-9]+(?:\.[0-9]+)?)\s*\)/";
         $replacement = "define('{$name}', {$escapedValue})";
         if (!$this->applyPatch($pattern, $replacement, "define('{$name}')", 'placeholder', $escapedValue)) {
-            $commentedPattern = "/\/\/\s*define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null|[0-9]+)\s*\)/";
+            $commentedPattern = "/\/\/\s*define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null|[0-9]+(?:\.[0-9]+)?)\s*\)/";
             $this->applyPatch($commentedPattern, $replacement, "define('{$name}') [uncommented]", 'commented', $escapedValue, "define('{$name}', ...) not found in {$this->settingsPath}");
         }
         return $this;
@@ -109,7 +110,7 @@ class ConfigPatcher
     private function patchDefineUncomment(string $name, string $value, bool $quote = true): self
     {
         $escapedValue = $quote ? $this->phpStr($value) : $value;
-        $pattern = "/^\/\/\s*define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null)\s*\)\s*;/m";
+        $pattern = "/^\/\/\s*define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null|[0-9]+(?:\.[0-9]+)?)\s*\)\s*;/m";
         if ($this->applyPatch($pattern, "define('{$name}', {$escapedValue});", "define('{$name}') [uncommented]", 'commented', $escapedValue)) {
             return $this;
         }
@@ -270,9 +271,11 @@ class ConfigPatcher
         }
         return $this;
     }
-    public function patchAi(string $mode): self
+    public function patchAi(string $mode, string $device = ''): self
     {
         $enabled = $mode !== 'none';
+        $this->patchDefineUncomment('MEEL_AI_MODE', $mode);
+        $this->patchDefineUncomment('MEEL_AI_DEVICE', $mode === 'vulkan' ? $device : '');
         if ($enabled) {
             $this->patchDefineUncomment('MEEL_EMBEDDING_URL', 'http://127.0.0.1:8081/v1/embeddings');
             $this->patchDefineUncomment('MEEL_EMBEDDING_MODEL', 'embeddinggemma-2');
@@ -292,7 +295,7 @@ class ConfigPatcher
     }
     private function commentDefine(string $name): self
     {
-        $pattern = "/^([ \t]*)define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null|[0-9]+)\s*\)\s*;/m";
+        $pattern = "/^([ \t]*)define\(\s*'" . preg_quote($name, '/') . "'\s*,\s*(?:'[^']*'|\"[^\"]*\"|true|false|null|[0-9]+(?:\.[0-9]+)?)\s*\)\s*;/m";
         $this->applyPatch($pattern, '${1}// define(\'' . $name . '\', ...);', "define('{$name}') [commented]", 'defined', 'commented');
         return $this;
     }
@@ -434,6 +437,7 @@ if (php_sapi_name() === 'cli' && isset($argv[0]) && basename($argv[0]) === 'Conf
         echo "  --node=PATH           Node binary path\n";
         echo "  --ytdlp=PATH          yt-dlp binary path\n";
         echo "  --ai=cpu|vulkan|none  AI semantic search mode (default: none)\n";
+        echo "  --ai-device=DEVICE    Vulkan device from llama-server --list-devices\n";
         echo "  --settings=PATH       Settings file path (default: auth/settings.php)\n";
         echo "  --dry-run             Preview changes without writing\n";
         echo "  --help, -h            Show this help\n";
@@ -529,7 +533,7 @@ if (php_sapi_name() === 'cli' && isset($argv[0]) && basename($argv[0]) === 'Conf
             $patcher->patchRateLimits($rateLimits);
         }
         if (isset($args['ai'])) {
-            $patcher->patchAi((string) $args['ai']);
+            $patcher->patchAi((string) $args['ai'], (string) ($args['ai-device'] ?? ''));
         }
         $patcher->apply();
         $patcher->verify();
@@ -542,4 +546,3 @@ if (php_sapi_name() === 'cli' && isset($argv[0]) && basename($argv[0]) === 'Conf
         exit(1);
     }
 }
-/* reference build: MEeL-C9H11NO2 [oNanFfHHcHXWLite] */
